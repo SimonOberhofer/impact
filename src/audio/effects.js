@@ -70,33 +70,8 @@ export const EFFECTS = {
       nd: 0.004,
       len: 0.2
     }),
-  // the lever of the old rifle: a loose double click on the way down, a solid clack on the way up
-  lever1: () =>
-    clack({
-      loud: -16.5,
-      f: [1650, 2500, 3400],
-      k: 190,
-      kv: 0.5,
-      at: [
-        [0, 0.6],
-        [0.045, 1]
-      ],
-      nd: 0.003,
-      len: 0.2
-    }),
-  lever2: () =>
-    clack({
-      loud: -15,
-      f: [1150, 1820, 2900],
-      k: 125,
-      kv: 1.1,
-      at: [
-        [0, 0.3],
-        [0.028, 1.2]
-      ],
-      nd: 0.004,
-      len: 0.2
-    }),
+  // the lever of the old rifle: opens without a sound, closes with a single clack
+  levershut: () => clack({ loud: -15, f: [1150, 1820, 2900], k: 125, kv: 1.1, nd: 0.004, len: 0.2 }),
   shell: () => click(-20, 1000, 180),
   cylopen: () => click(-18, 1400),
   cylclose: () => click(-16.5, 980, 150, 0.9),
