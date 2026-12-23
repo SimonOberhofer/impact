@@ -457,7 +457,9 @@ async function boot() {
   R.render(0.001);
   await breath();
   menu.show('home');
+  menu.frame(0); // the headline has to be there before the loading screen lets go of it
   room.invitation();
+  await breath();
   requestAnimationFrame(t => {
     last = t;
     requestAnimationFrame(frame);
