@@ -1,5 +1,5 @@
 // node test/hud.mjs [out prefix]   a match in stills: start, fight, damage, death, scoreboard, end -> /tmp/h_*.jpg
-import { open, run, solo } from './_page.mjs';
+import { ok, open, run, solo } from './_page.mjs';
 const { b, p } = await open({ w: 1440, h: 810, settings: { quality: 'medium', bots: 5, map: process.env.MAP || 'depot', skill: 0 } });
 await solo(p);
 const shot = async n => {
@@ -13,6 +13,23 @@ const shot = async n => {
 };
 await run(p, 0.4);
 await shot('start');
+// the numbers of the score clear the slanted edges of their plates, up to the 250 points of Zones
+const room = await p.evaluate(() => {
+  const u = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u')),
+    e = document.getElementById('sa'),
+    was = e.textContent;
+  const L = ['8', '20', '250'].map(t => {
+    e.textContent = t;
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    const a = r.getBoundingClientRect(),
+      b = e.getBoundingClientRect();
+    return Math.min(a.left - b.left, b.right - a.right) / u;
+  });
+  e.textContent = was;
+  return L;
+});
+ok(Math.min(...room) > 14, 'room beside the score of one, two and three digits: ' + room.map(x => x.toFixed(1)));
 await p.evaluate(() => {
   document.getElementById('big').className = '';
   const G = NG.game,

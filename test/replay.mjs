@@ -164,6 +164,7 @@ const end = async () => {
   await run(p, 0.5);
   await shot('result');
   ok(await until('G.replay.clip', 3), 'it starts');
+  ok(await get(() => /^Play of the Game/.test(document.getElementById('cam').textContent)), 'titled Play of the Game');
   await until('G.replay.t > G.replay.clip.kill - 0.05', 9);
   await run(p, 0.1);
   await shot('best');
