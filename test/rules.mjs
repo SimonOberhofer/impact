@@ -234,7 +234,7 @@ const out = await p.evaluate(() => {
   run(1.5);
   ok(L.id !== 'rpg' && !L.inv.rpg, 'the launcher is put away afterwards');
   // a punch finishes people off: all its damage to the weak, little to somebody untouched, and the number shown is the one that counts
-  const punches = [200, 150, 110, 60].map(life => {
+  const punches = [200, 130, 61, 60].map(life => {
     back();
     L.mv.reset(home, (L.yaw = best[1]));
     L.pitch = 0;
@@ -252,7 +252,7 @@ const out = await p.evaluate(() => {
     return [said, A.alive];
   });
   ok(
-    punches.map(q => q[0]).join() === '39,78,110,110' && punches.map(q => q[1]).join() === 'true,true,false,false',
+    punches.map(q => q[0]).join() === '30,45,60,60' && punches.map(q => q[1]).join() === 'true,true,true,false',
     'a punch is a finisher: ' + punches.join(' | ')
   );
   // one rocket, then the launcher is gone, also for whoever switches away at once

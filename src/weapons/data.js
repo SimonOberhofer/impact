@@ -27,8 +27,8 @@ export const WEAPONS = {
     tracer: 'pistol', flash: 0.6, eject: 0.85, reticle: 'cross', bot: [9, 0], force: 4, bars: [0.32, 0.3, 1, 1]
   },
   vector: {
-    name: 'KRISS Vector', type: 'Submachine Gun', slot: 0, desc: 'Empties itself in two seconds. Get close and stay there.',
-    mode: 'auto', rpm: 1100, mag: 33, reload: 1.2, reloadE: 1.65,
+    name: 'KRISS Vector', type: 'Submachine Gun', slot: 0, desc: 'Empty in a second and a half. Get close and stay there.',
+    mode: 'auto', rpm: 1100, mag: 25, reload: 1.2, reloadE: 1.65,
     body: 12, crit: 15, r0: 9, r1: 21, min: 0.55, zoom: 1.3, ads: 0.11, spread: 0.95, adsSpread: 0.3, bloom: 0.09, bloomMax: 1.3, magnet: 1.15,
     kick: [0.13, 0.2], kickRet: 12, vm: { z: 0.012, up: 0.8, roll: 1, y: 0.001 }, move: 1.06, shake: 0.2, equip: 0.26,
     tracer: 'pistol', flash: 0.55, eject: 0.85, reticle: 'cross', bot: [6, 0], force: 3.5, bars: [0.28, 0.2, 1, 0.95]
@@ -154,7 +154,7 @@ export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', s1: 'uav', s2: 'strike'
 export const ABILITIES = {
   grenade: { name: 'Frag Grenade', cd: 16, dmg: 165, r: 6.2 },
   /** a finisher: whoever has no more than `dmg` left goes down, somebody untouched only takes the share `fresh` of it. base: before it is charged again */
-  melee: { name: 'Melee', cd: 10, dmg: 110, base: 70, fresh: 0.35, range: 3.6 }
+  melee: { name: 'Melee', cd: 10, dmg: 60, base: 40, fresh: 0.5, range: 3.6 }
 };
 /** what a punch of d damage does to somebody with that much life, shield included */
 export const punch = (d, life) => d * (1 - (1 - ABILITIES.melee.fresh) * Math.min(1, Math.max(0, life - d) / (200 - d)));
