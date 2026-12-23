@@ -90,8 +90,11 @@ export const Replication = {
       const r = this.read(d, 4 + i * REC),
         p = this.players.get(r.id);
       if (!p) continue;
-      p.hp = r.hp;
-      p.sh = r.sh;
+      // own hits on their way to the host are already counted; a lower value here would count them twice and fake a kill
+      if (!this.local.awaits(p) || r.hp + r.sh > p.hp + p.sh) {
+        p.hp = r.hp;
+        p.sh = r.sh;
+      }
       if (p.id === this.myId || !p.alive) continue;
       this.push(p, r);
     }

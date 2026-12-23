@@ -1,6 +1,6 @@
 // Match state, rules and networking roles. Offline play is simply a host without links.
 import * as THREE from 'three';
-import { V, rnd } from './util.js';
+import { V, rnd, times } from './util.js';
 import { Avatar } from './avatar.js';
 import { Nav } from './nav.js';
 import { MAPS } from './maps/index.js';
@@ -193,16 +193,17 @@ export class Game {
     }
     if (p.glowT > 0) {
       p.glowT -= dt;
-      this.fx.spawn({
-        p: chestOf(s).add(V(rnd(-0.5, 0.5), rnd(-0.8, 0.8), rnd(-0.5, 0.5))),
-        life: 0.4,
-        r: 3,
-        g: 3.4,
-        b: 4,
-        s0: 0.09,
-        s1: 0.01,
-        v: V(0, 3, 0)
-      });
+      for (let i = times(60 * dt); i > 0; i--)
+        this.fx.spawn({
+          p: chestOf(s).add(V(rnd(-0.5, 0.5), rnd(-0.8, 0.8), rnd(-0.5, 0.5))),
+          life: 0.4,
+          r: 3,
+          g: 3.4,
+          b: 4,
+          s0: 0.09,
+          s1: 0.01,
+          v: V(0, 3, 0)
+        });
     }
   }
 }

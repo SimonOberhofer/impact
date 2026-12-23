@@ -1,5 +1,5 @@
 // Grenades, 40 mm shells and rockets. Whoever fired one simulates it and reports the blast.
-import { V, rnd } from '../util.js';
+import { V, rnd, times } from '../util.js';
 import { BLAST, ULTS } from '../weapons/data.js';
 import { ammoMesh, grenadeMesh, rocketMesh, shellMesh } from '../weapons/projectiles.js';
 import { chestOf, headOf, raySeg, r3 } from './player.js';
@@ -55,8 +55,8 @@ export const Projectiles = {
     for (const b of this.beacons) {
       b.t += dt;
       const k = b.t % 0.4 < 0.2 ? 1 : 0.35;
-      this.fx.spawn({ p: b.at.clone().add(V(0, 15, 0)), d: UP, life: 0.05, r: 5 * k, g: 0.5 * k, b: 0.4 * k, s0: 0.03, s1: 0.03, len: 15, k: 1 });
-      for (let i = 0; i < 3; i++) {
+      this.fx.spawn({ p: b.at.clone().add(V(0, 15, 0)), d: UP, once: 1, fade: 0, r: 10 * k, g: k, b: 0.8 * k, s0: 0.03, s1: 0.03, len: 15, k: 1 });
+      for (let i = 0, n = times(60 * dt) * 3; i < n; i++) {
         const a = b.t * 4 + (i * 6.283) / 3;
         this.fx.spawn({
           p: b.at.clone().add(V(Math.cos(a) * U.spread, 0.15, Math.sin(a) * U.spread)),
