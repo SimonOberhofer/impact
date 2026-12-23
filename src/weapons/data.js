@@ -4,7 +4,7 @@
 // mode       auto | semi | burst | charge | beam | launch | blade
 // r0, r1     full damage up to r0 metres, falling to `min` at r1
 // ads        seconds to aim down the sight, `zoom` its magnification
-// spread     hip-fire cone in degrees, `adsSpread` while aiming; bloom adds up while firing
+// spread     hip-fire cone in degrees (see hipSpread), `adsSpread` while aiming; bloom adds up while firing
 // magnet     degrees of bullet bend towards a target
 // kick       camera recoil [up, side], kickRet how fast it settles
 // vm         recoil of the weapon itself
@@ -72,7 +72,7 @@ export const WEAPONS = {
   },
   // no scope and no spread to speak of: two shots do it if one of them is a headshot. Rounds go in one by one
   lever: {
-    name: 'Model 1894', type: 'Lever-Action Rifle', slot: 0, desc: 'Two shots, if one hits the head. As good from the hip.',
+    name: 'Model 1894', type: 'Lever-Action Rifle', slot: 0, desc: 'Two shots, if one hits the head. The steadiest rifle from the hip.',
     mode: 'semi', rpm: 72, mag: 8, shell: 0.33, reloadIn: 0.25, reloadOut: 0.27, reloadPump: 0.6,
     body: 90, crit: 150, r0: 30, r1: 54, min: 0.7, zoom: 1.65, ads: 0.15, spread: 0.45, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.95,
     kick: [3.1, 0.5], kickRet: 7, vm: { z: 0.1, up: 9, roll: 3.5, y: 0.012 }, move: 1.03, shake: 1.05, equip: 0.3, bolt: true,
@@ -109,7 +109,7 @@ export const WEAPONS = {
   fusion: {
     name: 'Fusion Rifle', type: 'Prototype', slot: 1, desc: 'Hold to charge, then seven plasma bolts at once.',
     mode: 'charge', charge: 0.62, rpm: 90, mag: 4, reserve: 4, reserveMax: 12, brick: 4, reload: 1.653, reloadE: 1.653,
-    body: 36, crit: 36, pellets: 7, boltGap: 0.024, cone: 1.5, adsCone: 0.95, r0: 17, r1: 32, min: 0.35, zoom: 1.45, ads: 0.156, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
+    body: 36, crit: 36, pellets: 7, boltGap: 0.024, cone: 2.3, adsCone: 0.95, r0: 17, r1: 32, min: 0.35, zoom: 1.45, ads: 0.156, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
     kick: [3.4, 0.8], kickRet: 6, vm: { z: 0.11, up: 8, roll: 4, y: 0.016 }, move: 0.98, shake: 1.3, equip: 0.33,
     tracer: 'fusion', flash: 1.3, reticle: 'charge', bot: [12, 0.2], force: 5.5, bars: [0.9, 0.45, 0.3, 0.6]
   },
@@ -223,4 +223,10 @@ export const FLASHCOL = {
   beam: [0.8, 5.2, 2.9],
   '': [4, 2.3, 1]
 };
+/** firing from the hip: every weapon scatters `times` its own spread plus `base`, more on the move and in the air, and hardly bends to a target */
+const HIP = { times: 2, base: 1.6, move: 0.09, air: 1.8 };
+export const HIP_MAGNET = 0.25;
+/** how far a shot from the hip can stray, in degrees */
+export const hipSpread = (w, { bloom, loose, mv }) =>
+  ((w.spread + bloom) * HIP.times + HIP.base + Math.hypot(mv.vel.x, mv.vel.z) * HIP.move + (mv.grounded ? 0 : HIP.air)) * 0.55 * loose;
 export const falloff = (w, d) => (d <= w.r0 ? 1 : d >= w.r1 ? w.min : 1 - ((1 - w.min) * (d - w.r0)) / (w.r1 - w.r0));

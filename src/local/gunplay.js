@@ -1,6 +1,6 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd, times } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, FLASHCOL, UNMANNED, clipTime } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, UNMANNED, clipTime, hipSpread } from '../weapons/data.js';
 import { surfaceOf } from '../theme.js';
 import { chestOf } from '../game/player.js';
 const D = Math.PI / 180;
@@ -315,16 +315,13 @@ export const Gunplay = {
       o = this.cam.position.clone(),
       d = this.dir(),
       mv = this.mv,
-      air = mv.grounded ? 0 : 0.7,
-      spread =
-        lerp(w.spread + this.bloom + Math.hypot(mv.vel.x, mv.vel.z) * 0.04 + air, w.adsSpread + this.bloom * 0.16 + air * 0.25, a) *
-        0.55 *
-        this.loose,
+      sight = (w.adsSpread + this.bloom * 0.16 + (mv.grounded ? 0 : 0.175)) * 0.55 * this.loose,
+      spread = lerp(hipSpread(w, this), sight, a),
       cone = w.cone ? lerp(w.cone, w.adsCone, a) : 0;
     const r = this.G.shoot(this.me, o, d, this.id, {
       spread,
       cone,
-      magnet: w.magnet * lerp(0.62, 1, a) * (this.input.usingPad ? 1.6 : 1) * (w.aimOnly && a < 0.9 ? 0 : 1),
+      magnet: w.magnet * lerp(HIP_MAGNET, 1, a) * (this.input.usingPad ? 1.6 : 1) * (w.aimOnly && a < 0.9 ? 0 : 1),
       n: single ? 1 : 0,
       mult: w.ramp ? 1 + w.ramp * Math.min(1, this.heat) : 1
     });

@@ -1,5 +1,6 @@
 // Crosshairs, one drawing per reticle type in the weapon data, and the two scope views.
 import { clamp, damp, lerp, smooth } from '../util.js';
+import { hipSpread } from '../weapons/data.js';
 import { RED, WHITE, font } from './dom.js';
 const PI = Math.PI,
   SHADE = 'rgba(0,0,0,.5)';
@@ -51,7 +52,7 @@ function pen(x, cx, cy, u, col) {
 const HIP = {
   cross(p, s) {
     s.fade(s.hip);
-    const g = 7 + s.spread;
+    const g = 4 + s.spread;
     p.lines([
       [-g - 8, 0, -g, 0],
       [g, 0, g + 8, 0],
@@ -62,7 +63,7 @@ const HIP = {
   },
   chevron(p, s) {
     s.fade(s.hip);
-    const g = 8 + s.spread;
+    const g = 5 + s.spread;
     p.lines([
       [-g - 9, g * 0.3, -g, 0],
       [g, 0, g + 9, g * 0.3],
@@ -73,7 +74,7 @@ const HIP = {
   ring(p, s) {
     if (s.hip > 0.05) {
       s.fade(s.hip);
-      p.arc(13 + s.spread, 0, 7);
+      p.arc(6 + s.spread, 0, 7);
     }
     s.fade(1);
     p.dot(1.7);
@@ -136,6 +137,8 @@ const HIP = {
   }
 };
 
+/** the crosshair stands at this share of the farthest a shot can stray: most of them land inside */
+const SHOWN = 0.7;
 /** closer than this in metres, the shot goes into your own cover */
 const BLOCKED = 1.3;
 const recoil = L => Math.min(18, Math.abs(L.rec[0]) * 260);
@@ -189,9 +192,8 @@ export class Reticle {
       a = smooth(L.ads),
       col = L.aim && L.aim.inR ? RED : WHITE,
       p = pen(x, cx, cy, u, col),
-      v = L.mv.vel,
-      moving = Math.min(1, Math.hypot(v.x, v.z) / 9) * 5 + (L.mv.grounded ? 0 : 6);
-    this.spread = damp(this.spread, (L.bloom + (w.steady ? w.spread * 0.8 : 0)) * 7 * L.loose + moving, 26, dt);
+      toPx = deg => ((Math.tan((deg * PI) / 180) / Math.tan((cam.fov * PI) / 360)) * H) / 2 / u;
+    this.spread = damp(this.spread, toPx(hipSpread(w, L)) * SHOWN, 26, dt);
     x.lineCap = 'butt';
     if (L.scoped > 0.5) {
       // the lines of the sniper scope stay clear of the middle
@@ -208,7 +210,6 @@ export class Reticle {
       return;
     }
     if (L.vm.sprint > 0.5) return;
-    const toPx = deg => ((Math.tan((deg * PI) / 180) / Math.tan((cam.fov * PI) / 360)) * H) / 2 / u;
     x.globalAlpha = show;
     HIP[w.reticle](p, {
       hip: 1 - a,

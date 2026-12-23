@@ -74,6 +74,13 @@ ok(
   'every weapon kills up close with one magazine or less than five seconds'
 );
 ok(near('vector') < near('mp5') && T.vector.far.t > T.mp5.far.t, 'the Vector beats the MP5 up close and loses at range');
+const hip = {};
+for (const id of ['m4', 'ak', 'mp5']) hip[id] = [await fight(id, 5, false, false), await fight(id, 20, false, false)];
+ok(
+  Object.entries(hip).every(([id, [a, b]]) => a.dead && a.t < T[id].near.t * 1.3 && (!b.dead || b.t > T[id].far.t * 1.4)),
+  'from the hip a fight is only won up close: ' +
+    Object.entries(hip).map(([id, [a, b]]) => `${id} ${a.t} s, at 20 m ${b.dead ? b.t + ' s' : 'never'}`)
+);
 ok(T.fal.head.shots === 3 && T.fal.far.shots === 5, 'FAL: three to the head, five to the body');
 ok(T.lever.head.shots === 2 && T.lever.near.shots === 3, 'Model 1894: two to the head, three to the body');
 ok(T.r870.near.shots === 2 && T.r870.mid.shots === 2 && T.r870.head.shots === 2 && !T.r870.far.dead, 'the 870 needs two, up to ten metres');
