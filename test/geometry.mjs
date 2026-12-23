@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { MODELS } from '../src/weapons/models.js';
 import { buildHand } from '../src/weapons/hands.js';
+import { geos } from '../src/avatar/body.js';
 import { MAPS } from '../src/maps/index.js';
 import { buildMap } from '../src/mapkit.js';
 let bad = 0;
@@ -19,6 +20,8 @@ const walk = (name, o) => o.traverse(m => m.isMesh && check(name + ' ' + (m.pare
 for (const id in MODELS) walk(id, MODELS[id]().group);
 walk('hand', buildHand(false));
 walk('hand left', buildHand(true));
+for (const far of [false, true])
+  for (const [n, L] of Object.entries(geos(far))) for (const [m, g] of Object.entries(L)) check('soldier ' + n + ' ' + m, g);
 for (const m of MAPS) for (const [k, g] of Object.entries(buildMap(m).visual)) check(m.id + ' ' + k, g);
 console.log(bad ? bad + ' parts with broken normals' : 'all normals fine');
 process.exit(bad ? 1 : 0);
