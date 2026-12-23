@@ -18,7 +18,7 @@ const FEEL = {
     this.dip.kick(0.35);
   },
   jump2(mv) {
-    this.sound.play('jump2', { vol: 0.75 });
+    this.sound.play('jump', { vol: 0.5 });
     this.dip.kick(0.6);
     for (let i = 0; i < 10; i++)
       this.fx.spawn({

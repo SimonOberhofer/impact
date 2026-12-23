@@ -163,10 +163,6 @@ export const EFFECTS = {
       0.5
     );
   },
-  jump2: () => {
-    const l = new Soft();
-    return make(0.32, t => l.go(noise(), 700 + 2600 * Math.exp(-t * 12)) * Math.exp(-t / 0.07) * 2 + ping(t, 210 + 260 * t, 0.09, 0.35), 0.55);
-  },
   land: () =>
     sound(0.26, -21, b => {
       burst(b, 0, 160, 2600, 0.02, 1.3);
