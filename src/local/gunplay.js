@@ -327,7 +327,10 @@ export const Gunplay = {
       d = this.dir(),
       mv = this.mv,
       air = mv.grounded ? 0 : 0.7,
-      spread = lerp(w.spread + this.bloom + Math.hypot(mv.vel.x, mv.vel.z) * 0.04 + air, w.adsSpread + this.bloom * 0.16 + air * 0.25, a) * 0.55 * this.loose,
+      spread =
+        lerp(w.spread + this.bloom + Math.hypot(mv.vel.x, mv.vel.z) * 0.04 + air, w.adsSpread + this.bloom * 0.16 + air * 0.25, a) *
+        0.55 *
+        this.loose,
       cone = w.cone ? lerp(w.cone, w.adsCone, a) : 0;
     const r = this.G.shoot(this.me, o, d, this.id, {
       spread,

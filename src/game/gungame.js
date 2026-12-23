@@ -3,7 +3,25 @@
 import { WEAPONS } from '../weapons/data.js';
 
 /** easy ones first, then those that ask for a steady hand, and the knife to finish it */
-export const LADDER = ['mp5', 'm4', 'r870', 'vector', 'ak', 'aa12', 'm249', 'beam', 'm16', 'fusion', 'rpg', 'fal', 'm79', 'lever', 'awm', 'python', 'knife'];
+export const LADDER = [
+  'mp5',
+  'm4',
+  'r870',
+  'vector',
+  'ak',
+  'aa12',
+  'm249',
+  'beam',
+  'm16',
+  'fusion',
+  'rpg',
+  'fal',
+  'm79',
+  'lever',
+  'awm',
+  'python',
+  'knife'
+];
 
 export const GunGame = {
   get gunGame() {
