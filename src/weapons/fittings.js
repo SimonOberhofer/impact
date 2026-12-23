@@ -12,6 +12,8 @@ export const grip = (b, mat = 'poly', w = 0.031) => {
   return b.box('rubber', 0, -0.1085, -0.0315, w * 0.74, 0.004, 0.031, 0.0015, [-0.05, 0, 0]);
 };
 export const barrel = (b, y, f0, f1, r, mat = 'blued') => b.cyl(mat, 0, y, f0, r, f1 - f0, { bore: r * 0.5 });
+/** loop for a sling under a stock or handguard, y is the surface above it */
+export const swivel = (b, y, f) => b.box('steel', 0, y - 0.002, f, 0.011, 0.008, 0.008, 0.0015).tor('steel', 0, y - 0.0125, f, 0.0085, 0.0016, { seg: 20, rot: [0, Math.PI / 2, 0] });
 /** slotted screw heads at [f, y], on both sides or only on side `s`; x is the surface they sit on */
 export const screws = (b, x, at, { r = 0.0034, s: side } = {}) => {
   for (const s of side ? [side] : [-1, 1]) at.forEach(([f, y], i) => b.cyl('steel', s * (x - 0.0004), y, f, r, 0.0016, { axis: 'out', seg: 16 }).box('black', s * (x + 0.0011), y, f, 0.0005, r * 1.3, r * 0.34, 0.0001, [0.6 + i * 1.1, 0, 0]));

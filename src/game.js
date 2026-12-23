@@ -192,8 +192,7 @@ export class Game {
       p.stepD += speed * dt;
       if (p.stepD > 2.5) {
         p.stepD = 0;
-        p.foot = !p.foot;
-        this.sound.play(p.foot ? 'step0' : 'step1', { pos: s.p, vol: s.sprint ? 1 : 0.75, quiet: 24, ref: 4, wet: 0.15 });
+        this.sound.step(this.world.ground(s.p), { pos: s.p, vol: s.sprint ? 1 : 0.75, quiet: 24, ref: 4, wet: 0.15 });
       }
     }
     if (p.glowT > 0) {

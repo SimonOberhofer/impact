@@ -82,7 +82,7 @@ export class ViewModel {
     this.root.add(this.old);
     this.main = null;
     this.fireC = null;
-    this.xf = this.t = this.heat = this.over = this.flashT = this.flP = 0;
+    this.xf = this.t = this.heat = this.fumes = this.over = this.flashT = this.flP = 0;
     this.gOff = [...Z];
     this.gPrev = [...Z];
     this.onEvent = () => {};
@@ -148,6 +148,7 @@ export class ViewModel {
     this.m.group.visible = true;
     this.flash.position.copy(this.m.muzzle);
     this.fireC = this.main = null;
+    this.fumes = 0;
     this.drumA = this.drumT = 0;
     this.rest();
     if (quiet) return;
@@ -209,6 +210,10 @@ export class ViewModel {
     this.pQ = h.quaternion.clone();
     this.xf = 1;
   }
+  /** how bright white smoke looks where the weapon is held: about 1 in the sun, less than half of it in the shade */
+  get lit() {
+    return 0.42 + 0.63 * this.sunK;
+  }
   get busy() {
     return this.main?.name;
   }
@@ -230,6 +235,7 @@ export class ViewModel {
     this.fl.color.setRGB(col[0] / 4, col[1] / 4, col[2] / 4);
     this.flP = 5 * big;
     this.heat = Math.min(1.6, this.heat + 0.12 * big);
+    this.fumes = Math.min(1.6, this.fumes + 0.13 * big * Math.max(1, 260 / w.rpm)); // what is left in the barrel, slow weapons burn more of it at once
     if (w.eject) this.eject();
   }
   /** throws spent cases out of the port, or all of them out of the back of a cylinder or barrel */
@@ -578,6 +584,7 @@ export class ViewModel {
     this.fl.intensity = this.flP + ch * 0.8;
     this.fl.position.copy(m.muzzle).applyMatrix4(this.gun.matrix).applyQuaternion(this.root.quaternion);
     this.heat = Math.max(0, this.heat - dt * 0.45);
+    this.fumes = Math.max(0, this.fumes - dt * 0.45);
     this.over = damp(this.over, s.over || 0, 6, dt);
     const pulse =
       0.7 + ch * ch * 2.2 + Math.min(1, this.heat) * 0.8 + pose.glow + this.over * (1.3 + 0.5 * Math.sin(this.t * 9)) + 0.06 * Math.sin(this.t * 3);

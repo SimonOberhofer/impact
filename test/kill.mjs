@@ -70,12 +70,12 @@ const r = await p.evaluate(() => {
   fx.clear();
   step(1 / 60);
   wait(0.4);
-  out.smoke = fx.p.filter(q => q.on && q.k === 2).length;
+  out.smoke = fx.p.filter(q => q.on && q.k === 4).length;
   Math.random = chance;
   wait(3);
   fx.clear();
   wait(0.3);
-  out.cold = fx.p.filter(q => q.on && q.k === 2).length;
+  out.cold = fx.p.filter(q => q.on && q.k === 4).length;
 
   // one flash per bullet, also for the fastest weapon
   foe.alive || G.spawn(foe);
