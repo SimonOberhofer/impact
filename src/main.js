@@ -6,7 +6,8 @@ import { Sound } from './audio.js';
 import { ViewModel } from './weapons/viewmodel.js';
 import { WEAPONS } from './weapons/data.js';
 import { Input } from './input.js';
-import { Net, cleanCode } from './net.js';
+import { Net } from './net.js';
+import { Room } from './room.js';
 import { Game } from './game.js';
 import { Local } from './local.js';
 import { MAPS } from './maps/index.js';
@@ -15,21 +16,13 @@ import { Menu } from './ui/menu.js';
 import { Lobby } from './ui/lobby.js';
 import { Stage } from './ui/stage.js';
 import { boardHtml } from './ui/board.js';
+import { castFrom, voteHtml } from './ui/vote.js';
 import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { V, esc, pick } from './util.js';
 
 if (!DEV) console.debug = () => {};
-const JOIN_ERRORS = {
-  abort: '',
-  notfound: 'No room with this code. Is the game still open on the other side?',
-  full: 'The room is full.',
-  version: 'You have different versions. Both sides need the same file.',
-  offline: 'No connection to the matchmaking service. Check your internet.',
-  nat: 'Room found, but your routers refuse a direct connection. Often helps: a phone hotspot on one side, no VPN, or someone else opens the room.'
-};
-
 async function boot() {
   await Promise.race([
     Promise.all(['500 20px', '700 20px', '900 20px'].map(f => document.fonts.load(`${f} ${FONT}`))),
@@ -72,7 +65,6 @@ async function boot() {
   const inMatch = () => game.phase === 'play' || game.phase === 'end',
     me = () => ({ name: S.name.trim().slice(0, 16) || 'Player', color: S.color, pri: S.pri, spe: S.spe, ult: S.ult });
   let chatOpen = false,
-    joining = false,
     result = null,
     matchPoint = false;
 
@@ -120,79 +112,33 @@ async function boot() {
       e.returnValue = '';
     }
   });
-  addEventListener('pagehide', () => net.close());
 
   // ---------- starting, hosting, joining, leaving
-  const config = bots => ({ mode: S.mode, bots, skill: S.skill, map: S.map || pick(MAPS).id, rot: S.map ? 0 : 1 });
+  const config = () => ({ mode: S.mode, bots: S.roomBots, skill: S.skill, map: S.map || pick(MAPS).id, rot: S.vote ? 2 : S.map ? 0 : 1 });
   const begin = () => {
     stage.clear();
     resume();
     game.start();
   };
   $('bSolo').onclick = () => {
-    if (joining) return;
+    if (room.busy) return;
     net.close();
-    game.cfg = { ...config(S.bots), mode: 'ffa' };
+    game.cfg = { ...config(), bots: S.bots, mode: 'ffa', rot: S.map ? 0 : 1 };
     game.openLobby(me());
     begin();
   };
   $('bStart').onclick = begin;
-  $('bHost').onclick = async () => {
-    if (joining) return;
-    game.cfg = config(S.roomBots);
-    game.openLobby(me());
-    menu.show('lobby');
-    lobby.offline = false;
-    const code = net.host();
-    lobby.draw();
-    const c = await code;
-    lobby.draw();
-    setTimeout(() => {
-      if (net.code !== c || net.sig?.up) return;
-      lobby.offline = true;
-      lobby.status();
-    }, 9000);
-  };
-  $('code').oninput = e => (e.target.value = cleanCode(e.target.value));
-  $('fJoin').onsubmit = async e => {
-    e.preventDefault();
-    const c = cleanCode($('code').value),
-      busy = on => {
-        joining = on;
-        $('fJoin').lastElementChild.textContent = on ? 'Cancel' : 'Join';
-        $('bSolo').disabled = $('bHost').disabled = on;
-      };
-    if (joining) return net.close();
-    if (c.length !== 6) return menu.stat('A room code has six characters.', 1);
-    busy(true);
-    net.onStatus = t => menu.stat(t);
-    try {
-      game.joinAs(-1);
-      await net.join(c);
-      menu.stat('Connected, waiting for the host');
-      net.send(0, { k: 'hello', ...me() });
-      setTimeout(() => {
-        if (game.myId !== -1 || joining) return;
-        net.close();
-        game.phase = 'menu';
-        menu.stat('The host does not answer. Please try again.', 1);
-      }, 8000);
-    } catch (x) {
-      net.close();
-      game.phase = 'menu';
-      menu.stat(JOIN_ERRORS[x.message] ?? 'That did not work. Please try again.', 1);
-      if (DEV) console.log('join failed', x.message);
-    }
-    busy(false);
-  };
+  $('bHost').onclick = () => room.busy || room.open();
   const leaveMatch = () => {
     for (const id of ['top', 'board', 'dead', 'cam', 'click']) $(id).hidden = true;
     result = null;
+    ui.onHold(null);
     menu.announce(null);
     hud.clear();
   };
   const leave = msg => {
-    net.close();
+    room.quit();
+    room.address('');
     game.clear();
     game.phase = 'menu';
     game.isHost = true;
@@ -205,6 +151,8 @@ async function boot() {
   };
   $('bLeave').onclick = $('bQuit').onclick = () => leave();
   $('bToLobby').onclick = () => game.emit({ k: 'lobby' });
+
+  const room = new Room({ net, game, menu, lobby, ui, me, leave, set: S, config });
 
   // ---------- what the match tells the interface
   const big = (t, s) => {
@@ -219,7 +167,24 @@ async function boot() {
       menu.show('lobby');
       lobby.draw();
     },
+    /** the match stands still while the room changes hands */
+    onHold(title, sub) {
+      $('hold').hidden = !title || !inMatch();
+      $('hold').innerHTML = title ? `<b>${esc(title)}</b><p>${esc(sub)}</p>` : '';
+      lobby.hold = title ? `${title}. ${sub}.` : '';
+      lobby.draw();
+    },
+    /** back in the same match, or the match goes on */
+    onResume() {
+      room.arrived?.();
+      if (!game.hold) ui.onHold(null);
+      else ui.onHold('The room has a new host', 'Waiting for the others');
+      $('bToLobby').hidden = !game.isHost;
+    },
     onInit() {
+      room.arrived?.();
+      room.seated();
+      ui.onHold(null);
       menu.stat('');
       if (inMatch()) {
         $('top').hidden = false;
@@ -340,12 +305,6 @@ async function boot() {
       else if (m && m.k) game.on(m);
     });
   net.onState = (id, b) => safely(() => game.gotState(id, b));
-  net.onLeave = id => {
-    if (game.isHost) {
-      game.drop(id);
-      game.fillBots();
-    } else if (id === 0 && !joining) leave('The host has closed the room or the connection is gone.');
-  };
 
   // ---------- frame loop
   addEventListener('resize', () => {
@@ -359,7 +318,8 @@ async function boot() {
     let I = input.poll();
     if (menu.screen !== null || chatOpen || !$('click').hidden) I = input.idle(I);
     game.update(dt, vis);
-    if (inMatch()) local.update(dt, I);
+    if (I.vote >= 0 && result && game.vote) game.req({ k: 'vote', i: I.vote });
+    if (inMatch() && !game.hold) local.update(dt, I);
     return I;
   };
   const menuView = dt => {
@@ -391,6 +351,9 @@ async function boot() {
     $('board').classList.toggle('res', !!result);
     if (board) hud.txt('board', boardHtml(game, net, hud, result), true);
     $('board').hidden = !board;
+    const vote = board && result && game.vote;
+    if (vote) hud.txt('vote', voteHtml(game, true), true);
+    $('vote').hidden = !vote;
     menu.frame(dt);
     sound.setPad(!play);
     R.render(dt);
@@ -434,16 +397,14 @@ async function boot() {
   }
 
   menu.show('home');
-  const invite = cleanCode(location.hash.slice(1));
-  if (invite.length === 6) {
-    $('code').value = invite;
-    menu.stat('You are invited. Check your name and press Join.');
-  }
+  castFrom($('vote'), game);
+  room.invitation();
   if (DEV)
     window.NG = {
       game,
       local,
       net,
+      room,
       S,
       R,
       vm,

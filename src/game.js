@@ -1,4 +1,4 @@
-// Match state, rules and networking roles. Player 0 is always the host; offline play is simply a host without links.
+// Match state, rules and networking roles. Offline play is simply a host without links.
 import * as THREE from 'three';
 import { V, rnd } from './util.js';
 import { Avatar } from './avatar.js';
@@ -10,6 +10,8 @@ import { Host } from './game/host.js';
 import { Combat } from './game/combat.js';
 import { Projectiles } from './game/projectiles.js';
 import { Pickups } from './game/pickups.js';
+import { Vote } from './game/vote.js';
+import { Handover } from './game/handover.js';
 import { Replication } from './game/replication.js';
 import { Replay } from './replay.js';
 
@@ -23,7 +25,12 @@ export class Game {
     this.phase = 'menu';
     this.cfg = { mode: 'ffa', bots: 5, skill: 1, map: MAPS[0].id, rot: 1 };
     this.myId = 0;
+    this.hostId = 0;
     this.isHost = true;
+    this.hold = false; // the match stands still while the room changes hands
+    this.kept = null; // guests: what the host last told, in case we have to take over
+    this.gone = new Map(); // host: people who left during this match
+    this.vote = null; // { m: three maps, by: { player: 0 to 2 } }
     this.time = 0;
     this.left = 0;
     this.wait = 0; // seconds of countdown left; the match stands still until it is over
@@ -86,6 +93,8 @@ export class Game {
   }
   joinAs(id) {
     this.isHost = false;
+    this.hold = false;
+    this.kept = null;
     this.clear();
     this.myId = id;
     this.phase = 'lobby';
@@ -126,6 +135,10 @@ export class Game {
   }
   // ---------- per frame
   update(dt, visual = true) {
+    if (this.hold) {
+      if (this.isHost) this.tickHold(dt);
+      return this.sync(dt);
+    }
     this.time += dt;
     if (this.isHost && this.phase !== 'menu') this.tickHost(dt);
     else if (this.phase === 'play' && !this.wait) this.left = Math.max(0, this.left - dt);
@@ -155,8 +168,9 @@ export class Game {
     }
     this.pingT -= dt;
     if (this.pingT < 0) {
-      this.pingT = 2;
+      this.pingT = 1;
       this.net.ping();
+      if (this.isHost && this.net.links.size) this.net.all(this.keep());
       if (this.isHost && this.net.role && this.phase === 'play') this.scores(); // keeps the pings on the scoreboard fresh
     }
   }
@@ -192,4 +206,4 @@ export class Game {
     }
   }
 }
-Object.assign(Game.prototype, Host, Combat, Projectiles, Pickups, Replication);
+Object.assign(Game.prototype, Host, Combat, Projectiles, Pickups, Replication, Handover, Vote);

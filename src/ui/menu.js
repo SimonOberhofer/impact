@@ -18,7 +18,7 @@ const ROWS = [
     'create',
     'Create room',
     'room',
-    '<p>Up to eight players. You get a code, your friends type it in.</p><button id="bHost" class="btn">Open room</button>'
+    '<p>Up to eight players. You get a link and a code for your friends.</p><button id="bHost" class="btn">Open room</button>'
   ],
   [
     'join',
@@ -39,6 +39,7 @@ export class Menu {
     this.title = new Shards($('title'));
     this.home();
     this.tag();
+    $('ver').textContent = RELEASE;
     buildSettings(this);
     buildControls();
     for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => this.go(b.dataset.go);
@@ -66,6 +67,7 @@ export class Menu {
     this.screen = s;
     for (const q in TITLES) $(q).hidden = q !== s;
     $('tag').hidden = s !== 'home';
+    $('ver').hidden = s !== 'home' && s !== 'lobby';
     $('show').hidden = s !== 'loadout';
     document.body.classList.toggle('m', !!s);
     if (s) {
@@ -149,6 +151,7 @@ export class Menu {
     $('name').value = S.name;
     $('name').oninput = e => {
       S.name = e.target.value;
+      S.named = true;
       this.save();
     };
     const draw = () => {
