@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V, rnd, clamp, lerp } from './util.js';
+import { V, rnd, clamp, lerp, times } from './util.js';
 import { FLASHCOL } from './weapons/data.js';
 const MAX = 2600,
   UP = V(0, 1, 0);
@@ -35,8 +35,8 @@ export class FX {
       vertexShader: `attribute vec3 ip,id;attribute vec4 ic,is;varying vec2 u;varying vec4 c;varying float k;varying float sd;
       void main(){u=position.xy;c=ic;k=is.z;sd=is.w;vec4 mv=viewMatrix*vec4(ip,1.);if(is.y>0.){vec3 d=(viewMatrix*vec4(id,0.)).xyz;vec3 s=cross(d,normalize(mv.xyz));float l=length(s);s=l>.001?s/l:vec3(1,0,0);float w=max(is.x,-mv.z*.0009);mv.xyz+=d*position.y*is.y+s*position.x*w;}else{float a=is.w*6.2832;mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));mv.xy+=r*position.xy*is.x;}c*=clamp((-mv.z-.12)/(is.z>1.5&&is.z<2.5?1.4:.35),0.,1.);gl_Position=projectionMatrix*mv;}`,
       fragmentShader: `varying vec2 u;varying vec4 c;varying float k;varying float sd;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){float a;if(k<.5){a=pow(max(0.,1.-length(u)),1.6);}else if(k<1.5){a=smoothstep(1.,.0,abs(u.x));a*=a;a*=smoothstep(1.,.6,abs(u.y));}else if(k<2.5){float r=length(u);float q=n(u*2.2+sd*40.)*.6+n(u*4.6+sd*80.)*.4;a=smoothstep(1.,.15,r+q*.55)*.9;}else{float r=length(u);a=smoothstep(.08,.0,abs(r-.88))*smoothstep(1.,.95,r);}
-      gl_FragColor=vec4(c.rgb*a,c.a*a);if(a<.003)discard;}`
+      void main(){float a,q=1.;if(k<.5){a=pow(max(0.,1.-length(u)),1.6);}else if(k<1.5){a=smoothstep(1.,.0,abs(u.x));a*=a;a*=smoothstep(1.,.6,abs(u.y));}else if(k<2.5||k>3.5){float r=length(u),t=(k<3.?k-2.:k-4.)/.45;vec2 w=vec2(n(u*1.7+sd*17.+t),n(u*1.7-sd*23.-t*1.3))-.5;q=n((u+w*.8)*2.2+sd*40.)*.52+n((u+w*1.2)*5.+sd*80.-t)*.32+n(u*11.+sd*60.)*.16;a=smoothstep(1.,.15,r+q*(.5+t*.4))*.9;q=.72+.56*q;}else{float r=length(u);a=smoothstep(.08,.0,abs(r-.88))*smoothstep(1.,.95,r);}
+      gl_FragColor=vec4(c.rgb*a*q,c.a*a);if(a<.003)discard;}`
     });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false;
@@ -95,6 +95,7 @@ export class FX {
     });
     this.bi = 0;
   }
+  /** k is the look: 0 soft dot, 1 streak, 2 smoke that thins out near the eye, 3 ring, 4 smoke of the own muzzle, which is always near */
   spawn(o) {
     const q = this.p[(this.i = (this.i + 1) % MAX)];
     q.on = !this.mute; // while a replay runs, the live match leaves no sparks in it
@@ -164,6 +165,52 @@ export class FX {
         col: 1
       });
     }
+  }
+  /** a thread of smoke that rises from the muzzle and curls; `hot` from 0 to 1, `lit` how bright the place is, `from` is where the muzzle was a frame ago */
+  wisp(p, from, hot, lit, dt) {
+    const t = this.du.time.value,
+      n = times((45 + 45 * hot) * dt),
+      a = (0.2 + 0.24 * hot) * (0.7 + 0.3 * Math.sin(t * 7.3) * Math.sin(t * 2.9));
+    for (let i = 0; i < n; i++)
+      this.spawn({
+        p: from.clone().lerp(p, (i + 1) / n),
+        v: V(
+          Math.sin(t * 3.1) * 0.05 + Math.sin(t * 7.7 + 1) * 0.03 + rnd(-0.012, 0.012),
+          rnd(0.26, 0.32) + 0.1 * hot,
+          Math.cos(t * 2.6) * 0.05 + Math.sin(t * 6.1) * 0.03 + rnd(-0.012, 0.012)
+        ),
+        life: (0.7 + 0.8 * hot) * rnd(0.75, 1.15),
+        r: 0.95 * lit * a,
+        g: 0.97 * lit * a,
+        b: lit * a,
+        a,
+        s0: 0.006,
+        s1: rnd(0.03, 0.05) + 0.05 * hot,
+        k: 4,
+        drag: 0.5
+      });
+  }
+  /**
+   * Smoke of a shot along d: a cloud in front of the muzzle and two jets to the sides. The longer the weapon has been firing
+   * (hot from 0 to 1), the thicker it gets and the longer it hangs in the air.
+   */
+  gunsmoke(p, d, size, hot, lit, thin = 1) {
+    const side = V(-d.z, 0, d.x).normalize(),
+      a = (0.22 + 0.2 * hot) * thin,
+      c = 0.85 * lit,
+      puff = (v, s, life, k = 1) =>
+        this.spawn({ p, v, life: life * rnd(0.7, 1.2), r: c * a * k, g: c * a * k, b: c * a * k * 1.03, a: a * k, s0: s * 0.3, s1: s * rnd(1, 1.6), k: 4, drag: 4.5, gr: -0.35 });
+    for (let i = times(size * (1 + 1.2 * hot)); i > 0; i--)
+      puff(
+        d
+          .clone()
+          .multiplyScalar(rnd(0.4, 2.4) * Math.sqrt(size))
+          .add(V(rnd(-0.25, 0.25), rnd(-0.05, 0.3), rnd(-0.25, 0.25))),
+        (0.06 + 0.04 * hot) * Math.sqrt(size),
+        0.4 + 0.7 * hot + 0.1 * size
+      );
+    for (const s of [-1, 1])
+      if (Math.random() < 0.35 + 0.3 * size) puff(side.clone().multiplyScalar(s * rnd(0.7, 1.5)).addScaledVector(d, 0.4), 0.045 * Math.sqrt(size), 0.28 + 0.2 * hot, 0.8); // prettier-ignore
   }
   smoke(p, n, count, s, life = 0.8, tint = [0.42, 0.41, 0.4], a = 0.35) {
     for (let i = 0; i < count; i++)
@@ -394,7 +441,8 @@ export class FX {
       }
       q.p.addScaledVector(q.v, dt);
       const t = q.t / q.life,
-        f = q.fade ? (q.k === 2 ? Math.min(1, t * 8) * (1 - t) : 1 - t * t) : 1;
+        smoky = q.k === 2 || q.k === 4,
+        f = q.fade ? (smoky ? Math.min(1, t * 8) * (1 - t) : 1 - t * t) : 1;
       ip[n * 3] = q.p.x;
       ip[n * 3 + 1] = q.p.y;
       ip[n * 3 + 2] = q.p.z;
@@ -416,10 +464,10 @@ export class FX {
       ic[n * 4 + 1] = q.g * f;
       ic[n * 4 + 2] = q.b * f;
       ic[n * 4 + 3] = q.al * f;
-      is[n * 4] = lerp(q.s0, q.s1, q.k === 3 || q.k === 2 ? 1 - (1 - t) * (1 - t) : t);
+      is[n * 4] = lerp(q.s0, q.s1, q.k === 3 || smoky ? 1 - (1 - t) * (1 - t) : t);
       is[n * 4 + 1] = l;
-      is[n * 4 + 2] = q.k;
-      is[n * 4 + 3] = q.rot + (q.k === 2 ? t * 0.1 : 0);
+      is[n * 4 + 2] = smoky ? q.k + 0.45 * t : q.k; // smoke frays as it ages
+      is[n * 4 + 3] = q.rot + (smoky ? t * 0.02 : 0);
       n++;
     }
     this.g.instanceCount = n;

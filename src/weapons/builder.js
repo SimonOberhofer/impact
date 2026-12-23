@@ -194,7 +194,7 @@ export class Build {
     g.translate(x, y, -f);
     return this.add(mat, b < 0.0015 ? g : soften(g));
   }
-  /** cylinder along the barrel, from f to f+l; axis 'x' to the right, 'out' away from the middle, 'y' up */
+  /** cylinder along the barrel, from f to f+l; axis 'x' to the right, 'out' away from the middle, 'y' up; `tube` is the radius of a hole all the way through */
   cyl(mat, x, y, f, r, l, o = {}) {
     const n = o.seg || 24,
       b = Math.min(o.b ?? 0.0015, r * 0.4, l * 0.3),
@@ -210,6 +210,10 @@ export class Build {
     if (o.bore) {
       p[4].x = r2 - b;
       p.splice(5, 1, new THREE.Vector2(o.bore, l), new THREE.Vector2(o.bore, l - (o.deep || 0.03)), new THREE.Vector2(0, l - (o.deep || 0.03)));
+    }
+    if (o.tube) {
+      p[0].x = p[5].x = o.tube;
+      p.push(p[0].clone());
     }
     let g = solid(new THREE.LatheGeometry(p, n));
     g.computeVertexNormals();
@@ -266,13 +270,14 @@ export class Build {
     this.prof(
       mat,
       [
-        [0.024, 0.002 + dy],
-        [0.068, 0.0 + dy],
-        [0.064, -0.03 + dy, 0.071, -0.024 + dy],
+        [0.0565, 0.006 + dy],
+        [0.068, 0.006 + dy],
+        [0.0685, -0.012 + dy],
+        [0.063, -0.03 + dy, 0.07, -0.024 + dy],
         [0.012, -0.036 + dy, 0.044, -0.037 + dy],
-        [0.012, -0.031 + dy],
-        [0.058, -0.025 + dy, 0.044, -0.031 + dy],
-        [0.061, -0.002 + dy]
+        [0.012, -0.0305 + dy],
+        [0.0575, -0.0245 + dy, 0.044, -0.0305 + dy],
+        [0.0615, -0.012 + dy, 0.0625, -0.018 + dy]
       ],
       0.009,
       0.0018
@@ -281,8 +286,8 @@ export class Build {
     this.part('trigger', [0, dy, 0.036]).prof(
       'dark',
       [
-        [0.031, 0.002 + dy],
-        [0.04, 0.002 + dy],
+        [0.031, 0.008 + dy],
+        [0.04, 0.008 + dy],
         [0.036, -0.012 + dy, 0.036, -0.004 + dy],
         [0.042, -0.024 + dy, 0.037, -0.019 + dy],
         [0.036, -0.024 + dy],
