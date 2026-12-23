@@ -7,7 +7,8 @@ const pct = v => Math.round(v * 100) + ' %',
 // key, label, min, max, step, format
 const SLIDERS = [
   ['sens', 'Mouse sensitivity', 0.1, 4, 0.05, two],
-  ['adsSens', 'Sensitivity while aiming', 0.3, 2, 0.05, two],
+  ['adsSens', 'Aiming sensitivity', 0.1, 3, 0.05, two],
+  ['scopeSens', 'Scope sensitivity', 0.1, 3, 0.05, two],
   ['padSens', 'Controller sensitivity', 1, 10, 0.5, plain],
   ['fov', 'Field of view', 80, 120, 1, plain],
   ['vol', 'Volume', 0, 1, 0.05, pct],

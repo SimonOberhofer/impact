@@ -85,6 +85,43 @@ for (const [gun, key] of [
   ok(left < 0.12, `${gun}: a moment later ${(left * 100).toFixed(1)} % of the view is still covered`);
 }
 
+// ---------- sights and scopes turn at a speed of their own, with mouse and controller
+const turn = await p.evaluate(() => {
+  const { local: L, S } = NG,
+    was = [L.id, L.ads, S.adsSens, S.scopeSens],
+    speed = (id, ads, I) => {
+      L.id = id;
+      L.ads = ads;
+      return Math.abs(L.look(1 / 60, { lx: 0, ly: 0, px: 0, py: 0, ...I }).yaw);
+    },
+    // how much faster a weapon turns once both settings are changed
+    factor = (id, ads, I) => {
+      S.adsSens = S.scopeSens = 1;
+      const a = speed(id, ads, I);
+      S.adsSens = 2;
+      S.scopeSens = 0.5;
+      return speed(id, ads, I) / a;
+    },
+    assist = L.assist;
+  L.assist = () => ({ yaw: 0, pitch: 0, slow: 1 });
+  const all = [{ lx: 10 }, { pad: true, px: 1 }].map(I => [
+    factor('m4', 1, I),
+    factor('m16', 1, I),
+    factor('awm', 1, I),
+    factor('m4', 0, I),
+    factor('awm', 0, I)
+  ]);
+  L.assist = assist;
+  [L.id, L.ads, S.adsSens, S.scopeSens] = was;
+  return all;
+});
+turn.forEach((q, i) =>
+  ok(
+    q.map(x => x.toFixed(2)).join() === '2.00,0.50,0.50,1.00,1.00',
+    `${i ? 'controller' : 'mouse'}: sight, two scopes, and from the hip twice: ${q.map(x => x.toFixed(2))}`
+  )
+);
+
 // ---------- zoom, eyepiece, kills, glints
 const r = await p.evaluate(() => {
   const { local: L, input: I, game: G, fx, R, world: W } = NG,
