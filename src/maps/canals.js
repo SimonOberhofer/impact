@@ -160,11 +160,11 @@ export default {
     const G = 3.2,
       house = (x0, x1, z0, z1, m, doors) => {
         const o = { mat: m };
-        wall('x', z0, x0, x1, Q, G, 0.4, doors.n, o);
-        wall('x', z1, x0, x1, Q, G, 0.4, doors.s, o);
-        wall('z', x0, z0 + 0.2, z1 - 0.2, Q, G, 0.4, doors.w, o);
-        wall('z', x1, z0 + 0.2, z1 - 0.2, Q, G, 0.4, doors.e, o);
-        mass(x0 - 0.35, x1 + 0.35, z0 - 0.35, z1 + 0.35, Q + G, R, 'trim', { seg: 1.2 });
+        wall('x', z0, x0, x1, Q, G + 0.1, 0.4, doors.n, o);
+        wall('x', z1, x0, x1, Q, G + 0.1, 0.4, doors.s, o);
+        wall('z', x0, z0 + 0.2, z1 - 0.2, Q, G + 0.1, 0.4, doors.w, o);
+        wall('z', x1, z0 + 0.2, z1 - 0.2, Q, G + 0.1, 0.4, doors.e, o);
+        mass(x0 - 0.4, x1 + 0.4, z0 - 0.4, z1 + 0.4, Q + G, R, 'trim', { seg: 1.2 });
         glow((x0 + x1) / 2, Q + G - 0.1, (z0 + z1) / 2, (x1 - x0) * 0.4, 0.08, 0.14);
       };
     house(-7, 5, -12.4, -6.8, 'paint', { s: [[-1.3, 1.3, 2.5]], n: [[1.6, 4, 2.5]], e: [[-10.6, -8.4, 2.5]] });

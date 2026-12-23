@@ -164,6 +164,41 @@ function wedge(w, h, d, seg) {
   return g;
 }
 
+/** Side piece of a flight of stairs: upright at both ends, and it stands on the floor instead of cutting through it. */
+function stringer(w, h, d, seg) {
+  const UP = 0.4,
+    DOWN = 0.34,
+    n = Math.max(2, Math.round(Math.hypot(h, d) / seg)),
+    pos = [],
+    // slices from the foot (z=+d/2) to the head (z=-d/2); one of them where the lower edge leaves the floor
+    T = [...Array(n + 1).keys()].map(i => i / n);
+  T.push(Math.min(0.99, DOWN / h));
+  T.sort((a, b) => a - b);
+  const P = T.map(t => [d / 2 - d * t, Math.max(0, h * t - DOWN), h * t + UP]),
+    tri = (...v) => v.forEach(p => pos.push(...p)),
+    quad = (a, b, c, e) => (tri(a, b, c), tri(a, c, e));
+  for (let i = 0; i < P.length - 1; i++) {
+    const [z0, l0, u0] = P[i],
+      [z1, l1, u1] = P[i + 1],
+      r = w / 2;
+    if (z0 - z1 < 0.01) continue;
+    quad([r, l0, z0], [r, l1, z1], [r, u1, z1], [r, u0, z0]);
+    quad([-r, l1, z1], [-r, l0, z0], [-r, u0, z0], [-r, u1, z1]);
+    quad([-r, u0, z0], [r, u0, z0], [r, u1, z1], [-r, u1, z1]);
+    quad([-r, l1, z1], [r, l1, z1], [r, l0, z0], [-r, l0, z0]);
+  }
+  for (const [[z, l, u], s] of [
+    [P[0], 1],
+    [P[P.length - 1], -1]
+  ]) {
+    const r = (s * w) / 2;
+    quad([-r, l, z], [r, l, z], [r, u, z], [-r, u, z]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return mergeVertices(g);
+}
 /** thickness of a flight of stairs, drawn and solid */
 const STEP = 0.75;
 /** Sloped slab with the same top as `wedge`: collision for stairs, open underneath so people can walk below. */
@@ -268,14 +303,13 @@ export function makeKit(detail = 1) {
         hh = Math.min(top, o.filled ? top : STEP);
       box(x0 + dx * t, y0 + top - hh, z0 + dz * t, w, hh, sd + 0.03, mat, { ...o, solid: false, ry, b: 0.022, seg: 0.8 });
     }
-    for (const s of [-1, 1]) {
-      // stringers
-      const a = Math.atan2(h, L),
-        len = Math.hypot(h, L),
-        px = (-dz / L) * s * (w / 2 + 0.11),
-        pz = (dx / L) * s * (w / 2 + 0.11);
-      box((x0 + x1) / 2 + px, y0 + h / 2 - 0.32, (z0 + z1) / 2 + pz, 0.22, 0.75, len, 'copper', { ...o, ry, rx: a, b: 0.03 });
-    }
+    const cheek = stringer(0.22, h, L, 0.9 * detail);
+    for (const s of [-1, 1])
+      add(
+        xf(cheek.clone(), (x0 + x1) / 2 + (-dz / L) * s * (w / 2 + 0.11), y0, (z0 + z1) / 2 + (dx / L) * s * (w / 2 + 0.11), ry),
+        o.cheek || 'copper',
+        o
+      );
   };
   const cyl = (x, y, z, r0, r1, h, n, mat, o = {}) => {
     let g = new THREE.CylinderGeometry(r1, r0, h, n, Math.max(1, Math.round(h / 0.9)), !!o.open);
@@ -313,7 +347,7 @@ export function makeKit(detail = 1) {
       )
     };
   };
-  return { add, xf, box, ramp, cyl, glow, pad, finish };
+  return { detail, add, xf, box, ramp, cyl, glow, pad, finish };
 }
 export function buildMap(def) {
   const kit = makeKit(def.detail),
