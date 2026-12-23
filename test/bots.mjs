@@ -5,7 +5,7 @@ const { b, p } = await open({ w: 320, h: 180, settings: { name: 'S', mode, bots:
 await solo(p);
 const r = await p.evaluate(min => {
   const G = NG.game,
-    st = { cause: {}, dist: [], ends: 0, still: 0, n: 0, caps: 0, len: [], final: [] };
+    st = { cause: {}, streaks: {}, dist: [], ends: 0, still: 0, n: 0, caps: 0, len: [], final: [] };
   let began = 0;
   const on = G.on.bind(G);
   G.on = e => {
@@ -17,6 +17,7 @@ const r = await p.evaluate(min => {
       if (G.mode.team && a && v && a !== v && a.team === v.team) st.friendly = (st.friendly || 0) + 1;
     }
     if (e.k === 'cap') st.caps++;
+    if (e.k === 'sup') st.streaks[e.u] = (st.streaks[e.u] || 0) + 1;
     if (e.k === 'start') began = G.time;
     if (e.k === 'end') {
       st.ends++;

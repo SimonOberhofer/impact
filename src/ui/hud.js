@@ -1,6 +1,6 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines with their medals, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { clamp, damp, esc } from '../util.js';
-import { CAUSE, ULTS, WEAPONS } from '../weapons/data.js';
+import { CAUSE, STREAKS, WEAPONS } from '../weapons/data.js';
 import { TEAMCOL, TEAMNAME } from '../game/player.js';
 import { NEMESIS, medals } from '../game/medals.js';
 import { ranking, worth } from '../game/points.js';
@@ -64,14 +64,13 @@ export class Hud {
   hurt(d, p) {
     this.overlay.hurt(d, p);
   }
-  /** returns the points, which also charge the super */
   kill(e, v) {
     const M = medals(e),
       big = M.some(m => m[2]);
     this.overlay.badge(e.c);
     // the kill itself already says that it was the head
     if (M.some(m => m[0] !== 'Headshot')) this.sound.play('medal', { vol: big ? 0.7 : 0.4, rate: big ? 1.12 : 1, wet: 0.2, vary: 0, delay: 0.12 });
-    return this.award('Eliminated', v.name, worth(e), M);
+    this.award('Eliminated', v.name, worth(e), M);
   }
   /** points under the reticle: what for, whom, and a chip for everything special about it */
   award(what, whom, points, chips = []) {
@@ -92,7 +91,6 @@ export class Hud {
         .slice(0, 3)
         .map(m => chip(m[0], m[2]))
         .join('');
-    return points;
   }
   toast(a, b) {
     $('toast').innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`;
@@ -221,7 +219,7 @@ export class Hud {
     const L = this.local;
     this.ability('ag', L.gren, 'grenade', 'grenade');
     this.ability('am', L.mel, 'melee', 'melee');
-    if (L.ult) this.ability('sup', L.sup, L.ult, 'super');
+    this.streaks(me);
   }
   score(me) {
     const G = this.game,
@@ -272,7 +270,7 @@ export class Hud {
     this.cls('mag', 'low', !blade && it.mag <= w.mag * 0.25);
     this.txt('res', blade || it.res === Infinity ? '' : String(it.res));
     this.txt('wn', w.name);
-    const over = L.driveT > L.t ? (L.driveT - L.t) / ULTS.drive.dur : clamp((L.quickT - L.t) / 5, 0, 1);
+    const over = L.driveT > L.t ? (L.driveT - L.t) / STREAKS.drive.dur : clamp((L.quickT - L.t) / 5, 0, 1);
     this.cls('ammo', 'over', over > 0);
     this.sty('ovr', '--g', over.toFixed(2));
     const ic = this.icons[L.id];
@@ -288,6 +286,23 @@ export class Hud {
       )
       .join('');
     this.txt('oth', other, true);
+  }
+  /** one plate per tier: kills on the way there, then the key on the one it would use */
+  streaks(me) {
+    const now = this.local.readyTier();
+    for (let i = 0; i < 3; i++) {
+      const id = 'st' + i,
+        need = me.need[i],
+        got = me.got[i],
+        used = !got && me.run >= need;
+      this.cls(id, 'none', !need && !got);
+      if (!need && !got) continue;
+      const text = i === now ? this.input.hint('super', true) : got ? 'Ready' : used ? 'Used' : `${me.run} / ${need}`;
+      this.txt(id, icon(got || me.str[i]) + (i === now ? text : `<small>${text}</small>`), true);
+      this.sty(id, '--p', got ? 1 : used ? 0 : (me.run / need).toFixed(2));
+      this.cls(id, 'rdy', !!got);
+      this.cls(id, 'key', i === now);
+    }
   }
   ability(id, v, picture, action) {
     this.txt(id, icon(picture) + this.input.hint(action, true), true);

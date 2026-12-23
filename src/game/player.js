@@ -2,6 +2,7 @@
 import { V, clamp } from '../util.js';
 import { DEFAULT_LOADOUT } from '../weapons/data.js';
 import { LADDER } from './gungame.js';
+import { cleanLoadout } from './loadout.js';
 
 export const COLORS = ['#e5484d', '#3e8bff', '#2fb67c', '#f2c230', '#a66bff', '#2cc4c9', '#ff7ab8', '#a3c43a', '#e8eaed', '#6c7583'];
 export const TEAMCOL = ['#3e8bff', '#e5484d'],
@@ -39,7 +40,10 @@ export const CARRY = [
   'resist',
   'resistT',
   'driveT',
-  'heal'
+  'heal',
+  'uavT',
+  'jamT',
+  'crated'
 ];
 export const r2 = x => Math.round(x * 100) / 100,
   r3 = p => [r2(p.x), r2(p.y), r2(p.z)];
@@ -78,6 +82,10 @@ export class Player {
         streak: 0,
         dmg: 0,
         ping: 0,
+        run: 0, // kills of this life that count for the streaks in `str`, which come at `need`; see streaks.js
+        need: [],
+        str: [],
+        got: [null, null, null], // earned and not used yet, by tier
         ...DEFAULT_LOADOUT
       },
       o
@@ -91,10 +99,12 @@ export class Player {
     this.vs = new Map(); // tally against every other player, see against()
     this.lastHit = -99;
     this.multi = 0;
-    this.dry = 0; // deaths since the last kill
     this.lastKill = -99;
-    this.resist = 1; // damage scale while an ultimate runs
+    this.resist = 1; // damage scale while a streak runs
     this.resistT = 0;
+    this.uavT = this.jamT = 0; // until when they last
+    this.dry = 0; // lives in a row without a kill
+    this.crated = false; // the heavy weapon came out of a Supply Drop
     this.heal = null; // steps still to come after a kill
     this.spotT = -9;
     this.stepD = this.glowT = 0;
@@ -117,8 +127,8 @@ export class Player {
     this.from[source] = (this.from[source] || 0) + n;
   }
   pub() {
-    const { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, pri, spe, ult } = this;
-    return { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, pri, spe, ult, p: r3(this.s.p) };
+    const { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, run, need, str, got } = this;
+    return { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, run, need, str, got, ...cleanLoadout(this), p: r3(this.s.p) };
   }
 }
 export function headOf(s, out = V()) {

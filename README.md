@@ -38,7 +38,7 @@ After changing a cut in `src/audio/handling.js` or a finished recording in `src/
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/main.js`                                                   | start-up, frame loop, glue between menu, network and match                                                                                                                          |
 | `src/game.js`, `src/game/`                                      | the match: rules (`host.js`), what everybody sees (`events.js`), combat                                                                                                             |
-| `src/local.js`, `src/local/`                                    | the player at this machine: movement, gunplay, aim, ultimates                                                                                                                       |
+| `src/local.js`, `src/local/`                                    | the player at this machine: movement, gunplay, aim, streaks                                                                                                                         |
 | `src/game/loadout.js`, `src/game/points.js`                     | what a loadout is made of, a new part is one more line there; what everything is worth                                                                                              |
 | `src/replay.js`, `src/game/medals.js`                           | killcam and best kill of the round, filmed by every machine for itself; what is special about a kill                                                                                |
 | `src/weapons/`                                                  | balance (`data.js`), models, animations (`clips.js`), first-person view; newer weapons have a file each                                                                             |
@@ -55,13 +55,14 @@ After changing a cut in `src/audio/handling.js` or a finished recording in `src/
 | `src/room.js`, `src/game/handover.js`                           | opening, joining, coming back, and the change of host                                                                                                                               |
 | `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                                                                                                                                          |
 
-Balance lives in `src/weapons/data.js`: weapons, abilities, ultimates (`ULTS`) and healing after a kill (`KILL_HEAL`).
+Balance lives in `src/weapons/data.js`: weapons, abilities, streaks (`STREAKS`, `GADGETS`) and healing after a kill (`KILL_HEAL`).
 
 ## Tests
 
 Build with `npm run dev` first. Every test is a script in `test/` and explains itself in its first line, for example:
 
-    node test/rules.mjs              # healing, ultimates, explosives
+    node test/rules.mjs              # healing, explosives, what kills are worth
+    node test/streaks.mjs            # all nine streaks: earning, using, shooting them down; `out/s_` for pictures
     node test/avatar.mjs             # weapons in both hands in every pose; `out.jpg aim ak` draws a sheet of pictures
     node test/scope.mjs              # shooting through a scope, also from behind low cover
     node test/kill.mjs               # handling times, hit flashes, the blink before a soldier falls apart, recoil that repeats
@@ -85,5 +86,5 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
 that must not change the game can be checked against the version before it.
 
-`test/mp.mjs`, `test/mpknife.mjs`, `test/mpmaps.mjs`, `test/invite.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
+`test/mp.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/invite.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
 a PeerServer (9002) and `dist/dev.html` served on port 9003.

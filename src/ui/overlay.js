@@ -113,6 +113,7 @@ export class Overlay {
     if (me) {
       this.plates(me);
       this.heavy();
+      this.gadgets(me);
       this.objective.draw(this.x, this.view, this);
       if (me.alive && G.phase === 'play' && !G.wait) this.reticle.draw(this.x, this.view, this.local, this.cam, dt, show);
     }
@@ -176,7 +177,7 @@ export class Overlay {
       u = this.view.u,
       G = this.game;
     for (const k of G.picks.values()) {
-      if (k.y !== 'heavy') continue;
+      if (k.y === 'brick') continue;
       const q = this.project(k.p.clone().add(V(0, 1.5, 0)));
       if (!q) continue;
       const s = u * 0.8;
@@ -192,12 +193,42 @@ export class Overlay {
       x.fillStyle = WHITE;
       x.scale(s, s);
       x.translate(-12, -12);
-      x.fill(iconPath('loadout'), 'evenodd');
+      x.fill(iconPath(k.y === 'crate' ? 'crate' : 'loadout'), 'evenodd');
       x.restore();
       x.font = font(600, 12 * u);
       x.textAlign = 'center';
       x.fillStyle = WHITE;
       x.fillText(Math.round(k.p.distanceTo(this.cam.position)) + ' m', q[0], q[1] + 28 * u);
+    }
+  }
+  /** health and kind of a sentry or drone: the own side always, those of the enemy while they are in view */
+  gadgets(me) {
+    const x = this.x,
+      u = this.view.u,
+      G = this.game;
+    for (const g of G.gadgets.values()) {
+      const top = g.s.p.clone().add(V(0, 1.35, 0)),
+        foe = G.enemy(me, g),
+        q = this.project(top);
+      if (!q || (foe && !G.world.col.los(this.cam.position, top))) continue;
+      const w = 44 * u;
+      x.save();
+      x.translate(q[0], q[1] - 20 * u);
+      x.globalAlpha = this.local.aim?.p === g ? 1 : 0.8;
+      x.fillStyle = foe ? RED : BLUE;
+      x.shadowColor = 'rgba(0,0,0,.8)';
+      x.shadowBlur = 4;
+      x.save();
+      x.scale(0.85 * u, 0.85 * u);
+      x.translate(-12, -12);
+      x.fill(iconPath(g.y), 'evenodd');
+      x.restore();
+      x.shadowBlur = 0;
+      x.fillStyle = 'rgba(0,0,0,.6)';
+      x.fillRect(-w / 2, 14 * u, w, 3.5 * u);
+      x.fillStyle = foe ? RED : BLUE;
+      x.fillRect(-w / 2, 14 * u, (w * g.hp) / g.G.hp, 3.5 * u);
+      x.restore();
     }
   }
   hitMarks(dt) {
@@ -422,6 +453,34 @@ export class Overlay {
     this.dirs = this.dirs.filter(d => d.t < 1.3);
     x.globalAlpha = 1;
   }
+  /** the beam of a UAV going round on the radar */
+  sweep(cx, cy, r) {
+    const x = this.x,
+      a = this.t * 3;
+    x.fillStyle = WHITE;
+    for (let i = 0; i < 6; i++) {
+      x.globalAlpha = 0.16 - i * 0.025;
+      x.beginPath();
+      x.moveTo(cx, cy);
+      x.arc(cx, cy, r, a - (i + 1) * 0.16, a - i * 0.16);
+      x.fill();
+    }
+    x.globalAlpha = 1;
+  }
+  /** nothing but noise: an enemy Counter-UAV */
+  static(cx, cy, r) {
+    const x = this.x;
+    x.save();
+    x.beginPath();
+    x.arc(cx, cy, r, 0, 7);
+    x.clip();
+    x.fillStyle = WHITE;
+    for (let i = 0; i < 46; i++) {
+      x.globalAlpha = 0.1 + Math.random() * 0.35;
+      x.fillRect(cx + (Math.random() * 2 - 1) * r, cy + (Math.random() * 2 - 1) * r, (4 + Math.random() * 20) * this.view.u, 1.6 * this.view.u);
+    }
+    x.restore();
+  }
   radar(me) {
     const x = this.x,
       u = this.view.u,
@@ -481,7 +540,15 @@ export class Overlay {
       x.fillStyle = '#0b0b0c';
       x.fillText(q.l, zx, zy + 4 * u);
     }
-    const n = performance.now();
+    const n = performance.now(),
+      seen = me.alive ? G.radarOf(me) : '';
+    if (seen === 'uav') this.sweep(cx, cy, r);
+    for (const g of G.gadgets.values())
+      if (!G.enemy(me, g) && g.s.p.distanceTo(me.s.p) < R) {
+        x.globalAlpha = 0.6;
+        pt(g.s.p, BLUE, 2.6 * u, 0);
+        x.globalAlpha = 1;
+      }
     if (me.alive)
       for (const p of G.players.values()) {
         if (p === me || !p.alive) continue;
@@ -491,15 +558,17 @@ export class Overlay {
           pt(p.s.p, BLUE, 3.6 * u, p.s.p.y - me.s.p.y);
           continue;
         }
-        const loud = Math.hypot(p.s.v.x, p.s.v.z) > 4.2 || Math.abs(p.s.v.y) > 3 || n - p.spotT < 900;
+        if (seen === 'jam') continue;
+        const loud = seen || Math.hypot(p.s.v.x, p.s.v.z) > 4.2 || Math.abs(p.s.v.y) > 3 || n - p.spotT < 900;
         if (loud) p.rad = n;
         const a = 1 - (n - (p.rad || 0)) / 900;
-        if (a > 0 && d < R) {
+        if (a > 0 && (seen || d < R)) {
           x.globalAlpha = a;
           pt(p.s.p, RED, 4 * u, p.s.p.y - me.s.p.y);
           x.globalAlpha = 1;
         }
       }
+    if (seen === 'jam') this.static(cx, cy, r);
     x.fillStyle = WHITE;
     x.beginPath();
     x.moveTo(cx, cy - 5 * u);

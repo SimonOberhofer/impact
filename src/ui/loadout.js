@@ -98,15 +98,22 @@ export class Loadout {
     this.tabs();
     if (document.activeElement !== $('kitN')) $('kitN').value = this.kit.name;
     const focus = document.activeElement?.closest?.('#load [data-id]')?.dataset.id;
-    $('load').innerHTML = PARTS.map(
-      ({ key, name, ids, info }) =>
-        `<div class="part" data-of="${key}" style="--rows:${rows(ids)};--cols:${Math.ceil(ids.length / rows(ids))}"><h2>${name}</h2><div class="lg">${ids
-          .map(
-            id =>
-              `<button data-id="${id}" data-part="${key}" class="${this.kit[key] === id ? 'on' : ''}" aria-pressed="${this.kit[key] === id}">${picture(id, this.hud.icons)}<span>${esc(info[id].name)}</span></button>`
-          )
-          .join('')}</div></div>`
-    ).join('');
+    const part = ({ key, name, ids, info, streak }) => {
+      const lines = streak ? ids.length : rows(ids);
+      return `<div class="part" data-of="${key}" style="--rows:${lines};--cols:${Math.ceil(ids.length / lines)}"><h2>${name}</h2><div class="lg">${ids
+        .map(
+          id =>
+            `<button data-id="${id}" data-part="${key}" class="${this.kit[key] === id ? 'on' : ''}" aria-pressed="${this.kit[key] === id}">${picture(id, this.hud.icons)}<span>${esc(info[id].name)}</span></button>`
+        )
+        .join('')}</div></div>`;
+    };
+    $('load').innerHTML =
+      PARTS.filter(q => !q.streak)
+        .map(part)
+        .join('') +
+      `<div class="tiers">${PARTS.filter(q => q.streak)
+        .map(part)
+        .join('')}</div>`;
     if (focus) $('load').querySelector(`[data-id="${focus}"]`)?.focus();
     const G = this.game,
       key = this.input.keys.name(this.input.keys.of('loadout')),
@@ -131,7 +138,7 @@ export class Loadout {
     const { name, info } = PARTS.find(p => p.key === part),
       w = info[id];
     replay($('shN'), 'go');
-    $('shT').textContent = w.type || name;
+    $('shT').textContent = w.type || `Streak, ${name.toLowerCase()} in one life`;
     $('shN').textContent = w.name;
     $('shD').textContent = w.desc;
     $('shB').hidden = !w.bars;

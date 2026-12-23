@@ -147,7 +147,12 @@ export class Menu {
   refresh() {
     const S = this.set,
       kit = kitOf(S);
-    $('kit').innerHTML = PARTS.map(({ key, info }) => `<div>${picture(kit[key], this.hud.icons)}<span>${info[kit[key]].name}</span></div>`).join('');
+    // weapons with their names, streaks as icons
+    $('kit').innerHTML = PARTS.map(({ key, info, streak }) => {
+      const { name } = info[kit[key]],
+        img = picture(kit[key], this.hud.icons);
+      return streak ? `<div title="${name}">${img}</div>` : `<div>${img}<span>${name}</span></div>`;
+    }).join('');
     const cycle = (k, label, list) => {
       const i = Math.max(
         0,

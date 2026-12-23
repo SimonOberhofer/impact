@@ -52,7 +52,8 @@ await p.evaluate(() => {
     L = NG.local,
     e = { w: 'm4', c: 1, m: 2, st: 5 };
   G.me.safe = 0;
-  L.sup = 1;
+  G.me.got = ['uav', 'strike', null];
+  G.me.run = 6;
   L.gren = 0.6;
   NG.hud.kill(e, o);
   NG.hud.feed(e, o, G.me);

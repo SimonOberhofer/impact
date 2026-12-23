@@ -1,6 +1,6 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd, times } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, FLASHCOL, clipTime } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, FLASHCOL, UNMANNED, clipTime } from '../weapons/data.js';
 import { surfaceOf } from '../theme.js';
 import { chestOf } from '../game/player.js';
 const D = Math.PI / 180;
@@ -72,7 +72,7 @@ export const Gunplay = {
       this.fx.smoke(m, V(0, 1, 0), 5, 0.09, 0.9, [0.5, 0.52, 0.55], 0.22);
     } else if (e === 'strike') this.strike();
     else if (e === 'cut') this.cut();
-    else if (e === 'release' && this.calling) this.callStrike();
+    else if (e === 'release' && this.calling) this.callIn();
     else if (e === 'release') {
       const o = this.cam.position.clone(),
         d = this.dir();
@@ -375,10 +375,9 @@ export const Gunplay = {
     this.sound.play(crit ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: crit ? 0.9 : 0.62, rate: 1 - 0.23 * left, wet: 0, vary: hp > 0 ? 0.015 : 0 });
     p.av?.hit(sh, crit, v, d);
     this.fx.blood(at, v, crit, sh);
-    this.sup = Math.min(1, this.sup + Math.min(d, 200) * 0.00018);
     this.input.rumble(0, crit ? 0.5 : 0.25, 40);
     // on a client the kill is certain once the damage adds up, so react now instead of one round trip later
-    if (hp <= 0 && !G.isHost && !(n - (p.preK || 0) < 900)) {
+    if (hp <= 0 && !p.gadget && !G.isHost && !(n - (p.preK || 0) < 900)) {
       p.preK = n;
       this.killFeel(crit, this.G.time - (this.lastK ?? -9) < 4.2 ? (this.runK || 0) + 1 : 0);
     }
@@ -388,7 +387,7 @@ export const Gunplay = {
     return p.pend > 0 && this.G.now() - p.pendT <= 600;
   },
   confirm(e, p) {
-    p.pend = Math.max(0, (p.pend || 0) - e.d);
+    if (!UNMANNED.includes(e.w)) p.pend = Math.max(0, (p.pend || 0) - e.d);
     if (e.br) {
       this.hud.mark('break');
       this.input.rumble(0.2, 0.4, 60);
@@ -420,8 +419,7 @@ export const Gunplay = {
     this.lastK = this.G.time;
     if (!(this.G.now() - (v.preK || 0) < 900)) this.killFeel(e.c, this.runK);
     v.preK = 0;
-    const pts = this.hud.kill(e, v);
-    this.sup = Math.min(1, this.sup + pts / 1250);
+    this.hud.kill(e, v);
     this.gren = Math.min(1, this.gren + 0.12);
     if (e.w === 'melee') this.mel = Math.min(1, this.mel + 0.5);
     if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + 5;

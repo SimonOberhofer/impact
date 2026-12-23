@@ -202,6 +202,20 @@ export const EFFECTS = {
       },
       1.7
     ),
+  /** rotors of the Attack Drone, one short piece that overlaps with the next */
+  rotor: () =>
+    sound(0.5, -22, b => {
+      for (const [f, v] of [
+        [168, 0.8],
+        [173, 0.7],
+        [337, 0.4],
+        [508, 0.22]
+      ])
+        for (let i = 0; i < b.length; i++) {
+          const t = i / SR;
+          b[i] += Math.sin(6.2832 * f * t + 0.8 * Math.sin(6.2832 * 43 * t)) * v * Math.sin((Math.PI * t) / 0.5);
+        }
+    }),
   /** whistle of falling shells */
   incoming: () =>
     make(

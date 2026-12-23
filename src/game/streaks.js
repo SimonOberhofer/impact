@@ -1,0 +1,81 @@
+// Streaks: kills in one life earn them, a key uses them. The host counts and hands them out, everybody knows who has what.
+import { V, dirFrom } from '../util.js';
+import { BY_STREAK, HEAVY, MERCY, STREAKS, TIERS } from '../weapons/data.js';
+import { r3 } from './player.js';
+
+const UP = V(0, 1, 0);
+
+export const Streaks = {
+  /** how many tiers this match has: all three, only the first in a duel, none in Gun Game or when the host has turned them off */
+  get tiers() {
+    if (this.cfg.streaks === false || this.gunGame) return 0;
+    return this.mode.duel ? 1 : TIERS.length;
+  },
+  /** what the next life of a player starts with: the streaks to earn and the kills they take */
+  streakGear(p) {
+    const n = this.tiers,
+      need = TIERS.slice(0, n);
+    if (n && p.dry >= MERCY.lives) need[0] = MERCY.kills;
+    return { st: [p.s1, p.s2, p.s3].slice(0, n), nd: need };
+  },
+  /** everybody: the streaks of a life, out of a `sp` or `kit` event; none in Gun Game */
+  setStreaks(p, e) {
+    p.str = e.st || [];
+    p.need = e.nd || [];
+  },
+  /** one kill or zone further in this life */
+  advance(p) {
+    if (!p.alive || !p.need.length) return;
+    const i = p.need.indexOf(p.run + 1);
+    this.emit({ k: 'run', id: p.id, n: p.run + 1, ...(i >= 0 && { i, u: p.str[i] }) });
+  },
+  /** does a kill with w count for the next streak */
+  counts: (p, w) => !BY_STREAK.includes(w) && !(w === HEAVY && p.crated),
+  /** host: a player or a bot uses what it has earned. at: the place, for those that need one; yaw: where a sentry looks first */
+  castStreak(p, u, at, yaw = 0) {
+    const S = STREAKS[u],
+      placed = ['strike', 'crate', 'sentry', 'drone'].includes(u);
+    if (!p.alive || !p.got.includes(u) || (placed && !at)) return;
+    if (placed && at.distanceTo(p.s.p) > (S.range ? S.range + 20 : 8)) return;
+    if (S.resist) {
+      p.resist = S.resist;
+      p.resistT = this.time + S.dur;
+    }
+    if (u === 'drive') p.driveT = p.resistT;
+    this.emit({ k: 'sup', id: p.id, u, p: at && r3(at) });
+    if (u === 'crate') this.addPick('crate', at, S.stay + S.fall, -1, { b: p.id, f: S.fall });
+    else if (u === 'sentry' || u === 'drone') this.addGadget(u, p, at, yaw);
+  },
+  /** what the radar of a player shows: 'uav' everybody, 'jam' nothing, '' whoever makes noise */
+  radarOf(p) {
+    let uav = '';
+    for (const q of this.players.values()) {
+      const foe = this.enemy(p, q);
+      if (foe && q.jamT > this.time) return 'jam';
+      if (!foe && q.uavT > this.time) uav = 'uav';
+    }
+    return uav;
+  },
+  /** level ground for a sentry in front of somebody at `p`, or null */
+  standAt(p, yaw) {
+    const col = this.world.col,
+      f = dirFrom(yaw, 0),
+      from = p.clone().addScaledVector(UP, 0.9);
+    if (col.ray(from, f, 1.9)) return null;
+    const h = col.ray(from.addScaledVector(f, 1.4), V(0, -1, 0), 2.2);
+    return h && h.normal.y > 0.85 ? h.point.clone() : null;
+  },
+  /** nothing between this point and the sky, so that a crate can fall there */
+  openSky(p) {
+    return !this.world.col.ray(p.clone().addScaledVector(UP, 0.3), UP, STREAKS.crate.height);
+  },
+  /** host: whoever stands under a landing crate */
+  crush(k) {
+    const by = this.players.get(k.by),
+      R = STREAKS.crate.r;
+    if (!by) return;
+    for (const v of [...this.players.values()])
+      if (v.alive && this.enemy(by, v) && Math.hypot(v.s.p.x - k.p.x, v.s.p.z - k.p.z) < R && Math.abs(v.s.p.y - k.p.y) < 2)
+        this.damage(v, by, 1000, false, 'crate', [0, -1, 0]);
+  }
+};

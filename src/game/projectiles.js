@@ -1,7 +1,8 @@
 // Grenades, 40 mm shells and rockets. Whoever fired one simulates it and reports the blast.
 import { V, rnd, times } from '../util.js';
-import { BLAST, ULTS } from '../weapons/data.js';
+import { BLAST, STREAKS } from '../weapons/data.js';
 import { ammoMesh, grenadeMesh, rocketMesh, shellMesh } from '../weapons/projectiles.js';
+import { crateMesh } from '../weapons/gadgets.js';
 import { chestOf, headOf, raySeg, r3 } from './player.js';
 const UP = V(0, 1, 0);
 
@@ -11,7 +12,7 @@ export const Projectiles = {
     this.projMesh.a = this.projMesh.r;
     this.strikes = []; // airstrikes called from this machine
     this.beacons = []; // and the marks everybody sees
-    this.pickMesh = { brick: ammoMesh() };
+    this.pickMesh = { brick: ammoMesh(), crate: crateMesh() };
   },
   /** own: simulated here, so this machine decides when it goes off */
   addProj(ty, id, n, p, v, own) {
@@ -34,7 +35,7 @@ export const Projectiles = {
   },
   /** seven shells out of the sky around a point, called by the local player or a bot */
   strike(p, at) {
-    this.strikes.push({ p, at: at.clone(), t: ULTS.strike.delay, n: ULTS.strike.shells });
+    this.strikes.push({ p, at: at.clone(), t: STREAKS.strike.delay, n: STREAKS.strike.shells });
     if (p.id === this.myId) this.mark(at);
   },
   mark(at) {
@@ -42,7 +43,7 @@ export const Projectiles = {
     this.sound.play('incoming', { pos: at, vol: 1, ref: 14, wet: 0.4 });
   },
   stepStrikes(dt) {
-    const U = ULTS.strike;
+    const U = STREAKS.strike;
     for (const s of this.strikes)
       if ((s.t -= dt) <= 0 && s.n > 0) {
         const first = s.n-- === U.shells,
@@ -86,7 +87,7 @@ export const Projectiles = {
         const h = this.world.col.ray(q.p, d, L + 0.1),
           ow = this.players.get(q.id);
         let direct = null;
-        for (const p of this.players.values())
+        for (const p of this.targets())
           if (p.alive && ow && this.enemy(ow, p)) {
             const c = raySeg(q.p, d, p.s.p.clone().add(V(0, 0.2, 0)), headOf(p.s, V()));
             if (c.dist < B.reach && c.t < L + 0.3 && (!h || c.t < h.dist)) direct = p;
@@ -161,7 +162,7 @@ export const Projectiles = {
   area(p, c, { r: R, dmg, direct = 0, cause: w }, hit) {
     const up = c.clone().add(V(0, 0.25, 0));
     let n = 0;
-    for (const v of this.players.values()) {
+    for (const v of [...this.targets()]) {
       if (!v.alive || (v !== p && !this.enemy(p, v)) || (w === 'slam' && v === p)) continue;
       const t = chestOf(v.s),
         d = Math.max(0, Math.min(t.distanceTo(c), v.s.p.distanceTo(c)) - 0.4);

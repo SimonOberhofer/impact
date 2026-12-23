@@ -2,7 +2,7 @@
 // so nothing extra goes over the wire.
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
-import { BLADE_CLIPS, LAUNCHER, PUNCH, QUICK, WEAPONS, WEAPON_IDS, clipTime } from './weapons/data.js';
+import { BLADE_CLIPS, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS, clipTime } from './weapons/data.js';
 import { FOE, FRIEND, chestOf, headOf, raySeg } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf } from './weapons/clips.js';
@@ -88,7 +88,7 @@ export class Replay {
   /** is this the best that anybody has done so far? All kills in quick succession count together, each with what it has to show */
   rate(e, at) {
     this.runs.delete(e.v);
-    if (e.b === e.v || e.gh) return;
+    if (e.b === e.v || e.gh || UNMANNED.includes(e.w)) return; // nobody sees through the eyes of a sentry
     const old = this.runs.get(e.b) || [],
       run = at - old.at(-1)?.at < BEST.gap ? old.filter(k => at - k.at < BEST.longest - BEST.before) : [];
     run.push({ e, at, from: Math.min(at, this.thrown(e, at) + BEST.before - LEAD) });

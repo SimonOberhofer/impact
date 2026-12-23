@@ -4,7 +4,7 @@ const STREAK = { 5: ['Killing Spree', 100], 8: ['Unstoppable', 150], 12: ['Untou
 
 /** unanswered kills after which somebody is your nemesis */
 export const NEMESIS = 3;
-/** kill: 'kill' event with `rv`, the unanswered kills it pays back, and `run`, the killer's own. Returns [name, points, big]. */
+/** kill: 'kill' event with `sd`, 1 or 2 for ending a streak of five or eight, `rv`, the unanswered kills it pays back, and `run`, the killer's own. Returns [name, points, big]. */
 export function medals(e) {
   const L = [];
   if (e.m >= 2) L.push([MULTI[Math.min(e.m, 6)], 50 * (e.m - 1), e.m > 2]);
@@ -26,11 +26,12 @@ export function skill(e) {
   add(e.c && e.w === 'knife', 'Backstab', 50);
   add(!e.c && e.w === 'knife', 'Blade Work', 25);
   add(e.ds >= 38 && e.w !== 'fall', 'Longshot', 50);
-  add(e.sd, 'Shutdown', 50);
+  add(e.sd, 'Shutdown', 75 * e.sd, e.sd > 1);
   add(e.ai, 'Airborne', 25);
   add(e.w === 'melee', 'Knockout', 25);
   add(e.w === 'slam', 'Ground Zero', 25);
   add(e.w === 'strike', 'Special Delivery', 25);
+  add(e.w === 'crate', 'Dead Weight', 100, true);
   add(e.w === 'fall', 'Long Way Down', 25);
   add(e.gh, 'Afterlife', 25);
   add(e.lo, 'Close Call', 25);

@@ -124,7 +124,10 @@ export class Lobby {
         'skill',
         C.skill,
         SKILLS.map((n, i) => [i, n])
-      )}</div></div>`;
+      )}</div><div>${seg('Streaks', 'streaks', +(C.streaks !== false), [
+        [1, 'On'],
+        [0, 'Off']
+      ])}</div></div>`;
     castFrom($('cfg'), game);
     if (host)
       for (const b of $('cfg').querySelectorAll('.seg button'))
@@ -135,7 +138,7 @@ export class Lobby {
             set.map = set.vote ? '' : v === 'pick' ? C.map : v;
             game.cfg = { ...C, rot: set.vote ? 2 : set.map ? 0 : 1, map: set.map || C.map };
           } else {
-            const val = k === 'mode' ? v : +v;
+            const val = k === 'mode' ? v : k === 'streaks' ? v === '1' : +v;
             game.cfg = { ...C, [k]: val };
             set[k === 'bots' ? 'roomBots' : k] = val;
           }
