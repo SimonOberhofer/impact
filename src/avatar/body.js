@@ -2,32 +2,34 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { wearMat } from '../weapons/materials.js';
-import { gloveGeo, knuckleGeo } from '../weapons/hands.js';
+import { gloveGeo, knuckleGeo, WRIST } from '../weapons/hands.js';
 import { band, box, cable, folds, loft, plate, sculpt, setDetail, strap, wrinkle } from './shape.js';
 import { occlude } from './occlude.js';
 import { clamp, smooth } from '../util.js';
 
 /** gloves are a little larger than in the first person, to go with the thick sleeves */
 export const HAND = 1.1;
+/** from the elbow to the wrist */
+export const FOREARM = 0.262;
 
-/** what the pieces are made of: colour, roughness, metalness, 1 for woven cloth, 1 for camouflage. team... wears the colour of the player */
+/** what the pieces are made of: colour, roughness, metalness, 1 for woven cloth. team... wears the colour of the player */
 const STUFF = {
-  camo: [0xffffff, 0.95, 0, 1, 1],
-  vest: [0x59534a, 0.85, 0, 0.8],
+  trousers: [0x373a40, 0.95, 0, 1],
+  shirt: [0x3a3e44, 0.95, 0, 1],
+  shell: [0x2a2d31, 0.7, 0.05, 0.3],
+  vest: [0x202226, 0.85, 0, 0.8],
   gear: [0x191b1e, 0.75, 0.05, 0.6],
   hard: [0x25282c, 0.5, 0.15, 0],
   mask: [0x26292d, 0.95, 0, 1],
   glove: [0x24262a, 0.85, 0, 0.6],
-  boot: [0x2b2723, 0.8, 0, 0.3],
+  boot: [0x17181a, 0.8, 0, 0.3],
   sole: [0x0e0f10, 0.9, 0, 0],
   lace: [0x17181a, 0.9, 0, 1],
   metal: [0x9a9fa6, 0.35, 0.9, 0],
   team: [0xffffff, 0.5, 0.05, 0],
-  teamShirt: [0x9c9c9c, 0.92, 0, 1],
+  teamCloth: [0xb0b0b0, 0.92, 0, 1],
   teamLens: [0xffffff, 0.09, 0.85, 0]
 };
-/** four greys that go with every player's colour */
-const CAMO = [0x55565a, 0x3c3e43, 0x74736f, 0x1d1f22].map(c => new THREE.Color(c));
 
 /** triangles without an area have no normal, and every piece brings along what it is made of */
 function clean(g, mat) {
@@ -35,8 +37,7 @@ function clean(g, mat) {
   const P = g.attributes.position.array,
     N = g.attributes.normal.array,
     C = g.attributes.color?.array,
-    [hex, rough, metal, weave, camo = 0] = STUFF[mat],
-    surf = [rough, metal, weave, camo],
+    [hex, ...surf] = STUFF[mat],
     tint = new THREE.Color(hex).toArray(),
     out = { position: [], normal: [], color: [], surf: [] },
     a = new THREE.Vector3(),
@@ -49,7 +50,7 @@ function clean(g, mat) {
     out.surf.push(...surf, ...surf, ...surf);
   }
   const o = new THREE.BufferGeometry();
-  for (const n in out) o.setAttribute(n, new THREE.Float32BufferAttribute(out[n], n === 'surf' ? 4 : 3));
+  for (const n in out) o.setAttribute(n, new THREE.Float32BufferAttribute(out[n], 3));
   return o;
 }
 
@@ -78,19 +79,10 @@ export function geos(far = false) {
   return (GEO[far] = B);
 }
 
-/** a pouch with a lid, at angle a (degrees, 0 in front) of the belt */
-function pouch(add, a, w, h, d) {
-  const r = (a * Math.PI) / 180,
-    x = Math.sin(r) * (0.16 + d / 2),
-    z = -Math.cos(r) * (0.12 + d / 2),
-    turn = [0, -r, 0];
-  add('pelvis', 'vest', box(w, h, d, 0.011, x, 0.042, z, turn), box(w * 1.06, h * 0.3, d * 1.1, 0.006, x, 0.042 + h * 0.36, z, turn));
-  add('pelvis', 'gear', box(0.014, h * 0.26, d * 1.16, 0.003, x, 0.042 + h * 0.16, z, turn));
-}
 function hips(add) {
   add(
     'pelvis',
-    'camo',
+    'trousers',
     loft(
       [
         [-0.13, 0.02, 0.035],
@@ -104,22 +96,19 @@ function hips(add) {
       { n: 24, m: 16, sq: 2.35, fold: wrinkle(-0.05, 0.08, 0.008, 80) }
     )
   );
-  add('pelvis', 'gear', band(0.078, 0.044, 0.155, 0.115, 0.01, 0, 0.003, { n: 26, sq: 2.35 }));
-  add('pelvis', 'metal', box(0.05, 0.034, 0.012, 0.004, 0, 0.078, -0.124));
-  pouch(add, -95, 0.085, 0.105, 0.055);
-  pouch(add, 150, 0.1, 0.09, 0.055);
-  pouch(add, -145, 0.075, 0.1, 0.05);
+  add('pelvis', 'gear', band(0.078, 0.044, 0.155, 0.115, 0.015, 0, 0.003, { n: 26, sq: 2.35 }));
+  add('pelvis', 'metal', box(0.05, 0.034, 0.012, 0.004, 0, 0.078, -0.129));
 }
 
 function torso(add) {
   add(
     'chest',
-    'teamShirt',
+    'shirt',
     loft(
       [
         [-0.06, 0.1, 0.082],
-        [-0.045, 0.136, 0.098],
-        [0.03, 0.144, 0.104],
+        [-0.045, 0.13, 0.092],
+        [0.03, 0.142, 0.102],
         [0.1, 0.153, 0.109],
         [0.17, 0.169, 0.115],
         [0.24, 0.185, 0.12],
@@ -193,15 +182,12 @@ function torso(add) {
     add('chest', 'hard', box(0.053, 0.06, 0.022, 0.005, x, 0.167, z + 0.002, turn), box(0.057, 0.012, 0.026, 0.004, x, 0.197, z + 0.002, turn));
     add('chest', 'gear', box(0.014, 0.075, 0.041, 0.003, x, 0.117, z, turn));
   }
-  for (const y of [0.222, 0.246])
-    add('chest', 'gear', plate([y - 0.006, y + 0.006].map(h => [h, 0.18, 0.121, 0, 0, -36, 36]), { t: 0.0385, bevel: 0.002, n: 10, m: 1, sq: 2.6 })); // prettier-ignore
+  for (const [y, a] of [[0.222, 0], [0.246, 0], [0.1, 180], [0.14, 180], [0.18, 180]]) // prettier-ignore
+    add('chest', 'gear', plate([y - 0.006, y + 0.006].map(h => [h, 0.18, 0.121, 0, 0, a - 36, a + 36]), { t: a ? 0.032 : 0.0385, bevel: 0.002, n: 10, m: 1, sq: 2.6 })); // prettier-ignore
   // badges in front and behind, radio with its aerial
-  add('chest', 'team', box(0.1, 0.036, 0.009, 0.003, 0, 0.292, -0.158, [0.05, 0, 0]), box(0.18, 0.05, 0.009, 0.003, 0, 0.302, 0.155, [-0.02, 0, 0]));
+  add('chest', 'team', box(0.1, 0.036, 0.009, 0.003, 0, 0.292, -0.158, [0.05, 0, 0]), box(0.2, 0.062, 0.009, 0.003, 0, 0.27, 0.156, [-0.02, 0, 0]));
   add('chest', 'hard', box(0.046, 0.088, 0.034, 0.007, -0.16, 0.235, -0.088, [0, 0.95, 0]));
   add('chest', 'gear', new THREE.CylinderGeometry(0.004, 0.0055, 0.15, 6).translate(-0.17, 0.35, -0.08));
-  // flat pack
-  add('chest', 'vest', box(0.2, 0.22, 0.06, 0.022, 0, 0.15, 0.176), box(0.15, 0.1, 0.035, 0.014, 0, 0.115, 0.215), box(0.155, 0.03, 0.04, 0.008, 0, 0.16, 0.215)); // prettier-ignore
-  add('chest', 'gear', ...[-0.06, 0.06].map(x => box(0.018, 0.2, 0.008, 0.003, x, 0.15, 0.206)));
 }
 
 function head(add) {
@@ -239,7 +225,7 @@ function head(add) {
         low = clamp((0.085 - p.y) / 0.045, 0, 1);
       p.y -= low * (0.05 * smooth((a - 1.85) / 0.5) - 0.012 * bell(a - 1.4, 0.35));
     }); // prettier-ignore
-  add('head', 'camo', shell(0, [[0.038, 0.09, 0.112], [0.04, 0.114, 0.137], [0.07, 0.1165, 0.14], [0.1, 0.11, 0.132], [0.135, 0.084, 0.102], [0.156, 0.045, 0.056], [0.163, 0.003, 0.004]])); // prettier-ignore
+  add('head', 'shell', shell(0, [[0.038, 0.09, 0.112], [0.04, 0.114, 0.137], [0.07, 0.1165, 0.14], [0.1, 0.11, 0.132], [0.135, 0.084, 0.102], [0.156, 0.045, 0.056], [0.163, 0.003, 0.004]])); // prettier-ignore
   add('head', 'gear', shell(0.0015, [[0.036, 0.09, 0.112], [0.036, 0.1145, 0.1375], [0.046, 0.1165, 0.1395], [0.048, 0.1, 0.12]], { m: 4 })); // prettier-ignore
   // mount for night vision in front, battery behind
   add(
@@ -276,7 +262,7 @@ function arm(add, n, s) {
   const o = { side: s };
   add(
     'ua' + n,
-    'teamShirt',
+    'shirt',
     loft(
       [
         [-0.316, 0.03, 0.03],
@@ -294,7 +280,7 @@ function arm(add, n, s) {
   );
   add(
     'fa' + n,
-    'teamShirt',
+    'shirt',
     loft(
       [
         [-0.232, 0.022, 0.024],
@@ -310,7 +296,7 @@ function arm(add, n, s) {
       { ...o, n: 18, m: 24, fold: folds(wrinkle(-0.03, 0.09, 0.012, 100), wrinkle(-0.18, 0.08, 0.01, 105)) }
     )
   );
-  // elbow pad, pocket with a flap below the shoulder
+  // elbow pad
   add(
     'fa' + n,
     'hard',
@@ -324,28 +310,21 @@ function arm(add, n, s) {
     )
   );
   add('fa' + n, 'gear', band(-0.03, 0.016, 0.054, 0.059, 0.006));
-  add(
-    'ua' + n,
-    'vest',
-    plate(
-      [
-        [-0.15, 0.06, 0.066, 0.002, 0, 62, 118],
-        [-0.075, 0.064, 0.0705, 0.002, 0, 60, 120]
-      ],
-      { ...o, t: 0.01, bevel: 0.005, n: 6, m: 4 }
-    )
-  );
-  add('ua' + n, 'team', plate([[-0.135, 0.071, 0.077, 0.002, 0, 72, 108], [-0.095, 0.074, 0.08, 0.002, 0, 72, 108]], { ...o, t: 0.0035, bevel: 0.002, n: 4, m: 2 })); // prettier-ignore
-  add('hd' + n, 'glove', gloveGeo(s < 0).scale(HAND, HAND, HAND));
+  // a band around the upper arm in the colour of the player
+  const y = -0.135;
+  add('ua' + n, 'teamCloth', loft([[y - 0.034, 0.05, 0.055], [y - 0.033, 0.066, 0.072], [y, 0.0685, 0.075], [y + 0.033, 0.069, 0.076], [y + 0.034, 0.055, 0.06]], { ...o, n: 20, m: 8 })); // prettier-ignore
+  // the glove goes over the joint and the cuff ends inside it, so that no bend of the wrist opens a gap
+  const wrist = loft([[0.024, 0.014, 0.026, 0.029, 0.004], [0.046, 0.0255, 0.0335, 0.0245, 0.004], [0.07, 0.029, 0.031, 0.021, 0.004], [0.092, 0.0275, 0.0285, WRIST.x, 0.004], [0.107, 0.012, 0.013, WRIST.x, 0.004]], { ...o, n: 16, m: 10 }).rotateX(Math.PI / 2); // prettier-ignore
+  add('hd' + n, 'glove', gloveGeo(s < 0).scale(HAND, HAND, HAND), wrist.scale(HAND, HAND, HAND));
   add('hd' + n, 'hard', knuckleGeo(s < 0).scale(HAND, HAND, HAND));
-  add('fa' + n, 'gear', band(-0.226, 0.034, 0.031, 0.031, 0.008));
+  add('fa' + n, 'gear', loft([[-0.279, 0.012, 0.013], [-0.268, 0.029, 0.03], [-0.25, 0.036, 0.037], [-0.215, 0.041, 0.043], [-0.207, 0.036, 0.038]], { ...o, n: 18, m: 9 })); // prettier-ignore
 }
 
 function leg(add, n, s) {
   const o = { side: s };
   add(
     'th' + n,
-    'camo',
+    'trousers',
     loft(
       [
         [-0.485, 0.02, 0.02],
@@ -359,28 +338,12 @@ function leg(add, n, s) {
         [0.09, 0.03, 0.04]
       ],
       { ...o, n: 20, m: 40, fold: folds(wrinkle(-0.41, 0.08, 0.011, 85), wrinkle(-0.02, 0.1, 0.0095, 65), wrinkle(-0.22, 0.13, 0.005, 42, 1)) }
-    ),
-    // cargo pocket with its flap
-    plate(
-      [
-        [-0.285, 0.079, 0.086, 0.002, -0.005, 50, 118],
-        [-0.2, 0.087, 0.096, 0.002, -0.005, 48, 122],
-        [-0.13, 0.092, 0.101, 0.002, -0.004, 50, 120]
-      ],
-      { ...o, t: 0.013, bevel: 0.008, n: 8, m: 5 }
-    ),
-    plate(
-      [
-        [-0.158, 0.09, 0.099, 0.002, -0.004, 47, 123],
-        [-0.122, 0.092, 0.102, 0.002, -0.004, 47, 123]
-      ],
-      { ...o, t: 0.018, bevel: 0.005, n: 8, m: 2 }
     )
   );
   // trousers bloused over the boots
   add(
     'sh' + n,
-    'camo',
+    'trousers',
     loft(
       [
         [-0.268, 0.04, 0.044, 0, 0.006],
@@ -476,11 +439,6 @@ function boot(add, n, o) {
   );
 }
 
-const PATTERN = `
-if(vSurf.w>.5){vec3 c=vOp*vec3(13.,25.,13.);c+=(n3(c*2.7)-.5)*.8;
-float a=n3(c+3.7),b=n3(c*1.35+19.),d=n3(c*vec3(2.,3.4,2.)+41.),e=.025;
-vec3 k=mix(camo[0],camo[1],smoothstep(.52-e,.52+e,a));k=mix(k,camo[2],smoothstep(.6-e,.6+e,b));k=mix(k,camo[3],smoothstep(.72-e,.72+e,d));diffuseColor.rgb*=k;}`;
-
 /** the surface of a soldier: colour, roughness and weave come with the geometry; u holds the light around the outline and the flash of a hit */
 export function rimMat(o, u) {
   const m = wearMat({ vertexColors: true, ...o }, 0.8, 1),
@@ -493,15 +451,11 @@ export function rimMat(o, u) {
     f(s, r);
     s.uniforms.rim = u.rim;
     s.uniforms.fl = u.fl;
-    s.uniforms.camo = { value: CAMO };
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 surf;varying vec4 vSurf;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 surf;varying vec3 vSurf;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf=surf;');
-    let q = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rim,fl,camo[4];varying vec4 vSurf;');
+    let q = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rim,fl;varying vec3 vSurf;');
     q = put(q, 'vOp*60.0', 'vOp*mix(18.,84.,vSurf.z)');
-    // camouflage lies in lying blotches of four colours
-    q = put(q, '(wn-.5)*0.44;', '(wn-.5)*mix(.44,.12,step(.5,vSurf.w)*step(vSurf.w,1.5));');
-    q = put(q, '#include <color_fragment>', '#include <color_fragment>' + PATTERN);
     q = put(q, 'clamp(roughness+', 'clamp(vSurf.x+');
     q = put(q, '#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.y;');
     q = put(

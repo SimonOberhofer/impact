@@ -1,10 +1,10 @@
 // node test/geometry.mjs   finds broken normals, which turn into black or blinking pixels on some graphics cards,
-// and faces of a weapon that lie in the same plane, which flicker
+// gaps between glove and sleeve, and faces of a weapon that lie in the same plane, which flicker
 import * as THREE from 'three';
 import { MODELS } from '../src/weapons/models.js';
 import { MAT } from '../src/weapons/materials.js';
-import { buildHand } from '../src/weapons/hands.js';
-import { geos } from '../src/avatar/body.js';
+import { buildHand, WRIST } from '../src/weapons/hands.js';
+import { FOREARM, HAND, geos } from '../src/avatar/body.js';
 import { MAPS } from '../src/maps/index.js';
 import { buildMap } from '../src/mapkit.js';
 let bad = 0;
@@ -59,6 +59,13 @@ walk('hand', buildHand(false));
 walk('hand left', buildHand(true));
 for (const far of [false, true])
   for (const [n, L] of Object.entries(geos(far))) for (const [m, g] of Object.entries(L)) check('soldier ' + n + ' ' + m, g);
+// glove and sleeve both reach past the wrist, otherwise a bent hand floats in front of the arm
+for (const far of [false, true])
+  for (const n of ['L', 'R']) {
+    const B = geos(far),
+      size = b => new THREE.Box3().setFromBufferAttribute(B[b + n].body.attributes.position);
+    if (size('hd').max.z < WRIST.z * HAND + 0.02 || size('fa').min.y > -FOREARM - 0.01) (bad++, console.log('FAIL gap at the wrist', n, far));
+  }
 for (const m of MAPS) for (const [k, g] of Object.entries(buildMap(m).visual)) check(m.id + ' ' + k, g);
 console.log(bad ? bad + ' broken places' : 'ok   all normals fine, no weapon flickers');
 process.exit(bad ? 1 : 0);

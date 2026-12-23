@@ -5,7 +5,7 @@ import { anchors, WRIST } from './weapons/hands.js';
 import { BLADE_CLIPS, WEAPONS } from './weapons/data.js';
 import { grenadeMesh } from './weapons/projectiles.js';
 import { actOf } from './game/acts.js';
-import { geos, rimMat, HAND } from './avatar/body.js';
+import { FOREARM, HAND, geos, rimMat } from './avatar/body.js';
 import { holdOf } from './avatar/holds.js';
 import { Action } from './avatar/action.js';
 import { V, angDiff, clamp, damp, lerp, rnd, times, smooth, Spring } from './util.js';
@@ -14,7 +14,7 @@ let NADE;
 const THIGH = 0.43,
   SHIN = 0.385,
   UA = 0.292,
-  FA = 0.262,
+  FA = FOREARM,
   /** ankle above the ground with the sole flat */
   ANKLE = 0.076,
   X = V(1, 0, 0),
