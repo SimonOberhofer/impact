@@ -34,7 +34,7 @@ const SK = [
   { react: 0.2, turn: 12, err: 1.7, settle: 3.6, head: 0.48, fire: 1, str: 1 }
 ];
 /** distances at which a bot reaches for its special weapon */
-const SPECIAL_RANGE = { r870: [0, 8], aa12: [0, 7], fusion: [4, 17], awm: [24, 99], m79: [9, 20], beam: [4, 24] };
+const SPECIAL_RANGE = { r870: [0, 10], aa12: [0, 7], fusion: [4, 17], awm: [24, 99], m79: [9, 20], beam: [4, 24] };
 
 const TIMERS = ['think', 'cd', 'nade', 'slap', 'wait', 'strT', 'repath', 'hop', 'crouchT'];
 const DEG = Math.PI / 180,

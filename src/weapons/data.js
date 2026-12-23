@@ -81,9 +81,9 @@ export const WEAPONS = {
   r870: {
     name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. Two good hits up close, or one to the head from a step away.',
     mode: 'semi', rpm: 72, mag: 5, reserve: 4, reserveMax: 12, brick: 4, shell: 0.4, reloadIn: 0.296, reloadOut: 0.313, reloadPump: 0.55,
-    body: 14, crit: 18, pellets: 12, cone: 2.9, adsCone: 2.45, r0: 6.5, r1: 15, min: 0.1, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
+    body: 15, crit: 18, pellets: 12, cone: 2.6, adsCone: 2.05, r0: 9, r1: 19, min: 0.12, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
     kick: [4.6, 0.9], kickRet: 6, vm: { z: 0.13, up: 13, roll: 5, y: 0.02 }, move: 1, shake: 1.6, equip: 0.32, pump: true,
-    tracer: 'pellet', flash: 1.5, caseScale: 1.8, loud: true, reticle: 'spread', bot: [5, 0.1], force: 8, bars: [0.8, 0.15, 0.25, 0.8]
+    tracer: 'pellet', flash: 1.5, caseScale: 1.8, loud: true, reticle: 'spread', bot: [5, 0.1], force: 8, bars: [0.85, 0.2, 0.25, 0.8]
   },
   aa12: {
     name: 'AA-12', type: 'Automatic Shotgun', slot: 1, desc: 'Hold the trigger and walk forward.',
@@ -153,8 +153,11 @@ export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', s1: 'uav', s2: 'strike'
 
 export const ABILITIES = {
   grenade: { name: 'Frag Grenade', cd: 16, dmg: 165, r: 6.2 },
-  melee: { name: 'Melee', cd: 10, dmg: 110, base: 70, range: 3.6 }
+  /** a finisher: whoever has no more than `dmg` left goes down, somebody untouched only takes the share `fresh` of it. base: before it is charged again */
+  melee: { name: 'Melee', cd: 10, dmg: 110, base: 70, fresh: 0.35, range: 3.6 }
 };
+/** what a punch of d damage does to somebody with that much life, shield included */
+export const punch = (d, life) => d * (1 - (1 - ABILITIES.melee.fresh) * Math.min(1, Math.max(0, life - d) / (200 - d)));
 /** kills in one life, or zones taken, that earn a streak; one is chosen per tier. A duel stops after the first */
 export const TIERS = [3, 5, 8];
 /** kills for the first one after so many lives without any */

@@ -1,6 +1,6 @@
 // The rules. Only the host runs this: roster, requests, damage, kills, spawns and the clock.
 import { V, clamp, rnd, pick } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, BLAST, LATE, REGEN, STREAKS, TIERS } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, BLAST, LATE, REGEN, STREAKS, TIERS, punch } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
@@ -236,6 +236,7 @@ export const Host = {
     if (v?.gadget) return this.wear(v, by, d);
     if (!v || !v.alive || this.wait || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
       return;
+    if (w === 'melee') d = punch(d, v.hp + v.sh);
     if (v.resistT > this.time) d *= v.resist;
     if (this.time < (v.safe || 0) && by !== v) d *= 0.2;
     d = Math.round(d);

@@ -233,6 +233,28 @@ const out = await p.evaluate(() => {
   ok(L.it && L.vm.busy === 'super', 'a shockwave with an empty launcher in hand');
   run(1.5);
   ok(L.id !== 'rpg' && !L.inv.rpg, 'the launcher is put away afterwards');
+  // a punch finishes people off: all its damage to the weak, little to somebody untouched, and the number shown is the one that counts
+  const punches = [200, 150, 110, 60].map(life => {
+    back();
+    L.mv.reset(home, (L.yaw = best[1]));
+    L.pitch = 0;
+    place(A, 1.5);
+    A.hp = Math.min(100, life);
+    A.sh = life - A.hp;
+    let said = 0;
+    const hud = NG.hud.hit;
+    NG.hud.hit = (q, d) => (said = d);
+    L.mel = 1;
+    L.meleeCd = 0;
+    NG.input.edge.add('KeyV');
+    run(0.4);
+    NG.hud.hit = hud;
+    return [said, A.alive];
+  });
+  ok(
+    punches.map(q => q[0]).join() === '39,78,110,110' && punches.map(q => q[1]).join() === 'true,true,false,false',
+    'a punch is a finisher: ' + punches.join(' | ')
+  );
   // one rocket, then the launcher is gone, also for whoever switches away at once
   for (const quick of [false, true]) {
     back();
