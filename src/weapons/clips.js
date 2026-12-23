@@ -4,14 +4,37 @@
 //   parts  the same per moving part, vis switches parts on and off
 //   lh/rh  [t, anchor, x, y, z, rx, ry, rz, ease]  hand positions relative to an anchor of the model
 //   open   [from, to]  the right hand lets go
+// Without an ease a key is passed without stopping, see curve().
 //   ev     [t, kind, value, volume]  s sound, k knock, ammo, dropmag, case ...
 import { clamp, lerp, smooth } from '../util.js';
 import { KNIFE_CLIPS } from './knife.js';
 
 export const ease = { s: smooth, i: t => t * t, i3: t => t * t * t, o: t => 1 - (1 - t) * (1 - t), l: t => t, b: t => { const c = 2.2; t -= 1; return 1 + (c + 1) * t * t * t + c * t * t; } };
+/** how fast those begin and end, compared with going straight */
+const SPEED = { s: [0, 0], i: [0, 2], i3: [0, 3], o: [2, 0], l: [1, 1], b: [5.2, 0] };
+const same = (a, b) => (a * b > 0 ? Math.sign(a) * Math.min(Math.abs(a), 3 * Math.abs(b)) : 0);
+/**
+ * A keyframe without an ease is a point on a curve: the movement runs through it without stopping and never past it,
+ * and only rests where it turns around. `v(i)` is the value at key i, `e` the place of the ease in a key.
+ */
+export function curve(keys, i, t, e, v) {
+  const a = keys[i], b = keys[i + 1]; if (!b) return v(i);
+  const L = b[0] - a[0], u = L > 0 ? clamp((t - a[0]) / L, 0, 1) : 1, va = v(i), vb = v(i + 1), d = vb - va;
+  if (b[e]) return va + d * ease[b[e]](u);
+  if (!d) return va;
+  // speed at key k, where this stretch meets the one next to it (`n` keys further, `at` which end of its ease)
+  const meet = (o, k, at) => {
+    if (o < 0 || k >= keys.length) return 0;
+    const l = keys[k][0] - keys[o][0], q = l > 0 ? (v(k) - v(o)) / l : 0, own = d / L, how = keys[k][e];
+    if (how) return same(q * SPEED[how][at], own);
+    return q * own > 0 ? 3 / ((1 + L / (L + l)) / q + (1 + l / (L + l)) / own) : 0;
+  };
+  const m0 = meet(i - 1, i, 1) * L, m1 = meet(i + 1, i + 2, 0) * L, u2 = u * u, u3 = u2 * u;
+  return va * (2 * u3 - 3 * u2 + 1) + m0 * (u3 - 2 * u2 + u) + vb * (3 * u2 - 2 * u3) + m1 * (u3 - u2);
+}
+export const keyAt = (keys, t) => { let i = 0; while (i < keys.length - 1 && keys[i + 1][0] <= t) i++; return i; };
 export function track(tr, t, out) { // [t,x,y,z,rx,ry,rz,ease]
-  let i = 0; while (i < tr.length - 1 && tr[i + 1][0] <= t) i++; const a = tr[i], b = tr[Math.min(i + 1, tr.length - 1)], L = b[0] - a[0];
-  const k = L > 0 ? (ease[b[7]] || smooth)(clamp((t - a[0]) / L, 0, 1)) : 0; for (let j = 0; j < 6; j++) out[j] = lerp(a[j + 1] || 0, b[j + 1] || 0, k); return out;
+  const i = keyAt(tr, t); for (let j = 0; j < 6; j++) out[j] = curve(tr, i, t, 7, k => tr[k][j + 1] || 0); return out;
 }
 export const Z = [0, 0, 0, 0, 0, 0];
 /** the pose `T` with something added to it, for the small movements around it */

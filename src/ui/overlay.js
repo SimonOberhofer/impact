@@ -13,6 +13,7 @@ export class Overlay {
     this.view = { W: 0, H: 0, cx: 0, cy: 0, u: 1 };
     this.t = 0;
     this.nums = [];
+    this.side = 1; // damage numbers take turns left and right of the target
     this.marks = [];
     this.dirs = [];
     this.skulls = [];
@@ -44,7 +45,7 @@ export class Overlay {
       n.v += d;
       n.crit ||= crit;
       n.t = 0;
-    } else this.nums.push({ p, v: d, crit, sh, at: at.clone(), t: 0, t0: t, vx: (Math.random() - 0.3) * 46, side: Math.random() < 0.5 ? -1 : 1 });
+    } else this.nums.push({ p, v: d, crit, sh, at: at.clone(), t: 0, t0: t, vx: (this.side *= -1) * (10 + Math.random() * 30), side: this.side });
     if (this.nums.length > 30) this.nums.shift();
     this.mark(crit ? 'crit' : sh ? 'shield' : 'body', clamp(d / 90, 0.25, 1));
   }
@@ -208,6 +209,7 @@ export class Overlay {
         out = smooth((k - 0.45) / 0.55);
       x.save();
       x.translate(cx, cy);
+      if (kl) x.scale(m.w, m.w);
       x.globalAlpha = 1 - out;
       if (m.k === 'break') {
         x.strokeStyle = WHITE;

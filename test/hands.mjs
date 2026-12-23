@@ -12,7 +12,7 @@ const [, , out = '/tmp/hands.jpg', kind = 'reload', ...ids] = process.argv,
   over = T => Array.from({ length: N }, (_, i) => +((T * (i + 0.5)) / N).toFixed(3)),
   clip = (g, name) => {
     const w = WEAPONS[g],
-      T = { reload: w.reload, reloadE: w.reloadE, rin: w.reloadIn, rshell: w.shell, rout: w.reloadOut, routp: 0.55, draw: w.equip }[name];
+      T = { reload: w.reload, reloadE: w.reloadE, rin: w.reloadIn, rshell: w.shell, rout: w.reloadOut, routp: w.reloadPump, draw: w.equip }[name];
     // shells go in one by one: two of them, then the pump
     if (w.shell && name.startsWith('reload'))
       return `{gun:'${g}',at:${JSON.stringify(over(1.75))},go:(t,v,s,n)=>n||v.play('rin',.3,()=>v.play('rshell',.4,()=>v.play('rshell',.4,()=>v.play('routp',.55))))}`;

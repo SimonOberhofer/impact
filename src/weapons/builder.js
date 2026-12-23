@@ -194,7 +194,7 @@ export class Build {
     g.translate(x, y, -f);
     return this.add(mat, b < 0.0015 ? g : soften(g));
   }
-  /** cylinder along the barrel, from f to f+l */
+  /** cylinder along the barrel, from f to f+l; axis 'x' to the right, 'out' away from the middle, 'y' up */
   cyl(mat, x, y, f, r, l, o = {}) {
     const n = o.seg || 24,
       b = Math.min(o.b ?? 0.0015, r * 0.4, l * 0.3),
@@ -215,7 +215,8 @@ export class Build {
     g.computeVertexNormals();
     if (n > 10) this.smoothN(g);
     g.rotateX(-Math.PI / 2);
-    if (o.axis === 'x') g.rotateY(-Math.PI / 2);
+    if (o.axis === 'x' || (o.axis === 'out' && x > 0)) g.rotateY(-Math.PI / 2);
+    else if (o.axis === 'out') g.rotateY(Math.PI / 2);
     if (o.axis === 'y') g.rotateX(Math.PI / 2);
     g.translate(x, y, -f);
     return this.add(mat, g);

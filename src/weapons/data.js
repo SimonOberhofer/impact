@@ -49,7 +49,7 @@ export const WEAPONS = {
   },
   r870: {
     name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. One good hit up close is enough.',
-    mode: 'semi', rpm: 72, mag: 5, reserve: 4, reserveMax: 12, brick: 4, start: [2, 2], shell: 0.4, reloadIn: 0.296, reloadOut: 0.313,
+    mode: 'semi', rpm: 72, mag: 5, reserve: 4, reserveMax: 12, brick: 4, start: [2, 2], shell: 0.4, reloadIn: 0.296, reloadOut: 0.313, reloadPump: 0.55,
     body: 19, crit: 21, pellets: 12, cone: 2.9, adsCone: 2.45, r0: 6.5, r1: 15, min: 0.1, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
     kick: [4.6, 0.9], kickRet: 6, vm: { z: 0.13, up: 13, roll: 5, y: 0.02 }, move: 1, shake: 1.6, equip: 0.32, pump: true,
     tracer: 'pellet', flash: 1.5, caseScale: 1.8, loud: true, reticle: 'spread', bot: [5, 0.1], force: 8, bars: [0.95, 0.15, 0.25, 0.8]
@@ -98,6 +98,12 @@ export const WEAPONS = {
     tracer: '', flash: 0, reticle: 'blade', bot: [1.5, 0.12], force: 6, bars: [0.8, 0.05, 0.6, 1]
   }
 };
+/** how long handling takes, for all weapons but the knife: more is slower, 1 is the pace the numbers above were written for */
+export const PACE = { reload: 1.25, equip: 1.6 };
+for (const w of Object.values(WEAPONS)) if (w.slot < 3) for (const k in w) if (/^(reload|shell$|equip)/.test(k)) w[k] *= PACE[k] || PACE.reload;
+/** seconds a handling clip takes, as long as nothing speeds it up; undefined for all others */
+export const clipTime = (w, name) =>
+  ({ reload: w.reload, reloadE: w.reloadE, rin: w.reloadIn, rshell: w.shell, rout: w.reloadOut, routp: w.reloadPump, draw: w.equip })[name];
 /** animations of the knife by the number in a `slap` event; 0 is a punch with the free hand */
 export const BLADE_CLIPS = ['', 'slash', 'slash2', 'stab'];
 export const WEAPON_IDS = Object.keys(WEAPONS);
@@ -118,7 +124,7 @@ export const ULTS = {
   drive: { name: 'Overdrive', cd: 130, dur: 8, resist: 0.75, speed: 1.2, heal: 22, desc: 'Eight seconds of faster feet and reloads, steady healing and a tougher skin.' }
 };
 /** health given back after a kill, in steps: enough to stay in the fight, not enough to start fresh (200 is full) */
-export const KILL_HEAL = { steps: 3, amount: 30, every: 0.4 };
+export const KILL_HEAL = { steps: 3, amount: 25, every: 0.4 };
 /** what can end a life besides the weapons */
 export const CAUSE = { grenade: 'Frag Grenade', melee: 'Melee', slam: 'Ground Slam', strike: 'Airstrike', fall: 'Fall' };
 /** explosive shots: blast radius, damage, bonus for a direct hit, gravity and size of the hit test */

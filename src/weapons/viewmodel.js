@@ -14,11 +14,11 @@ const D = Math.PI / 180,
   CASES = 18,
   /** how the weapon is carried on the run, as an offset like in the clips; `one` hand is enough for a revolver */
   RUN = {
-    std: { at: [-0.075, 0.012, 0.0, 16, 50, 6] },
-    awm: { at: [-0.1, -0.01, -0.02, 14, 46, 4] },
-    rpg: { at: [-0.03, -0.02, 0.02, 30, 20, -8] },
-    python: { at: [0.02, 0.035, 0.03, 44, 6, 8], one: true },
-    knife: { at: [0.0, -0.01, 0.04, 6, 10, 12], one: true }
+    std: { at: [-0.012, -0.05, 0.03, 13, 40, 12] },
+    awm: { at: [-0.05, -0.08, 0.02, 12, 38, 8] },
+    rpg: { at: [0.0, -0.075, 0.05, 22, 24, -6] },
+    python: { at: [0.0, -0.05, 0.05, 28, 14, 10], one: true },
+    knife: { at: [0.0, -0.02, 0.05, 0, 12, 14], one: true }
   },
   /** the free hand in front of the camera: over the edge of a ledge, around a rope */
   LEDGE = [-0.13, -0.075, -0.34, 62, -14, 6],
@@ -425,17 +425,21 @@ export class ViewModel {
       rx = arc * 2.2 + (m.hip[3] || 0) * (1 - at),
       ry = lerp(1.6 + (m.hip[4] || 0), 0, at),
       rz = arc * -5 + (m.hip[5] || 0) * (1 - at);
-    // on the run it swings across the body with every step, in a slide it is pulled in and canted
+    // on the run it hangs low and swings from side to side in a flat bow, one side per step. The muzzle comes after the
+    // hands and the roll after the muzzle, as with anything heavy. In a slide it is pulled in and canted
     const run = RUN[this.id] || RUN.std,
       R = run.at,
-      st = Math.sin(ph) * S * this.bobA,
-      up = Math.cos(ph * 2) * S * this.bobA;
-    x += R[0] * S + st * 0.016 - 0.03 * sl;
-    y += R[1] * S + up * 0.009 + 0.016 * sl;
-    z += R[2] * S + (run.one ? st * 0.035 : 0) + 0.02 * sl;
-    rx += R[3] * S + up * 2.2 + (run.one ? st * 9 : 0) + 4 * sl;
-    ry += R[4] * S + st * 5 + 8 * sl;
-    rz += R[5] * S + st * 4 - 26 * sl;
+      k = S * this.bobA,
+      st = Math.sin(ph) * k,
+      drag = Math.sin(ph - 0.55) * k,
+      late = Math.sin(ph - 1.1) * k,
+      foot = Math.cos(ph * 2 - 0.5) * k;
+    x += R[0] * S + st * 0.017 - 0.03 * sl;
+    y += R[1] * S + (Math.abs(st) - 0.6 * k) * 0.012 + foot * 0.005 + 0.016 * sl;
+    z += R[2] * S + (run.one ? st * 0.024 : drag * 0.008) + 0.02 * sl;
+    rx += R[3] * S + foot * 1.3 + (run.one ? drag * 7 : 0) + 4 * sl;
+    ry += R[4] * S + drag * 4.5 + 8 * sl;
+    rz += R[5] * S + late * 4.5 - 26 * sl;
     // one hand on the rope
     y -= 0.02 * this.zip;
     rz += 9 * this.zip;
@@ -554,7 +558,14 @@ export class ViewModel {
       held.quaternion.copy(this.ho.quaternion);
       held.scale.setScalar(held === this.orb ? pose.size * (1 + 0.08 * Math.sin(this.t * 40)) : 0.62);
     }
-    this.aimArm(pose.let ? this.hr2 : this.hr, 0.3 - 0.1 * at, -0.4, 0.14);
+    // a hand that swings about takes its elbow along
+    const swing = this.m.guard ? 0.5 : 0;
+    this.aimArm(
+      pose.let ? this.hr2 : this.hr,
+      0.3 - 0.1 * at + (this.gun.position.x - this.m.hip[0]) * swing,
+      -0.4 + (this.gun.position.y - this.m.hip[1]) * swing,
+      0.14
+    );
     this.aimArm(left, ...elbow);
   }
   updateFlash(dt, s, pose) {

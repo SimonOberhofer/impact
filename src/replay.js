@@ -2,7 +2,7 @@
 // so nothing extra goes over the wire.
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
-import { BLADE_CLIPS, WEAPONS, WEAPON_IDS } from './weapons/data.js';
+import { BLADE_CLIPS, WEAPONS, WEAPON_IDS, clipTime } from './weapons/data.js';
 import { FOE, FRIEND, chestOf } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf } from './weapons/clips.js';
@@ -369,8 +369,7 @@ export class Replay {
       name = actOf(act);
     E.act = act;
     if (!clipOf(E.id, name)) return; // free hands, or something that has no picture of its own
-    const time = { reload: w.reload, reloadE: w.reloadE, rin: w.reloadIn, rshell: w.shell, rout: w.reloadOut };
-    this.vm.play(name, time[name]);
+    this.vm.play(name, clipTime(w, name));
   }
   /** the camera in the head of the killer, with the weapon in front of it */
   look(dt) {

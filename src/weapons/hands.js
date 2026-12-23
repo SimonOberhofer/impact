@@ -1,8 +1,8 @@
 // First-person gloves and the anchors that place them on a weapon.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { V, clamp, smooth } from '../util.js';
-import { ease } from './clips.js';
+import { V } from '../util.js';
+import { curve, keyAt } from './clips.js';
 import { rbox } from './builder.js';
 import { MAT } from './materials.js';
 
@@ -161,25 +161,29 @@ export function anchor(a, out = {}) {
 
 const D = Math.PI / 180,
   E = new THREE.Euler(0, 0, 0, 'YXZ'),
-  p2 = V(),
   q2 = new THREE.Quaternion();
 /** where a hand is at time t of a keyframe track (see clips.js), in gun space; `at` holds the anchors of the weapon by name */
 export function trackHand(at, keys, t, p, q) {
-  const key = (k, op, oq) => {
-    const a = at[k[1]];
-    op.set((k[2] || 0) + a.p.x, (k[3] || 0) + a.p.y, (k[4] || 0) + a.p.z);
-    oq.setFromEuler(E.set((k[5] || 0) * D, (k[6] || 0) * D, (k[7] || 0) * D)).multiply(a.q);
-  };
-  let i = 0;
-  while (i < keys.length - 1 && keys[i + 1][0] <= t) i++;
-  const from = keys[i],
-    to = keys[Math.min(i + 1, keys.length - 1)],
-    L = to[0] - from[0],
-    u = L > 0 ? (ease[to[8]] || smooth)(clamp((t - from[0]) / L, 0, 1)) : 0;
-  key(from, p, q);
-  key(to, p2, q2);
-  p.lerp(p2, u);
-  q.slerp(q2, u);
+  const i = keyAt(keys, t),
+    n = Math.min(i + 1, keys.length - 1),
+    place = (k, axis) => (keys[k][2 + axis] || 0) + at[keys[k][1]].p.getComponent(axis),
+    turn = (k, o) => {
+      const [, a, , , , x = 0, y = 0, z = 0] = keys[k];
+      return o.setFromEuler(E.set(x * D, y * D, z * D)).multiply(at[a].q);
+    };
+  for (let a = 0; a < 3; a++)
+    p.setComponent(
+      a,
+      curve(keys, i, t, 8, k => place(k, a))
+    );
+  // turning: along the angle covered so far, so that it does not stop at every key either
+  const angle = (a, b) => turn(a, q).angleTo(turn(b, q2)),
+    step = angle(i, n),
+    before = i > 0 ? angle(i - 1, i) : 0,
+    after = n + 1 < keys.length ? angle(n, n + 1) : 0,
+    far = k => (k < i ? -before : k === i ? 0 : k === n ? step : step + after),
+    u = step > 1e-4 ? curve(keys, i, t, 8, far) / step : 0;
+  turn(i, q).slerp(turn(n, q2), u);
 }
 /** all the places on a weapon that hands go to */
 export const anchors = m => ({ L: anchor(m.L), M: anchor(m.Lm), B: anchor(m.Lb || m.L), R: anchor(m.R), Rb: anchor(m.Rb || m.R) });

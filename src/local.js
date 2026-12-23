@@ -238,6 +238,7 @@ export class Local {
     if (busy === 'inspect' && (I.fire || wantAds || sprint)) this.cancelReload();
     this.sights(dt, wantAds && !act && (!busy || busy === 'inspect' || busy === 'draw') && this.vm.sprint < 0.6 && !mv.sprinting);
     this.shootLogic(dt, I, act, busy);
+    this.smoulder(dt);
     this.bloom = Math.max(0, this.bloom - dt * (w.mode === 'semi' ? 5.5 : 4.2) * (this.t > this.next ? 1.4 : 0.4));
     // recoil: quick rise, eased return
     for (let i = 0; i < 2; i++) {

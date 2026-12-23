@@ -312,10 +312,12 @@ export class FX {
       }
     }
   }
-  death(p, col, crit) {
-    this.light(p, col[0], col[1], col[2], 60, 6, 9);
+  /** dir: where the shot was going, most of it flies on that way */
+  death(p, col, crit, dir) {
+    this.light(p, col[0], col[1], col[2], crit ? 50 : 34, 11, 8);
     for (let i = 0; i < 40; i++) {
-      const v = V(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1, 6));
+      const v = V(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1, 5));
+      if (i % 3) v.addScaledVector(dir, rnd(2, 9));
       this.spawn({
         p: p.clone().add(V(rnd(-0.3, 0.3), rnd(-0.7, 0.7), rnd(-0.3, 0.3))),
         v,
@@ -329,7 +331,7 @@ export class FX {
         gr: -2.2
       });
     }
-    this.spawn({ p, life: 0.3, r: col[0] * 2.4, g: col[1] * 2.4, b: col[2] * 2.4, s0: 0.3, s1: 1.7, k: 3 });
+    this.spawn({ p, life: 0.2, r: col[0] * 2, g: col[1] * 2, b: col[2] * 2, s0: 0.3, s1: 1.2, k: 3 });
     if (crit) {
       const h = p.clone().add(V(0, 0.62, 0));
       for (let i = 0; i < 34; i++)
@@ -345,8 +347,8 @@ export class FX {
           drag: 3,
           gr: 5
         });
-      this.spawn({ p: h, life: 0.18, r: 6, g: 6, b: 6.4, s0: 0.9, s1: 0.2 });
-      this.spawn({ p: h, life: 0.35, r: 3, g: 3, b: 3.2, s0: 0.15, s1: 1.2, k: 3 });
+      this.spawn({ p: h, life: 0.1, r: 6, g: 6, b: 6.4, s0: 0.7, s1: 0.1 });
+      this.spawn({ p: h, life: 0.26, r: 3, g: 3, b: 3.2, s0: 0.15, s1: 1.05, k: 3 });
     }
   }
   spawnIn(p, c) {
