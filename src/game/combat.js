@@ -20,9 +20,9 @@ export const Combat = {
     av?.shatter(dir, WEAPONS[e.w]?.force ?? FORCE[e.w] ?? 4, this.world.col, e.c, this.fx);
   },
   /** flash, tracers, impacts and sound of a shot from the muzzle m */
-  shotFx(m, e) {
+  shotFx(m, e, quiet) {
     const w = WEAPONS[e.w];
-    this.sound.play(e.w, { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: 0.5 });
+    if (!quiet) this.sound.play(e.w, { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: 0.5 });
     const [r, g, b] = FLASHCOL[w.tracer];
     this.fx.light(m, r / 4, g / 4, b / 4, 16 * w.flash, 22, 8);
     this.fx.spawn({ p: m, life: 0.05, r, g, b, s0: 0.34 * w.flash, s1: 0.12 });
@@ -115,6 +115,13 @@ export const Combat = {
       back = way.dot(dirFrom(t.s.yaw, 0)) > 0.45;
     return { back, d: heavy ? (back ? w.stab.back : w.stab.dmg) : back ? w.crit : w.body };
   },
+  /** what makes a hit of p something special, see `damage` */
+  style(p) {
+    const own = p.id === this.myId,
+      mv = own ? this.local.mv : p.brain.mv,
+      up = own ? this.local.ads : +p.s.ads;
+    return { ...(up < 0.5 && { ns: 1 }), ...(!mv.grounded && mv.airT > 0.15 && { ai: 1 }) };
+  },
   sendShot(p, id, res) {
     const h = res.ends.map(e => e.slice(0, 4));
     if (p.id === this.myId) {
@@ -122,7 +129,7 @@ export const Combat = {
       this.req({ k: 'fire', w: id, h });
     } else this.emit({ k: 'fire', id: p.id, w: id, h });
     for (const x of res.hits) {
-      const m = { k: 'hit', t: x.p.id, d: x.d, c: x.crit ? 1 : 0, w: id, q: r3(x.dir) };
+      const m = { k: 'hit', t: x.p.id, d: x.d, c: x.crit ? 1 : 0, w: id, q: r3(x.dir), ...this.style(p) };
       if (p.id === this.myId) this.req(m);
       else this.handle(p.id, m);
     }

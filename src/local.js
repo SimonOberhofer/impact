@@ -1,15 +1,14 @@
 // The local player: input to movement, weapon handling, camera and immediate feedback.
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
 import { Mover, STEP } from './physics.js';
-import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, ULTS } from './weapons/data.js';
+import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, PUNCH, QUICK, ULTS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
 import { CAM_DELAY } from './replay.js';
 import { Gunplay } from './local/gunplay.js';
 import { Aim } from './local/aim.js';
 import { Ultimate } from './local/ultimate.js';
-const D = Math.PI / 180,
-  PUNCH = 0.15; // how much of the view a kick of `fovK` takes: about two percent for a headshot kill
+const D = Math.PI / 180;
 /** hands and weapon while you are dead */
 const UNSEEN = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 1, mag: 1, hidden: true };
 /** sound and camera for what the body does, called with the local player as `this` */
@@ -190,7 +189,7 @@ export class Local {
   }
   /** a headshot kill gives five seconds of faster reloads */
   get quick() {
-    return Math.max(this.quickT, this.driveT) > this.t ? 0.68 : 1;
+    return Math.max(this.quickT, this.driveT) > this.t ? QUICK : 1;
   }
   dir() {
     return dirFrom(this.yaw + this.rec[1], clamp(this.pitch + this.rec[0], -1.55, 1.55));
@@ -273,6 +272,9 @@ export class Local {
       hidden: this.scoped > 0.3
     });
     mv.show(me.s);
+    // others and the film see where the weapon points, not where it would without its recoil
+    me.s.yaw += this.rec[1];
+    me.s.pitch = clamp(me.s.pitch + this.rec[0], -1.55, 1.55);
     me.s.ads = this.ads > 0.5;
     me.s.weapon = this.id;
     if (this.shown !== this.vm.main) setAct(me.s, (this.shown = this.vm.main)?.name);
@@ -511,7 +513,15 @@ export class Local {
     this.input.rumble(0.8, 0.6, 120);
     this.fx.ball(c, 0.9, ch ? [2.6, 2.8, 3.2] : [1.2, 1.2, 1.3], 0.22);
     const f = V(d.x, 0, d.z).normalize();
-    this.req({ k: 'hit', t: t.id, d: ch ? ABILITIES.melee.dmg : ABILITIES.melee.base, c: 0, w: 'melee', q: [f.x, 0.35, f.z] });
+    this.req({
+      k: 'hit',
+      t: t.id,
+      d: ch ? ABILITIES.melee.dmg : ABILITIES.melee.base,
+      c: 0,
+      w: 'melee',
+      q: [f.x, 0.35, f.z],
+      ...this.G.style(this.me)
+    });
     if (ch) this.req({ k: 'push', t: t.id, v: [f.x * 12, 5.5, f.z * 12] });
     this.mv.vel.multiplyScalar(0.35);
   }
