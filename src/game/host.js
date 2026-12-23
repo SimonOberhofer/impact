@@ -22,12 +22,14 @@ const REQUESTS = {
   fire(p, m) {
     if (WEAPONS[m.w] && Array.isArray(m.h) && m.h.length <= 14 && m.h.every(vec)) {
       p.spotT = this.now(); // bots hear it, also when the host fires
+      p.safe = 0; // whoever attacks needs no protection any more
       this.emit({ k: 'fire', id: p.id, w: m.w, h: m.h }, p.id);
     }
   },
   proj(p, m) {
-    if (vec(m.p) && vec(m.v) && num(m.n))
-      this.emit({ k: 'proj', id: p.id, ty: BLAST[m.ty] && m.ty !== 's' ? m.ty : 'g', n: m.n, p: m.p, v: m.v }, p.id);
+    if (!vec(m.p) || !vec(m.v) || !num(m.n)) return;
+    p.safe = 0;
+    this.emit({ k: 'proj', id: p.id, ty: BLAST[m.ty] && m.ty !== 's' ? m.ty : 'g', n: m.n, p: m.p, v: m.v }, p.id);
   },
   boom(p, m) {
     if (vec(m.p) && BLAST[m.ty]) this.emit({ k: 'boom', id: p.id, ty: m.ty, n: m.n, p: m.p }, p.id);
@@ -174,7 +176,7 @@ export const Host = {
     this.played = this.cfg.map;
     if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);
     for (const p of this.players.values()) {
-      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, readyAt: 0 }); // the event below clears the rest
+      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, dry: 0, readyAt: 0 }); // the event below clears the rest
       p.brain?.reset();
     }
     this.teamScore = [0, 0];
@@ -284,6 +286,7 @@ export const Host = {
       if (this.gunGame) this.climb(v, by, w);
     } else if (!this.mode.team) v.score = Math.max(0, v.score - 1);
     v.streak = 0;
+    v.dry++;
     v.dmgBy.clear();
     v.readyAt = this.time + e.rs;
     // people get the time to watch the killcam to its end, whoever skips it is back at `readyAt`
@@ -304,6 +307,10 @@ export const Host = {
   },
   /** score, streak and assists of a kill, and what the event says about it */
   credit(v, by, e) {
+    if (this.roster.every(p => !p.k)) e.fb = 1;
+    if (by.dry >= 4) e.cb = 1;
+    if (this.mode.team && this.time - v.lastKill < 4) e.av = 1; // that one was one of us, or it was me
+    by.dry = 0;
     by.k++;
     by.score++;
     if (this.cfg.mode === 'tdm') this.teamScore[by.team]++;
@@ -350,7 +357,8 @@ export const Host = {
   spawnPoint(p) {
     let best = null,
       bs = -1e9;
-    const foes = this.roster.filter(q => q.alive && this.enemy(p, q));
+    const foes = this.roster.filter(q => q.alive && this.enemy(p, q)),
+      mates = this.mode.team ? this.roster.filter(q => q.alive && q !== p && q.team === p.team) : [];
     for (const s of this.world.map.spawns) {
       let c = rnd(4);
       if (this.mode.team) c += s.team === p.team ? 14 : 0;
@@ -364,6 +372,8 @@ export const Host = {
       if (near < 9) c -= 30;
       for (const q of this.players.values()) if (q.alive && q.s.p.distanceTo(s.p) < 1.5) c -= 60;
       if (this.recent === s) c -= 5;
+      if (p.d && p.s.p.distanceTo(s.p) < 14) c -= 10; // not back to where it just ended
+      if (mates.some(q => q.s.p.distanceTo(s.p) < 14)) c += 6;
       if (c > bs) {
         bs = c;
         best = s;

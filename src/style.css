@@ -1330,11 +1330,13 @@ h2 {
 }
 .acts.col {
   flex-direction: column;
+  gap: 1vh;
   align-items: flex-start;
 }
 .acts.col .btn {
-  font-size: 26px;
-  min-width: 290px;
+  padding: 0.44em 1em 0.48em;
+  font-size: calc(12px + 2.4vh);
+  min-width: 11.6em;
   text-align: left;
 }
 input:not([type='range'], [type='checkbox']) {
