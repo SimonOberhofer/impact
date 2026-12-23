@@ -167,7 +167,7 @@ export function sound(len, loud, layers, drive = 0) {
   return level(b, Math.pow(10, loud / 20), 0.05);
 }
 /** scales a buffer so its loudest moment reaches the given level, peaks rounded off, the end faded out */
-function level(b, want, window) {
+export function level(b, want, window) {
   const w = (window * SR) | 0,
     pw = new Float32Array(b.length),
     f = new Filter(420, 0.5);
@@ -247,31 +247,6 @@ export function shot(o) {
   }
   return level(b, Math.pow(10, o.loud / 20), 0.03);
 }
-/** mechanical click: contact, plate resonances, low knock, once for every [time, volume] in `at` */
-export const clack = o =>
-  sound(
-    o.len || 0.16,
-    o.loud,
-    b => {
-      for (const [at, v] of o.at || [[0, 1]]) {
-        tick(b, at, o.hp || 1200, 12000, o.nd || 0.0025, v * 1.7);
-        knock(b, at, [...o.f.map((f, i) => [f, (o.d || 0.016) * (1 - i * 0.15), 0.26]), [o.k || 160, 0.022, o.kv ?? 0.5]], v);
-      }
-    },
-    1.3
-  );
-
-/** one plain mechanical sound: a short contact, two resonances and a knock underneath */
-export const click = (loud, f, k = 160, kv = 0.6) =>
-  sound(0.14, loud, b => {
-    burst(b, 0, 700, 7500, 0.004, 1.2);
-    knock(b, 0, [
-      [f, 0.014, 0.4],
-      [f * 1.73, 0.01, 0.25],
-      [k, 0.022, kv]
-    ]);
-  });
-
 // ---------- tones written as a formula of time
 export function make(len, fn, gain = 1) {
   const b = buffer(len);

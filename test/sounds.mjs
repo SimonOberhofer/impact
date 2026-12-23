@@ -3,8 +3,11 @@ import fs from 'fs';
 import { SR, Filter, seed } from '../src/audio/synth.js';
 import { GUNS } from '../src/audio/guns.js';
 import { EFFECTS } from '../src/audio/effects.js';
+import { HANDLING } from '../src/audio/handling.js';
+import { clipOf } from '../src/weapons/clips.js';
+import { WEAPONS } from '../src/weapons/data.js';
 import { ok } from './_page.mjs';
-const BANK = { ...GUNS, ...EFFECTS },
+const BANK = { ...GUNS, ...EFFECTS, ...HANDLING },
   dir = process.argv[2],
   db = x => 10 * Math.log10(x + 1e-12);
 /** what the body does: always behind the weapons */
@@ -84,20 +87,27 @@ none(n => M[n].bad, 'every sample is a number');
 none(n => M[n].peak > 1.2, 'nothing clips');
 none(n => n !== 'wind' && M[n].end > 0.005, 'every sound ends in silence');
 none(n => n in GUNS && !['m79', 'slam', 'beam'].includes(n) && M[n].treble < -17, 'shots and blasts are not dull');
+none(n => n in HANDLING && M[n].treble < -14, 'steel sounds like steel, not like wood');
 none(n => SOFT.includes(n) && !['wind', 'land'].includes(n) && M[n].treble < -26, 'movement is not dull');
 ok(M.wind.loud < -30, 'the wind stays in the background');
 none(n => SOFT.includes(n) && M[n].loud > M.mp5.loud - 2, 'nothing that moves is as loud as a shot');
 const w = EFFECTS.wind();
 ok(Math.abs(w[0] - w[w.length - 1]) < 0.02, 'the wind loops without a seam');
 
-// what the game asks for by name has to exist: `play('name'` in the code and `'s', 'name'` in the weapon animations
+// what the game asks for by name has to exist: `play('name'` in the code and the sounds in the animations of every weapon
 const asked = new Set();
 for (const f of fs.readdirSync(new URL('../src', import.meta.url), { recursive: true }))
   if (f.endsWith('.js') && !f.endsWith('.bake.js'))
     for (const m of fs
       .readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
-      .matchAll(/ound\.play\((?:[^'(),]+\? )?'(\w+)'(?: : '(\w+)')?|'s', '(\w+)'/g))
+      .matchAll(/ound\.play\((?:[^'(),]+\? )?'([\w.]+)'(?: : '(\w+)')?/g))
       for (const n of m.slice(1)) if (n && n !== 'on') asked.add(n);
 for (const n of ['stone', 'metal', 'wood', 'soft', 'glass', 'water']) asked.add('on' + n);
+for (const w in WEAPONS)
+  for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'super', 'throw', 'melee'])
+    for (const [, kind, n] of clipOf(w, clip)?.ev || []) {
+      const name = kind === 's' ? n : { case: 'casing', dropmag: 'magdrop' }[kind];
+      if (name) asked.add([`${w}.${name}`, `all.${name}`].find(x => BANK[x]) || name);
+    }
 const missing = [...asked].filter(n => !BANK[n]);
 ok(asked.size > 40 && !missing.length, `all ${asked.size} sounds the game asks for exist${missing.length ? ', but not ' + missing : ''}`);

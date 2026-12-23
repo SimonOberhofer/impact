@@ -3,6 +3,7 @@ import { Mover } from './physics.js';
 import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, ULTS, ABILITIES } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
+import { THROW } from './weapons/clips.js';
 const NAMES = [
   'Tom',
   'Jack',
@@ -79,6 +80,8 @@ export class Bot {
       nade: rnd(6, 16),
       slap: 0,
       supT: 0,
+      toss: 0,
+      load: null,
       stuck: 0,
       charge: 0,
       hop: rnd(3),
@@ -164,7 +167,9 @@ export class Bot {
     this.unstick(dt, inp, T);
     const aim = T ? this.fight(dt, T, eye, inp, go, node) : this.roam(dt, inp);
     this.slam(dt);
-    this.reload(dt, T);
+    this.swingArm(dt, eye);
+    if (this.toss > 0) inp.ads = false;
+    if (this.toss <= 0) this.reload(dt, T);
     if (aim) {
       const k = 1 - Math.exp(-this.sk.turn * dt),
         most = this.sk.turn * 1.1 * dt;
@@ -281,10 +286,13 @@ export class Bot {
     inp.ads = d > 9 && !w.pump && !blade;
     const aim = this.aimAt(dt, T, c, eye, d, fx, fz),
       off = Math.hypot(angDiff(mv.yaw, aim.yaw), mv.pitch - aim.pitch) / DEG;
+    if (this.toss > 0) return aim; // one hand is busy
     if (this.charge || (this.seen > sk.react && off < (blade ? 40 : Math.max(2.2, 22 / d)))) this.attack(dt, d, eye);
     if (d < 3.4 && !blade && this.slap < 0 && this.seen > sk.react) this.punch(T, fx, fz);
-    if (this.nade < 0 && !this.G.gunGame && d > 7 && d < 26 && this.seen > 0.5) this.throwNade(T, eye);
-    if (this.sup < 0 && !this.G.gunGame) this.useUlt(T, d, fx, fz);
+    if (this.rel <= 0 && this.nade < 0 && !this.G.gunGame && d > 7 && d < 26 && this.seen > 0.5) {
+      this.nade = rnd(20, 34);
+      this.throws(from => this.throwNade(T, from));
+    } else if (this.sup < 0 && !this.G.gunGame) this.useUlt(T, d, fx, fz);
     return aim;
   }
   /** footwork in a fight: closer or away (ap), sideways, now and then a jump; never over an edge */
@@ -346,14 +354,26 @@ export class Bot {
     G.handle(id, { k: 'hit', t: T.id, d: charged ? dmg : base, c: 0, w: 'melee', q: [fx, 0.35, fz] });
     if (charged) G.pushPlayer(T, V(fx * 11, 5, fz * 11));
   }
+  /** the arm goes back first, as with everybody else; `load` leaves the hand on the way forward */
+  throws(load) {
+    this.toss = THROW.dur;
+    this.load = load;
+    this.letGo();
+    this.cd = THROW.dur;
+    setAct(this.p.s, 'throw');
+  }
+  swingArm(dt, eye) {
+    if (this.toss <= 0) return;
+    this.toss -= dt;
+    if (!this.load || this.toss > THROW.dur - THROW.release) return;
+    this.load(eye);
+    this.load = null;
+  }
   throwNade(T, eye) {
     const t = T.s.p.clone().addScaledVector(T.s.v, 0.5).sub(eye),
       tm = Math.hypot(t.x, t.z) / 17;
-    this.nade = rnd(20, 34);
-    setAct(this.p.s, 'toss');
     this.G.launch(this.p, 'g', eye.clone().add(V(0, 0.1, 0)), V(t.x / tm, t.y / tm + 8.5 * tm, t.z / tm));
     this.G.sound.play('throw', { pos: eye });
-    this.cd = 0.4;
   }
   useUlt(T, d, fx, fz) {
     const G = this.G,
@@ -364,11 +384,15 @@ export class Bot {
       G.castUlt(p, u);
     } else if (u === 'strike' && d > 10 && this.seen > 0.6) {
       this.sup = rnd(140, 180);
-      G.castUlt(p, u, T.s.p.toArray());
-      G.strike(p, T.s.p);
+      const at = T.s.p.clone();
+      this.throws(() => {
+        G.castUlt(p, u, at.toArray());
+        G.strike(p, at);
+      });
     } else if (u === 'slam' && d < 6.5 && this.mv.grounded) {
       this.sup = rnd(140, 180);
       this.supT = 0.72;
+      setAct(p.s, 'super');
       G.castUlt(p, u);
       this.mv.impulse(V(fx * 4, 9, fz * 4));
     }

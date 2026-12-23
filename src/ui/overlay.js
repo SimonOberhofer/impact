@@ -3,9 +3,13 @@ import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
 import { zoneView } from '../game/zones.js';
 import { BLUE, GREY, RED, WHITE, font } from './dom.js';
-import { SKULL, SKULL_BACK, iconPath } from './icons.js';
+import { SKULL, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
 import { Reticle } from './reticle.js';
 import { Vitals, angleTo } from './vitals.js';
+
+const BONE = [WHITE, '#b4bac3'], // a skull in the light and in the shade
+  BLOODY = ['#ffb3b0', '#d27f80'], // and one that was hit in the head
+  ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
 export class Overlay {
   constructor(canvas, { cam, game, local, sound, frame }) {
@@ -150,9 +154,9 @@ export class Overlay {
         // this one still owes you
         const w = x.measureText(p.name).width;
         x.save();
-        x.translate(q[0] - w / 2 - 12 * u, q[1] - 14 * u);
-        x.scale(0.62 * u, 0.62 * u);
-        x.fill(SKULL, 'evenodd');
+        x.translate(q[0] - w / 2 - 20 * u, q[1] - 22 * u);
+        x.scale(0.66 * u, 0.66 * u);
+        x.fill(iconPath('skull'), 'evenodd');
         x.restore();
       }
       x.shadowBlur = 0;
@@ -206,7 +210,7 @@ export class Overlay {
       const k = m.t / m.T;
       if (k >= 1) continue;
       const kl = m.k === 'kill' || m.k === 'killc',
-        snap = 1 - Math.pow(1 - Math.min(1, m.t / (kl ? 0.12 : 0.07)), 3),
+        snap = ease(m.t / (kl ? 0.1 : 0.07)),
         out = smooth((k - 0.45) / 0.55);
       x.save();
       x.translate(cx, cy);
@@ -228,10 +232,11 @@ export class Overlay {
         continue;
       }
       const col = kl ? RED : m.k === 'shield' ? GREY : '#fff',
-        r0 = (kl ? lerp(26, 9, snap) + 5 * out : lerp(4, 7, snap) + 2 * m.w + 3 * out) * u,
-        len = (kl ? 14 : 6 + 4 * m.w + (m.k === 'crit' ? 2 : 0)) * u,
-        W = (kl ? 3.4 : m.k === 'crit' ? 2.8 : 2) * u;
-      x.rotate(Math.PI / 4 + m.r + (kl ? (1 - snap) * 0.5 : 0));
+        // a kill: short and close to the target, so that it frames the spot and does not hide it
+        r0 = (kl ? lerp(18, 6, snap) + 4 * out : lerp(4, 7, snap) + 2 * m.w + 3 * out) * u,
+        len = (kl ? 10 : 6 + 4 * m.w + (m.k === 'crit' ? 2 : 0)) * u,
+        W = (kl ? 2.6 : m.k === 'crit' ? 2.8 : 2) * u;
+      x.rotate(Math.PI / 4 + m.r);
       for (const [w, c] of [
         [W + 2.2 * u, 'rgba(0,0,0,.6)'],
         [W, col]
@@ -250,14 +255,14 @@ export class Overlay {
       }
       if (m.k === 'crit' || m.k === 'killc') {
         x.rotate(-Math.PI / 4);
-        const r = (kl ? 24 + 22 * snap : 15 + 5 * snap) * u;
+        const r = (kl ? lerp(27, 15, snap) + 4 * out : 15 + 5 * snap) * u;
         x.strokeStyle = kl ? RED : '#fff';
-        x.lineWidth = (kl ? 3 : 2) * u * (1 - k * 0.7);
+        x.lineWidth = (kl ? 2.2 : 2 * (1 - k * 0.7)) * u;
         x.beginPath();
         for (let i = 0; i < 4; i++) {
           const a = (i * Math.PI) / 2;
           x.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-          x.lineTo(Math.cos(a) * (r + (kl ? 14 : 5) * u), Math.sin(a) * (r + (kl ? 14 : 5) * u));
+          x.lineTo(Math.cos(a) * (r + 5 * u), Math.sin(a) * (r + 5 * u));
         }
         x.stroke();
       }
@@ -285,34 +290,49 @@ export class Overlay {
           const q = Math.min(1, t / 0.13),
             z =
               (big ? lerp(3.1, 1, 1 - Math.pow(1 - q, 3)) * (1 + 0.16 * Math.sin(Math.min(1, Math.max(0, t - 0.13) / 0.16) * Math.PI)) : 1) *
-              1.42 *
+              1.25 *
               u;
           x.save();
           x.translate(cx + s.x, y);
           x.globalAlpha = Math.min(1, t / 0.05) * fade;
-          if (s.c && t < 0.55) {
-            x.strokeStyle = WHITE;
-            x.lineWidth = 2.2 * u * (1 - t / 0.55);
-            x.beginPath();
-            for (let k = 0; k < 10; k++) {
-              const a = (k / 10) * 6.283 + 0.3,
-                r = (20 + 34 * (1 - Math.pow(1 - t / 0.55, 3))) * u;
-              x.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-              x.lineTo(Math.cos(a) * (r + 11 * u), Math.sin(a) * (r + 11 * u));
-            }
-            x.stroke();
-          }
           x.scale(z, z);
-          x.lineJoin = 'round';
+          x.lineJoin = 'miter';
           x.strokeStyle = 'rgba(0,0,0,.8)';
-          x.lineWidth = 3;
-          x.stroke(SKULL_BACK);
-          x.fillStyle = 'rgba(0,0,0,.8)';
-          x.fill(SKULL_BACK);
-          x.fillStyle = t < 0.12 ? RED : WHITE;
-          x.fill(SKULL, 'evenodd');
+          x.lineWidth = 2.4;
+          x.stroke(SKULL);
+          const [light, shade] = t < 0.1 ? [RED, RED] : s.c ? BLOODY : BONE;
+          x.fillStyle = light;
+          x.fill(SKULL);
+          x.fillStyle = shade;
+          x.fill(SKULL_SHADE);
+          x.fillStyle = '#0b0b0c';
+          x.fill(SKULL_FACE);
+          if (s.c && t > 0.13) this.cross(t - 0.13);
           x.restore();
         });
+    }
+  }
+  /** strikes the skull out after a hit to the head, one stroke after the other */
+  cross(t) {
+    const x = this.x;
+    for (const [w, c] of [
+      [4.2, '#0b0b0c'],
+      [2.4, RED]
+    ]) {
+      x.strokeStyle = c;
+      x.lineWidth = w;
+      x.beginPath();
+      for (const [side, from] of [
+        [1, 0],
+        [-1, 0.07]
+      ]) {
+        const k = ease((t - from) / 0.09),
+          r = w > 3 ? 7.8 : 7;
+        if (k <= 0) continue;
+        x.moveTo(-r * side, -r);
+        x.lineTo(side * lerp(-r, r, k), lerp(-r, r, k));
+      }
+      x.stroke();
     }
   }
   numbers(dt) {

@@ -2,7 +2,7 @@
 import { V, clamp, rnd, pick } from '../util.js';
 import { WEAPONS, BLADE_CLIPS, BLAST, KILL_HEAL, LATE, ULTS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
-import { CAM_TIME } from '../replay.js';
+import { camTime } from '../replay.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
 import { ranking } from './points.js';
 import { COLORS, Player, chestOf, limitFor, r2, r3 } from './player.js';
@@ -287,7 +287,7 @@ export const Host = {
     v.dmgBy.clear();
     v.readyAt = this.time + e.rs;
     // people get the time to watch the killcam to its end, whoever skips it is back at `readyAt`
-    v.respawnAt = v.bot || !by || by === v ? v.readyAt : Math.max(v.readyAt, this.time + CAM_TIME + 0.6);
+    v.respawnAt = v.bot || !by || by === v ? v.readyAt : Math.max(v.readyAt, this.time + camTime(w) + 0.6);
     this.emit(e);
     this.scores();
     if (Math.random() < 0.75 && !this.gunGame) {

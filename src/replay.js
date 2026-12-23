@@ -18,8 +18,10 @@ const EVERY = 1 / 40, // seconds between two pictures
   ROW = SEATS * F,
   FLAGS = ['grounded', 'sliding', 'sprint', 'ads', 'climb'];
 /** seconds before and after the kill */
-const KILL = { before: 2.2, after: 0.8 },
+const KILL = { before: 2.2, after: 0.8, longest: 3.6 },
   BEST = { before: 1.8, after: 0.8, longest: 6.5 };
+/** and before a grenade leaves the hand */
+const LEAD = 0.7;
 /** time slows down towards the last shot and picks up again after it */
 const SLOW = { span: 0.4, rate: 0.3 };
 const pace = (t, kill) => lerp(1, SLOW.rate, smooth(1 - Math.abs(t - kill) / SLOW.span));
@@ -33,7 +35,8 @@ function runtime(from, to, kill) {
 export const INTRO = 1.8;
 /** from the death to the start of the killcam */
 export const CAM_DELAY = 1;
-export const CAM_TIME = CAM_DELAY + runtime(-KILL.before, KILL.after, 0);
+/** how long people are left with the killcam: a grenade is shown from the throw on */
+export const camTime = w => CAM_DELAY + runtime(w === 'grenade' ? -KILL.longest : -KILL.before, KILL.after, 0);
 
 export class Replay {
   constructor(ctx) {
@@ -75,7 +78,7 @@ export class Replay {
       at = G.time;
     this.events.push({ at, e });
     if (e.k !== 'kill' || e.b === e.v) return;
-    if (!(e.m > 1) || !this.chain.has(e.b)) this.chain.set(e.b, at);
+    if (!(e.m > 1) || !this.chain.has(e.b)) this.chain.set(e.b, Math.min(at, this.thrown(e, at) + BEST.before - LEAD));
     // somebody falling or an airstrike is nothing to look at through the eyes of the killer
     if (e.w === 'fall' || e.w === 'strike' || e.gh) return;
     const score = worth(e);
@@ -107,11 +110,18 @@ export class Replay {
       if ((o += F) >= (i + 1) * ROW) break;
     }
     for (const q of G.projs) {
-      if (!this.flights.has(q)) this.flights.set(q, { ty: q.ty, path: [] });
+      if (!this.flights.has(q)) this.flights.set(q, { ty: q.ty, by: q.id, path: [] });
       this.flights.get(q).path.push([t, q.p.clone()]);
     }
     if (this.n % 40 === 0) this.forget(t - LEN * EVERY);
     if (this.next && t >= this.next.to) this.keep();
+  }
+  /** when the grenade of this kill left the hand, Infinity for every other weapon */
+  thrown(e, kill) {
+    let at = Infinity;
+    if (e.w === 'grenade')
+      for (const f of this.flights.values()) if (f.ty === 'g' && f.by === e.b && Math.abs(f.path.at(-1)[0] - kill) < 0.3) at = f.path[0][0];
+    return at;
   }
   forget(t) {
     const i = this.events.findIndex(x => x.at >= t);
@@ -161,7 +171,9 @@ export class Replay {
   // ---------- starting and stopping
   /** shows how I died; false if there is nothing to show */
   killcam(e, kill) {
-    const clip = this.cut({ e, kill, from: Math.max(kill - KILL.before, this.times[Math.max(0, this.n - LEN) % LEN]), to: kill + KILL.after });
+    const first = this.times[Math.max(0, this.n - LEN) % LEN],
+      from = Math.max(Math.min(kill - KILL.before, this.thrown(e, kill) - LEAD), kill - KILL.longest, first),
+      clip = this.cut({ e, kill, from, to: kill + KILL.after });
     if (clip) this.play(clip);
     return !!clip;
   }

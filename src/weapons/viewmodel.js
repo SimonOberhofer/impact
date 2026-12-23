@@ -261,7 +261,7 @@ export class ViewModel {
     o.t = 0;
     o.v.set(-0.55, 0.15, -0.15).applyQuaternion(this.root.quaternion);
     o.w.set(rnd(2, 5), rnd(-3, 3), rnd(5, 9));
-    this.sound.play('magdrop', { vol: 0.5, delay: 0.42 });
+    this.sound.handle(this.id, 'magdrop', { vol: 0.5, delay: 0.42 });
   }
   /** muzzle position in world space, corrected for the different weapon FOV */
   muzzleWorld(cam, out = V()) {
@@ -277,7 +277,7 @@ export class ViewModel {
     if (!ev) return;
     while (r.ei < ev.length && ev[r.ei][0] <= r.t / r.dur) {
       const [, kind, val, vol] = ev[r.ei++];
-      if (kind === 's') this.sound.play(val, { vol: vol ?? 0.75, wet: 0.12 });
+      if (kind === 's') this.sound.handle(this.id, val, { vol: vol ?? 0.75, wet: 0.12 });
       else if (kind === 'k') {
         this.sPos.kick(0, val * 0.9, val * 0.3);
         this.sRot.kick(val * 160, rnd(-1, 1) * val * 40, rnd(-1, 1) * val * 90);
@@ -285,7 +285,7 @@ export class ViewModel {
       else if (kind === 'dropmag') this.dropMag();
       else if (kind === 'case') {
         this.eject(1, this.id === 'm79');
-        this.sound.play('casing', { vol: 0.5, delay: 0.28, rate: this.w.caseScale > 1.4 ? 0.7 : 1 });
+        this.sound.handle(this.id, 'casing', { vol: 0.5, delay: 0.28 });
       } else this.onEvent(kind);
     }
   }
