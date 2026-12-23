@@ -1,5 +1,5 @@
 // Everything that is not a gunshot: handling noises, hit feedback, movement, interface.
-import { SR, Filter, Soft, burst, clack, click, fadeOut, knock, loop, make, noise, ping, sound, swish, tone } from './synth.js';
+import { SR, Filter, Soft, burst, fadeOut, knock, loop, make, noise, ping, sound, swish, tone } from './synth.js';
 
 /** notes as [frequency, start], each with the same overtones as [multiple, decay, volume] */
 const chord = (len, gain, notes, overtones) => {
@@ -40,67 +40,11 @@ const head = (len, loud, { ring, through, blow }) =>
   );
 
 export const EFFECTS = {
-  magout: () => click(-19, 950, 170),
-  magin: () => click(-17, 720, 120, 1.1),
-  boltback: () => click(-18, 1150),
-  boltfwd: () => click(-17, 860, 140, 0.9),
-  pump1: () =>
-    clack({
-      loud: -15.5,
-      f: [1300, 1900, 2700],
-      k: 130,
-      kv: 0.8,
-      at: [
-        [0, 1],
-        [0.02, 0.4]
-      ],
-      nd: 0.0048,
-      len: 0.2
-    }),
-  pump2: () =>
-    clack({
-      loud: -15.5,
-      f: [1500, 2250, 900],
-      k: 115,
-      kv: 1.1,
-      at: [
-        [0, 0.4],
-        [0.03, 1.2]
-      ],
-      nd: 0.004,
-      len: 0.2
-    }),
-  // the lever of the old rifle: opens without a sound, closes with a single clack
-  levershut: () => clack({ loud: -15, f: [1150, 1820, 2900], k: 125, kv: 1.1, nd: 0.004, len: 0.2 }),
-  shell: () => click(-20, 1000, 180),
-  cylopen: () => click(-18, 1400),
-  cylclose: () => click(-16.5, 980, 150, 0.9),
-  spin: () =>
-    make(0.3, t => [0, 0.05, 0.11, 0.18].reduce((s, at, i) => s + ping(t - at, 1900, 0.006, 0.5 - i * 0.1) + ping(t - at, 3100, 0.004, 0.2), 0), 0.3),
-  dry: () => click(-22, 1700, 220),
   // sleeves and straps: one soft brush
   cloth: () => sound(0.17, -29, b => swish(b, 0, 0.16, [420, 1100, 600], 1, { peak: 0.4, edge: 0 })),
   // something swings past
   whoosh: () => sound(0.2, -20, b => swish(b, 0, 0.19, [420, 1400, 650], 1, { peak: 0.55 })),
   whoosh2: () => sound(0.3, -17, b => swish(b, 0, 0.29, [280, 1150, 420], 1, { peak: 0.5, edge: 0.1 })),
-  casing: () =>
-    make(
-      0.5,
-      t => {
-        let s = 0;
-        for (const [a, v] of [
-          [0, 1],
-          [0.11, 0.5],
-          [0.18, 0.3],
-          [0.225, 0.18]
-        ]) {
-          const u = t - a;
-          s += ping(u, 5200, 0.03, v) + ping(u, 7350, 0.022, v * 0.7) + ping(u, 3900, 0.02, v * 0.4);
-        }
-        return s;
-      },
-      0.13
-    ),
   thunk: () =>
     sound(0.16, -24, b => {
       burst(b, 0, 200, 1900, 0.01, 1);
@@ -144,20 +88,6 @@ export const EFFECTS = {
     sound(0.45, -18, b => {
       tone(b, 0, 1320, 1320, 0, 0.12, 0.5);
       tone(b, 0, 2640, 2640, 0, 0.05, 0.1);
-    }),
-  magdrop: () =>
-    sound(0.2, -22, b => {
-      burst(b, 0, 300, 3000, 0.008, 0.8);
-      knock(b, 0, [
-        [620, 0.02, 0.4],
-        [170, 0.03, 0.7]
-      ]);
-    }),
-  // a flat hand on the weapon, and the weapon back in the shoulder
-  slapm: () =>
-    sound(0.16, -20, b => {
-      burst(b, 0, 200, 1900, 0.01, 1);
-      tone(b, 0, 130, 85, 25, 0.03, 0.7);
     }),
   scopein: () => make(0.16, t => ping(t, 1900, 0.008, 0.4) + ping(t - 0.05, 2500, 0.01, 0.5) + noise() * Math.exp(-t / 0.004) * 0.2, 0.35),
   shieldbreak: () => {
