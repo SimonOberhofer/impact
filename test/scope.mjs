@@ -149,14 +149,19 @@ const r = await p.evaluate(() => {
   W.col.los = los;
   // so are the marks of an airstrike
   out.marks = [60, 240].map(hz => {
-    fx.clear();
-    G.mark(L.mv.pos.clone());
-    for (let i = 0; i < hz / 2; i++) {
-      G.stepStrikes(1 / hz);
-      fx.update(1 / hz);
+    // sparks come by chance, so it takes the mean of a few
+    let n = 0;
+    for (let k = 0; k < 12; k++) {
+      fx.clear();
+      G.mark(L.mv.pos.clone());
+      for (let i = 0; i < hz / 2; i++) {
+        G.stepStrikes(1 / hz);
+        fx.update(1 / hz);
+      }
+      G.beacons = [];
+      n += fx.g.instanceCount / 12;
     }
-    G.beacons = [];
-    return fx.g.instanceCount;
+    return Math.round(n);
   });
   // an explosion nearby shakes the picture through the scope no more than without it
   const jolt = down => {
