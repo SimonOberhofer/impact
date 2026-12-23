@@ -1,0 +1,321 @@
+// Orbit: a space station above the cloud tops of a giant planet. A round hub, two laboratories, two landing decks, and gaps between them.
+import * as THREE from 'three';
+import { V } from '../util.js';
+import { parts, spawns, face } from './parts.js';
+/** roof level */
+const R = 3.8;
+export default {
+  id: 'orbit',
+  name: 'Orbit',
+  desc: 'Space station above a giant planet. Round hub, glass tubes, no railings where it matters.',
+  players: [4, 8],
+  detail: 1.8,
+  theme: {
+    sun: [0.44, 0.5, -0.52],
+    sunCol: [2.4, 2.2, 1.95],
+    sky: {
+      horizon: [0.42, 0.3, 0.28],
+      mid: [0.05, 0.06, 0.12],
+      zenith: [0.012, 0.016, 0.04],
+      ground: [0.44, 0.31, 0.29],
+      glow: [0.9, 0.55, 0.4],
+      halo: [0.34, 0.24, 0.18],
+      cloudLo: [0.05, 0.05, 0.08],
+      cloudHi: [0.13, 0.1, 0.11],
+      planet: 1,
+      stars: 1.4
+    },
+    sea: { lo: [0.36, 0.2, 0.16], hi: [1.0, 0.72, 0.54] },
+    fog: { col: [0.3, 0.22, 0.22], density: 0.0014 },
+    glowCol: [0.7, 2.7, 4.0],
+    far: [0.2, 0.18, 0.2],
+    ember: [0.5, 0.8, 1.1],
+    islands: false,
+    tex: {
+      stone: 'tile',
+      floor: 'plate',
+      copper: 'ribbed',
+      dark: 'cast',
+      trim: 'smooth',
+      paint: 'smooth',
+      paint2: 'matte',
+      rock: 'cast',
+      cloth: 'matte'
+    },
+    metal: { stone: 0.1, floor: 0.2, copper: 0.5, dark: 0.4, trim: 0.2, paint: 0.1, paint2: 0.1 },
+    pal: {
+      stone: [
+        [0.78, 0.79, 0.81],
+        [0.68, 0.7, 0.73]
+      ],
+      floor: [
+        [0.46, 0.48, 0.52],
+        [0.38, 0.4, 0.44]
+      ],
+      copper: [
+        [0.46, 0.49, 0.54],
+        [0.36, 0.38, 0.43]
+      ],
+      dark: [
+        [0.13, 0.14, 0.17],
+        [0.1, 0.11, 0.13]
+      ],
+      trim: [
+        [0.86, 0.87, 0.89],
+        [0.78, 0.79, 0.82]
+      ],
+      paint: [
+        [0.9, 0.3, 0.05],
+        [0.78, 0.24, 0.04]
+      ],
+      paint2: [
+        [0.04, 0.16, 0.42],
+        [0.03, 0.12, 0.34]
+      ],
+      rock: [
+        [0.2, 0.21, 0.24],
+        [0.15, 0.16, 0.19]
+      ],
+      cloth: [
+        [0.76, 0.6, 0.24],
+        [0.68, 0.52, 0.2]
+      ]
+    },
+    albedo: {
+      stone: [1.5, 1.52, 1.58],
+      floor: [1.0, 1.05, 1.15],
+      copper: [1.0, 1.05, 1.15],
+      dark: [0.4, 0.42, 0.5],
+      trim: [1.5, 1.52, 1.58],
+      paint: [1.2, 0.6, 0.3],
+      paint2: [0.3, 0.5, 1.0],
+      cloth: [1.1, 0.9, 0.5]
+    }
+  },
+  build(kit) {
+    const { box, ramp, cyl, glow, add, xf } = kit,
+      { cover, facade, prism, railing } = parts(kit),
+      C = { sym: false },
+      deco = { solid: false };
+    const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
+      box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.04, seg: 1.1, ...o });
+    const octagon = r => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(((i + 0.5) * Math.PI) / 4) * r, Math.sin(((i + 0.5) * Math.PI) / 4) * r]);
+    // ---------- decks
+    prism(octagon(12.6), -0.7, -0.02, 'copper', C);
+    {
+      // the floor plate is a fine web of rings, so that light and shadow show on it
+      const g = new THREE.RingGeometry(0.01, 11.75, 40, 11);
+      add(xf(g, 0, 0, 0, 0, -Math.PI / 2), 'floor', { ...C, collide: xf(new THREE.CylinderGeometry(11.75, 11.75, 0.3, 24), 0, -0.15, 0) });
+    }
+    cyl(0, -7, 0, 2.4, 5.4, 6.4, 8, 'dark', { ...C });
+    cyl(0, -15, 0, 0.5, 2.2, 8, 8, 'copper', { ...C, ...deco });
+    flat(15, 26.6, -15, 6, 0, 0.7, 'floor');
+    flat(-10, 12, -19, -12.6, 0, 0.7, 'floor');
+    for (const [x0, x1, z0, z1] of [
+      [15, 26.6, -15, 6],
+      [-10, 12, -19, -12.6]
+    ]) {
+      flat(x0 + 0.8, x1 - 0.8, z0 + 0.8, z1 - 0.8, -0.7, 1.6, 'dark', { seg: 2.4 });
+      for (const z of [z0, z1]) box((x0 + x1) / 2, -0.62, z, x1 - x0 + 0.3, 0.55, 0.3, 'stone', { b: 0.05, seg: 2 });
+      for (const x of [x0, x1]) box(x, -0.62, (z0 + z1) / 2, 0.3, 0.55, z1 - z0 + 0.3, 'stone', { b: 0.05, seg: 2 });
+    }
+    // ---------- hub: eight walls, four wide gates, a hole in the roof
+    const A = 8.6,
+      side = 2 * A * Math.tan(Math.PI / 8);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4,
+        ux = Math.cos(a),
+        uz = Math.sin(a),
+        put = (off, along, y, w, h, t, m, e) =>
+          box(ux * (A + off) - uz * along, y, uz * (A + off) + ux * along, t, h, w, m, { ...C, b: 0.04, seg: 1.2, ry: -a, ...e });
+      if (i % 2) {
+        // windows in the slanted walls
+        put(0, 0, 0, side, 1, 0.4, 'stone');
+        put(0, 0, 2.5, side, 0.9, 0.4, 'stone');
+        for (const s of [-1, 1]) put(0, s * (side / 2 - 0.45), 1, 0.9, 1.5, 0.4, 'stone');
+        put(0, 0, 1, 0.16, 1.5, 0.3, 'copper');
+        put(0.24, 0, 0.45, side - 0.4, 0.14, 0.05, 'paint', deco);
+      } else {
+        for (const s of [-1, 1]) {
+          put(0, s * (side / 2 - 0.9), 0, 1.8, 3.4, 0.4, 'stone');
+          put(0, s * (side / 2 - 1.86), 0, 0.2, 2.8, 0.6, 'paint', { ...deco, seg: 3 });
+        }
+        put(0, 0, 2.75, side - 3.5, 0.65, 0.4, 'stone');
+        put(0.26, 0, 2.95, 1.6, 0.14, 0.06, 'glow');
+      }
+      // roof ring in eight pieces, strip of light below its edge
+      const r0 = 2.6,
+        r1 = 9.8,
+        t = Math.tan(Math.PI / 8);
+      prism(
+        [
+          [r0, -r0 * t],
+          [r1, -r1 * t],
+          [r1, r1 * t],
+          [r0, r0 * t]
+        ].map(([p, q]) => [ux * p - uz * q, uz * p + ux * q]),
+        R - 0.4,
+        R,
+        i % 2 ? 'floor' : 'copper',
+        C
+      );
+      put(9.86 - A, 0, R - 0.36, 2 * r1 * t, 0.42, 0.14, 'trim', { b: 0.03, seg: 2 });
+      put(6.6 - A, 0, R - 0.46, 2.6, 0.06, 0.2, 'glow');
+      put(2.66 - A, 0, R, 2 * r0 * t, 0.16, 0.2, 'paint', { b: 0.03, seg: 3 });
+    }
+    // consoles around the core, benches along the windows
+    for (const a of [0.785, 2.356]) {
+      const x = Math.cos(a) * 3.9,
+        z = Math.sin(a) * 3.9;
+      box(x, 0, z, 0.9, 1.05, 2.5, 'dark', { b: 0.06, seg: 1.2, ry: -a });
+      box(x * 1.01, 1.05, z * 1.01, 0.8, 0.07, 2.3, 'glow', { ...deco, ry: -a });
+    }
+    box(6.3, 0, 3.4, 1.1, 1.2, 1.1, 'cloth', { b: 0.06, seg: 1.2 });
+    cover(6.6, 4, 2.4, 1, 1.1, R, { mat: 'copper', cap: 'trim' });
+    cover(-1, 6.6, 1, 2.2, 1.1, R, { mat: 'cloth', cap: 'dark' });
+    // ---------- tubes to the laboratories: glass between ribs
+    flat(11, 15.2, -1.7, 1.7, 0, 0.5, 'floor');
+    for (const x of [11.4, 13.1, 14.8]) {
+      const g = new THREE.TorusGeometry(1.75, 0.13, 6, 14, Math.PI);
+      add(xf(g, x, 1.3, 0, Math.PI / 2), 'trim');
+      for (const s of [-1, 1]) box(x, 0, s * 1.75, 0.26, 1.35, 0.26, 'trim', { b: 0.03, seg: 2 });
+    }
+    for (const s of [-1, 1]) {
+      box(13.1, 0, s * 1.75, 3.6, 0.8, 0.16, 'stone', { b: 0.03, seg: 1.4 });
+      box(13.1, 0.86, s * 1.66, 3.4, 0.06, 0.05, 'glow', deco);
+    }
+    box(13.1, 2.98, 0, 3.6, 0.1, 0.9, 'copper', { b: 0.03, seg: 2 });
+    // open bridges at the corners
+    flat(8.4, 15.2, -11.6, -9, 0, 0.35, 'copper');
+    railing('x', -11.5, 11.4, 14.9, 0);
+    railing('x', -9.1, 9.6, 14.9, 0);
+    flat(-1.7, 1.7, -12.8, -11, 0, 0.5, 'floor');
+    // ---------- laboratory with two rooms and a roof terrace
+    const LAB = { mat: 'stone', frame: 'paint' };
+    facade(
+      'z',
+      18.4,
+      -14.6,
+      -3.4,
+      0,
+      R - 0.4,
+      0.34,
+      [
+        [-12.4, -9.8, 0, 2.7],
+        [-8.4, -5.4, 1.05, 2.5]
+      ],
+      LAB
+    );
+    facade('x', -3.4, 18.4, 26.2, 0, R - 0.4, 0.34, [[20.2, 22.8, 0, 2.7]], LAB);
+    facade(
+      'z',
+      26.2,
+      -14.6,
+      -3.4,
+      0,
+      R - 0.4,
+      0.34,
+      [
+        [-12.6, -10, 1.05, 2.5],
+        [-7.4, -4.8, 1.05, 2.5]
+      ],
+      LAB
+    );
+    facade('x', -14.6, 18.4, 26.2, 0, R - 0.4, 0.34, [[20.6, 24, 1.05, 2.5]], LAB);
+    facade('x', -9, 18.6, 26, 0, R - 0.4, 0.24, [[22.6, 25, 0, 2.7]], { mat: 'paint2', frame: 'trim' });
+    flat(17.9, 26.7, -15.1, -2.9, R, 0.4, 'floor', { b: 0.05 });
+    for (const z of [-12, -6.2]) glow(22.4, R - 0.46, z, 4, 0.06, 0.24);
+    box(21.4, 0, -12, 2.6, 1.05, 1, 'dark', { b: 0.05, seg: 1.2 });
+    box(21.4, 1.05, -12, 2.4, 0.06, 0.8, 'glow', deco);
+    box(20.4, 0, -6.4, 1, 1.1, 2.4, 'cloth', { b: 0.05, seg: 1.2 });
+    box(26.6, R, -9, 0.2, 0.95, 12, 'trim', { b: 0.04, seg: 1.6 });
+    box(22.3, R, -15, 8.6, 0.95, 0.2, 'trim', { b: 0.04, seg: 1.6 });
+    cover(21.6, -8.6, 2.4, 1, 1.15, R, { mat: 'copper', cap: 'dark' });
+    cover(19, -13, 1, 2.4, 1.15, R, { mat: 'copper', cap: 'dark' });
+    ramp(25.2, 4.4, 0, 25.2, -2.9, R, 2.2, 'copper');
+    // yard in front of it
+    cover(18.2, 2.8, 2.6, 1, 1.15, 0, { mat: 'cloth', cap: 'dark' });
+    box(16.2, 0, -6.6, 1.2, 1.3, 2.4, 'cloth', { b: 0.06, seg: 1.2 });
+    box(21.4, 0, 4.6, 2.2, 1.2, 1.2, 'paint', { b: 0.06, seg: 1.2 });
+    // ---------- landing deck with a shuttle
+    cyl(-3.4, 0, -15.8, 2.9, 2.9, 0.03, 36, 'dark', deco);
+    {
+      const g = new THREE.TorusGeometry(2.7, 0.06, 6, 48);
+      add(xf(g, -3.4, 0.05, -15.8, 0, Math.PI / 2), 'glow', deco);
+      const x = 6.6,
+        z = -15.8;
+      box(x, 0.55, z, 6.4, 1.7, 2.5, 'stone', { b: 0.3, seg: 1.1 });
+      box(x - 3.6, 0.7, z, 1.6, 1.15, 1.9, 'stone', { b: 0.36, seg: 1.1 });
+      box(x - 3.3, 1.5, z, 1.4, 0.6, 1.6, 'dark', { b: 0.25, seg: 1.4 });
+      box(x + 1.2, 1.98, z, 3, 0.2, 5, 'trim', { b: 0.08, seg: 1.2 });
+      box(x + 2.4, 2.2, z, 1.7, 1.5, 0.22, 'paint', { b: 0.06, seg: 1.4 });
+      for (const s of [-0.7, 0.7]) {
+        cyl(x + 3.1, 1.3, z + s, 0.5, 0.36, 0.7, 14, 'dark', { ...deco, rz: Math.PI / 2 });
+        box(x, 1.5, z + s * 1.8, 5, 0.12, 0.04, 'paint', { ...deco, b: 0.01 });
+      }
+      for (const [u, v] of [
+        [-2.6, 0],
+        [2, -1],
+        [2, 1]
+      ])
+        box(x + u, 0, z + v, 0.26, 0.6, 0.26, 'dark', { b: 0.03, seg: 2 });
+    }
+    cover(-8.6, -14, 1, 2.4, 1.15, 0, { mat: 'cloth', cap: 'dark' });
+    // low edges where a slide would end in space
+    const kerb = (axis, at, a, b) =>
+      axis === 'x'
+        ? box((a + b) / 2, 0, at, b - a, 0.45, 0.26, 'trim', { b: 0.05, seg: 2 })
+        : box(at, 0, (a + b) / 2, 0.26, 0.45, b - a, 'trim', { b: 0.05, seg: 2 });
+    kerb('x', -18.8, -10, 12);
+    kerb('z', -9.8, -18.8, -12.6);
+    kerb('z', 11.8, -18.8, -12.6);
+    kerb('x', -12.8, -9.8, -2);
+    kerb('x', -12.8, 2, 11.8);
+    kerb('z', 26.4, -3, 6);
+    kerb('x', 5.8, 15.2, 26.4);
+    kerb('z', 15.2, 1.9, 5.8);
+    kerb('z', 15.2, -8.8, -1.9);
+    kerb('z', 15.2, -14.9, -11.7);
+    kerb('x', -14.8, 15.2, 18.3);
+    // ---------- outside: solar wings, antenna, tanks
+    for (const z of [-11, -5]) {
+      box(33.5, 2, z, 11, 0.12, 4.6, 'paint2', { ...deco, b: 0.03, seg: 2.5, rz: 0.12, rx: 0.3 });
+      for (let i = 0; i < 6; i++)
+        box(28.9 + i * 1.84, 2.02 + (i - 2.5) * 0.22, z, 0.08, 0.2, 4.7, 'trim', { ...deco, b: 0.01, seg: 3, rz: 0.12, rx: 0.3 });
+      box(28, 1.2, z, 3.6, 0.2, 0.2, 'copper', { ...deco, b: 0.02, seg: 3 });
+    }
+    cyl(24.4, R, -13, 0.14, 0.1, 4.4, 8, 'trim', deco);
+    {
+      const g = new THREE.SphereGeometry(1.7, 20, 6, 0, Math.PI * 2, 0, 0.95);
+      g.deleteAttribute('uv');
+      add(xf(g.clone(), 24.4, R + 3.2, -13, 0.6, Math.PI - 0.7), 'trim', deco);
+    }
+    for (const x of [-7, -4.6]) cyl(x, -3.6, -21, 1, 1, 4, 14, 'cloth', deco);
+    const pads = [kit.pad(V(10.6, 0, -14), V(4.4, R, -5), 3.2), kit.pad(V(-10.6, 0, 14), V(-4.4, R, 5), 3.2)];
+    return {
+      spawns: spawns(
+        [
+          [24.4, 0, -13, Math.PI / 2, 0],
+          [24.6, 0, -5.4, Math.PI / 2, 0],
+          [24.6, R, -4.6, Math.PI / 2, 0],
+          [22.8, 0, 2.4, Math.PI / 2, 0],
+          [16.6, 0, 4.4, Math.PI / 2, 0],
+          [10.4, 0, -17.6, face(10.4, -17.6, 0, -14), 0],
+          [-0.4, 0, -17.4, Math.PI, 1],
+          [-8.4, 0, -17.2, -Math.PI / 2, 1],
+          [16.6, 0, -13.2, Math.PI, 0]
+        ],
+        true
+      ),
+      pads,
+      zips: [kit.zip(V(18.9, R, -4.2), V(9, R, -1.2)), kit.zip(V(-18.9, R, 4.2), V(-9, R, 1.2))],
+      heavy: V(0, 0.02, 0),
+      ammo: [V(20.4, 0, -10.6), V(-20.4, 0, 10.6), V(1.6, 0, -14.4), V(-1.6, 0, 14.4)],
+      zones: [V(20.4, 0, 0), V(0, 0, 0), V(-20.4, 0, 0)],
+      bounds: { x: 26, z: 18 },
+      killY: -14,
+      center: V(6, 0, 0),
+      banners: []
+    };
+  }
+};

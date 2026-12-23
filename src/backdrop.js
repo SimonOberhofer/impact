@@ -9,7 +9,7 @@ float cl(vec2 p){return fbm(p,256.);}
 void main(){ vec3 d=normalize(vD); float y=d.y,t=max(y,0.); float s=max(dot(d,sun),0.);
  vec3 c=mix(mix(kH,kM,smoothstep(0.,.3,t)),kZ,smoothstep(.15,.95,t));
  c=mix(c,kS,.55*exp(-t*9.)*(0.4+.6*pow(s,2.)));
- if(y<0.) c=mix(kH,kG,smoothstep(0.,.45,-y));
+ if(y<0.) c=mix(c,kG,smoothstep(0.,.45,-y));
  // stars
  if(env<.5&&y>.15){vec3 a=abs(d);vec2 q=(a.x>a.z?d.zy/a.x:d.xy/a.z)*90.;vec2 i=floor(q),f=fract(q)-.5;float r=h21(i+17.);if(r>.93){vec2 o=vec2(h21(i+3.),h21(i+5.))-.5;float b=smoothstep(.09,.0,length(f-o*.7));c+=b*(r-.93)*9.*smoothstep(.25,.9,y)*vec3(.9,.95,1.)*stars;}}
  // ringed giant
@@ -54,7 +54,8 @@ export class Backdrop {
     this.skyU.stars.value = K.stars;
     set(this.seaU.lo, T.sea.lo);
     set(this.seaU.hi, T.sea.hi);
-    set(this.seaU.hz, K.horizon);
+    // the far sea fades into the lowest strip of the sky, without a line between them
+    this.seaU.hz.value.setRGB(...K.horizon).lerp(new THREE.Color(...K.glow), 0.25);
     set(this.seaU.glow, K.halo);
     set(this.embers, T.ember);
     this.far.material.color.setRGB(...T.far);

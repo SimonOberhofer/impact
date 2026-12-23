@@ -31,12 +31,12 @@ export default {
     glowCol: [3.4, 3.0, 2.2],
     far: [0.62, 0.66, 0.68],
     ember: [0.9, 0.95, 1],
-    tex: { stone: 'concrete', floor: 'asphalt', copper: 'plate', dark: 'cast', trim: 'plate', paint: 'smooth' },
+    tex: { stone: 'marble', floor: 'asphalt', copper: 'plate', dark: 'cast', trim: 'plate', paint: 'smooth' },
     metal: { copper: 0.4, trim: 0.5 },
     pal: {
       stone: [
-        [0.68, 0.665, 0.63],
-        [0.5, 0.52, 0.54]
+        [0.74, 0.7, 0.63],
+        [0.56, 0.53, 0.5]
       ],
       floor: [
         [0.5, 0.47, 0.4],
@@ -152,7 +152,7 @@ export default {
       box(25.05, y, 0, 0.9, 0.07, 38, 'dark', { ...deco, b: 0.01, seg: 4 });
     }
     // ---------- derrick on the upper terrace, its boom carries a block over the pit
-    box(22.6, T2, -16.6, 1.6, 0.6, 1.6, 'dark', { b: 0.05, seg: 2 });
+    box(22.6, T2 - 0.03, -16.6, 1.6, 0.63, 1.6, 'dark', { b: 0.05, seg: 2 });
     box(22.6, T2, -16.6, 0.7, 13, 0.7, 'trim', { b: 0.04, seg: 2 });
     {
       const a = V(22.6, T2 + 4.5, -16.6),
@@ -170,7 +170,7 @@ export default {
       add(xf(g, (22.6 + 8) / 2, (19.3 + 21) / 2, (-16.6 - 6) / 2, Math.atan2(e.x, e.z), Math.acos(e.y / e.length())), 'dark', deco);
     }
     // turquoise tool shed as a landmark
-    box(-22.2, T2, -8, 3.2, 2.7, 4, 'paint', { b: 0.05, seg: 1 });
+    box(-22.2, T2 - 0.03, -8, 3.2, 2.73, 4, 'paint', { b: 0.05, seg: 1 });
     box(-22.2, T2 + 2.7, -8, 3.6, 0.2, 4.4, 'copper', { b: 0.03, seg: 2 });
     box(-20.56, T2, -8, 0.1, 2.1, 1.3, 'dark', { ...deco, b: 0.02, seg: 3 });
     railing('z', 18.1, -13.6, -5, T2);

@@ -116,6 +116,12 @@ function chamferBox(w, h, d, b, seg) {
   g.setIndex(idx);
   return g;
 }
+/** Without the chamfer it takes a quarter of the vertices: for lamps and trim so thin that nobody sees its edges. */
+function plainBox(w, h, d, b, seg) {
+  const g = new THREE.BoxGeometry(w, h, d, ...[w, h, d].map(L => Math.max(1, Math.round(L / seg))));
+  g.deleteAttribute('uv');
+  return g;
+}
 /** Wedge rising from z=+d/2 (y=0) to z=-d/2 (y=h). */
 function wedge(w, h, d, seg) {
   const pos = [],
@@ -223,7 +229,15 @@ export function makeKit(detail = 1) {
   /** box by centre x/z and bottom y */
   const box = (x, y, z, w, h, d, mat, o = {}) => {
     const b = o.b ?? 0.05,
-      g = xf(chamferBox(w, h, d, b, (o.seg ?? 0.9) * detail), x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0);
+      g = xf(
+        (b > 0.01 && mat !== 'glow' ? chamferBox : plainBox)(w, h, d, b, (o.seg ?? 0.9) * detail),
+        x,
+        y + h / 2,
+        z,
+        o.ry || 0,
+        o.rx || 0,
+        o.rz || 0
+      );
     const c = o.solid === false ? null : xf(new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0);
     if (c) {
       c.deleteAttribute('uv');
