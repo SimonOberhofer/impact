@@ -407,9 +407,9 @@ export const Gunplay = {
     // the shot keeps its crack, then steps back for a moment so that the kill is what you hear
     S.duck();
     S.play(c ? 'critkill' : 'kill', { vol: 0.9, wet: 0.1, vary: 0.01, front: true });
-    S.play('crunch', { vol: c ? 0.85 : 0.6, wet: 0.04, vary: 0.05, front: true });
+    if (c) S.play('crunch', { vol: 0.85, wet: 0.04, vary: 0.05, front: true });
     S.play(c ? 'confirmc' : 'confirm', {
-      vol: 0.75,
+      vol: c ? 0.75 : 0.6,
       rate: Math.pow(2, [0, 2, 4, 5, 7, 9][clamp(run, 0, 5)] / 12),
       wet: 0.12,
       vary: 0,

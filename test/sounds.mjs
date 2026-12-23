@@ -55,14 +55,16 @@ function wav(b) {
   return o;
 }
 const M = {};
+// every take is made of fresh noise and differs by a decibel or so: levels are averages, so the order of the bank does not matter
+const mean = L => L.reduce((a, b) => a + b, 0) / L.length;
 for (const n in BANK) {
-  const takes = [0, 1, 2].map(() => BANK[n]()),
+  const takes = [0, 1, 2, 3, 4, 5].map(() => BANK[n]()),
     m = takes.map(measure);
   M[n] = {
     bad: m.some(x => x.bad),
     peak: Math.max(...m.map(x => x.peak)),
-    loud: m[0].loud,
-    treble: Math.min(...m.map(x => x.treble)),
+    loud: mean(m.map(x => x.loud)),
+    treble: mean(m.map(x => x.treble)),
     end: Math.max(...m.map(x => x.end))
   };
   if (dir) {
