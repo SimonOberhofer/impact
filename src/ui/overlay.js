@@ -266,7 +266,7 @@ export class Overlay {
   badges(dt) {
     const x = this.x,
       { cx, u } = this.view;
-    if (this.skulls?.length) {
+    if (this.skulls.length) {
       const L2 = this.skulls,
         last = this.t - L2[L2.length - 1].t0,
         fade = 1 - smooth((last - 1.7) / 0.4),

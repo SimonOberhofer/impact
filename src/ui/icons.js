@@ -4,11 +4,7 @@ const D = {
   play: 'M5 3l15 9-15 9v-7l5-2-5-2z',
   arrow: 'M3 10h11l-4-5h5l6 7-6 7h-5l4-5H3z',
   back: 'M21 10H10l4-5H9l-6 7 6 7h5l-4-5h11z',
-  minus: 'M4 10h16v4H4z',
-  plus: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z',
-  close: 'M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z',
   copy: 'M3 3h11l2 2v2h-3V6H6v9h1v3H5l-2-2zM9 9h10l2 2v10H9zM12 12v6h6v-6z',
-  check: 'M4 11l3-2 3 4 8-9 2.5 2L10 19z',
   // two players and a bridge between them
   room: 'M4 4h5v5H4zM15 4h5v5h-5zM2 11h9l-2 9H4zM13 11h9l-2 9h-5zM10 5.5h4v2h-4z',
   // a door with the way in
@@ -31,7 +27,6 @@ const D = {
   fall: 'M10 1h4v9h4l-6 7-6-7h4zM2 19h5v2.5H2zM17 19h5v2.5h-5z',
   headshot:
     'M11 1h2v3.1A8 8 0 0 1 19.9 11H23v2h-3.1A8 8 0 0 1 13 19.9V23h-2v-3.1A8 8 0 0 1 4.1 13H1v-2h3.1A8 8 0 0 1 11 4.1zM12 6.5A5.5 5.5 0 1 0 12 17.5 5.5 5.5 0 1 0 12 6.5zM12 9.5l2.5 2.5-2.5 2.5L9.5 12z',
-  overcharge: 'M14 1L4 13.5h6L8.5 23 20 9.5h-6.5z',
   skull: 'M5 1H19L23 6V14L19 17.5V23H5V17.5L1 14V6ZM4 9L9.5 10.5 9 14 5 13.5ZM20 9L14.5 10.5 15 14 19 13.5ZM12 14.5L10.3 17.5H13.7Z',
   chat: 'M2 3h20v13H11l-6 5v-5H2zM6 7v2h12V7zM6 11v2h8v-2z'
 };

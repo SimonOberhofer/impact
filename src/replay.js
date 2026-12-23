@@ -1,10 +1,9 @@
 // Killcam and the best kill of a round. Every machine films the match as it sees it and plays it back through the killer's eyes,
 // so nothing extra goes over the wire.
-import * as THREE from 'three';
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
 import { BLADE_CLIPS, WEAPONS, WEAPON_IDS } from './weapons/data.js';
-import { chestOf } from './game/player.js';
+import { FOE, FRIEND, chestOf } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf } from './weapons/clips.js';
 import { eyeHeight } from './physics.js';
@@ -211,7 +210,7 @@ export class Replay {
       if (id === clip.by) continue;
       if (!this.ghosts.has(id)) this.ghosts.set(id, { av: new Avatar(this.world.scene, w.color), s: state() });
       const p = { ...w, id };
-      this.ghosts.get(id).av.setColor(G.colorOf(p), G.enemy(clip.who.get(clip.by), p) ? '#ff3b3b' : '#5aa2ff');
+      this.ghosts.get(id).av.setColor(G.colorOf(p), G.enemy(clip.who.get(clip.by), p) ? FOE : FRIEND);
       this.ghosts.get(id).av.revive();
     }
   }

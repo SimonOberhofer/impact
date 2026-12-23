@@ -252,7 +252,7 @@ export class Avatar {
   update(dt, s, visible = true) {
     this.flash = Math.max(0, this.flash - dt * 7);
     const f = this.flash;
-    this.fc ? this.u.fl.value.setRGB(this.fc[0] * f, this.fc[1] * f, this.fc[2] * f) : 0;
+    if (this.fc) this.u.fl.value.setRGB(this.fc[0] * f, this.fc[1] * f, this.fc[2] * f);
     if (this.debris) return this.tumble(dt);
     this.g.visible = visible;
     if (!visible) return;
@@ -518,7 +518,7 @@ export class Avatar {
     to.addScaledVector(along, -to.dot(along)).clampLength(0, 0.075);
     H.position.addScaledVector(to, near);
   }
-  poseArms(dt, s) {
+  poseArms(dt) {
     const S = this.st,
       A = this.action,
       C = this.b.chest,

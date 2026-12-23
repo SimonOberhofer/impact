@@ -4,7 +4,7 @@ import { V, rnd, times } from './util.js';
 import { Avatar } from './avatar.js';
 import { Nav } from './nav.js';
 import { MAPS } from './maps/index.js';
-import { MODES, TEAMCOL, chestOf, limitFor } from './game/player.js';
+import { FOE, FRIEND, MODES, TEAMCOL, chestOf, limitFor } from './game/player.js';
 import { EVENTS } from './game/events.js';
 import { Host } from './game/host.js';
 import { Combat } from './game/combat.js';
@@ -128,7 +128,7 @@ export class Game {
   }
   rim(p) {
     const me = this.me;
-    return me && this.enemy(me, p) ? '#ff3b3b' : '#5aa2ff';
+    return me && this.enemy(me, p) ? FOE : FRIEND;
   }
   avatar(p) {
     if (!p.av) {
