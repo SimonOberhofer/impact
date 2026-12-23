@@ -1,4 +1,4 @@
-// Playback: 3D voices, reverb, the muffled low-health mix and the menu music. Most sounds are synthesised at start-up, the handling of the weapons is recorded.
+// Playback: 3D voices, reverb, the muffled low-health mix and the menu music. Shots and the handling of the weapons are recorded, everything else is synthesised at start-up.
 import { rnd, clamp } from './util.js';
 import { SR, room, seed } from './audio/synth.js';
 import { GUNS } from './audio/guns.js';
@@ -6,26 +6,7 @@ import { EFFECTS } from './audio/effects.js';
 import { HANDLING } from './audio/handling.js';
 const BANK = { ...GUNS, ...EFFECTS, ...HANDLING };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
-const TAKES = {
-  m4: 3,
-  mp5: 3,
-  ak: 3,
-  m16: 3,
-  vector: 3,
-  m249: 3,
-  fal: 3,
-  aa12: 3,
-  step0: 3,
-  step1: 3,
-  cloth: 2,
-  whoosh: 2,
-  slash: 2,
-  onstone: 3,
-  onmetal: 2,
-  onwood: 2,
-  onsoft: 2,
-  flyby: 2
-};
+const TAKES = { step0: 3, step1: 3, cloth: 2, whoosh: 2, slash: 2, onstone: 3, onmetal: 2, onwood: 2, onsoft: 2, flyby: 2 };
 
 export class Sound {
   constructor() {

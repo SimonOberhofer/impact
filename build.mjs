@@ -37,8 +37,10 @@ const packData = {
       add(path, out);
     }
     // recordings are bytes already
-    const path = `${import.meta.dirname}/src/audio/recordings.bake.js`;
-    add(path, Buffer.from((await import(path)).default, 'base64'));
+    for (const f of ['recordings', 'shots']) {
+      const path = `${import.meta.dirname}/src/audio/${f}.bake.js`;
+      add(path, Buffer.from((await import(path)).default, 'base64'));
+    }
     b.onLoad({ filter: /\.bake\.js$/ }, ({ path }) => ({ contents: `export default globalThis.IMPACT_DATA.subarray(${packed.get(path)})` }));
   }
 };
