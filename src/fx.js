@@ -199,7 +199,20 @@ export class FX {
       a = (0.22 + 0.2 * hot) * thin,
       c = 0.85 * lit,
       puff = (v, s, life, k = 1) =>
-        this.spawn({ p, v, life: life * rnd(0.7, 1.2), r: c * a * k, g: c * a * k, b: c * a * k * 1.03, a: a * k, s0: s * 0.3, s1: s * rnd(1, 1.6), k: 4, drag: 4.5, gr: -0.35 });
+        this.spawn({
+          p,
+          v,
+          life: life * rnd(0.7, 1.2),
+          r: c * a * k,
+          g: c * a * k,
+          b: c * a * k * 1.03,
+          a: a * k,
+          s0: s * 0.3,
+          s1: s * rnd(1, 1.6),
+          k: 4,
+          drag: 4.5,
+          gr: -0.35
+        });
     for (let i = times(size * (1 + 1.2 * hot)); i > 0; i--)
       puff(
         d

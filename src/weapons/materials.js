@@ -5,8 +5,10 @@ const OBJN = `float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 /** the surface of a weapon up close; the finest grain fades out before it gets smaller than a pixel */
 const GRAIN = (f, k) => `mix(.5,n3(vOp*${f}),smoothstep(.8,.2,length(fwidth(vOp))*${k}))`,
+  // 0 on faces that look along the barrel, where brushing and scratches would show as rings and squares
+  SIDE = 'float side=smoothstep(.9,.6,abs(normalize(cross(dFdx(vOp),dFdy(vOp))+1e-12).z));',
   FINISH = {
-    metal: `n3(q*.6)*.3+n3(vOp*vec3(560.,560.,30.))*.4+${GRAIN('vec3(900.,900.,260.)', '600.')}*.3+.42*smoothstep(.022,.0,abs(n3(vOp*vec3(70.,95.,8.)+3.)-.5))*smoothstep(.52,.7,n3(vOp*28.))*smoothstep(.9,.6,abs(normalize(cross(dFdx(vOp),dFdy(vOp))+1e-12).z))`,
+    metal: `n3(q*.6)*.3+mix(.5,n3(vOp*vec3(560.,560.,30.)),side)*.4+mix(.5,${GRAIN('vec3(900.,900.,260.)', '600.')},.3+.7*side)*.3+.42*smoothstep(.022,.0,abs(n3(vOp*vec3(70.,95.,8.)+3.)-.5))*smoothstep(.52,.7,n3(vOp*28.))*side`,
     polymer: `n3(q*.6)*.36+${GRAIN('1100.', '900.')}*.64`
   };
 /**
@@ -27,7 +29,7 @@ export function wearMat(o, wear = 1, scale = 1, { edge, grain, finish } = {}) {
       .replace('#include <common>', `#include <common>\nvarying vec3 vOp;varying float vEdge;float wn,bare;${OBJN}`)
       .replace(
         '#include <map_fragment>',
-        `#include <map_fragment>\n{vec3 q=vOp*${(60 * scale).toFixed(1)};wn=${finish ? FINISH[finish] : patchy};diffuseColor.rgb*=1.+(wn-.5)*${(0.55 * wear).toFixed(2)};${
+        `#include <map_fragment>\n{vec3 q=vOp*${(60 * scale).toFixed(1)};${finish ? SIDE : ''}wn=${finish ? FINISH[finish] : patchy};diffuseColor.rgb*=1.+(wn-.5)*${(0.55 * wear).toFixed(2)};${
           grain
             ? 'float fib=n3(vOp*vec3(420.,300.,14.)+n3(vOp*vec3(40.,40.,9.))*5.),ringw=n3(vOp*vec3(95.,70.,5.));diffuseColor.rgb*=mix(.5,1.32,smoothstep(.2,.75,fib*.55+ringw*.45));'
             : ''

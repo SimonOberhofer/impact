@@ -6,7 +6,13 @@ const T = new THREE.Triangle(),
   q = new THREE.Vector3(),
   ray = new THREE.Ray(),
   box = a => new THREE.Box3().setFromPoints(a),
-  near = (a, b) => a.min.x - GAP < b.max.x && b.min.x - GAP < a.max.x && a.min.y - GAP < b.max.y && b.min.y - GAP < a.max.y && a.min.z - GAP < b.max.z && b.min.z - GAP < a.max.z;
+  near = (a, b) =>
+    a.min.x - GAP < b.max.x &&
+    b.min.x - GAP < a.max.x &&
+    a.min.y - GAP < b.max.y &&
+    b.min.y - GAP < a.max.y &&
+    a.min.z - GAP < b.max.z &&
+    b.min.z - GAP < a.max.z;
 /** all closed shells of a model: triangles that share corners */
 function shells(group) {
   const out = [];
@@ -42,10 +48,16 @@ const pierces = (a, b, t) => {
   ray.direction.divideScalar(l || 1);
   return ray.intersectTriangle(...t.a, false, q) && q.distanceTo(a) <= l;
 };
-const close = (p, t) => T.set(...t.a).closestPointToPoint(p, q).distanceTo(p) < GAP;
+const close = (p, t) =>
+  T.set(...t.a)
+    .closestPointToPoint(p, q)
+    .distanceTo(p) < GAP;
 const edges = ({ a }) => a.map((p, i) => new THREE.Line3(p, a[(i + 1) % 3]));
 const gapped = (e, f) => e.distanceSqToLine3(f) < GAP * GAP;
-const meet = (s, t) => s.a.some((p, i) => close(p, t) || pierces(p, s.a[(i + 1) % 3], t)) || t.a.some((p, i) => close(p, s) || pierces(p, t.a[(i + 1) % 3], s)) || edges(s).some(e => edges(t).some(f => gapped(e, f)));
+const meet = (s, t) =>
+  s.a.some((p, i) => close(p, t) || pierces(p, s.a[(i + 1) % 3], t)) ||
+  t.a.some((p, i) => close(p, s) || pierces(p, t.a[(i + 1) % 3], s)) ||
+  edges(s).some(e => edges(t).some(f => gapped(e, f)));
 /** inside another piece nobody sees it, so it cannot hang in the air */
 const within = (s, o) => {
   if (!o.box.containsPoint(s.tris[0].a[0])) return false;
@@ -64,7 +76,7 @@ for (const id in MODELS) {
   if (process.argv[2] && process.argv[2] !== id) continue;
   const L = shells(MODELS[id]().group),
     islands = [];
-  for (const left = new Set(L); left.size; ) {
+  for (const left = new Set(L); left.size;) {
     const [first] = left,
       I = [first];
     left.delete(first);
