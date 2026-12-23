@@ -5,7 +5,10 @@ import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.j
 import { Avatar } from './avatar.js';
 import { WEAPONS, WEAPON_IDS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
+import { actOf } from './game/acts.js';
+import { clipOf } from './weapons/clips.js';
 import { eyeHeight } from './physics.js';
+import { CLOSE } from './ui/frame.js';
 import { medals, worth } from './game/medals.js';
 
 const EVERY = 1 / 40, // seconds between two pictures
@@ -15,15 +18,22 @@ const EVERY = 1 / 40, // seconds between two pictures
   ROW = SEATS * F,
   FLAGS = ['grounded', 'sliding', 'sprint', 'ads', 'zip', 'climb'];
 /** seconds before and after the kill */
-const KILL = { before: 2.3, after: 0.35 },
+const KILL = { before: 2.2, after: 0.8 },
   BEST = { before: 1.8, after: 0.8, longest: 6.5 };
-/** the best kill runs slower right around the last shot */
-const SLOW = { span: 0.28, rate: 0.4 };
+/** time slows down towards the last shot and picks up again after it */
+const SLOW = { span: 0.4, rate: 0.3 };
+const pace = (t, kill) => lerp(1, SLOW.rate, smooth(1 - Math.abs(t - kill) / SLOW.span));
+/** seconds a stretch of film takes on the screen */
+function runtime(from, to, kill) {
+  let n = 0;
+  for (let t = from; t < to; t += pace(t, kill) / 120) n++;
+  return n / 120;
+}
 /** the result stands alone for so long before the best kill starts */
 export const INTRO = 1.8;
 /** from the death to the start of the killcam */
-export const CAM_DELAY = 0.75;
-export const CAM_TIME = CAM_DELAY + KILL.before + KILL.after;
+export const CAM_DELAY = 1;
+export const CAM_TIME = CAM_DELAY + runtime(-KILL.before, KILL.after, 0);
 
 export class Replay {
   constructor(ctx) {
@@ -49,6 +59,14 @@ export class Replay {
   /** a replay is on the screen, or about to be */
   get busy() {
     return !!this.clip || this.wait > 0;
+  }
+  /** a cut is due within the time the lid of the picture needs to fall shut */
+  get closing() {
+    const c = this.clip,
+      d = this.game.local.dead;
+    if (c) return (c.to - this.t) / pace(this.t, c.kill) < CLOSE;
+    if (this.wait > 0) return this.wait < CLOSE;
+    return !!d && !d.cam && !this.game.me?.alive && d.t > CAM_DELAY - CLOSE;
   }
 
   // ---------- filming
@@ -150,7 +168,7 @@ export class Replay {
   /** seconds the best kill of this round takes with everything around it, 0 without one */
   get finaleTime() {
     const c = this.next || this.best;
-    return c ? INTRO + c.to - c.from + 2 * SLOW.span * (1 / SLOW.rate - 1) : 0;
+    return c ? INTRO + runtime(c.from, c.to, c.kill) : 0;
   }
   /** the match is over: the best kill follows after the result has been read */
   finale() {
@@ -176,6 +194,9 @@ export class Replay {
       vm: this.vm,
       it: { mag: 3, res: 1 },
       s: state(),
+      act: 0,
+      roll: 0,
+      wide: 0,
       sun: 1
     };
     this.kick.reset();
@@ -218,8 +239,7 @@ export class Replay {
     const c = this.clip;
     if (!c) return false;
     this.age += dt;
-    const slow = c === this.best && Math.abs(this.t - c.kill) < SLOW.span,
-      step = dt * (slow ? SLOW.rate : 1);
+    const step = dt * pace(this.t, c.kill);
     this.t += step;
     if (this.t >= c.to || skip) {
       this.stop();
@@ -241,7 +261,7 @@ export class Replay {
       g.av.update(step, g.s, there);
     }
     this.fly(c);
-    this.look(dt);
+    this.look(step);
     this.fx.mute = this.sound.mute = true;
     return true;
   }
@@ -268,6 +288,30 @@ export class Replay {
     FLAGS.forEach((n, bit) => (s[n] = !!(data[a + 10] & (1 << bit))));
     s.weapon = WEAPON_IDS[data[a + 11]] || s.weapon;
     s.act = data[a + 12];
+    return true;
+  }
+  /** the same, averaged over a few pictures around t: no jitter, and as the film knows the future, no lag either.
+   *  Around the kill it narrows down to what really was, or a quick flick would seem to miss */
+  steady(c, id, t, s) {
+    if (!this.at(c, id, t, s)) return false;
+    const q = (this.probe ||= state()),
+      p = s.p.clone();
+    let n = 1,
+      yaw = 0,
+      { pitch, crouch } = s;
+    const wide = 0.025 * clamp(Math.abs(t - c.kill) / 0.25, 0, 1);
+    for (const d of [-3, -2, -1, 1, 2, 3]) {
+      if (!this.at(c, id, t + d * wide, q) || q.p.distanceTo(s.p) > 2) continue;
+      n++;
+      p.add(q.p);
+      yaw += angDiff(s.yaw, q.yaw);
+      pitch += q.pitch;
+      crouch += q.crouch;
+    }
+    s.p.copy(p.divideScalar(n));
+    s.yaw += yaw / n;
+    s.pitch = pitch / n;
+    s.crouch = crouch / n;
     return true;
   }
   happen(e) {
@@ -310,11 +354,21 @@ export class Replay {
       sound.play(e.c ? 'critkill' : 'kill', { vol: 0.8, wet: 0.1 });
     }
   }
-  hold(id) {
+  hold(id, quiet) {
     this.eye.id = id;
     this.eye.w = WEAPONS[id];
     this.eye.ads = 0;
-    this.vm.set(id, true);
+    this.vm.set(id, quiet);
+  }
+  /** reloads and throws of the killer, as long as they took */
+  hands(act) {
+    const E = this.eye,
+      w = E.w,
+      name = actOf(act);
+    E.act = act;
+    if (!clipOf(E.id, name)) return; // free hands, or something that has no picture of its own
+    const time = { reload: w.reload, reloadE: w.reloadE, rin: w.reloadIn, rshell: w.shell, rout: w.reloadOut };
+    this.vm.play(name, time[name]);
   }
   /** the camera in the head of the killer, with the weapon in front of it */
   look(dt) {
@@ -323,10 +377,11 @@ export class Replay {
       yaw = s.yaw,
       pitch = s.pitch,
       u = this.R.final.u;
-    this.at(c, c.by, this.t, s); // dead in the meantime: the view stays where it was
-    if (this.age === dt) Object.assign(E, { dy: 0, dp: 0 });
+    this.steady(c, c.by, this.t, s); // dead in the meantime: the view stays where it was
+    if (E.id === null) Object.assign(E, { dy: 0, dp: 0, act: s.act });
     else Object.assign(E, { dy: angDiff(yaw, s.yaw), dp: s.pitch - pitch });
-    if (E.id !== s.weapon) this.hold(s.weapon);
+    if (E.id !== s.weapon) this.hold(s.weapon, E.id === null);
+    if (E.act !== s.act) this.hands(s.act);
     const w = E.w;
     E.ads = clamp(E.ads + ((s.ads ? 1 : -1.25) * dt) / w.ads, 0, 1);
     E.scoped = w.scoped ? smooth((E.ads - 0.72) / 0.22) : 0;
@@ -341,17 +396,27 @@ export class Replay {
     this.kick.step(dt);
     cam.position.copy(s.p);
     cam.position.y += eyeHeight(s.crouch);
-    cam.rotation.set(clamp(s.pitch + this.kick.x * 0.02, -1.55, 1.55), s.yaw, 0, 'YXZ');
-    this.R.setFov(lerp(1, w.zoom, smooth(E.ads)));
-    cam.updateMatrixWorld();
-    this.sound.listener(cam.position, dirFrom(s.yaw, 0));
+    // leaning, bobbing and the wider view of a sprint, as in the match
     const sin = Math.sin(s.yaw),
       cos = Math.cos(s.yaw),
-      rate = 1.1 / Math.max(dt, 0.004);
+      side = s.v.x * cos - s.v.z * sin,
+      bob = vm.bobA * (1 - E.ads) * 0.0035;
+    E.roll = damp(E.roll, clamp(-side * 0.0022, -0.02, 0.02) + (s.sliding ? 0.045 : 0), 9, dt);
+    E.wide = damp(E.wide, s.sprint ? 1 : s.sliding ? 1.4 : 0, 8, dt);
+    cam.rotation.set(
+      clamp(s.pitch + this.kick.x * 0.02 + Math.cos(vm.phase * 2) * bob * 0.5, -1.55, 1.55),
+      s.yaw,
+      E.roll + Math.sin(vm.phase) * bob,
+      'YXZ'
+    );
+    this.R.setFov(lerp(1, w.zoom, smooth(E.ads)) / (1 + 0.07 * E.wide * (1 - E.ads)));
+    cam.updateMatrixWorld();
+    this.sound.listener(cam.position, dirFrom(s.yaw, 0));
+    const rate = 1.1 / Math.max(dt, 0.004);
     vm.update(dt, {
       ads: E.ads,
       speed: Math.hypot(s.v.x, s.v.z),
-      vx: s.v.x * cos - s.v.z * sin,
+      vx: side,
       vy: s.v.y,
       vz: s.v.x * sin + s.v.z * cos,
       grounded: s.grounded,

@@ -1,9 +1,9 @@
-// node test/replay.mjs [cam|end] [map]   countdown and killcam (cam), tally, scoreboard and best kill of the round (end), with pictures -> /tmp/r_*.jpg
+// node test/replay.mjs [cam|skip|end] [map]   countdown and killcam (cam), skipping it (skip), tally, scoreboard and best kill of the round (end), with pictures -> /tmp/r_*.jpg
 import { ok, open, run, solo } from './_page.mjs';
 const { b, p } = await open({
   w: 1440,
   h: 810,
-  settings: { quality: 'medium', bots: process.argv[2] === 'cam' ? 1 : 5, map: process.argv[3] || 'depot', skill: 2 }
+  settings: { quality: 'medium', bots: process.argv[2] === 'end' ? 5 : 1, map: process.argv[3] || 'depot', skill: 2 }
 });
 const part = process.argv[2];
 const shot = async n => {
@@ -28,7 +28,7 @@ const until = async (cond, sec = 30, js = '') => {
 };
 /** puts a bot in the open in front of me and waits for the inevitable */
 const die = async () => {
-  await until('G.me.alive', 5);
+  await until('G.me.alive && [...G.players.values()].some(q => q.bot && q.alive)', 9);
   await get(() => {
     const G = NG.game,
       me = G.me.s.p,
@@ -70,11 +70,13 @@ const cam = async () => {
   await run(p, 0.5);
   await shot('dead');
   ok(await until('G.replay.clip', 1), 'the killcam starts');
-  let aim = 9;
-  for (let i = 0; i < 26; i++) {
-    await run(p, 0.1, '', i === 8 || i === 22);
+  ok(await get(() => NG.hud.frame.lid > 0.5 && NG.hud.frame.bars === 1), 'from behind closed bars');
+  const melee = await get(() => NG.game.replay.clip.e.w === 'melee');
+  let aim = 99;
+  for (let i = 0; i < 32; i++) {
+    await run(p, 0.1, '', i === 8 || i === 25);
     if (i === 8) await shot('killcam');
-    if (i === 22) await shot('killcam-end');
+    if (i === 25) await shot('killcam-end');
     // how far off the crosshair of the killer is at the moment of the kill
     const a = await get(() => {
       const c = NG.game.replay.clip,
@@ -91,10 +93,32 @@ const cam = async () => {
     });
     if (a < 99) aim = a;
   }
-  ok(aim < 8, `the killer looks at me when it happens: ${aim.toFixed(1)} degrees off`);
+  // a punch does not have to be aimed
+  ok(aim < (melee ? 45 : 8), `the killer looks at me when it happens: ${aim.toFixed(1)} degrees off`);
   ok(await until('G.me.alive', 3), 'back in the match afterwards');
   ok(await get(() => !NG.game.replay.busy && !NG.fx.mute && !NG.sound.mute), 'nothing left of the replay');
-  // skipping
+  // every weapon can show whatever hands may be busy with
+  ok(
+    await get(() => {
+      const { replay: r, players } = NG.game,
+        used = new Set();
+      r.killcam({ b: [...players.keys()].find(id => id !== NG.game.myId), v: NG.game.myId, w: 'm4' }, NG.game.time);
+      for (const id of Object.keys(NG.vm.models)) {
+        r.hold(id);
+        for (let act = 0; act < 16; act++) {
+          r.vm.stop();
+          r.hands(act);
+          if (r.vm.busy) used.add(r.vm.busy);
+        }
+      }
+      r.stop();
+      return used.size > 7;
+    }),
+    'reloads and throws are shown'
+  );
+};
+const skipping = async () => {
+  await solo(p);
   const skip = async key => {
     await die();
     await until('G.replay.clip', 2);
@@ -178,7 +202,8 @@ const end = async () => {
   await get(() => (window.__raf = false));
   ok(await until('G.phase === "play" && G.wait > 0', 14), 'the next round begins with a countdown');
 };
-if (part !== 'end') await cam();
-if (part !== 'cam') await end();
+if (!part || part === 'cam') await cam();
+if (!part || part === 'skip') await skipping();
+if (!part || part === 'end') await end();
 ok(!p.errors.length, 'no errors');
 await b.close();
