@@ -3,6 +3,19 @@ export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
+/**
+ * Like damp(), but it also sets off softly: o[k] goes to v and keeps its speed in between, without overshooting.
+ * For everything the eye follows, where damp() shows a jerk at the start.
+ */
+export function ease(o, k, v, rate, dt) {
+  const V = (o.speed ||= {}),
+    w = rate * 1.7,
+    d = o[k] - v,
+    c = ((V[k] || 0) + w * d) * dt,
+    e = Math.exp(-w * dt);
+  V[k] = ((V[k] || 0) - w * c) * e;
+  return (o[k] = v + (d + c) * e);
+}
 export const smooth = t => {
   t = clamp(t, 0, 1);
   return t * t * (3 - 2 * t);

@@ -1,4 +1,4 @@
-// Third-person character: rigid armour pieces on a small skeleton. The weapon is placed first, hands and arms follow it.
+// Third-person character: clothes and armour on a small skeleton. The weapon is placed first, hands and arms follow it.
 import * as THREE from 'three';
 import { bare, weaponModel } from './weapons/models.js';
 import { anchors, WRIST } from './weapons/hands.js';
@@ -9,7 +9,7 @@ import { HAND, geos, rimMat } from './avatar/body.js';
 import { BONES, FORE, INVERSE, SHIN, THIGH, UPPER, ik } from './avatar/skeleton.js';
 import { holdOf } from './avatar/holds.js';
 import { Action } from './avatar/action.js';
-import { V, angDiff, clamp, damp, lerp, rnd, times, smooth, Spring } from './util.js';
+import { V, angDiff, clamp, damp, ease, lerp, rnd, times, smooth, Spring } from './util.js';
 
 let NADE;
 const /** ankle above the ground with the sole flat */
@@ -35,13 +35,22 @@ function fist(dir, post, out) {
  */
 function stride(a, duty) {
   a -= Math.floor(a);
-  if (a < duty) {
-    const u = a / duty;
-    return { x: 1 - 2 * u, y: 0, r: 0.35 * Math.max(0, 1 - u * 4) - 0.75 * Math.max(0, u - 0.6) * 2.5 };
-  }
-  const u = (a - duty) / (1 - duty);
-  return { x: -Math.cos(u * Math.PI), y: Math.sin(Math.PI * Math.pow(u, 0.75)), r: lerp(-1.15, 0.35, smooth(u * 1.15)) };
+  const u = (a - duty) / (1 - duty), // through the air
+    off = 0.6 * duty, // the heel comes off the ground
+    top = duty + 0.2 * (1 - duty), // the toes point down the most
+    r =
+      a < off
+        ? 0.35 * (1 - smooth(a / (0.35 * duty)))
+        : a < top
+          ? -1.15 * smooth((a - off) / (top - off))
+          : lerp(-1.15, 0.35, smooth((a - top) / (1 - top)));
+  if (u < 0) return { x: 1 - (2 * a) / duty, y: 0, r };
+  // it leaves and lands with some of the speed of the ground, so that it neither stops nor jerks at either end
+  const v = (0.9 * (1 - duty)) / duty;
+  return { x: -1 + 2 * smooth(u) - v * u * (1 - u) * (1 - 2 * u), y: Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 1.4), r };
 }
+/** the most a shoulder comes out towards a hand that is too far away */
+const SHRUG = 0.03;
 
 export class Avatar {
   constructor(scene, color) {
@@ -82,7 +91,7 @@ export class Avatar {
     this.setGun('m4');
     this.setColor(color);
     this.phase = rnd(6);
-    this.st = { spd: 0, crouch: 0, air: 0, slide: 0, sprint: 0, climb: 0, aim: 0, calm: 0, go: 0, lx: 0, lz: 0, ax: 0, az: 0, legs: 0 };
+    this.st = { spd: 0, turn: 0, crouch: 0, air: 0, slide: 0, sprint: 0, climb: 0, aim: 0, calm: 0, go: 0, lx: 0, lz: 0, ax: 0, az: 0, legs: 0 };
     this.flash = 0;
     this.debris = null;
     this.t = this.phase * 3;
@@ -251,13 +260,13 @@ export class Avatar {
     this.action.step(dt, this.gun);
     for (const q of this.springs) q.step(Math.min(dt, 0.05));
     const S = this.st,
-      D = (k, v, r) => (S[k] = damp(S[k], +v, r, dt)),
+      D = (k, v, r) => ease(S, k, +v, r, dt),
       sin = Math.sin(s.yaw),
       cos = Math.cos(s.yaw),
       lx = s.v.x * cos - s.v.z * sin,
       lz = s.v.x * sin + s.v.z * cos;
     D('spd', s.grounded && !s.sliding ? Math.hypot(lx, lz) : 0, 14);
-    D('crouch', s.crouch, 16);
+    S.crouch = damp(S.crouch, s.crouch, 16, dt);
     D('air', !s.grounded, 14);
     D('slide', !!s.sliding, 12);
     D('sprint', s.sprint && !s.sliding && !this.hot && !this.action.busy, s.sprint ? 9 : 16);
@@ -268,8 +277,13 @@ export class Avatar {
     D('az', s.grounded ? lz - S.lz : 0, 16);
     D('lx', lx, 12);
     D('lz', lz, 12);
+    D('turn', clamp(angDiff(this.yaw ?? s.yaw, s.yaw) / Math.max(dt, 0.001), -6, 6), 8);
+    this.yaw = s.yaw;
     S.go = smooth(S.spd / 2.2); // 0 standing, 1 on the move
-    if (s.grounded && this.fell < -3) this.dip.kick(clamp(this.fell * 0.16, -2.4, 0));
+    if (s.grounded && this.fell < -3) {
+      this.dip.kick(clamp(this.fell * 0.16, -2.4, 0));
+      this.hx.kick(clamp(-this.fell * 0.45, 0, 5));
+    }
     this.fell = s.grounded ? 0 : Math.min(s.v.y, 0);
     this.g.position.copy(s.p);
     this.g.rotation.set(0, s.yaw, 0);
@@ -298,7 +312,8 @@ export class Avatar {
       dip = clamp(this.dip.x, -0.12, 0.04),
       breath = Math.sin(this.t * 1.7);
     this.lean = 0.06 + 0.16 * S.sprint + 0.1 * S.crouch - 0.5 * S.slide - (S.lz * 0.008 + clamp(S.az * 0.03, -0.1, 0.1)) * (1 - S.slide);
-    const roll = -S.lx * 0.016 - clamp(S.ax * 0.03, -0.1, 0.1),
+    // running throws the weight from one leg to the other, a bend is taken leaning in
+    const roll = -S.lx * 0.016 - clamp(S.ax * 0.03, -0.1, 0.1) + S.turn * S.spd * 0.0016 * k - Math.sin(ph) * 0.03 * S.sprint * k,
       swing = Math.sin(ph) * (0.1 + 0.1 * S.sprint) * k,
       bob = Math.cos(ph * 2) * (0.016 + 0.014 * S.sprint) * k,
       y = 0.92 - 0.42 * S.crouch - 0.1 * S.slide + bob + dip * 0.7,
@@ -314,7 +329,11 @@ export class Avatar {
     );
     turned(-this.lean * 0.45, S.legs * 0.6 - swing, roll + Math.sin(ph) * 0.05 * k, P.quaternion);
     C.position.set(P.position.x * 0.5, y + 0.09 + breath * 0.0025 * stand, z);
-    this.tilt = clamp(-this.lean + s.pitch * 0.35 - clamp(this.fx1.x, -0.45, 0.45) + breath * 0.006 * stand, -0.95, 0.95);
+    this.tilt = clamp(
+      -this.lean - Math.cos(ph * 2 - 0.6) * 0.03 * S.sprint * k + s.pitch * 0.35 - clamp(this.fx1.x, -0.45, 0.45) + breath * 0.006 * stand,
+      -0.95,
+      0.95
+    );
     const side = roll + clamp(this.fz1.x, -0.4, 0.4),
       blade = hold.blade * (1 - 0.45 * S.sprint) * (1 - 0.4 * S.calm);
     turned(this.tilt, -blade * (1 - S.climb) + swing * 1.5 + this.action.arm.turn, side, C.quaternion);
@@ -482,12 +501,18 @@ export class Avatar {
       H = this.b.head,
       work = this.action.work,
       near = S.aim * (1 - S.sprint) * (1 - work),
-      idle = Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1) * (1 - S.go) * (1 - S.aim);
-    H.position.set(0, 0.56, -0.015).applyQuaternion(this.trunk).add(C.position);
+      idle = Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1) * (1 - S.go) * (1 - S.aim),
+      ph = this.phase * Math.PI * 2,
+      // on the run it nods with every step, a moment after the chest, and gives in to the swing of the shoulders
+      run = S.go * (1 - S.air) * (0.25 + 0.75 * S.sprint) * (1 - near);
+    H.position
+      .set(Math.sin(ph - 0.5) * 0.012 * run, 0.56 + Math.cos(ph * 2 - 0.9) * 0.008 * run, -0.015)
+      .applyQuaternion(this.trunk)
+      .add(C.position);
     turned(
-      s.pitch * 0.85 - clamp(this.hx.x, -0.9, 0.9) - 0.3 * work - 0.1 * near + 0.05 * S.sprint,
-      0.12 * work + idle * 0.3 * (0.4 + S.calm),
-      clamp(this.hz.x, -0.7, 0.7) - 0.17 * near,
+      s.pitch * 0.85 - clamp(this.hx.x, -0.9, 0.9) - 0.3 * work - 0.1 * near + 0.05 * S.sprint - Math.cos(ph * 2 - 1.3) * 0.075 * run,
+      0.12 * work + idle * 0.3 * (0.4 + S.calm) + this.swing * 0.55 * run,
+      clamp(this.hz.x, -0.7, 0.7) - 0.17 * near - Math.sin(ph - 0.7) * 0.055 * run,
       H.quaternion
     );
     if (near < 0.01) return;
@@ -499,7 +524,7 @@ export class Avatar {
     to.addScaledVector(along, -to.dot(along)).clampLength(0, 0.075);
     H.position.addScaledVector(to, near);
   }
-  poseArms(dt) {
+  poseArms(dt, s) {
     const S = this.st,
       A = this.action,
       C = this.b.chest,
@@ -511,8 +536,8 @@ export class Avatar {
       fistAt = V(-0.27, 0.08 - pump * 0.05, -0.2 - pump * 0.19);
     if (guard) fistAt.lerp(V(guard[0], guard[1] - 0.24 * S.calm, guard[2] + 0.18 * S.calm), 1 - S.sprint);
     for (const [n, w] of [
-      ['R', 1],
-      ['L', -1]
+      ['L', -1],
+      ['R', 1]
     ]) {
       const right = w > 0,
         hand = this.hands[n],
@@ -545,9 +570,25 @@ export class Avatar {
         goal = p.clone().add(wrist),
         way = goal.clone().sub(sh),
         L = way.length(),
-        over = clamp(L - (UPPER + FORE) * 0.95, 0, 0.1 + 0.08 * S.climb);
-      sh.addScaledVector(way, over / L);
+        over = Math.max(0, L - (UPPER + FORE) * 0.95),
+        out = Math.min(over, SHRUG + 0.15 * S.climb + 0.06 * Math.max(0, s.pitch) * (1 - A.work)),
+        bring = (over - out) * A.work;
+      way.divideScalar(L);
+      sh.addScaledVector(way, out);
+      if (!right && bring > 0) {
+        // no arm is long enough for this: the weapon comes to the hand, the left one goes first
+        G.position.addScaledVector(way, -bring);
+        G.updateMatrix();
+        p.addScaledVector(way, -bring);
+        goal.addScaledVector(way, -bring);
+      }
       elbow.lerp(V(w, 0.1, 0.3), S.climb);
+      if (!right) elbow.lerp(V(-1, -0.35, 0.35), A.arm.k);
+      // the elbow swings round, it does not jump from one side of the arm to the other
+      way.copy(goal).sub(sh).normalize();
+      elbow.addScaledVector(way, -elbow.dot(way)).normalize();
+      if (hand.e) elbow.copy(hand.e.lerp(elbow, 1 - Math.exp(-18 * dt)));
+      else hand.e = elbow.clone();
       const end = ik(sh, goal, elbow, UPPER, FORE, this.b['ua' + n], this.b['fa' + n], 1),
         o = this.b['hd' + n];
       o.quaternion.copy(q);

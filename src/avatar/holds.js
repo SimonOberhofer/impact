@@ -22,7 +22,7 @@ const LONG = {
   wrap: 0.6,
   run: [0.12, 0.17, -0.3, 0.42, 0.98, -0.12],
   rest: [0.13, 0.16, -0.29, -0.62, 0.72, -0.1],
-  work: [0.1, 0.24, -0.33, 0.2, 0.22, 0.12]
+  work: [0.08, 0.24, -0.3, 0.2, 0.26, 0.12]
 };
 export const HOLDS = {
   m4: { butt: 0.262 },
@@ -76,7 +76,7 @@ export const HOLDS = {
     drop: 0,
     run: [0.185, 0.35, -0.21, 0.22, 0.1, 0],
     rest: [0.185, 0.35, -0.21, 0.3, 0.06, 0],
-    work: [0.17, 0.24, -0.26, 0.1, 0.1, 0]
+    work: [0.15, 0.27, -0.13, 0.22, 0.16, 0]
   }
 };
 /** height of the eye above the base of the chest when it is down behind the sight */
