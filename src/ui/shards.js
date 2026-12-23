@@ -2,6 +2,7 @@
 // and spring back into place. Every menu screen reuses the same field, so headings break into one another.
 import { clamp } from '../util.js';
 import { FONT } from './dom.js';
+import { LOGO, NAME, SPOKEN } from './logo.js';
 const STIFF = 170,
   DAMP = 15;
 
@@ -30,7 +31,7 @@ export class Shards {
     if (word === this.word) return;
     const fly = !!this.word && !this.calm;
     this.word = word;
-    this.c.setAttribute('aria-label', word);
+    this.c.setAttribute('aria-label', word === NAME ? SPOKEN : word);
     this.resize();
     if (!this.w) return;
     this.old = !fly
@@ -46,21 +47,31 @@ export class Shards {
     this.src = document.createElement('canvas');
     this.build(fly);
   }
+  /** the name of the game, exactly where the loading screen has it */
+  logo(x) {
+    const k = Math.min((this.h * 0.756) / 1000, (this.w * 0.985) / LOGO.w);
+    x.setTransform(k, 0, 0, k, 0, (this.h - 1000 * k) / 2);
+    x.fill(new Path2D(LOGO.path));
+    x.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  /** any other word: as wide as the field allows, up to the full height of the letters */
+  letters(x) {
+    const { w, h } = this;
+    let size = h * 1.12;
+    x.font = `900 ${size}px ${FONT}`;
+    size *= Math.min(1, (w * 0.985) / x.measureText(this.word).width);
+    x.font = `900 ${size}px ${FONT}`;
+    x.textBaseline = 'alphabetic';
+    const cap = x.measureText('H').actualBoundingBoxAscent;
+    x.fillText(this.word, 0, cap + (h - cap) * 0.5);
+  }
   build(fly) {
     const { w, h, src } = this,
       x = src.getContext('2d', { willReadFrequently: true });
     src.width = w;
     src.height = h;
-    // as wide as the field allows, up to the full height of the letters
-    let size = h * 1.12;
-    x.font = `900 ${size}px ${FONT}`;
-    const m = x.measureText(this.word);
-    size *= Math.min(1, (w * 0.985) / m.width);
-    x.font = `900 ${size}px ${FONT}`;
     x.fillStyle = '#f5f6f7';
-    x.textBaseline = 'alphabetic';
-    const cap = x.measureText('H').actualBoundingBoxAscent;
-    x.fillText(this.word, 0, cap + (h - cap) * 0.5);
+    this.word === NAME ? this.logo(x) : this.letters(x);
     // jittered grid, every field split along one of its diagonals
     const step = Math.max(34 * this.d, w / 38),
       nx = Math.ceil(w / step),

@@ -4,12 +4,13 @@ import { MAPS } from '../maps/index.js';
 import { PARTS, kitOf } from '../game/loadout.js';
 import { $, replay } from './dom.js';
 import { icon } from './icons.js';
+import { NAME } from './logo.js';
 import { Shards } from './shards.js';
 import { Controls } from './controls.js';
 import { Loadout, picture } from './loadout.js';
 import { buildSettings, drawPace } from './options.js';
 
-const TITLES = { home: 'IMPACT', lobby: 'LOBBY', loadout: 'LOADOUT', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
+const TITLES = { home: NAME, lobby: 'LOBBY', loadout: 'LOADOUT', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
 /** [id, name] of every mode, for the pickers */
 export const MODE_LIST = Object.entries(MODES).map(([k, m]) => [k, m.short || m.name]);
 export const SKILLS = ['Easy', 'Normal', 'Hard'];
