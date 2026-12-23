@@ -59,15 +59,7 @@ export class Overlay {
       kill = k === 'kill' || k === 'killc';
     if (!kill && this.marks.some(m => m.kill && m.t < 0.2)) return; // the hit that did it
     this.marks = this.marks.filter(m => !kill && !m.kill && !(base && m.base));
-    this.marks.push({
-      k,
-      w,
-      base,
-      kill,
-      t: 0,
-      T: { kill: 0.45, killc: 0.55, break: 0.34, crit: 0.3 }[k] || 0.22,
-      r: base ? (Math.random() - 0.5) * 0.12 : 0
-    });
+    this.marks.push({ k, w, base, kill, t: 0, T: { kill: 0.5, killc: 0.6, break: 0.34, crit: 0.3 }[k] || 0.22 });
   }
   badge(crit) {
     this.skulls = this.skulls.filter(s => this.t - s.t0 < 3);
@@ -247,92 +239,75 @@ export class Overlay {
       const k = m.t / m.T;
       if (k >= 1) continue;
       const kl = m.kill,
-        snap = ease(m.t / (kl ? 0.1 : 0.07)),
+        snap = ease(m.t / 0.07),
         out = smooth((k - 0.45) / 0.55);
       x.save();
       x.translate(cx, cy);
       if (kl) x.scale(m.w, m.w);
       x.globalAlpha = 1 - out;
       if (m.k === 'break') {
-        x.strokeStyle = WHITE;
-        x.lineWidth = 2.4 * u * (1 - k);
-        x.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const a = (i * Math.PI) / 3 + 0.26,
-            r = (16 + 26 * snap + 10 * k) * u;
-          x.moveTo(Math.cos(a - 0.3) * r, Math.sin(a - 0.3) * r);
-          x.lineTo(Math.cos(a) * r * 1.12, Math.sin(a) * r * 1.12);
-          x.lineTo(Math.cos(a + 0.3) * r, Math.sin(a + 0.3) * r);
-        }
-        x.stroke();
+        this.edged(2.4 * (1 - k), WHITE, () => {
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3 + 0.26,
+              r = (16 + 26 * snap + 10 * k) * u;
+            x.moveTo(Math.cos(a - 0.3) * r, Math.sin(a - 0.3) * r);
+            x.lineTo(Math.cos(a) * r * 1.12, Math.sin(a) * r * 1.12);
+            x.lineTo(Math.cos(a + 0.3) * r, Math.sin(a + 0.3) * r);
+          }
+        });
         x.restore();
         continue;
       }
-      x.rotate(m.r);
-      if (kl) {
-        // short and close to the target, so that it frames the spot and does not hide it
-        const L = [[Math.PI / 4, lerp(18, 6, snap), 10]];
-        if (m.k === 'killc') L.push([0, lerp(27, 15.5, snap), 5.5]);
-        x.beginPath();
-        for (const [turn, r, len] of L) for (let i = 0; i < 4; i++) this.wedge(turn + (i * Math.PI) / 2, r + 4 * out, len);
-        // one outline all the way round every stroke, below all of the red
-        x.lineJoin = 'miter';
-        x.lineWidth = 2.2 * u;
-        x.strokeStyle = 'rgba(0,0,0,.7)';
-        x.stroke();
-        x.fillStyle = RED;
-        x.fill();
-        x.restore();
-        continue;
-      }
-      const col = m.k === 'shield' ? GREY : '#fff',
-        r0 = (lerp(4, 7, snap) + 2 * m.w + 3 * out) * u,
-        len = (6 + 4 * m.w + (m.k === 'crit' ? 2 : 0)) * u,
-        W = (m.k === 'crit' ? 2.8 : 2) * u;
-      x.rotate(Math.PI / 4);
-      for (const [w, c] of [
-        [W + 2.2 * u, 'rgba(0,0,0,.6)'],
-        [W, col]
-      ]) {
-        x.strokeStyle = x.fillStyle = c;
-        x.lineWidth = w;
-        x.lineCap = m.k === 'crit' ? 'butt' : 'round';
-        x.beginPath();
-        for (let i = 0; i < 4; i++) {
-          const c1 = Math.cos((i * Math.PI) / 2),
-            s1 = Math.sin((i * Math.PI) / 2);
-          x.moveTo(c1 * r0, s1 * r0);
-          x.lineTo(c1 * (r0 + len), s1 * (r0 + len));
-        }
-        x.stroke();
-      }
-      if (m.k === 'crit') {
-        x.rotate(-Math.PI / 4);
-        const r = (15 + 5 * snap) * u;
-        x.strokeStyle = '#fff';
-        x.lineWidth = 2 * (1 - k * 0.7) * u;
-        x.beginPath();
-        for (let i = 0; i < 4; i++) {
-          const a = (i * Math.PI) / 2;
-          x.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-          x.lineTo(Math.cos(a) * (r + 5 * u), Math.sin(a) * (r + 5 * u));
-        }
-        x.stroke();
+      if (kl) this.slam(m.t, out, m.k === 'killc');
+      else {
+        const crit = m.k === 'crit',
+          col = m.k === 'shield' ? GREY : '#fff';
+        this.cross(Math.PI / 4, lerp(4, 7, snap) + 2 * m.w + 3 * out, 7 + 4 * m.w, crit ? 2.6 : 2.2, col);
+        if (crit) this.cross(0, 15 + 5 * snap, 5, 2.2, col);
       }
       x.restore();
     }
     this.marks = this.marks.filter(m => m.t < m.T);
   }
-  /** adds a stroke of the kill marker to the path: r away from the middle, slimmer towards it */
-  wedge(turn, r, len) {
-    const c = Math.cos(turn) * this.view.u,
-      s = Math.sin(turn) * this.view.u,
-      at = (d, w, go) => this.x[go](c * d - s * w, s * d + c * w);
-    at(r, -0.8, 'moveTo');
-    at(r + len, -1.4, 'lineTo');
-    at(r + len, 1.4, 'lineTo');
-    at(r, 0.8, 'lineTo');
-    this.x.closePath();
+  /** the kill: four strokes come in fast from outside, hit thick and white, spring back and stay in red. With a headshot the blow
+   *  throws four more outwards. Close to the target, so that it frames the spot and does not hide it */
+  slam(t, out, head) {
+    const since = t - 0.06,
+      blow = since < 0 ? 0 : Math.exp(-since * 16),
+      r = since < 0 ? lerp(30, 4, Math.pow(t / 0.06, 2)) : 7.5 - 3.5 * blow * Math.cos(since * 38) + 4 * out,
+      rest = Math.round(lerp(59, 255, since < 0 ? 1 : clamp(1 - since / 0.07, 0, 1))),
+      col = `rgb(255,${rest},${rest})`;
+    this.cross(Math.PI / 4, r, 12, 3.2 + 2.2 * blow, col);
+    if (head && since > 0) this.cross(0, 21 - 11 * blow + 4 * out, 6, 3 + 1.4 * blow, col);
+  }
+  /** four straight strokes around the middle, r away from it */
+  cross(turn, r, len, W, col) {
+    const { x } = this,
+      { u } = this.view;
+    this.edged(W, col, () => {
+      for (let i = 0; i < 4; i++) {
+        const c = Math.cos(turn + (i * Math.PI) / 2) * u,
+          s = Math.sin(turn + (i * Math.PI) / 2) * u;
+        x.moveTo(c * (r + W / 2), s * (r + W / 2));
+        x.lineTo(c * (r + len - W / 2), s * (r + len - W / 2));
+      }
+    });
+  }
+  /** strokes a path with a dark edge all the way round, also at the ends of the lines */
+  edged(W, col, path) {
+    const { x } = this,
+      { u } = this.view;
+    x.lineCap = 'square';
+    x.beginPath();
+    path();
+    for (const [w, c] of [
+      [W + 2.2, 'rgba(0,0,0,.6)'],
+      [W, col]
+    ]) {
+      x.lineWidth = w * u;
+      x.strokeStyle = c;
+      x.stroke();
+    }
   }
   /** one skull per kill of the current run, slammed in from large */
   badges(dt) {

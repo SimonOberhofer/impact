@@ -4,9 +4,11 @@ import { RED, WHITE, font } from './dom.js';
 const PI = Math.PI,
   SHADE = 'rgba(0,0,0,.5)';
 
-/** drawing helpers around the centre of the screen, every stroke with a dark edge */
+/** drawing helpers around the centre of the screen, every stroke with a dark edge all the way round. The square ends give the
+ *  edge its corners, so every line starts and stops half its width early */
 function pen(x, cx, cy, u, col) {
   const twice = (W, fn) => {
+    x.lineCap = 'square';
     for (const [w, c] of [
       [W + 2, SHADE],
       [W, col]
@@ -17,16 +19,20 @@ function pen(x, cx, cy, u, col) {
       fn();
       x.stroke();
     }
+    x.lineCap = 'butt';
   };
   return {
     lines: (pts, W = 2) =>
       twice(W, () => {
         for (const [x0, y0, x1, y1] of pts) {
-          x.moveTo(cx + x0 * u, cy + y0 * u);
-          x.lineTo(cx + x1 * u, cy + y1 * u);
+          const k = W / 2 / Math.hypot(x1 - x0, y1 - y0),
+            dx = (x1 - x0) * k,
+            dy = (y1 - y0) * k;
+          x.moveTo(cx + (x0 + dx) * u, cy + (y0 + dy) * u);
+          x.lineTo(cx + (x1 - dx) * u, cy + (y1 - dy) * u);
         }
       }),
-    arc: (r, a0, a1, W = 2) => twice(W, () => x.arc(cx, cy, r * u, a0, a1)),
+    arc: (r, a0, a1, W = 2) => twice(W, () => x.arc(cx, cy, r * u, a0 + W / 2 / r, Math.max(a0 + W / 2 / r, a1 - W / 2 / r))),
     dot: r => {
       for (const [q, c] of [
         [r + 1, SHADE],
