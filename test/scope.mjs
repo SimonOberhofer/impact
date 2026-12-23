@@ -147,6 +147,60 @@ const r = await p.evaluate(() => {
     return n;
   });
   W.col.los = los;
+  // so are the marks of an airstrike
+  out.marks = [60, 240].map(hz => {
+    fx.clear();
+    G.mark(L.mv.pos.clone());
+    for (let i = 0; i < hz / 2; i++) {
+      G.stepStrikes(1 / hz);
+      fx.update(1 / hz);
+    }
+    G.beacons = [];
+    return fx.g.instanceCount;
+  });
+  // an explosion nearby shakes the picture through the scope no more than without it
+  const jolt = down => {
+    I.mb[2] = down;
+    wait(60);
+    let most = 0;
+    for (let i = 0; i < 30; i++) {
+      L.shake = 1;
+      L.rec = [0, 0];
+      L.recT = [0, 0];
+      step();
+      most = Math.max(most, Math.abs(L.cam.rotation.x - L.pitch) * R.zoom);
+    }
+    return most;
+  };
+  out.jolt = [jolt(0), jolt(1)];
+  // on a client: the state that already contains a hit arrives before its confirmation
+  const feel = L.killFeel,
+    host = G.isHost,
+    buf = new ArrayBuffer(29),
+    d = new DataView(buf);
+  let kills = 0;
+  L.killFeel = () => kills++;
+  G.isHost = false;
+  Object.assign(foe, { hp: 100, sh: 100, pend: 0, preK: 0, spAt: -1e9, resistAt: 0 });
+  const state = (hp, sh) => {
+    d.setUint8(3, 1);
+    G.write(d, 4, { id: foe.id, alive: true, hp, sh }, foe.s, 0);
+    G.gotState(0, buf);
+  };
+  L.predict(foe, 90, false);
+  state(100, 10);
+  L.predict(foe, 90, false);
+  out.early = kills;
+  L.confirm({ d: 90 }, foe);
+  L.confirm({ d: 90 }, foe);
+  Object.assign(foe, { hp: 20, sh: 0 });
+  L.predict(foe, 30, false);
+  out.sure = kills;
+  L.confirm({ d: 30 }, foe);
+  state(90, 0);
+  out.healed = foe.hp;
+  L.killFeel = feel;
+  G.isHost = host;
   return out;
 });
 ok(r.jump < 1.35, `changing weapons while scoped moves the zoom by at most ${((r.jump - 1) * 100).toFixed(0)} % per frame`);
@@ -154,5 +208,8 @@ ok(r.bare === 0, 'the weapon stays until the eyepiece covers it');
 ok(r.rim === 1 && r.punch > 0.004 && r.punch < 0.03, `a headshot kill lights the rim and pushes in by ${(r.punch * 100).toFixed(2)} %`);
 ok(r.rest < 0.001, 'and the zoom comes back to where it was');
 ok(r.glint[0] > 0 && r.glint[0] === r.glint[1], `sniper glint draws ${r.glint} sprites at 60 and 240 frames a second`);
+ok(Math.abs(r.marks[0] / r.marks[1] - 1) < 0.25, `airstrike marks draw ${r.marks} sprites at 60 and 240 frames a second`);
+ok(r.jolt[1] < r.jolt[0] * 1.4, `a jolt moves the scope picture ${(r.jolt[1] / r.jolt[0]).toFixed(1)} times as far as the open view`);
+ok(r.early === 0 && r.sure === 1 && r.healed === 90, `kills are felt early on a client, but only real ones (${r.early}, ${r.sure})`);
 await b.close();
 if (p.errors.length) process.exitCode = 1;

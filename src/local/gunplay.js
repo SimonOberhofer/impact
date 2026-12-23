@@ -283,7 +283,7 @@ export const Gunplay = {
     if (n - (p.spAt || 0) < 1200) d *= 0.2;
     if (n < (p.resistAt || 0)) d *= p.resist;
     d = Math.round(d);
-    if (n - (p.pendT || 0) > 600) p.pend = 0;
+    if (!this.awaits(p)) p.pend = 0;
     const hp = p.hp + p.sh - (p.pend || 0) - d;
     if (!G.isHost) {
       p.pend = (p.pend || 0) + d;
@@ -304,6 +304,10 @@ export const Gunplay = {
       p.preK = n;
       this.killFeel(crit, this.G.time - (this.lastK ?? -9) < 4.2 ? (this.runK || 0) + 1 : 0);
     }
+  },
+  /** damage dealt to p that the host has not confirmed yet */
+  awaits(p) {
+    return p.pend > 0 && this.G.now() - p.pendT <= 600;
   },
   confirm(e, p) {
     p.pend = Math.max(0, (p.pend || 0) - e.d);

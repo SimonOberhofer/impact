@@ -8,6 +8,8 @@ export const smooth = t => {
   return t * t * (3 - 2 * t);
 };
 export const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+/** how many times something happens this frame if it averages x, so effects look the same at any frame rate */
+export const times = x => Math.floor(x + Math.random());
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 export const angDiff = (a, b) => {
   let d = (b - a) % (Math.PI * 2);

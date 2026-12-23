@@ -442,10 +442,11 @@ export class Local {
     cam.position.y += this.eyeH + this.dip.x * 0.09 * (1 - 0.5 * this.ads);
     const sh = this.shake * this.shake * (this.set.shake ?? 1),
       n = f => Math.sin(t * f) * 0.6 + Math.sin(t * f * 1.7 + 2) * 0.4,
+      calm = 1 / Math.max(1, this.R.zoom), // a scope would magnify the jolts and pull the picture off the aim
       bob = vm.bobA * (1 - this.ads) * 0.0035;
     cam.rotation.set(
-      clamp(this.pitch + this.rec[0], -1.55, 1.55) + n(71) * 0.02 * sh + this.dip.v * 0.0016 + Math.cos(vm.phase * 2) * bob * 0.5,
-      this.yaw + this.rec[1] + n(63) * 0.02 * sh,
+      clamp(this.pitch + this.rec[0], -1.55, 1.55) + (n(71) * 0.02 * sh + this.dip.v * 0.0016) * calm + Math.cos(vm.phase * 2) * bob * 0.5,
+      this.yaw + this.rec[1] + n(63) * 0.02 * sh * calm,
       this.roll + this.camR + n(55) * 0.03 * sh + Math.sin(vm.phase) * bob,
       'YXZ'
     );

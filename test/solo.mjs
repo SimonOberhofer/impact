@@ -2,7 +2,7 @@
 import { open, run, solo } from './_page.mjs';
 const { b, p } = await open({ settings: { quality: 'medium', bots: 7 } });
 await p.waitForTimeout(2500);
-const shot = n => p.screenshot({ path: `/tmp/s_${n}.jpg`, type: 'jpeg', quality: 85 });
+const shot = n => p.screenshot({ path: `/tmp/s_${n}.jpg`, type: 'jpeg', quality: 85, timeout: 120000 });
 await shot('menu');
 await solo(p);
 await run(p, 1.2);
