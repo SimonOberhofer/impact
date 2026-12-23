@@ -2,6 +2,35 @@
 import { V, dirFrom } from '../util.js';
 import { BLAST, ULTS } from '../weapons/data.js';
 
+/** what the key does, called with the local player as `this`. Each one calls spent() once the charge is really used */
+const CAST = {
+  strike() {
+    this.calling = this.aimPoint();
+    if (this.calling) this.vm.play('throw');
+    else this.hud.toast('No target', 'Aim at the ground');
+  },
+  drive() {
+    this.driveT = this.t + ULTS.drive.dur;
+    this.sound.play('superup', { vol: 0.8, rate: 1.4 });
+    this.req({ k: 'sup', u: 'drive' });
+    this.flash = 0.35;
+    this.fovK.kick(16);
+    this.spent();
+  },
+  slam() {
+    this.superT = 0.72;
+    this.vm.play('super');
+    this.req({ k: 'sup', u: 'slam' });
+    const f = dirFrom(this.yaw, 0),
+      mv = this.mv;
+    mv.impulse(V(f.x * 4, 10.5, f.z * 4));
+    mv.launched = 0;
+    mv.jumps = 2;
+    this.fovK.kick(20);
+    this.spent();
+  }
+};
+
 export const Ultimate = {
   chargeUlt(dt) {
     if (!this.ult) return;
@@ -13,34 +42,9 @@ export const Ultimate = {
     this.hud.toast(`${U.name} ready`, this.input.press('super'));
   },
   castUlt() {
-    const u = this.ult;
     this.cancelReload();
     this.charge = 0;
-    if (u === 'strike') {
-      const at = this.aimPoint();
-      if (!at) return this.hud.toast('No target', 'Aim at the ground');
-      this.calling = at;
-      this.vm.play('throw');
-      return;
-    }
-    if (u === 'drive') {
-      this.driveT = this.t + ULTS.drive.dur;
-      this.sound.play('superup', { vol: 0.8, rate: 1.4 });
-      this.req({ k: 'sup', u });
-      this.flash = 0.35;
-      this.fovK.kick(16);
-    } else {
-      this.superT = 0.72;
-      this.vm.play('super');
-      this.req({ k: 'sup', u });
-      const f = dirFrom(this.yaw, 0),
-        mv = this.mv;
-      mv.impulse(V(f.x * 4, 10.5, f.z * 4));
-      mv.launched = 0;
-      mv.jumps = 2;
-      this.fovK.kick(20);
-    }
-    this.spent();
+    CAST[this.ult].call(this);
   },
   spent() {
     this.sup = 0;

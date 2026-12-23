@@ -23,7 +23,7 @@ for (const id of (process.argv[3] || 'moonwell,bazaar,northwatch,depot,overgrowt
     await C.reload();
     await C.waitForFunction('window.READY', null, { timeout: 60000 });
     await skipFrames(C);
-    await enter(C, code);
+    // the page finds its way back into the room by itself
     await C.waitForFunction(() => NG.game.me?.alive, null, { timeout: 30000 });
     ok((await C.evaluate(() => NG.world.id)) === id, 'rejoining mid-match loads the right map');
   }
