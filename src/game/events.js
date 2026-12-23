@@ -124,7 +124,7 @@ export const EVENTS = {
     if (!p) return;
     p.alive = true;
     p.hp = p.sh = 100;
-    p.pend = p.resistAt = p.preK = p.glowT = 0;
+    p.pend = p.resistT = p.preK = p.glowT = 0;
     if (e.spe) Object.assign(p, { pri: e.pri, spe: e.spe }); // in Gun Game the own loadout waits
     p.s.p.set(...e.p);
     p.s.v.set(0, 0, 0);
@@ -136,6 +136,7 @@ export const EVENTS = {
     p.raw = null;
     p.s.weapon = e.pri;
     p.spAt = this.now();
+    p.safe = this.time + this.wait + 1.2;
     if (p.bot && this.isHost) p.brain.spawn(p.s.p, e.y, e.pri);
     if (p.id === this.myId) this.local.spawn(p.s.p, e.y, e.pri, e.spe, e.u);
     else {
@@ -231,7 +232,7 @@ export const EVENTS = {
     const p = this.players.get(e.id);
     if (p) {
       p.resist = ULTS[e.u].resist;
-      p.resistAt = this.now() + ULTS[e.u].dur * 1000;
+      p.resistT = this.time + ULTS[e.u].dur;
     }
     if (e.u === 'strike' && e.p) this.mark(V(...e.p));
     if (p && p.id !== this.myId) {
