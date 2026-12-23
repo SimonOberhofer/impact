@@ -54,11 +54,12 @@ ok(pts.join() === '250,40,100,150,40,250', 'First Blood with a headshot 250, ass
 await js(() => NG.game.on({ k: 'cap', z: 0, t: 0, by: [NG.game.myId] }));
 ok((await js(() => NG.game.me.pts)) === 350, 'a zone brings 100');
 await js(() => NG.input.k.add('Tab'));
-const board = await js(() => {
+await js(() => {
   window.__raf = true;
   requestAnimationFrame(window.__f);
-  return new Promise(r => setTimeout(() => r(document.getElementById('board').textContent), 600));
 });
+await p.waitForFunction(() => /Medals/.test(document.getElementById('board').textContent), null, { timeout: 8000 }).catch(() => 0);
+const board = await js(() => document.getElementById('board').textContent);
 ok(/Score/.test(board) && /350/.test(board) && /Medals 150/.test(board), 'the scoreboard shows them and where they came from');
 await js(() => (NG.game.cfg.mode = 'gun'));
 await js(() => (window.__raf = false));
