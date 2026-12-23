@@ -239,7 +239,7 @@ export const Gunplay = {
     this.shake = Math.min(1, this.shake + (heavy ? 0.35 : 0.2));
     this.input.rumble(heavy ? 0.8 : 0.4, 0.5, heavy ? 120 : 70);
     this.predict(t, hit.d, hit.back, c);
-    this.req({ k: 'hit', t: t.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: [d.x, 0.2, d.z] });
+    this.req({ k: 'hit', t: t.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: [d.x, 0.2, d.z], ...this.G.style(this.me) });
   },
   /** steady beam: damage climbs while it stays on somebody and drops off quickly when it slips */
   beam(dt, on) {
@@ -277,24 +277,13 @@ export const Gunplay = {
     }
     this.input.rumble(0.35 * w.shake, 0.5 * w.shake, 50 + 40 * w.shake);
   },
-  /** a hot barrel smokes for a moment once the trigger is released */
+  /** a barrel that has fired for a while smokes on once the trigger is released, the more the longer it was held */
   smoulder(dt) {
-    const hot = this.vm.heat - 0.3;
-    if (hot <= 0 || this.t < this.next + 0.1 || this.scoped > 0.3 || this.w.mode === 'blade' || this.vm.busy) return;
-    const m = this.vm.muzzleWorld(this.cam);
-    for (let i = times(40 * dt); i > 0; i--)
-      this.fx.spawn({
-        p: m,
-        v: V(rnd(-0.06, 0.06), rnd(0.35, 0.6), rnd(-0.06, 0.06)),
-        life: rnd(0.5, 0.9),
-        r: 0.5,
-        g: 0.5,
-        b: 0.52,
-        a: Math.min(0.16, hot * 0.4),
-        s0: 0.008,
-        s1: 0.05,
-        k: 2
-      });
+    const hot = clamp((this.vm.fumes - 0.2) / 1.1, 0, 1),
+      m = this.vm.muzzleWorld(this.cam);
+    if (hot && this.t > this.recHold + 0.16 && this.scoped < 0.3 && this.w.mode !== 'blade' && !this.vm.busy)
+      this.fx.wisp(m, this.smokeAt || m, hot * (1 - 0.7 * this.ads), this.vm.lit, dt);
+    this.smokeAt = m;
   },
   fire() {
     const w = this.w,
@@ -350,8 +339,7 @@ export const Gunplay = {
     // through a scope the muzzle is out of sight, only a hint of its light and smoke reaches the picture
     const k = through ? this.fx.near(m) : 1;
     this.fx.light(m, r1 / 4, g1 / 4, b1 / 4, (9 * w.shake + 5) * (through ? 0.3 : 1), 24, 9);
-    if (w.shake > 0.8) this.fx.smoke(m, d, 3, 0.12 * k, 0.6, [0.45, 0.45, 0.46], 0.16);
-    else if (Math.random() < 0.5) this.fx.smoke(m, d, 1, 0.07 * k, 0.4, [0.45, 0.45, 0.46], 0.12);
+    this.fx.gunsmoke(m, d, (w.shake > 0.8 ? 2.6 : 0.8) * k, Math.min(1, this.vm.fumes / 1.4), this.vm.lit, 1 - 0.45 * this.ads);
     for (const e of r.ends) {
       const s = e.s;
       if (s.end.distanceTo(o) > 2.5) this.fx.tracer(m, s.end, w.tracer);

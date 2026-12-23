@@ -271,6 +271,19 @@ const out = await p.evaluate(() => {
     'a player is seen again after a long silence'
   );
   delete G.now;
+  // what the kill feed and the points say about how it was done
+  const how = (w, ads, air) => {
+    if (!me.alive) G.spawn(me);
+    if (!A.alive) G.spawn(A);
+    Object.assign(L, { ads });
+    Object.assign(L.mv, { grounded: !air, airT: air });
+    A.safe = 0;
+    G.handle(me.id, { k: 'hit', t: A.id, d: 400, c: 0, w, q: [0, 0, 1], ...G.style(me) });
+    const { e } = G.replay.events.filter(x => x.e.k === 'kill').at(-1);
+    return `${e.ns || 0}${e.ai || 0}`;
+  };
+  const done = [how('awm', 0, 0), how('awm', 1, 0), how('awm', 0, 0.4), how('ak', 0, 0.4), how('ak', 0, 0.1)].join(' ');
+  ok(done === '10 00 11 01 00', 'no scope and kills in the air are recognised: ' + done);
   A.resync();
   // what makes a kill special: the first of the match, the first after four deaths
   const emit = G.emit,

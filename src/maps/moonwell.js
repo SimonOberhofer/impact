@@ -57,6 +57,7 @@ export default {
       cloth: [1.2, 0.5, 1.3],
       trim: [1.4, 1.3, 1.8]
     },
+    lamps: 0.7,
     glowCol: [3.6, 0.9, 4.6],
     bannerCol: [0.42, 0.09, 0.52],
     far: [0.24, 0.23, 0.38]
@@ -88,7 +89,7 @@ export default {
         for (let i = 0; i < n; i++) f(-L / 2 + w / 2 + i * (w + 0.56), w);
       };
       slits(6, 28, (p, w) => box(15, 4.7, p, 1.7, 4.7, w, 'stone', { b: 0.12, seg: 1 }));
-      slits(6, 28, (p, w) => box(p, 4.7, -13, w, 4.7, 1.7, 'stone', { b: 0.12, seg: 1 }));
+      slits(6, 28.4, (p, w) => box(p, 4.7, -13, w, 4.7, 1.7, 'stone', { b: 0.12, seg: 1 }));
     }
     box(15, 9.4, 0, 2.1, 1.1, 28.2, 'stone', { b: 0.1, seg: 1 });
     box(0, 9.4, -13, 28, 1.1, 2.1, 'stone', { b: 0.1, seg: 1 });
@@ -105,9 +106,9 @@ export default {
     glow(3.4, H - 0.3, -8.83, 10, 0.07, 0.05);
     ramp(3.2, 10.5, 0, 9.55, 10.5, H, 2.7);
     // ground floor: broken wall between outer corridor and shaft
-    wall('z', 9.6, -5.2, -1.4, 0, H - 0.45, 0.7);
-    wall('z', 9.6, 3.0, 6.4, 0, H - 0.45, 0.7);
-    wall('x', -9.1, 0.4, 4.8, 0, H - 0.45, 0.7);
+    wall('z', 9.6, -5.2, -1.4, 0, H - 0.35, 0.7);
+    wall('z', 9.6, 3.0, 6.4, 0, H - 0.35, 0.7);
+    wall('x', -9.1, 0.4, 4.8, 0, H - 0.35, 0.7);
     for (const [x, z] of [
       [9.6, -8.9],
       [9.6, 8.75],

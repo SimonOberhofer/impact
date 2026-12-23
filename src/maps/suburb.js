@@ -27,6 +27,7 @@ export default {
     },
     sea: { lo: [0.5, 0.66, 0.7], hi: [1.1, 1.12, 1.08] },
     fog: { col: [0.68, 0.78, 0.84], density: 0.0022 },
+    lamps: 2,
     glowCol: [3.4, 2.9, 2.1],
     islands: false,
     tex: {
@@ -123,97 +124,98 @@ export default {
     flat(5, 7.2, -16, 16, 0.07, 1.5, 'floor');
     flat(7.2, 25, -16, 16, 0, 1.5, 'rock');
     for (const z of [-13, -7.8, -2.6, 2.6, 7.8, 13]) flat(-0.09, 0.09, z - 1.1, z + 1.1, 0.012, 0.02, 'trim', { ...C, ...deco, b: 0.004, seg: 3 });
-    flat(7.2, 9, -1.1, 1.1, 0.06, 0.3, 'floor');
-    flat(7.2, 17.4, 5.7, 11, 0.05, 0.3, 'floor');
+    flat(7.2, 9, -1.1, 1.1, 0.07, 0.3, 'floor');
+    flat(7.2, 17.4, 5.7, 11, 0.07, 0.3, 'floor');
     flat(18.2, 20.8, -6, 5.8, 0.06, 0.3, 'floor');
     // ---------- the house (its twin stands across the street)
-    const WALL = { mat: 'stone' },
-      IN = { mat: 'trim', frame: 'wood' };
+    // outside wooden siding, inside plaster
+    const wall = (axis, at, a, b, y, h, holes, side) => facade(axis, at, a, b, y, h, 0.3, holes, { mat: 'stone', lining: ['trim', side] });
     flat(8.9, 18.1, -5.6, 5.6, 0.08, 0.5, 'wood');
-    facade(
+    const G = U - 0.1, // the walls below end inside the upper floor
+      window = [1, 2.4],
+      door = [0, 2.5];
+    // ground floor: living room at the front, kitchen and stairs at the back, one wide opening between them
+    wall(
       'z',
       9,
       -5.65,
       5.65,
       0,
-      3.2,
-      0.3,
+      G,
       [
-        [-4.6, -2.4, 1, 2.4],
-        [-1.15, 1.15, 0, 2.5],
-        [2.5, 4.7, 1, 2.4]
+        [-4.6, -2.4, ...window],
+        [-1.15, 1.15, ...door],
+        [2.5, 4.7, ...window]
       ],
-      WALL
+      1
     );
-    facade('z', 18, -5.65, 5.65, 0, 3.2, 0.3, [[-5, -2.7, 0, 2.5]], WALL);
-    facade('x', -5.5, 9.15, 17.85, 0, 3.2, 0.3, [[10.6, 13, 1, 2.4]], WALL);
-    facade('x', 5.5, 9.15, 17.85, 0, 3.2, 0.3, [[12.6, 15, 0, 2.5]], WALL);
-    facade(
-      'z',
-      13.6,
-      -5.35,
-      5.35,
-      0.08,
-      3.12,
-      0.2,
-      [
-        [-5, -2.4, 0, 2.5],
-        [1, 3.4, 0, 2.5]
-      ],
-      IN
-    );
-    // stairs along the back wall
-    ramp(16.85, 4.3, 0.08, 16.85, -2, U, 1.7, 'wood');
-    flat(8.7, 15.75, -5.8, 5.8, U, 0.3, 'wood');
-    flat(15.75, 18.3, -5.8, -2, U, 0.3, 'wood');
-    flat(15.75, 18.3, 4.4, 5.8, U, 0.3, 'wood');
-    box(15.7, U, 1.25, 0.08, 0.95, 6.3, 'trim', { b: 0.02, seg: 2 });
-    facade(
+    wall('z', 18, -5.65, 5.65, 0, G, [[-5, -2.7, ...door]], -1);
+    wall('x', -5.5, 9.15, 17.85, 0, G, [[10.3, 12.7, ...window]], 1);
+    wall('x', 5.5, 9.15, 17.85, 0, G, [[10.4, 12.8, ...door]], -1);
+    facade('z', 13.7, -5.35, 5.35, 0.08, U - 0.28, 0.2, [[-1.7, 1.7, 0, 2.6]], { mat: 'trim', frame: 'wood' });
+    ramp(16.9, 4.3, 0.08, 16.9, -2, U, 1.44, 'wood', { cheek: 'trim' });
+    // upper floor: one room around the stairwell
+    flat(8.7, 15.95, -5.8, 5.8, U, 0.3, 'wood');
+    flat(15.95, 18.3, -5.8, -2, U, 0.3, 'wood');
+    flat(15.95, 18.3, 4.5, 5.8, U, 0.3, 'wood');
+    box(18.22, U - 0.3, 1.25, 0.16, 0.3, 6.5, 'wood', { b: 0.03, seg: 2 });
+    box(15.9, U, 1.25, 0.1, 0.95, 6.5, 'trim', { b: 0.02, seg: 2 });
+    box(15.9, U + 0.95, 1.25, 0.18, 0.07, 6.6, 'wood', { b: 0.02, seg: 3 });
+    const H = R - 0.25 - U, // the walls reach into the roof, so no sun gets in between
+      wide = [0.95, 2.3],
+      gate = [0, 2.4];
+    wall(
       'z',
       9,
       -5.65,
       5.65,
       U,
-      2.9,
-      0.3,
+      H,
       [
-        [-4.6, -1.5, 0.95, 2.3],
-        [1.5, 4.6, 0.95, 2.3]
+        [-4.6, -1.5, ...wide],
+        [1.5, 4.6, ...wide]
       ],
-      WALL
+      1
     );
-    facade(
+    wall(
       'z',
       18,
       -5.65,
       5.65,
       U,
-      2.9,
-      0.3,
+      H,
       [
-        [-5, -2.7, 0, 2.4],
-        [0.2, 2.6, 0.95, 2.3]
+        [-5, -2.7, ...gate],
+        [0.2, 2.6, ...wide]
       ],
-      WALL
+      -1
     );
-    facade('x', -5.5, 9.15, 17.85, U, 2.9, 0.3, [[11.6, 14.2, 0.95, 2.3]], WALL);
-    facade('x', 5.5, 9.15, 17.85, U, 2.9, 0.3, [[11, 13.4, 0, 2.4]], WALL);
-    box(11, U, 0, 3.7, 2.9, 0.2, 'trim', { b: 0.02, seg: 1.2 });
-    // flat roof with a wide edge
+    wall('x', -5.5, 9.15, 17.85, U, H, [[11.6, 14.2, ...wide]], 1);
+    wall('x', 5.5, 9.15, 17.85, U, H, [[11, 13.4, ...gate]], -1);
+    // flat roof with a wide edge, plaster below it
     flat(8.1, 19, -6.4, 6.4, R - 0.12, 0.3, 'dark', { seg: 1.4 });
+    flat(9.1, 17.9, -5.4, 5.4, R - 0.4, 0.03, 'trim', { ...deco, b: 0.005, seg: 1.4 });
+    flat(9.1, 15.95, -5.4, 5.4, U - 0.3, 0.03, 'trim', { ...deco, b: 0.005, seg: 1.4 });
     for (const x of [8.05, 19.05]) box(x, 6.36, 0, 0.12, 0.5, 13, 'trim', { b: 0.02, seg: 2 });
     for (const z of [-6.45, 6.45]) box(13.55, 6.36, z, 11.1, 0.5, 0.12, 'trim', { b: 0.02, seg: 2 });
     cover(15.6, -2.6, 1.6, 1.6, 1.3, R - 0.12, { mat: 'paint2', cap: 'dark' });
-    glow(11.3, 3.13, 0, 1.4, 0.06, 1.4);
-    glow(15, 3.13, -3.8, 1, 0.06, 1);
-    glow(11.3, 6.32, 2.8, 1.4, 0.06, 1);
-    glow(11.3, 6.32, -2.8, 1.4, 0.06, 1);
-    // rooms: sofa and kitchen counter below, bed and shelf above
-    box(11.7, 0.08, -3.4, 1, 0.8, 2.6, 'paint2', { b: 0.1, seg: 1.2 });
-    box(15.2, 0.08, 1.9, 0.9, 1, 2.4, 'paint', { b: 0.04, seg: 1.2 });
-    box(15.2, 1.08, 1.9, 1, 0.08, 2.5, 'wood', { b: 0.02, seg: 2 });
-    box(11.4, U, 1.6, 2, 0.55, 2.2, 'paint', { b: 0.08, seg: 1.2 });
-    box(13.2, U, -3.6, 0.6, 1.1, 2, 'wood', { b: 0.03, seg: 1.2 });
+    for (const [x, y, z] of [
+      [11.3, U, 0],
+      [15, U, -3.8],
+      [11.6, R - 0.1, 2.8],
+      [11.6, R - 0.1, -2.8]
+    ])
+      glow(x, y - 0.39, z, 0.9, 0.06, 0.5);
+    // sofa against the partition, kitchen counter along the wall, bed and drawers above
+    box(13.06, 0, -3.7, 1.1, 0.5, 2.8, 'dark', { b: 0.05, seg: 1.2 });
+    box(13.43, 0.4, -3.7, 0.36, 0.6, 2.8, 'dark', { b: 0.08, seg: 1.2 });
+    for (const z of [-5, -2.4]) box(13, 0.4, z, 1.1, 0.32, 0.24, 'dark', { b: 0.06, seg: 2 });
+    box(14.23, 0, 3.96, 0.9, 1, 2.8, 'trim', { b: 0.02, seg: 1.2 });
+    box(14.28, 1, 3.9, 1, 0.07, 2.9, 'wood', { b: 0.02, seg: 2 });
+    box(10.4, U, -0.1, 2.2, 0.34, 1.9, 'wood', { b: 0.03, seg: 1.2 });
+    box(10.4, U + 0.3, -0.1, 2.1, 0.24, 1.8, 'trim', { b: 0.08, seg: 1.2 });
+    box(9.23, U, -0.1, 0.16, 1, 1.9, 'wood', { b: 0.02, seg: 1.4 });
+    box(14.6, U, 1.2, 0.8, 1.1, 2.2, 'wood', { b: 0.03, seg: 1.2 });
     // balcony with stairs into the back garden
     flat(18.3, 20.9, -5.8, -0.9, U, 0.24, 'wood');
     ramp(19.6, 5.2, 0.06, 19.6, -0.9, U, 2, 'wood');
@@ -225,13 +227,14 @@ export default {
     box(20.8, U, -3.35, 0.08, 0.95, 4.9, 'trim', { b: 0.02, seg: 2 });
     box(19.6, U, -5.75, 2.5, 0.95, 0.08, 'trim', { b: 0.02, seg: 2 });
     // ---------- garage: open at both ends, its roof belongs to the upper floor
-    facade('z', 9.8, 5.65, 11.2, 0, 3.1, 0.3, [[6.5, 10.3, 0, 2.6]], { mat: 'paint2' });
-    facade('z', 17.2, 5.65, 11.2, 0, 3.1, 0.3, [[7.2, 9.7, 0, 2.5]], { mat: 'paint2' });
-    facade('x', 11.05, 9.95, 17.05, 0, 3.1, 0.3, [[12, 14.6, 1.1, 2.3]], { mat: 'paint2' });
+    facade('z', 9.8, 5.65, 11.2, 0, 3.25, 0.3, [[6.5, 10.3, 0, 2.6]], { mat: 'paint2', lining: ['trim', 1] });
+    facade('z', 17.2, 5.65, 11.2, 0, 3.25, 0.3, [[7.2, 9.7, 0, 2.5]], { mat: 'paint2', lining: ['trim', -1] });
+    facade('x', 11.05, 9.95, 17.05, 0, 3.25, 0.3, [[12, 14.6, 1.1, 2.3]], { mat: 'paint2', lining: ['trim', -1] });
     flat(9.4, 17.6, 5.8, 11.5, U - 0.08, 0.32, 'dark', { seg: 1.4 });
+    flat(9.95, 17.05, 5.65, 10.9, U - 0.4, 0.03, 'trim', { ...deco, b: 0.005, seg: 1.4 });
     box(9.5, U - 0.08, 8.6, 0.25, 0.9, 5.4, 'trim', { b: 0.03, seg: 1.6 });
-    glow(13.5, 3.03, 8.4, 2.6, 0.06, 0.2);
-    box(12.6, 0, 6.5, 2.6, 1, 0.9, 'wood', { b: 0.04, seg: 1.2 });
+    glow(13.5, 3.01, 8.4, 2, 0.06, 0.2);
+    box(15.3, 0, 6.5, 2.6, 1, 0.9, 'wood', { b: 0.04, seg: 1.2 });
     // ---------- buses in the middle of the street, open inside
     const bus = (x, z) => {
       const L = 8.6,
@@ -260,8 +263,8 @@ export default {
         for (const v of [-0.5, 0.5]) f(v * 1.6, s * (L / 2 + 0.01), 0.95, 0.3, 0.2, 0.06, 'glow', { ...deco, b: 0.01, seg: 3 });
         for (const v of [-2.7, 2.7]) cyl(x + s * 1.18, 0.37, z + v, 0.48, 0.48, 0.24, 14, 'dark', { ...deco, rz: Math.PI / 2 });
       }
-      f(-0.7, 2.2, 0.8, 0.9, 0.55, 0.9, 'dark');
-      f(0.7, -2.4, 0.8, 0.9, 0.55, 0.9, 'dark');
+      f(-0.8, 2.2, 0.8, 0.9, 0.55, 0.9, 'dark');
+      f(0.8, -2.4, 0.8, 0.9, 0.55, 0.9, 'dark');
     };
     bus(2.1, -6);
     // ---------- front gardens and pavement
@@ -304,7 +307,7 @@ export default {
       for (let i = 0; i < n; i++)
         for (const y of [4.2, 8.2]) {
           const u = -w / 2 + (w * (i + 0.5)) / n;
-          f(u, 0.03, y, 1.3, 1.6, 0.08, 'dark', { ...deco, b: 0.01, seg: 4 });
+          f(u, 0.03, y, 1.27, 1.6, 0.08, 'dark', { ...deco, b: 0.01, seg: 4 });
           for (const s of [-1, 1]) f(u + s * 0.7, 0.05, y - 0.1, 0.14, 1.8, 0.12, 'trim', { ...deco, b: 0.01, seg: 4 });
           f(u, 0.06, y + 0.75, 1.3, 0.08, 0.1, 'trim', { ...deco, b: 0.01, seg: 4 });
           for (const v of [-0.16, 1.62]) f(u, 0.07, y + v, 1.6, 0.14, 0.16, 'trim', { ...deco, b: 0.01, seg: 4 });
@@ -324,9 +327,9 @@ export default {
       [-5, 5],
       [5, 14.9]
     ])
-      box(24.2, 0, (a + b) / 2, 0.12, 2, b - a - 0.1, 'wood', { b: 0.03, seg: 1.4 });
-    box(16, 0, -15.2, 16, 2, 0.12, 'wood', { b: 0.03, seg: 1.4 });
-    box(-16, 0, -15.2, 16, 2, 0.12, 'wood', { b: 0.03, seg: 1.4 });
+      box(24.3, 0, (a + b) / 2, 0.2, 2, b - a, 'wood', { b: 0.03, seg: 1.4 });
+    box(16, 0, -15.34, 16, 2, 0.16, 'wood', { b: 0.03, seg: 1.4 });
+    box(-16, 0, -15.34, 16, 2, 0.12, 'wood', { b: 0.03, seg: 1.4 });
     // street end: a barrier with lights
     for (const x of [-2.6, 0, 2.6]) {
       box(x, 0.5, -14.6, 2.2, 0.35, 0.12, x ? 'trim' : 'paint2', { b: 0.03, seg: 2 });
@@ -339,11 +342,11 @@ export default {
         [
           [22.6, 0, -4, Math.PI / 2, 0],
           [22.4, 0, 12.8, Math.PI / 2, 0],
-          [15.8, 0.08, -4, Math.PI / 2, 0],
+          [15.8, 0.08, -4.2, Math.PI / 2, 0],
           [10.4, U, 4.2, Math.PI / 2, 0],
           [18, 0, -9.4, Math.PI / 2, 0],
           [13, 0, -13.4, face(13, -13.4, 6, -8), 0],
-          [15.4, 0.05, 9.6, Math.PI / 2, 0],
+          [15.4, 0.07, 9.6, Math.PI / 2, 0],
           [18.6, 0, 13.2, Math.PI / 2, 0]
         ],
         true

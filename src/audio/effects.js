@@ -7,11 +7,6 @@ const chord = (len, gain, notes, overtones) => {
   for (const [f, at] of notes) for (const [k, d, v] of overtones) tone(b, at, f * k, f * k, 0, d, v * gain);
   return fadeOut(b);
 };
-const step = size =>
-  sound(0.12, -25, b => {
-    burst(b, 0, 180, 2800, 0.012, 1.1);
-    tone(b, 0, 112 * size, 72 * size, 30, 0.02, 0.5);
-  });
 /** a bullet hits: dull noise and a knock, `more` adds what the material does by itself */
 const impact = (f, d, knocks, more = () => 0) => {
   const l = new Soft();
@@ -148,9 +143,6 @@ export const EFFECTS = {
       0.65
     );
   },
-  // left foot, right foot
-  step0: () => step(1),
-  step1: () => step(1.1),
   // what a bullet sounds like on each surface (see surfaceOf in theme.js)
   onstone: () => impact(1900, 0.017, 0.7),
   onmetal: () => impact(2600, 0.012, 0.5, t => ping(t, 1240, 0.045, 0.2) + ping(t, 2090, 0.03, 0.14) + ping(t, 3350, 0.02, 0.08)),
@@ -185,18 +177,6 @@ export const EFFECTS = {
       swish(b, 0, 0.69, [720, 540, 300], 1, { peak: 0.1, edge: 0.03 });
       tone(b, 0, 100, 60, 18, 0.05, 0.4);
     }),
-  pad: () =>
-    sound(
-      0.7,
-      -18.5,
-      b => {
-        burst(b, 0, 400, 12000, 0.006, 1.2);
-        burst(b, 0, 600, 6500, 0.05, 0.6, 0.6);
-        tone(b, 0, 90, 560, 3.2, 0.2, 1.2);
-        tone(b, 0, 270, 1680, 3.2, 0.12, 0.35);
-      },
-      1.3
-    ),
   throw: () => sound(0.24, -18.5, b => swish(b, 0.02, 0.2, [380, 1350, 700], 1, { peak: 0.6 })),
   bounce: () =>
     sound(0.14, -20, b => {

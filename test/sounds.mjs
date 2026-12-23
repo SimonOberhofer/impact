@@ -4,10 +4,11 @@ import { SR, Filter, seed } from '../src/audio/synth.js';
 import { GUNS } from '../src/audio/guns.js';
 import { EFFECTS } from '../src/audio/effects.js';
 import { HANDLING } from '../src/audio/handling.js';
+import { MOVEMENT } from '../src/audio/movement.js';
 import { clipOf } from '../src/weapons/clips.js';
 import { WEAPONS } from '../src/weapons/data.js';
 import { ok } from './_page.mjs';
-const BANK = { ...GUNS, ...EFFECTS, ...HANDLING },
+const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT },
   dir = process.argv[2],
   db = x => 10 * Math.log10(x + 1e-12);
 /** what the body does: always behind the weapons */
@@ -103,6 +104,7 @@ for (const f of fs.readdirSync(new URL('../src', import.meta.url), { recursive: 
       .matchAll(/ound\.play\((?:[^'(),]+\? )?'([\w.]+)'(?: : '(\w+)')?/g))
       for (const n of m.slice(1)) if (n && n !== 'on') asked.add(n);
 for (const n of ['stone', 'metal', 'wood', 'soft', 'glass', 'water']) asked.add('on' + n);
+for (const n of ['stone', 'wood', 'soft', 'metal']) asked.add('step' + n);
 for (const w in WEAPONS)
   for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'super', 'throw', 'melee'])
     for (const [, kind, n] of clipOf(w, clip)?.ev || []) {

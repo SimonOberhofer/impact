@@ -201,6 +201,12 @@ export const BLAST = {
   s: { r: STREAKS.slam.r, dmg: STREAKS.slam.dmg, cause: 'slam', gravity: 0, reach: 0 },
   a: { r: 5, dmg: 170, cause: 'strike', gravity: 0, reach: 0.6 }
 };
+/** what fires a projectile, by its type; the others come out of a hand or the sky */
+export const LAUNCHER = { r: HEAVY, n: 'm79' };
+/** reloads after a headshot kill take that much of their time */
+export const QUICK = 0.68;
+/** how much of the view a kick of the weapon takes: about two percent for a headshot kill */
+export const PUNCH = 0.15;
 /** causes that still count after their owner died */
 export const LATE = [...Object.values(BLAST).map(b => b.cause), ...UNMANNED];
 /** colour of muzzle flash and tracer per ammunition */

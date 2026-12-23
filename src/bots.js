@@ -279,7 +279,7 @@ export class Bot {
     this.dance(inp, go, fx, fz, blade ? +(d > w.bot[0]) : clamp((d - w.bot[0]) / 5, -1, 1), blade ? null : node);
     if (blade) inp.sprint = d > 5 && mv.grounded;
     inp.crouch = this.crouchT > 0;
-    inp.ads = d > 9 && !w.pump && !blade;
+    inp.ads = d > (w.aimOnly ? 3 : 9) && !w.pump && !blade;
     const aim = this.aimAt(dt, T, c, eye, d, fx, fz),
       off = Math.hypot(angDiff(mv.yaw, aim.yaw), mv.pitch - aim.pitch) / DEG;
     if (this.toss > 0) return aim; // one hand is busy
@@ -347,7 +347,7 @@ export class Bot {
     this.slap = 1.4 + (2 - G.cfg.skill) * 0.8;
     G.emit({ k: 'slap', id });
     if (charged) this.slapC = G.time + 10;
-    G.handle(id, { k: 'hit', t: T.id, d: charged ? dmg : base, c: 0, w: 'melee', q: [fx, 0.35, fz] });
+    G.handle(id, { k: 'hit', t: T.id, d: charged ? dmg : base, c: 0, w: 'melee', q: [fx, 0.35, fz], ...G.style(this.p) });
     if (charged) G.pushPlayer(T, V(fx * 11, 5, fz * 11));
   }
   /** the arm goes back first, as with everybody else; `load` leaves the hand on the way forward */
@@ -539,7 +539,7 @@ export class Bot {
     this.side = heavy ? 3 : this.side === 1 ? 2 : 1;
     this.cd = (heavy ? w.stab.every : 60 / w.rpm) * this.sk.fire + w.bot[1];
     G.emit({ k: 'slap', id: p.id, s: this.side });
-    G.handle(p.id, { k: 'hit', t: T.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: dirFrom(this.mv.yaw, 0).toArray() });
+    G.handle(p.id, { k: 'hit', t: T.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: dirFrom(this.mv.yaw, 0).toArray(), ...G.style(p) });
   }
   /** takes the finger off a weapon that is charging */
   letGo() {
@@ -580,7 +580,11 @@ export class Bot {
     }
     this.ammo[this.w]--;
     if (w.slot === 1 && this.ammo[this.w] % Math.max(2, Math.round(w.mag / 2.4)) === 0) this.res--;
-    const r = G.shoot(this.p, eye, dir, this.w, { spread: w.bolt ? 0.1 : 0.35, cone: w.cone || 0, magnet: w.magnet * 0.4 });
+    const r = G.shoot(this.p, eye, dir, this.w, {
+      spread: w.aimOnly && !this.p.s.ads ? w.spread : w.bolt ? 0.1 : 0.35,
+      cone: w.cone || 0,
+      magnet: w.magnet * 0.4
+    });
     G.sendShot(this.p, this.w, r);
     if (w.mode === 'burst') {
       this.burst++;

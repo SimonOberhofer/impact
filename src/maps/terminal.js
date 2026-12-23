@@ -155,14 +155,14 @@ export default {
     railing('z', -5.7, -12.3, -8.4, U);
     railing('x', 0, -8.3, -5.7, U);
     // ---------- shops behind the platform, their roof is the upper walk
-    wall('x', -12.6, -8, 19, P, 3.4, 0.4, [
+    wall('x', -12.6, -8, 19, P, 3.5, 0.4, [
       [-6.4, -4, 2.6],
       [2.4, 5, 2.6],
       [12, 14.6, 2.6]
     ]);
-    wall('z', 19, -16.4, -12.8, P, 3.4, 0.4, [[-15.6, -13.4, 2.6]]);
-    wall('z', -8, -16.4, -12.8, P, 3.4, 0.4, [[-15.6, -13.4, 2.6]]);
-    wall('z', 8.4, -16.4, -12.8, P, 3.4, 0.4, [[-16, -13.8, 2.6]]);
+    wall('z', 19, -16.5, -12.8, P, 3.5, 0.4, [[-15.6, -13.4, 2.6]]);
+    wall('z', -8, -16.5, -12.8, P, 3.5, 0.4, [[-15.6, -13.4, 2.6]]);
+    wall('z', 8.4, -16.5, -12.8, P, 3.5, 0.4, [[-16, -13.8, 2.6]]);
     mass(-8.4, 19.4, -16.6, -12.2, U - 0.4, U, 'copper');
     for (const x of [-1, 12]) glow(x, U - 0.46, -14.6, 6, 0.08, 0.14);
     cover(-1, -14, 3, 0.9, 1.1, P, { mat: 'wood' });
@@ -179,8 +179,8 @@ export default {
     // ---------- platform furniture on the column axis
     for (const x of [6, 18]) {
       pillar(x, 0, P, 7.6, 0.7, {});
-      box(x, P + 3.1, 0, 0.16, 0.7, 3, 'dark', { ...deco, b: 0.02, seg: 3 });
-      for (const s of [-1, 1]) glow(x + s * 0.09, P + 3.35, 0, 0.03, 0.2, 2.2);
+      box(x, P + 2.9, 0, 0.16, 0.7, 3, 'dark', { ...deco, b: 0.02, seg: 3 });
+      for (const s of [-1, 1]) glow(x + s * 0.09, P + 3.15, 0, 0.03, 0.2, 2.2);
       box(x, P, 0, 3.2, 0.5, 1.6, 'wood', { b: 0.04, seg: 1.2 });
     }
     cover(12, 1.4, 2.6, 0.9, 1.1, P);
@@ -193,8 +193,8 @@ export default {
     const H = 13.4;
     mass(-28.4, 28.4, -17.8, -16.5, -1, H, 'stone', { seg: 1.7 });
     mass(27.4, 28.6, -16.6, 16.6, -1, H, 'stone', { seg: 1.7 });
-    box(0, H, -17.1, 57, 0.4, 1.7, 'copper', { b: 0.06, seg: 4 });
-    box(28, H, 0, 1.7, 0.4, 34, 'copper', { b: 0.06, seg: 4 });
+    box(0, H, -17.1, 57.7, 0.4, 1.7, 'copper', { b: 0.06, seg: 4 });
+    box(28, H, 0, 1.7, 0.4, 32.5, 'copper', { b: 0.06, seg: 4 });
     const window = (axis, at, c, y, w, h) => {
       const f = (u, v, ww, hh, off, m) =>
         axis === 'x'
@@ -211,14 +211,12 @@ export default {
     };
     for (const x of [-22, -13.2, -4.4, 4.4, 13.2, 22]) window('x', -16.5, x, 6.8, 4, 3.4);
     for (const z of [-11, 0, 11]) window('z', 27.4, z, 5.4, 4.6, 4.4);
-    for (let i = 0; i < 4; i++) {
-      const x = 4.4 + i * 8.8 - 4.4 + 4.4;
-      if (x > 27) continue;
+    for (const x of [0, 8.8, 17.6, 27.5]) {
       const g = new THREE.TorusGeometry(17, 0.3, 5, 26, Math.PI);
       g.scale(1, 0.5, 1);
-      add(xf(g, x - 4.4, H - 0.4, 0, Math.PI / 2), 'copper', { ...deco, sym: i > 0 });
-      if (i < 3) box(x, 0, -16.45, 0.7, H, 0.5, 'copper', { ...deco, b: 0.05, seg: 2 });
+      add(xf(g, x, H - 0.4, 0, Math.PI / 2), 'copper', { ...deco, sym: x > 0 });
     }
+    for (const x of [8.8, 17.6, 26.4]) box(x, 0, -16.45, 0.7, H, 0.5, 'copper', { ...deco, b: 0.05, seg: 2 });
     for (const [z, y] of [
       [-12, 19.0],
       [-6, 20.9]

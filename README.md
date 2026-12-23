@@ -29,29 +29,29 @@ Very strict routers can refuse it, there is no fallback server.
     npm run dev      # dist/dev.html, readable, with window.NG for the tests
 
 After changing a map, bake its light again: `node bake.mjs <map id> 160`.
-After changing a cut in `src/audio/handling.js` or a shot in `src/audio/guns.js`, pack the recordings again: `node recordings.mjs <folder>`.
+After changing a cut in `src/audio/handling.js` or a finished recording in `src/audio/guns.js` or `src/audio/movement.js`, pack the recordings again: `node recordings.mjs <folder>`.
 
 ## Where things are
 
-| Path                                                            | Content                                                                                                                                               |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.js`                                                   | start-up, frame loop, glue between menu, network and match                                                                                            |
-| `src/game.js`, `src/game/`                                      | the match: rules (`host.js`), what everybody sees (`events.js`), combat                                                                               |
-| `src/local.js`, `src/local/`                                    | the player at this machine: movement, gunplay, aim, streaks                                                                                           |
-| `src/game/loadout.js`, `src/game/points.js`                     | what a loadout is made of, a new part is one more line there; what everything is worth                                                                |
-| `src/replay.js`, `src/game/medals.js`                           | killcam and best kill of the round, filmed by every machine for itself; what is special about a kill                                                  |
-| `src/weapons/`                                                  | balance (`data.js`), models, animations (`clips.js`), first-person view; newer weapons have a file each                                               |
-| `src/avatar.js`, `src/avatar/`                                  | the soldier seen from outside: how each weapon is held (`holds.js`), walking, aiming, reloading                                                       |
-| `src/ui/`                                                       | menus, HUD, crosshairs, health bar, icons, 3D stage                                                                                                   |
-| `src/capture.js`                                                | mouse capture, full screen and Esc                                                                                                                    |
-| `src/input.js`, `src/keys.js`                                   | keyboard, mouse and controller; default keys, the player's own keys and what a key is called                                                          |
-| `src/audio.js`, `src/audio/`                                    | playback and all sounds: shots (`guns.js`) and reloading (`handling.js`) from recordings, the rest synthesised at start-up (`synth.js`, `effects.js`) |
-| `src/maps/`, `src/mapkit.js`, `src/surfaces.js`, `src/theme.js` | maps, their building blocks and materials                                                                                                             |
-| `src/world.js`, `src/backdrop.js`                               | the loaded map with its light, and the sky and sea around it                                                                                          |
-| `src/pace.js`                                                   | frame rate: measuring the monitor, the limit from the settings, the counter                                                                           |
-| `src/net.js`                                                    | signalling and WebRTC links                                                                                                                           |
-| `src/room.js`, `src/game/handover.js`                           | opening, joining, coming back, and the change of host                                                                                                 |
-| `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                                                                                                            |
+| Path                                                            | Content                                                                                                                                                                             |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.js`                                                   | start-up, frame loop, glue between menu, network and match                                                                                                                          |
+| `src/game.js`, `src/game/`                                      | the match: rules (`host.js`), what everybody sees (`events.js`), combat                                                                                                             |
+| `src/local.js`, `src/local/`                                    | the player at this machine: movement, gunplay, aim, streaks                                                                                                                         |
+| `src/game/loadout.js`, `src/game/points.js`                     | what a loadout is made of, a new part is one more line there; what everything is worth                                                                                              |
+| `src/replay.js`, `src/game/medals.js`                           | killcam and best kill of the round, filmed by every machine for itself; what is special about a kill                                                                                |
+| `src/weapons/`                                                  | balance (`data.js`), models, animations (`clips.js`), first-person view; newer weapons have a file each                                                                             |
+| `src/avatar.js`, `src/avatar/`                                  | the soldier seen from outside: how each weapon is held (`holds.js`), walking, aiming, reloading                                                                                     |
+| `src/ui/`                                                       | menus, HUD, crosshairs, health bar, icons, 3D stage                                                                                                                                 |
+| `src/capture.js`                                                | mouse capture, full screen and Esc                                                                                                                                                  |
+| `src/input.js`, `src/keys.js`                                   | keyboard, mouse and controller; default keys, the player's own keys and what a key is called                                                                                        |
+| `src/audio.js`, `src/audio/`                                    | playback and all sounds: shots (`guns.js`) and reloading (`handling.js`) and footsteps (`movement.js`) from recordings, the rest synthesised at start-up (`synth.js`, `effects.js`) |
+| `src/maps/`, `src/mapkit.js`, `src/surfaces.js`, `src/theme.js` | maps, their building blocks and materials                                                                                                                                           |
+| `src/world.js`, `src/backdrop.js`                               | the loaded map with its light, and the sky and sea around it                                                                                                                        |
+| `src/pace.js`                                                   | frame rate: measuring the monitor, the limit from the settings, the counter                                                                                                         |
+| `src/net.js`                                                    | signalling and WebRTC links                                                                                                                                                         |
+| `src/room.js`, `src/game/handover.js`                           | opening, joining, coming back, and the change of host                                                                                                                               |
+| `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                                                                                                                                          |
 
 Balance lives in `src/weapons/data.js`: weapons, abilities, streaks (`STREAKS`, `GADGETS`) and healing after a kill (`KILL_HEAL`).
 
@@ -68,6 +68,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/knife.mjs              # slashes, stab, backstabs, running speed, bots with the knife
     node test/sights.mjs out.jpg ads
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
+    node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
     node test/sounds.mjs out         # no sound is dull, clips or clicks; writes them all to out/ as WAV files
     node test/screens.mjs            # pictures of every menu
     node test/loading.mjs            # the headline does not move between the loading screen and the menu

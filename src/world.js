@@ -7,6 +7,8 @@ import { Surfaces, NOISE } from './surfaces.js';
 import { Backdrop } from './backdrop.js';
 import { Collider } from './physics.js';
 import { V } from './util.js';
+import { surfaceOf } from './theme.js';
+const DOWN = V(0, -1, 0);
 
 /** baked light per vertex: base64 while developing, packed differences in the release (see build.mjs) */
 function lightBytes(v = '') {
@@ -139,6 +141,8 @@ export class World {
       const mesh = new THREE.Mesh(g, this.mats[m]);
       mesh.receiveShadow = m !== 'glow';
       mesh.castShadow = m !== 'glow' && m !== 'rock';
+      // front faces cast it too: with back faces alone a thin line of sun runs along the ceiling of every room
+      mesh.material.shadowSide = THREE.DoubleSide;
       mesh.matrixAutoUpdate = false;
       this.group.add(mesh);
     }
@@ -239,6 +243,11 @@ export class World {
   }
   sunAt(p) {
     return this.col.ray(p, this.sun, 90) ? 0 : 1;
+  }
+  /** what the ground under these feet is made of */
+  ground(p) {
+    const h = this.col.ray(V(p.x, p.y + 0.3, p.z), DOWN, 1.2);
+    return h ? surfaceOf(this.theme, h.mat) : 'stone';
   }
   update(dt) {
     this.time.value += dt;

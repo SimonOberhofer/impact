@@ -30,6 +30,7 @@ export const Projectiles = {
       m = { k: 'proj', ty, n, p: r3(o), v: r3(v) };
     if (p.id !== this.myId) return this.emit({ ...m, id: p.id }); // a bot: the event creates the projectile
     this.addProj(ty, p.id, n, o, v, true);
+    this.replay.note({ ...m, id: p.id });
     this.req(m);
   },
   /** seven shells out of the sky around a point, called by the local player or a bot */

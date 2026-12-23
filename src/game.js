@@ -20,7 +20,7 @@ import { Replication } from './game/replication.js';
 import { Replay } from './replay.js';
 
 /** events a replay needs besides the positions; blasts and the own shots are noted where they happen */
-const FILMED = new Set(['fire', 'kill', 'dmg', 'slap']);
+const FILMED = new Set(['fire', 'proj', 'kill', 'dmg', 'slap']);
 
 export class Game {
   constructor(ctx) {
@@ -200,8 +200,7 @@ export class Game {
       p.stepD += speed * dt;
       if (p.stepD > 2.5) {
         p.stepD = 0;
-        p.foot = !p.foot;
-        this.sound.play(p.foot ? 'step0' : 'step1', { pos: s.p, vol: s.sprint ? 1 : 0.75, quiet: 24, ref: 4, wet: 0.15 });
+        this.sound.step(this.world.ground(s.p), { pos: s.p, vol: s.sprint ? 1 : 0.75, quiet: 24, ref: 4, wet: 0.15 });
       }
     }
     if (p.glowT > 0) {
