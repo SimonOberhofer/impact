@@ -53,17 +53,20 @@ export class Stage {
           r = V().crossVectors(UP, f),
           free = (o, d, max) => col.ray(o, d, max)?.dist ?? max;
         if (free(eye, f, 6.5) < 6.4) continue;
-        // the floor must be level under the whole line-up and nothing may hide the feet
-        const level = PLACES.filter(([x, z]) => {
-          const o = eye.clone().addScaledVector(r, x).addScaledVector(f, -z),
-            h = col.ray(o, V(0, -1, 0), 1.6);
-          return h && Math.abs(h.point.y - feet.y) < 0.12;
-        }).length;
+        // every place in the line-up needs level floor and a clear view, and nothing may hide the feet
+        const lens = eye.clone().addScaledVector(f, 5.4),
+          places = PLACES.filter(([x, z]) => {
+            const o = eye.clone().addScaledVector(r, x).addScaledVector(f, -z),
+              h = col.ray(o, V(0, -1, 0), 1.6),
+              to = lens.clone().sub(o),
+              far = to.length();
+            return h && Math.abs(h.point.y - feet.y) < 0.12 && free(o, to.normalize(), far) > far - 0.1;
+          }).length;
         if (free(feet.clone().add(V(0, 0.45, 0)), f, 5) < 4.9) continue;
         const side = Math.min(free(eye, r, 3), free(eye, r.clone().negate(), 3)),
           back = free(eye, f.clone().negate(), 40),
           lit = f.dot(sun.clone().setY(0).normalize());
-        const score = side * 4 + Math.min(back, 28) + (back < 3 ? -20 : 0) + lit * 9 + level * 4;
+        const score = side * 4 + Math.min(back, 28) + (back < 3 ? -20 : 0) + lit * 9 + places * 9;
         if (score > best) {
           best = score;
           this.spot = { feet, f, r };

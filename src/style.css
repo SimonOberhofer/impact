@@ -1057,17 +1057,21 @@ input:not([type='range'], [type='checkbox']):focus {
 #codeB:hover {
   font-stretch: 128%;
 }
+#lobby .acts {
+  position: sticky;
+  bottom: 0;
+}
 #lstat {
   min-height: 1.5em;
   margin: 6px 0 18px;
 }
 .two {
   display: grid;
-  grid-template-columns: 230px 1fr;
-  gap: 34px;
+  grid-template-columns: min(230px, 14vw) 1fr;
+  gap: min(34px, 2.4vw);
 }
 #cfg h2 {
-  margin: 14px 0 6px;
+  margin: min(14px, 1.5vh) 0 min(6px, 0.7vh);
 }
 #cfg p {
   margin-top: 14px;
@@ -1100,9 +1104,9 @@ input:not([type='range'], [type='checkbox']):focus {
 }
 .seg button {
   background: rgba(245, 246, 247, 0.13);
-  padding: 5px 15px 6px;
+  padding: min(5px, 0.6vh) 15px min(6px, 0.8vh);
   font-weight: 700;
-  font-size: 15px;
+  font-size: clamp(12px, 1.9vh, 15px);
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
 .seg button:hover:not(:disabled) {
@@ -1132,7 +1136,7 @@ input:not([type='range'], [type='checkbox']):focus {
   justify-items: center;
   gap: 8px;
   background: rgba(245, 246, 247, 0.1);
-  font-size: 15px;
+  font-size: clamp(11px, 1.04vw, 15px);
   font-weight: 700;
   clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
 }
