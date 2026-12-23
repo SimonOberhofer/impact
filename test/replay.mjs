@@ -71,7 +71,7 @@ const cam = async () => {
   await shot('dead');
   ok(await until('G.replay.clip', 1), 'the killcam starts');
   ok(await get(() => NG.hud.frame.lid > 0.5 && NG.hud.frame.bars === 1), 'from behind closed bars');
-  const melee = await get(() => NG.game.replay.clip.e.w === 'melee');
+  const melee = await get(() => ['melee', 'knife'].includes(NG.game.replay.clip.e.w));
   let aim = 99;
   for (let i = 0; i < 32; i++) {
     await run(p, 0.1, '', i === 8 || i === 25);

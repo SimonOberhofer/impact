@@ -5,7 +5,22 @@ import { GUNS } from './audio/guns.js';
 import { EFFECTS } from './audio/effects.js';
 const BANK = { ...GUNS, ...EFFECTS };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
-const TAKES = { m4: 3, mp5: 3, ak: 3, m16: 3, step0: 3, step1: 3, cloth: 2, whoosh: 2, onstone: 3, onmetal: 2, onwood: 2, onsoft: 2, flyby: 2 };
+const TAKES = {
+  m4: 3,
+  mp5: 3,
+  ak: 3,
+  m16: 3,
+  step0: 3,
+  step1: 3,
+  cloth: 2,
+  whoosh: 2,
+  slash: 2,
+  onstone: 3,
+  onmetal: 2,
+  onwood: 2,
+  onsoft: 2,
+  flyby: 2
+};
 
 export class Sound {
   constructor() {

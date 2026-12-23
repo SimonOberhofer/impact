@@ -23,6 +23,7 @@ export async function silhouettes(gl) {
     const m = weaponModel(id),
       { group } = m;
     bare(m);
+    group.rotation.x = m.turn || 0;
     scene.add(group);
     const box = new THREE.Box3().setFromObject(group),
       size = box.getSize(V());

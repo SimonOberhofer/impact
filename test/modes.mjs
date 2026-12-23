@@ -74,6 +74,10 @@ const gun = async () => {
     me.score = 10;
     G.spawn(A);
     G.kill(A, me, 'python', false);
+    run(0.6);
+    G.spawn(A);
+    check(L.id === 'knife', 'the last weapon is the knife');
+    G.kill(A, me, 'knife', false);
     check(G.phase === 'end', 'a kill with the last weapon wins');
     check(me.pri === 'm4' && me.spe === 'r870', 'the own loadout is untouched');
     for (let i = 0; i < 30 && G.phase !== 'play'; i++) run(1);

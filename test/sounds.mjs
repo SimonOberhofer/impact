@@ -8,7 +8,7 @@ const BANK = { ...GUNS, ...EFFECTS },
   dir = process.argv[2],
   db = x => 10 * Math.log10(x + 1e-12);
 /** what the body does: always behind the weapons */
-const SOFT = ['cloth', 'whoosh', 'whoosh2', 'throw', 'jump', 'jump2', 'land', 'slide', 'zip', 'wind'];
+const SOFT = ['cloth', 'slash', 'unsheath', 'whoosh', 'whoosh2', 'throw', 'jump', 'jump2', 'land', 'slide', 'zip', 'wind'];
 
 /** loudest 50 ms, and how much of the energy lies above 3 kHz: without it everything sounds as if under water */
 function measure(b) {

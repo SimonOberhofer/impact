@@ -139,8 +139,9 @@ export class Local {
       const [mag, res] = WEAPONS[spe].start;
       this.inv[spe] = { mag, res };
     }
-    this.heat = 0;
-    this.slots = [pri, spe || null, null];
+    this.inv.knife = { mag: 1, res: Infinity };
+    this.heat = this.stabT = this.leapT = 0;
+    this.slots = [pri, spe || null, spe ? 'knife' : null, null];
     this.id = pri;
     this.vm.set(pri);
     this.lastId = spe || pri;
@@ -160,7 +161,7 @@ export class Local {
     this.gift = null;
     this.cancelReload();
     this.inv = { [id]: { mag: WEAPONS[id].mag, res: Infinity } };
-    this.slots = [id, null, null];
+    this.slots = [id, null, null, null];
     this.equip(id);
     this.lastId = id;
     this.sound.play('pickup', { vol: 0.7 });
@@ -179,7 +180,7 @@ export class Local {
       this.hud.toast('Ammo', `${w.name} +${w.brick}`);
     } else if (k.y === 'heavy') {
       this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: WEAPONS[HEAVY].reserve };
-      this.slots[2] = HEAVY;
+      this.slots[3] = HEAVY;
       this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
       this.sup = Math.min(1, this.sup + 0.05);
     }
@@ -212,8 +213,8 @@ export class Local {
     const S = this.set,
       busy = this.vm.busy,
       act = busy === 'melee' || busy === 'throw' || busy === 'super' || mv.climbing;
-    if (I.adsEdge && S.adsToggle) this.adsOn = !this.adsOn;
-    const wantAds = S.adsToggle && !I.pad ? this.adsOn : I.ads,
+    if (I.adsEdge && S.adsToggle && this.w.mode !== 'blade') this.adsOn = !this.adsOn;
+    const wantAds = this.w.mode !== 'blade' && (S.adsToggle && !I.pad ? this.adsOn : I.ads),
       sprint = (I.sprint || (S.autoSprint && I.z < -0.5)) && !wantAds && !I.fire && this.t > this.sprintLock && !act && !this.charge,
       turned = this.look(dt, I);
     if (this.gift && !act) this.unwrap();
@@ -272,7 +273,7 @@ export class Local {
     if (this.shown !== this.vm.main) setAct(me.s, (this.shown = this.vm.main)?.name);
     this.lockOn();
     if (this.id === HEAVY && it.mag <= 0 && it.res <= 0 && this.t > this.next && !act) {
-      this.slots[2] = null;
+      this.slots[3] = null;
       this.equip(this.lastId === HEAVY || !this.inv[this.lastId] ? this.slots[0] : this.lastId);
       delete this.inv[HEAVY];
     }

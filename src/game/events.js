@@ -223,8 +223,8 @@ export const EVENTS = {
   slap(e) {
     const p = this.players.get(e.id);
     if (p?.av) {
-      p.av.punch();
-      this.sound.play('whoosh2', { pos: p.s.p, vol: 0.8 });
+      p.av.punch(e.s);
+      this.sound.play(e.s ? 'slash' : 'whoosh2', { pos: p.s.p, vol: 0.8 });
     }
   },
   sup(e) {

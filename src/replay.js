@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
-import { WEAPONS, WEAPON_IDS } from './weapons/data.js';
+import { BLADE_CLIPS, WEAPONS, WEAPON_IDS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf } from './weapons/clips.js';
@@ -332,8 +332,11 @@ export class Replay {
       G.shotFx(E.scoped > 0.5 ? this.cam.position.clone().addScaledVector(dirFrom(E.s.yaw, E.s.pitch), 0.8) : vm.muzzleWorld(this.cam), e);
     } else if (e.k === 'boom') G.boomLook(V(...e.p), e.ty);
     else if (e.k === 'slap') {
-      if (e.id === by) vm.play('melee');
-      else if (g) g.av.punch();
+      if (e.id !== by) g?.av.punch(e.s);
+      else {
+        if (e.s && E.id !== 'knife') this.hold('knife');
+        vm.play(BLADE_CLIPS[e.s] || 'melee');
+      }
     } else if (e.k === 'dmg') {
       const v = this.ghosts.get(e.t);
       if (!v) return;

@@ -9,6 +9,7 @@
  * wrap    turns a palm that supports from below so that the wrist points back to the elbow
  * run     place and angles [x, y, z, pitch, yaw, roll] while sprinting, `rest` the same while standing around in the menu,
  * work    the same while reloading
+ * free    one hand is enough: where the other fist waits while something is going on
  */
 const LONG = {
   x: 0.115,
@@ -44,6 +45,20 @@ export const HOLDS = {
     run: [0.27, 0.06, -0.2, 0.15, 0.1, 0],
     rest: [0.04, 0.02, -0.29, -0.75, 0.18, 0],
     work: [0.05, 0.27, -0.36, 0.1, 0.1, 0]
+  },
+  knife: {
+    butt: 0.36,
+    x: 0.17,
+    y: 0.3,
+    z: 0,
+    gy: 0.3,
+    blade: -0.12,
+    dip: 0.05,
+    drop: 0.03,
+    free: [-0.17, 0.27, -0.33],
+    run: [0.25, 0.08, -0.16, -0.5, 0.1, 0],
+    rest: [0.27, -0.06, -0.16, -0.75, 0.1, 0.1],
+    work: [0.08, 0.32, -0.36, 0, 0.1, 0]
   },
   rpg: {
     butt: 0.23,

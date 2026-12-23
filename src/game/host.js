@@ -1,6 +1,6 @@
 // The rules. Only the host runs this: roster, requests, damage, kills, spawns and the clock.
 import { V, clamp, rnd, pick } from '../util.js';
-import { WEAPONS, PRIMARY, SPECIAL, BLAST, DEFAULT_LOADOUT, KILL_HEAL, LATE, ULTS } from '../weapons/data.js';
+import { WEAPONS, PRIMARY, SPECIAL, BLADE_CLIPS, BLAST, DEFAULT_LOADOUT, KILL_HEAL, LATE, ULTS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
 import { CAM_TIME } from '../replay.js';
 import { COLORS, Player, chestOf, limitFor, r2, r3 } from './player.js';
@@ -36,8 +36,9 @@ const REQUESTS = {
   boom(p, m) {
     if (vec(m.p) && BLAST[m.ty]) this.emit({ k: 'boom', id: p.id, ty: m.ty, n: m.n, p: m.p }, p.id);
   },
-  slap(p) {
-    this.emit({ k: 'slap', id: p.id }, p.id);
+  /** s: which swing of the knife, none for the fist */
+  slap(p, m) {
+    this.emit({ k: 'slap', id: p.id, ...(BLADE_CLIPS[m.s] && { s: m.s }) }, p.id);
   },
   push(p, m) {
     const t = this.players.get(m.t);

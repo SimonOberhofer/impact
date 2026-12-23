@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { bare, weaponModel } from './weapons/models.js';
 import { anchors, WRIST } from './weapons/hands.js';
-import { WEAPONS } from './weapons/data.js';
+import { BLADE_CLIPS, WEAPONS } from './weapons/data.js';
 import { grenadeMesh } from './weapons/projectiles.js';
 import { actOf } from './game/acts.js';
 import { geos, rimMat, HAND } from './avatar/body.js';
@@ -197,9 +197,12 @@ export class Avatar {
     this.action.play(this.gid, 'fire');
     if (this.gid === 'rpg') this.spent = 1.8;
   }
-  /** a punch with the free hand */
-  punch() {
-    this.action.play(this.gid, 'melee');
+  /** a punch with the free hand, or a swing of the knife: `s` as in a `slap` event */
+  punch(s) {
+    if (s && this.gid === 'knife') {
+      this.action.play('knife', BLADE_CLIPS[s]);
+      this.hot = 0.8;
+    } else this.action.play(this.gid, 'melee');
   }
   muzzle(out = V()) {
     return out.copy(this.gun.muzzle).applyMatrix4(this.gun.group.matrixWorld);
@@ -460,7 +463,7 @@ export class Avatar {
       const [x, y, z, rx, ry, rz] = h.run,
         a = Math.sin(ph),
         b = Math.cos(ph * 2),
-        one = this.gid === 'python' ? 1 : 0; // one hand is enough: the arms pump
+        one = this.gid === 'python' || h.free ? 1 : 0; // one hand is enough: the arms pump
       carry(
         [x - a * 0.03, y + b * 0.018 + one * a * 0.05, z + one * a * 0.17, rx + b * 0.04 + one * (0.25 + a * 0.35), ry + a * 0.1, rz + a * 0.05],
         S.sprint,
@@ -521,7 +524,11 @@ export class Avatar {
       C = this.b.chest,
       G = this.gunH,
       ph = this.phase * Math.PI * 2,
-      free = this.gid === 'python' ? S.sprint * (1 - A.work) : 0;
+      guard = this.gun.hold.free,
+      free = guard ? 1 : this.gid === 'python' ? S.sprint * (1 - A.work) : 0,
+      pump = Math.sin(ph) * (guard ? S.sprint : 1),
+      fistAt = V(-0.27, 0.08 - pump * 0.05, -0.2 - pump * 0.19);
+    if (guard) fistAt.lerp(V(guard[0], guard[1] - 0.24 * S.calm, guard[2] + 0.18 * S.calm), 1 - S.sprint);
     for (const [n, w] of [
       ['R', 1],
       ['L', -1]
@@ -546,13 +553,7 @@ export class Avatar {
         q.slerp(fist(to.clone().sub(sh).normalize(), post, q2), k);
       };
       if (!right) {
-        go(
-          free,
-          V(-0.27, 0.08 - Math.sin(ph) * 0.05, -0.2 - Math.sin(ph) * 0.19)
-            .applyQuaternion(this.trunk)
-            .add(C.position),
-          Y
-        );
+        go(free, fistAt.applyQuaternion(this.trunk).add(C.position), Y);
         go(A.arm.k, A.arm.p.clone().applyQuaternion(this.trunk).add(C.position), A.arm.held ? Y : V(0.3, 1, 0));
         go(S.zip, V(-0.03, 2.13, -0.02), V(0, 0, -1));
       }

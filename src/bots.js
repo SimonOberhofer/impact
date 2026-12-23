@@ -292,14 +292,16 @@ export class Bot {
     }
     const fx = (c.x - me.x) / d,
       fz = (c.z - me.z) / d;
-    this.dance(inp, go, fx, fz, clamp((d - w.bot[0]) / 5, -1, 1), node);
+    const blade = w.mode === 'blade';
+    this.dance(inp, go, fx, fz, blade ? +(d > w.bot[0]) : clamp((d - w.bot[0]) / 5, -1, 1), blade ? null : node);
+    if (blade) inp.sprint = d > 5 && mv.grounded;
     inp.crouch = this.crouchT > 0;
-    inp.ads = d > 9 && !w.pump;
+    inp.ads = d > 9 && !w.pump && !blade;
     const aim = this.aimAt(dt, T, c, eye, d, fx, fz),
       off = Math.hypot(angDiff(mv.yaw, aim.yaw), mv.pitch - aim.pitch) / DEG;
-    if (this.seen > sk.react && off < Math.max(2.2, 22 / d)) this.attack(dt, d, eye);
+    if (this.seen > sk.react && off < (blade ? 40 : Math.max(2.2, 22 / d))) this.attack(dt, d, eye);
     else this.charge = 0;
-    if (d < 3.4 && this.slap < 0 && this.seen > sk.react) this.punch(T, fx, fz);
+    if (d < 3.4 && !blade && this.slap < 0 && this.seen > sk.react) this.punch(T, fx, fz);
     if (this.nade < 0 && !this.G.gunGame && d > 7 && d < 26 && this.seen > 0.5) this.throwNade(T, eye);
     if (this.sup < 0 && !this.G.gunGame) this.useUlt(T, d, fx, fz);
     return aim;
@@ -434,7 +436,8 @@ export class Bot {
         this.shellT = w.shell;
         setAct(s, 'rshell'); // one after the other
       }
-    } else if (left <= 0 && this.w !== HEAVY) start(w.shell ? 1.6 : w.reloadE, 'reloadE');
+    } else if (w.mode === 'blade') return;
+    else if (left <= 0 && this.w !== HEAVY) start(w.shell ? 1.6 : w.reloadE, 'reloadE');
     else if (!T && left < w.mag * 0.6) start(w.shell ? 1.2 : w.reload, 'reload');
   }
   /** knocked or stepped over an edge: steer back to where there was ground, with the second jump if it is left */
@@ -482,6 +485,15 @@ export class Bot {
     const d = this.tgt ? this.tgt.s.p.distanceTo(this.mv.pos) : 15,
       S = this.p.spe;
     let w = this.p.pri;
+    // empty in front of somebody's nose: the blade is faster than a magazine
+    if (this.tgt && !this.G.gunGame && d < (this.w === 'knife' ? 7 : 4.5) && this.ammo[w] <= 0 && this.cd < 0.1) {
+      if (this.w === 'knife') return;
+      this.w = 'knife';
+      this.rel = this.charge = 0;
+      this.cd = 0.35;
+      setAct(this.p.s, '');
+      return;
+    }
     if (this.heavy > 0 && this.tgt && d > 6) w = HEAVY;
     else if (this.res > 0 && this.ammo[S] > 0) {
       const [from, to] = SPECIAL_RANGE[S];
@@ -493,12 +505,25 @@ export class Bot {
       this.charge = 0;
     }
   }
+  /** the knife: swings in reach, the slow stab for a back that is turned */
+  stab(d) {
+    const { G, p, tgt: T } = this,
+      w = WEAPONS.knife;
+    if (!T || d > w.r0 * 0.95) return;
+    const heavy = G.cut(p, T, true).back && Math.random() < 0.6,
+      hit = G.cut(p, T, heavy);
+    this.side = heavy ? 3 : this.side === 1 ? 2 : 1;
+    this.cd = (heavy ? w.stab.every : 60 / w.rpm) * this.sk.fire + w.bot[1];
+    G.emit({ k: 'slap', id: p.id, s: this.side });
+    G.handle(p.id, { k: 'hit', t: T.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: dirFrom(this.mv.yaw, 0).toArray() });
+  }
   attack(dt, d, eye) {
     if (this.cd > 0 || this.rel > 0 || this.ammo[this.w] <= 0 || (this.w === HEAVY && this.heavy <= 0)) return;
     const G = this.G,
       sk = this.sk,
       w = WEAPONS[this.w],
       dir = dirFrom(this.mv.yaw, this.mv.pitch);
+    if (w.mode === 'blade') return this.stab(d);
     if (d > w.r1 * 1.25) return;
     if (w.mode === 'charge') {
       if (!this.charge) G.sound.play('charge', { pos: eye, vol: 0.6 });

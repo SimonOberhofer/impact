@@ -59,6 +59,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/rules.mjs              # healing, ultimates, explosives
     node test/avatar.mjs             # weapons in both hands in every pose; `out.jpg aim ak` draws a sheet of pictures
     node test/scope.mjs              # shooting through a scope, also from behind low cover
+    node test/knife.mjs              # slashes, stab, backstabs, running speed, bots with the knife
     node test/sights.mjs out.jpg ads
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/sounds.mjs out         # no sound is dull, clips or clicks; writes them all to out/ as WAV files
@@ -72,5 +73,5 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
 that must not change the game can be checked against the version before it.
 
-`test/mp.mjs`, `test/mpmaps.mjs`, `test/invite.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
+`test/mp.mjs`, `test/mpknife.mjs`, `test/mpmaps.mjs`, `test/invite.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
 a PeerServer (9002) and `dist/dev.html` served on port 9003.

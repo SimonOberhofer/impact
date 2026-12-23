@@ -110,7 +110,7 @@ export class Hud {
       col = p => (p === me ? 'me' : this.game.mode.team ? (p.team === me?.team ? 'al' : 'en') : '');
     const d = document.createElement('div');
     d.className = 'fi' + (v === me || b === me ? ' mine' : '');
-    d.innerHTML = `${b && b !== v ? `<b class="${col(b)}">${esc(b.name)}</b>` : ''}${ic ? `<img src="${ic}" alt="${esc(WEAPONS[e.w]?.name || CAUSE[e.w] || '')}">` : ''}${e.c ? icon('headshot') : ''}<b class="${col(v)}">${esc(v.name)}</b>`;
+    d.innerHTML = `${b && b !== v ? `<b class="${col(b)}">${esc(b.name)}</b>` : ''}${ic ? `<img src="${ic}" alt="${esc(WEAPONS[e.w]?.name || CAUSE[e.w] || '')}">` : ''}${e.c && e.w !== 'knife' ? icon('headshot') : ''}<b class="${col(v)}">${esc(v.name)}</b>`;
     $('feed').append(d);
     while ($('feed').children.length > 5) $('feed').firstChild.remove();
     setTimeout(() => d.remove(), 6500);
@@ -121,7 +121,11 @@ export class Hud {
       other = b && b !== me;
     $('dead').hidden = false;
     $('deadT').innerHTML = other ? `Killed by <b>${esc(b.name)}</b>` : e.w === 'fall' ? 'You fell' : 'You killed yourself';
-    $('deadW').textContent = other ? `${w}${e.c ? ', headshot' : ''}${e.hp ? `. ${e.hp} health left` : ''}` : e.w === 'fall' ? '' : w;
+    $('deadW').textContent = other
+      ? `${w}${e.c ? (e.w === 'knife' ? ', in the back' : ', headshot') : ''}${e.hp ? `. ${e.hp} health left` : ''}`
+      : e.w === 'fall'
+        ? ''
+        : w;
     if (other) {
       const mine = me.against(b.id),
         his = b.against(me.id);
@@ -257,10 +261,11 @@ export class Hud {
     const L = this.local,
       w = L.w,
       it = L.it;
-    this.txt('mag', String(it.mag));
+    const blade = w.mode === 'blade';
+    this.txt('mag', blade ? '' : String(it.mag));
     this.sty('mag', '--w', Math.round(62 + 58 * Math.min(1, it.mag / w.mag)) + '%'); // digits get squeezed as the magazine empties
-    this.cls('mag', 'low', it.mag <= w.mag * 0.25);
-    this.txt('res', it.res === Infinity ? '' : String(it.res));
+    this.cls('mag', 'low', !blade && it.mag <= w.mag * 0.25);
+    this.txt('res', blade || it.res === Infinity ? '' : String(it.res));
     this.txt('wn', w.name);
     const over = L.driveT > L.t ? (L.driveT - L.t) / ULTS.drive.dur : clamp((L.quickT - L.t) / 5, 0, 1);
     this.cls('ammo', 'over', over > 0);
@@ -274,7 +279,7 @@ export class Hud {
       .filter(s => s && s !== L.id)
       .map(
         s =>
-          `<div><img src="${this.icons[s] || ''}" alt="${WEAPONS[s].name}"><span>${L.inv[s].mag}${L.inv[s].res === Infinity ? '' : ' / ' + L.inv[s].res}</span></div>`
+          `<div><img src="${this.icons[s] || ''}" alt="${WEAPONS[s].name}"><span>${WEAPONS[s].mode === 'blade' ? '' : L.inv[s].mag + (L.inv[s].res === Infinity ? '' : ' / ' + L.inv[s].res)}</span></div>`
       )
       .join('');
     this.txt('oth', other, true);

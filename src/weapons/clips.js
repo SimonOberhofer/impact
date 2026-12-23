@@ -3,8 +3,10 @@
 //   sp     like gun, but turned around the grip while the hands stay (spins)
 //   parts  the same per moving part, vis switches parts on and off
 //   lh/rh  [t, anchor, x, y, z, rx, ry, rz, ease]  hand positions relative to an anchor of the model
+//   open   [from, to]  the right hand lets go
 //   ev     [t, kind, value, volume]  s sound, k knock, ammo, dropmag, case ...
 import { clamp, lerp, smooth } from '../util.js';
+import { KNIFE_CLIPS } from './knife.js';
 
 export const ease = { s: smooth, i: t => t * t, i3: t => t * t * t, o: t => 1 - (1 - t) * (1 - t), l: t => t, b: t => { const c = 2.2; t -= 1; return 1 + (c + 1) * t * t * t + c * t * t; } };
 export function track(tr, t, out) { // [t,x,y,z,rx,ry,rz,ease]
@@ -104,6 +106,7 @@ const INSP = {
     ev: [[.02, 's', 'cloth'], [.35, 's', 'cylopen', .6], [.38, 'steam'], [.46, 'steam'], [.68, 's', 'cylclose', .7], [.69, 'k', .3]] }
 };
 const CLIPS = {
+  knife: KNIFE_CLIPS,
   python: {
     reload: {
       gun: [[0, ...Z], [.1, -.05, .045, .02, 12, 14, -16], [.155, -.05, .05, .02, 16, 14, -26, 'o'], [.23, -.045, .075, .05, 58, 10, -14, 'o'], [.28, -.045, .062, .05, 50, 10, -14, 'i'], [.4, -.06, .07, -.06, -2, 26, -20], [.5, -.06, .064, -.06, -4, 26, -20], [.53, -.06, .076, -.075, -1, 26, -20, 'o'], [.63, -.055, .07, -.04, 8, 18, -36], [.685, -.03, .045, .02, 8, 6, 16, 'i3'], [.75, -.02, .03, .01, 5, 4, 4, 'o'], [1, ...Z]],
@@ -178,4 +181,4 @@ const COMMON = {
   super: { dur: 1.35, back: .74, orb: [0, .72], big: 1, gun: [[0, ...Z], [.12, .1, -.2, .06, -30, -20, -20], [.85, .1, -.22, .06, -34, -20, -20], [1, ...Z]], cam: [[0, -.2, -.45, -.2, 0, 0, 0], [.16, -.12, .02, -.36, 60, -4, 8, 'o'], [.42, -.10, .09, -.34, 72, -4, 8], [.52, -.02, -.22, -.46, -50, 0, 0, 'i3'], [.62, -.02, -.24, -.44, -54, 0, 0], [.86, -.2, -.5, -.3, -40, 0, 0], [1, -.3, -.6, -.1, 0, 0, 0]], ev: [[.0, 's', 'superup'], [.4, 's', 'whoosh2', 1]] }
 };
 /** the animation `n` of weapon `w` */
-export const clipOf = (w, n) => COMMON[n] || (n === 'draw' ? drawClip : CLIPS[w][n]);
+export const clipOf = (w, n) => COMMON[n] || CLIPS[w][n] || (n === 'draw' ? drawClip : undefined);

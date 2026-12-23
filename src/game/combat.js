@@ -1,5 +1,5 @@
 // Hit detection and shooting. The shooter decides what was hit, the host decides what it does.
-import { V, rnd } from '../util.js';
+import { V, dirFrom, rnd } from '../util.js';
 import { WEAPONS, FLASHCOL, falloff } from '../weapons/data.js';
 import { chestOf, headOf, raySeg, r3 } from './player.js';
 /** how hard a body is thrown by things that are not weapons */
@@ -106,6 +106,13 @@ export const Combat = {
       h[h.length - 1].s = s;
     }
     return { ends: h, hits: [...hits.values()] };
+  },
+  /** what the knife does to t: far more from behind, where nobody sees it coming */
+  cut(p, t, heavy) {
+    const w = WEAPONS.knife,
+      way = t.s.p.clone().sub(p.s.p).setY(0).normalize(),
+      back = way.dot(dirFrom(t.s.yaw, 0)) > 0.45;
+    return { back, d: heavy ? (back ? w.stab.back : w.stab.dmg) : back ? w.crit : w.body };
   },
   sendShot(p, id, res) {
     const h = res.ends.map(e => e.slice(0, 4));

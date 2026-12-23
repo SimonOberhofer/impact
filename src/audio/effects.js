@@ -493,5 +493,30 @@ export const EFFECTS = {
       }
     }),
   // a bullet passing close by: a breath of air
-  flyby: () => sound(0.2, -27, b => swish(b, 0, 0.19, [1500, 900, 420], 1, { peak: 0.25, edge: 0.03 }))
+  flyby: () => sound(0.2, -27, b => swish(b, 0, 0.19, [1500, 900, 420], 1, { peak: 0.25, edge: 0.03 })),
+  // the knife: air along a thin edge, steel out of its sheath, a dull hit through cloth, steel on something hard
+  slash: () => sound(0.17, -19.5, b => swish(b, 0, 0.16, [800, 2600, 1300], 1, { peak: 0.45, edge: 0.14 })),
+  unsheath: () =>
+    sound(0.3, -24, b => {
+      swish(b, 0, 0.13, [1800, 4200], 0.7, { peak: 0.8, edge: 0.2 });
+      knock(b, 0.11, [
+        [3150, 0.03, 0.3],
+        [4720, 0.022, 0.16]
+      ]);
+    }),
+  stab: () =>
+    sound(0.2, -15, b => {
+      burst(b, 0, 250, 6500, 0.009, 1.2);
+      burst(b, 0.004, 200, 1800, 0.028, 1);
+      tone(b, 0, 170, 75, 30, 0.035, 0.8);
+    }),
+  clang: () =>
+    sound(0.26, -19, b => {
+      burst(b, 0, 900, 9000, 0.004, 1.2);
+      knock(b, 0, [
+        [2350, 0.035, 0.4],
+        [3870, 0.028, 0.25],
+        [420, 0.014, 0.4]
+      ]);
+    })
 };

@@ -13,7 +13,9 @@ export function medals(e) {
   add(e.rv >= NEMESIS, 'Revenge', 75, true);
   add(e.rv > 0 && e.rv < NEMESIS, 'Payback', 25);
   add(e.run === NEMESIS, 'Nemesis', 50);
-  add(e.c, 'Headshot', 50);
+  add(e.c && e.w !== 'knife', 'Headshot', 50);
+  add(e.c && e.w === 'knife', 'Backstab', 50);
+  add(!e.c && e.w === 'knife', 'Blade Work', 25);
   add(e.ds >= 38 && e.w !== 'fall', 'Longshot', 50);
   add(e.sd, 'Shutdown', 50);
   add(e.w === 'melee', 'Knockout', 25);

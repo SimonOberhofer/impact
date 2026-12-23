@@ -1,7 +1,7 @@
 // Balance and feel data. Damage is measured against 200 effective health (100 shield + 100 health).
 //
-// slot       0 primary, 1 special, 2 heavy
-// mode       auto | semi | burst | charge | beam | launch
+// slot       0 primary, 1 special, 2 heavy, 3 knife
+// mode       auto | semi | burst | charge | beam | launch | blade
 // r0, r1     full damage up to r0 metres, falling to `min` at r1
 // ads        seconds to aim down the sight, `zoom` its magnification
 // spread     hip-fire cone in degrees, `adsSpread` while aiming; bloom adds up while firing
@@ -88,8 +88,18 @@ export const WEAPONS = {
     body: 260, crit: 260, r0: 99, r1: 99, min: 1, zoom: 1.3, ads: 0.234, spread: 0.3, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0,
     kick: [5.5, 1.2], kickRet: 5, vm: { z: 0.17, up: 9, roll: 6, y: 0.02 }, move: 0.92, shake: 2.1, equip: 0.5,
     tracer: '', flash: 1.9, loud: true, reticle: 'corners', bot: [16, 0.4], force: 9, bars: [1, 0.9, 0.1, 0.3]
+  },
+  // always with you, on the third key. body: quick slash, crit: the same from behind; the reach is r0
+  knife: {
+    name: 'Combat Knife', type: 'Blade', slot: 3, desc: 'Light on your feet. One stab in the back is enough.',
+    mode: 'blade', rpm: 143, mag: 1, reload: 0.1, reloadE: 0.1, stab: { dmg: 130, back: 250, reach: 2.6, every: 0.95 },
+    body: 70, crit: 100, r0: 2.75, r1: 3, min: 1, zoom: 1, ads: 0.2, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0,
+    kick: [0, 0], kickRet: 9, vm: { z: 0, up: 0, roll: 0, y: 0 }, move: 1.1, shake: 0, equip: 0.3,
+    tracer: '', flash: 0, reticle: 'blade', bot: [1.5, 0.12], force: 6, bars: [0.8, 0.05, 0.6, 1]
   }
 };
+/** animations of the knife by the number in a `slap` event; 0 is a punch with the free hand */
+export const BLADE_CLIPS = ['', 'slash', 'slash2', 'stab'];
 export const WEAPON_IDS = Object.keys(WEAPONS);
 const inSlot = n => WEAPON_IDS.filter(id => WEAPONS[id].slot === n);
 export const PRIMARY = inSlot(0),

@@ -4,6 +4,7 @@
 // M = left hand around a magazine, P = pinch, H = supporting the right hand, B = right hand on a bolt handle.
 import { V } from '../util.js';
 import { Build, rounded } from './builder.js';
+import { knifeModel } from './knife.js';
 import { glowMat } from './materials.js';
 
 const mirror = f => { for (const s of [-1, 1]) f(s); };
@@ -68,6 +69,7 @@ const folded = (b, y, f) => b.box('dark', 0, y + 0.004, f, 0.022, 0.007, 0.03, 0
 const post = (b, x, y, f, low, w = 0.0044) => b.box('dark', x, (y - 0.0035 + low) / 2, f, w, y - 0.0035 - low, 0.0044, 0.0005).box('glow', x, y - 0.0019, f, w * 0.86, 0.0038, 0.004, 0.0005);
 
 export const MODELS = {
+  knife: knifeModel,
   m4() {
     const b = ar15(new Build(glowMat(...RED)), 'poly');
     b.rail(0.09, -0.066, 0.134);

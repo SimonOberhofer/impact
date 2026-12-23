@@ -20,7 +20,8 @@ export const ACTIONS = {
   super: ['Ultimate when charged', 'KeyF', '', 'P4+P5'],
   primary: ['Primary weapon', 'Digit1', '', ''],
   special: ['Special weapon', 'Digit2', '', ''],
-  heavy: ['Heavy weapon', 'Digit3', '', 'P15'],
+  knife: ['Knife', 'Digit3', '', 'P14'],
+  heavy: ['Heavy weapon', 'Digit4', '', 'P15'],
   next: ['Next weapon', 'WD', '', 'P3'],
   prev: ['Previous weapon', 'WU', '', ''],
   inspect: ['Inspect weapon', 'KeyX', '', 'P12'],
@@ -28,7 +29,7 @@ export const ACTIONS = {
   chat: ['Chat', 'KeyT', 'Enter', '']
 };
 /** the actions that draw a weapon, in the order of Local.slots; the first three also vote for the next map */
-export const SLOTS = ['primary', 'special', 'heavy'];
+export const SLOTS = ['primary', 'special', 'knife', 'heavy'];
 /** the controller votes with the D-pad: left, up, right */
 export const VOTE_PAD = ['P14', 'P12', 'P15'];
 /** these belong to the browser or the system */

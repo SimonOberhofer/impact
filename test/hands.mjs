@@ -4,7 +4,7 @@
 import esbuild from 'esbuild';
 import { chromium } from 'playwright';
 import fs from 'fs';
-import { WEAPONS, WEAPON_IDS } from '../src/weapons/data.js';
+import { BLADE_CLIPS, WEAPONS, WEAPON_IDS } from '../src/weapons/data.js';
 const [, , out = '/tmp/hands.jpg', kind = 'reload', ...ids] = process.argv,
   N = +(process.env.N || 8),
   W = +(process.env.W || 320),
@@ -47,7 +47,11 @@ if (process.argv.length < 3) {
   const plays = WEAPON_IDS.flatMap(g => {
       const w = WEAPONS[g];
       return [
-        ...(w.shell ? [] : [['reload', w.reload], ...(['rpg', 'python', 'm79', 'fusion', 'beam'].includes(g) ? [] : [['reloadE', w.reloadE]])]),
+        ...(w.mode === 'blade'
+          ? BLADE_CLIPS.slice(1).map(n => [n])
+          : w.shell
+            ? []
+            : [['reload', w.reload], ...(['rpg', 'python', 'm79', 'fusion', 'beam'].includes(g) ? [] : [['reloadE', w.reloadE]])]),
         ...['melee', 'melee', 'melee', 'throw', 'super', 'inspect'].map(n => [n]),
         ['draw', w.equip]
       ].map(q => [g, ...q]);

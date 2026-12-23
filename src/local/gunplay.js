@@ -1,6 +1,6 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd } from '../util.js';
-import { WEAPONS, FLASHCOL } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, FLASHCOL } from '../weapons/data.js';
 import { surfaceOf } from '../theme.js';
 import { chestOf } from '../game/player.js';
 const D = Math.PI / 180;
@@ -69,6 +69,7 @@ export const Gunplay = {
       m.addScaledVector(d, -0.35);
       this.fx.smoke(m, V(0, 1, 0), 5, 0.09, 0.9, [0.5, 0.52, 0.55], 0.22);
     } else if (e === 'strike') this.strike();
+    else if (e === 'cut') this.cut();
     else if (e === 'release' && this.calling) this.callStrike();
     else if (e === 'release') {
       const o = this.cam.position.clone(),
@@ -99,6 +100,7 @@ export const Gunplay = {
     const held = I.fire,
       press = this.trig > this.t;
     if (act) return;
+    if (w.mode === 'blade') return this.blade(I);
     if (it.mag > 0 && press && busy && busy !== 'draw') {
       if (w.shell && ['rin', 'rshell'].includes(busy)) {
         if (!this.empty) {
@@ -181,6 +183,60 @@ export const Gunplay = {
     }
     it.mag--;
     this.fire();
+  },
+  /** the knife: slashes that take turns, held or tapped, and a slow stab on the aim button */
+  blade(I) {
+    // a stab carries the last step
+    if (this.leap && this.t < this.leapT) {
+      const way = this.leap.s.p.clone().sub(this.mv.pos).setY(0),
+        L = way.length();
+      if (L > 1.5) {
+        this.mv.vel.x = (way.x / L) * 6.5;
+        this.mv.vel.z = (way.z / L) * 6.5;
+      }
+    }
+    if (I.adsEdge) this.stabT = this.t + 0.2;
+    const w = this.w,
+      heavy = this.stabT > this.t,
+      busy = this.vm.busy;
+    if (!heavy && !I.fire && this.trig <= this.t) return;
+    this.sprintLock = this.t + 0.3;
+    if (this.t < this.next || (busy && !['draw', 'inspect', ...BLADE_CLIPS].includes(busy))) return;
+    this.trig = this.stabT = 0;
+    this.side = heavy ? 0 : this.t - this.next < 0.5 && this.side === 1 ? 2 : 1;
+    this.next = this.t + (heavy ? w.stab.every : 60 / w.rpm);
+    const s = heavy ? 3 : this.side;
+    this.heavy = heavy;
+    this.vm.play(BLADE_CLIPS[s]);
+    this.req({ k: 'slap', s });
+    this.shot();
+    // a stab carries you the last step
+    this.leap = heavy && !this.mv.zip && this.near(3.8, 24);
+    this.leapT = this.t + 0.32;
+  },
+  /** the moment the blade arrives */
+  cut() {
+    const { w, heavy } = this,
+      t = this.near(heavy ? w.stab.reach : w.r0, heavy ? 24 : 34),
+      d = this.dir();
+    this.shake = Math.min(1, this.shake + (heavy ? 0.2 : 0.1));
+    if (!t) {
+      const h = this.world.col.ray(this.cam.position, d, 1.9);
+      if (!h) return;
+      this.sound.play('clang', { vol: 0.5 });
+      this.fx.impact(h.point, h.normal, h.mat, 0.7);
+      this.vm.sRot.kick(40, rnd(-60, 60), rnd(-60, 60));
+      return;
+    }
+    const c = chestOf(t.s),
+      hit = this.G.cut(this.me, t, heavy);
+    this.hitOnce();
+    this.sound.play('stab', { vol: heavy ? 1 : 0.8, rate: heavy ? 0.85 : 1.1 });
+    this.vm.impact();
+    this.shake = Math.min(1, this.shake + (heavy ? 0.35 : 0.2));
+    this.input.rumble(heavy ? 0.8 : 0.4, 0.5, heavy ? 120 : 70);
+    this.predict(t, hit.d, hit.back, c);
+    this.req({ k: 'hit', t: t.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: [d.x, 0.2, d.z] });
   },
   /** steady beam: damage climbs while it stays on somebody and drops off quickly when it slips */
   beam(dt, on) {
@@ -348,7 +404,7 @@ export const Gunplay = {
     this.sup = Math.min(1, this.sup + pts / 1250);
     this.gren = Math.min(1, this.gren + 0.12);
     if (e.w === 'melee') this.mel = Math.min(1, this.mel + 0.5);
-    if (e.c && WEAPONS[e.w]) {
+    if (e.c && WEAPONS[e.w] && e.w !== 'knife') {
       if (!(this.quickT > this.t)) S.play('fuse', { vol: 0.5, rate: 0.8, delay: 0.22 });
       this.quickT = this.t + 5;
     }

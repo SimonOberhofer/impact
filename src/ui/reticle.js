@@ -80,6 +80,13 @@ const HIP = {
     s.fade(s.hip * 0.8);
     p.dot(1.8);
   },
+  /** the knife: two short curves that close in when somebody is within reach */
+  blade(p, s) {
+    const r = s.near ? 11 : 15 + s.spread * 0.4;
+    p.arc(r, -0.55, 0.55, 2.2);
+    p.arc(r, PI - 0.55, PI + 0.55, 2.2);
+    p.dot(1.5);
+  },
   /** drop marks for lobbed grenades */
   arc(p) {
     p.arc(20, PI * 1.15, PI * 1.85);
@@ -200,6 +207,7 @@ export class Reticle {
       cone: w.cone ? toPx(lerp(w.cone, w.adsCone, a)) : 0,
       charge: w.charge ? clamp(L.charge / w.charge, 0, 1) : 0,
       heat: L.heat || 0,
+      near: L.aim?.inR,
       fade: k => (x.globalAlpha = k)
     });
     x.globalAlpha = 1;

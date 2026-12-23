@@ -17,7 +17,8 @@ const D = Math.PI / 180,
     std: { at: [-0.075, 0.012, 0.0, 16, 50, 6] },
     awm: { at: [-0.1, -0.01, -0.02, 14, 46, 4] },
     rpg: { at: [-0.03, -0.02, 0.02, 30, 20, -8] },
-    python: { at: [0.02, 0.035, 0.03, 44, 6, 8], one: true }
+    python: { at: [0.02, 0.035, 0.03, 44, 6, 8], one: true },
+    knife: { at: [0.0, -0.01, 0.04, 6, 10, 12], one: true }
   },
   /** the free hand in front of the camera: over the edge of a ledge, around a rope */
   LEDGE = [-0.13, -0.075, -0.34, 62, -14, 6],
@@ -61,7 +62,8 @@ export class ViewModel {
     this.hr = buildHand(false);
     this.hl = buildHand(true);
     this.ho = buildHand(true, 'open');
-    this.root.add(this.hr, this.hl, this.ho);
+    this.hr2 = buildHand(false, 'open'); // the right hand while something is in the air
+    this.root.add(this.hr, this.hl, this.ho, this.hr2);
     this.lights();
     this.muzzleFlash();
     // what the free hand can hold: a grenade, or the charge of the super
@@ -332,6 +334,7 @@ export class ViewModel {
       if (c.view) pose.roll = track(c.view, t, [...Z])[0];
       if (c.lh) pose.lh = [c.lh, t];
       if (c.rh) pose.rh = [c.rh, t];
+      if (c.open) pose.let = t > c.open[0] && t < c.open[1];
       if (c.cam) {
         pose.cam = track(c.cam, t, [...Z]);
         pose.fist = !!c.fist;
@@ -371,7 +374,7 @@ export class ViewModel {
     }
     if (m.parts.trigger) m.parts.trigger.rotation.x += (s.trigger ? 14 : 0) * D;
     const finger = this.hr.userData.index;
-    if (finger) finger.rotation.y = damp(finger.rotation.y, s.trigger ? 0.28 : 0.05, 40, dt);
+    if (finger) finger.rotation.y = damp(finger.rotation.y, m.guard ? 0.62 : s.trigger ? 0.28 : 0.05, 40, dt);
     this.placeGun(dt, s, pose);
     this.putAway(dt);
     this.placeHands(s, pose);
@@ -419,9 +422,9 @@ export class ViewModel {
     let x = lerp(m.hip[0], -m.sight.x, at),
       y = lerp(m.hip[1], -m.sight.y, at) - arc * 0.012,
       z = lerp(m.hip[2], -m.ads, at),
-      rx = arc * 2.2,
-      ry = lerp(1.6, 0, at),
-      rz = arc * -5;
+      rx = arc * 2.2 + (m.hip[3] || 0) * (1 - at),
+      ry = lerp(1.6 + (m.hip[4] || 0), 0, at),
+      rz = arc * -5 + (m.hip[5] || 0) * (1 - at);
     // on the run it swings across the body with every step, in a slide it is pulled in and canted
     const run = RUN[this.id] || RUN.std,
       R = run.at,
@@ -508,6 +511,11 @@ export class ViewModel {
       elbow = [-0.3 + 0.06 * at, -0.44, 0.06];
     this.placeHand(this.hr, pose.rh, 'R', pose);
     this.placeHand(left, pose.lh, 'L', pose);
+    if (this.m.guard) {
+      // nothing to hold on to: the free fist stays up in front of the body
+      const [x, y, z, ...r] = this.m.guard;
+      this.freeHand(left, [x + this.gun.position.x * 0.12, y + (this.gun.position.y - this.m.hip[1]) * 0.35, z, ...r]);
+    }
     if (cam) {
       this.freeHand(left, cam, pose.away);
       (pose.fist ? [-0.27, -0.3, 0.02] : [-0.34, -0.5, 0.1]).forEach((v, i) => (elbow[i] = lerp(elbow[i], v, pose.away)));
@@ -531,6 +539,12 @@ export class ViewModel {
     } else this.held = 0;
     this.ho.visible = open;
     this.hl.visible = !open;
+    this.hr.visible = !pose.let;
+    this.hr2.visible = !!pose.let;
+    if (pose.let) {
+      this.hr2.position.copy(this.hr.position);
+      this.hr2.quaternion.copy(this.hr.quaternion);
+    }
     this.nade.visible = pose.hold === 'grenade';
     this.orb.visible = pose.hold === 'orb';
     this.orbL.intensity = this.orb.visible ? 1.6 * pose.size : 0;
@@ -540,7 +554,7 @@ export class ViewModel {
       held.quaternion.copy(this.ho.quaternion);
       held.scale.setScalar(held === this.orb ? pose.size * (1 + 0.08 * Math.sin(this.t * 40)) : 0.62);
     }
-    this.aimArm(this.hr, 0.3 - 0.1 * at, -0.4, 0.14);
+    this.aimArm(pose.let ? this.hr2 : this.hr, 0.3 - 0.1 * at, -0.4, 0.14);
     this.aimArm(left, ...elbow);
   }
   updateFlash(dt, s, pose) {
