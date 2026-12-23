@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBVH } from 'three-mesh-bvh';
+import { smooth } from '../util.js';
 
 const REACH = 0.11;
 /** set: all geometries; rays: how many directions are tried from every corner */
@@ -21,10 +22,11 @@ export function occlude(set, rays) {
   for (const g of set) {
     const P = g.attributes.position,
       N = g.attributes.normal,
-      C = g.attributes.color;
+      C = g.attributes.color,
+      W = g.attributes.skinWeight;
     for (let i = 0; i < P.count; i++) {
       n.fromBufferAttribute(N, i);
-      const key = [P.getX(i), P.getY(i), P.getZ(i)].map(x => Math.round(x * 350)) + '|' + n.toArray().map(x => Math.round(x * 4));
+      const key = [P.getX(i), P.getY(i), P.getZ(i)].map(x => Math.round(x * 200)) + '|' + n.toArray().map(x => Math.round(x * 4));
       let k = known.get(key);
       if (k === undefined) {
         u.set(Math.abs(n.y) < 0.9 ? 0 : 1, Math.abs(n.y) < 0.9 ? 1 : 0, 0)
@@ -41,6 +43,8 @@ export function occlude(set, rays) {
         k = Math.pow(1 - sum / rays, 1.25) * 0.88 + 0.12;
         known.set(key, k);
       }
+      // where cloth bends, what lies on it now will not lie there later: only a light shadow
+      k = Math.max(k, 0.6 * smooth(4 * W.getX(i) * W.getY(i)));
       C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k);
     }
   }

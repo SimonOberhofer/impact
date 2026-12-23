@@ -109,11 +109,11 @@ export function geos(far = false) {
     sleeve(cloth, n, s);
     arm(add, n, s);
     trouser(cloth, n, s);
-    leg(add, n, s);
+    leg(add, cloth, n, s);
   }
   setDetail(1);
   for (const m in B) B[m] = mergeGeometries(B[m]);
-  occlude(Object.values(B), far ? 6 : 10);
+  occlude(Object.values(B), far ? 6 : 8);
   for (const m in B) {
     const whole = B[m],
       torn = new THREE.BufferGeometry();
@@ -448,12 +448,10 @@ function trouser(cloth, n, s) {
   g.translate(0, 0, 0.02);
   cloth('trousers', g, p => (p.y > 0.6 ? blend(p.y, 0.74, 0.93, 'th' + n, 'pelvis') : blend(p.y, 0.37, 0.48, 'sh' + n, 'th' + n)));
 }
-function leg(add, n, s) {
+function leg(add, cloth, n, s) {
   const o = { side: s };
-  // knee pad: cup, cap and straps
-  add(
-    'sh' + n,
-    'hard',
+  // knee pad: cup and cap stay in front of the knee, halfway between both bones, on a strap below
+  for (const g of [
     plate(
       [
         [-0.075, 0.066, 0.073, 0, 0, -36, 36],
@@ -471,7 +469,11 @@ function leg(add, n, s) {
       ],
       { t: 0.009, bevel: 0.008, n: 6, m: 5, sq: 2.3 }
     )
-  );
+  ])
+    cloth('hard', g.applyMatrix4(FIT['sh' + n].matrix), () => [
+      ['sh' + n, 0.62],
+      ['th' + n, 0.38]
+    ]);
   add('sh' + n, 'gear', band(-0.055, 0.02, 0.066, 0.076, 0.012, 0, 0.012));
   boot(add, n, o);
   if (s > 0) {
