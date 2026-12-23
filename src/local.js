@@ -299,7 +299,8 @@ export class Local {
   look(dt, I) {
     const S = this.set,
       up = S.invert ? -1 : 1,
-      zs = lerp(1, S.adsSens / Math.pow(this.w.zoom, 0.92), smooth(this.ads));
+      aimed = this.w.scoped ? S.scopeSens : S.adsSens,
+      zs = lerp(1, aimed / Math.pow(this.w.zoom, 0.92), smooth(this.ads));
     let yaw = -I.lx * S.sens * 0.00115 * zs,
       pitch = -I.ly * S.sens * 0.00115 * zs * up;
     if (I.pad) {
