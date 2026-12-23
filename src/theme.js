@@ -2,8 +2,6 @@
 
 /** Material slots. The collider stores the index, so only append. */
 export const MATS = ['stone', 'floor', 'copper', 'dark', 'rock', 'glow', 'cloth', 'trim', 'paint', 'paint2', 'wood', 'leaf', 'water', 'facade'];
-/** surfaces that spark and ring when a bullet hits them, by index in MATS */
-export const isMetal = mat => MATS[mat] === 'copper' || MATS[mat] === 'trim';
 
 /** Bounce colour per slot for the light bake. Values above 1 brighten interiors. */
 const ALBEDO = {
