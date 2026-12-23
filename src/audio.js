@@ -5,7 +5,7 @@ import { GUNS } from './audio/guns.js';
 import { EFFECTS } from './audio/effects.js';
 const BANK = { ...GUNS, ...EFFECTS };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
-const TAKES = { m4: 3, mp5: 3, ak: 3, m16: 3, beam: 3, step0: 3, step1: 3, cloth: 3, whoosh: 2, chip: 4, clang: 2, flyby: 3, hit: 2, crunch: 2 };
+const TAKES = { m4: 3, mp5: 3, ak: 3, m16: 3, step0: 3, step1: 3, cloth: 2, whoosh: 2, onstone: 3, onmetal: 2, onwood: 2, onsoft: 2 };
 
 export class Sound {
   constructor() {
@@ -19,6 +19,7 @@ export class Sound {
         return b;
       });
     this.take = {};
+    this.held = {};
     this.vol = 0.7;
     this.music = 0.5;
     this.voices = 0;
@@ -90,9 +91,11 @@ export class Sound {
     s.playbackRate.value = (o.rate || 1) * (o.vary === 0 ? 1 : 1 + rnd(-1, 1) * (o.vary ?? 0.035));
     let v = o.vol ?? 1,
       out = g;
+    s.loop = !!o.loop;
     s.connect(g);
+    let p;
     if (o.pos) {
-      const p = x.createPanner();
+      p = x.createPanner();
       p.panningModel = 'HRTF';
       p.distanceModel = 'inverse';
       p.refDistance = o.ref || 5;
@@ -121,6 +124,9 @@ export class Sound {
     };
     s.start(x.currentTime + (o.delay || 0));
     return {
+      s,
+      g,
+      p,
       stop: () => {
         try {
           g.gain.setTargetAtTime(0, x.currentTime, 0.015);
@@ -128,6 +134,25 @@ export class Sound {
         } catch {}
       }
     };
+  }
+  /** a sound that lasts as long as it is asked for again and again: `who` keeps the loops of several players apart */
+  hold(name, who, o) {
+    const key = name + who;
+    let h = this.held[key];
+    if (!h) {
+      h = this.play(name, { ...o, vary: 0, loop: true });
+      if (!h) return;
+      this.held[key] = h;
+      h.g.gain.value = 0;
+      h.s.addEventListener('ended', () => delete this.held[key]);
+    } else if (this.mute && o.pos) return;
+    const t = this.ctx.currentTime,
+      g = h.g.gain;
+    if (h.p) for (const k of 'XYZ') h.p['position' + k].value = o.pos[k.toLowerCase()];
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(o.vol, t, 0.03);
+    g.setTargetAtTime(0, t + 0.14, 0.04);
+    h.s.stop(t + 0.5);
   }
   listener(p, f) {
     this.pos = [p.x, p.y, p.z];

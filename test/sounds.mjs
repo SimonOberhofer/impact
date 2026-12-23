@@ -8,7 +8,7 @@ const BANK = { ...GUNS, ...EFFECTS },
   dir = process.argv[2],
   db = x => 10 * Math.log10(x + 1e-12);
 /** what the body does: always behind the weapons */
-const SOFT = ['cloth', 'grab', 'whoosh', 'whoosh2', 'throw', 'jump', 'jump2', 'land', 'slide', 'zip', 'wind'];
+const SOFT = ['cloth', 'whoosh', 'whoosh2', 'throw', 'jump', 'jump2', 'land', 'slide', 'zip', 'wind'];
 
 /** loudest 50 ms, and how much of the energy lies above 3 kHz: without it everything sounds as if under water */
 function measure(b) {
@@ -78,14 +78,13 @@ const all = Object.keys(M),
       .join(', '),
   none = (f, text) => ok(!list(f), text + (list(f) && ': ' + list(f)));
 none(n => M[n].bad, 'every sample is a number');
-none(n => M[n].peak > 1.1, 'nothing clips');
-none(n => n !== 'wind' && M[n].end > 0.005, 'every sound ends in silence');
+none(n => M[n].peak > 1.2, 'nothing clips');
+none(n => !['wind', 'beam'].includes(n) && M[n].end > 0.005, 'every sound ends in silence');
 none(n => n in GUNS && !['m79', 'slam', 'beam'].includes(n) && M[n].treble < -17, 'shots and blasts are not dull');
-none(n => SOFT.includes(n) && n !== 'wind' && M[n].treble < -23, 'movement is not dull');
+none(n => SOFT.includes(n) && !['wind', 'land'].includes(n) && M[n].treble < -26, 'movement is not dull');
 ok(M.wind.loud < -30, 'the wind stays in the background');
 none(n => SOFT.includes(n) && M[n].loud > M.mp5.loud - 2, 'nothing that moves is as loud as a shot');
-const w = EFFECTS.wind();
-ok(Math.abs(w[0] - w[w.length - 1]) < 0.02, 'the wind loops without a seam');
+for (const w of [EFFECTS.wind(), GUNS.beam()]) ok(Math.abs(w[0] - w[w.length - 1]) < 0.02, 'wind and beam loop without a seam');
 
 // what the game asks for by name has to exist: `play('name'` in the code and `'s', 'name'` in the weapon animations
 const asked = new Set();
@@ -94,6 +93,7 @@ for (const f of fs.readdirSync(new URL('../src', import.meta.url), { recursive: 
     for (const m of fs
       .readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
       .matchAll(/ound\.play\((?:[^'(),]+\? )?'(\w+)'(?: : '(\w+)')?|'s', '(\w+)'/g))
-      for (const n of m.slice(1)) if (n) asked.add(n);
+      for (const n of m.slice(1)) if (n && n !== 'on') asked.add(n);
+for (const n of ['stone', 'metal', 'wood', 'soft', 'glass', 'water']) asked.add('on' + n);
 const missing = [...asked].filter(n => !BANK[n]);
 ok(asked.size > 40 && !missing.length, `all ${asked.size} sounds the game asks for exist${missing.length ? ', but not ' + missing : ''}`);

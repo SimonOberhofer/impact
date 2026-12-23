@@ -1,5 +1,5 @@
 // Everything that is not a gunshot: handling noises, hit feedback, movement, interface.
-import { SR, Filter, burst, clack, fadeOut, grit, knock, loop, make, noise, ping, rustle, sound, swish, tick, tone } from './synth.js';
+import { SR, Filter, Soft, burst, clack, click, fadeOut, knock, loop, make, noise, ping, sound, swish, tone } from './synth.js';
 
 /** notes as [frequency, start], each with the same overtones as [multiple, decay, volume] */
 const chord = (len, gain, notes, overtones) => {
@@ -8,54 +8,21 @@ const chord = (len, gain, notes, overtones) => {
   return fadeOut(b);
 };
 const step = size =>
-  sound(0.17, -24.5, b => {
-    burst(b, 0, 250, 5200, 0.011, 1.1, 0.4);
-    tone(b, 0, 125 * size, 75 * size, 30, 0.02, 0.6);
-    knock(b, 0, [
-      [215 * size, 0.016, 0.4],
-      [430 * size, 0.01, 0.3],
-      [980 * size, 0.005, 0.2]
-    ]);
-    burst(b, 0.04, 500, 6000, 0.008, 0.5, 0.4);
-    knock(b, 0.04, [[310 * size, 0.01, 0.3]]);
-    rustle(b, 0.005, 0.13, 1800, 8000, 0.5, { rate: 110, d: 0.0025 });
+  sound(0.12, -25, b => {
+    burst(b, 0, 180, 2800, 0.012, 1.1);
+    tone(b, 0, 112 * size, 72 * size, 30, 0.02, 0.5);
   });
+/** a bullet hits: dull noise and a knock, `more` adds what the material does by itself */
+const impact = (f, d, knocks, more = () => 0) => {
+  const l = new Soft();
+  return make(0.2, t => l.go(noise(), f) * Math.exp(-t / d) * 2.6 + ping(t, 82, 0.02, knocks) + more(t), 0.4);
+};
 
 export const EFFECTS = {
-  magout: () =>
-    clack({
-      loud: -18,
-      f: [1700, 2600, 940],
-      at: [
-        [0, 1],
-        [0.045, 0.5]
-      ],
-      len: 0.18
-    }),
-  magin: () =>
-    clack({
-      loud: -17,
-      f: [1250, 2100, 3200],
-      k: 120,
-      kv: 1.1,
-      at: [
-        [0, 0.5],
-        [0.035, 1.2]
-      ],
-      len: 0.22
-    }),
-  boltback: () =>
-    clack({
-      loud: -17,
-      f: [2300, 3100, 1500],
-      at: [
-        [0, 0.8],
-        [0.03, 0.5],
-        [0.06, 0.9]
-      ],
-      len: 0.2
-    }),
-  boltfwd: () => clack({ loud: -17, f: [1900, 2800, 1100], k: 140, kv: 0.9, at: [[0, 1.2]], len: 0.16 }),
+  magout: () => click(-19, 950, 170),
+  magin: () => click(-17, 720, 120, 1.1),
+  boltback: () => click(-18, 1150),
+  boltfwd: () => click(-17, 860, 140, 0.9),
   pump1: () =>
     clack({
       loud: -15.5,
@@ -82,57 +49,14 @@ export const EFFECTS = {
       nd: 0.004,
       len: 0.2
     }),
-  shell: () =>
-    clack({
-      loud: -20,
-      f: [2100, 1400],
-      k: 180,
-      at: [
-        [0, 0.6],
-        [0.05, 1]
-      ],
-      len: 0.16
-    }),
-  cylopen: () =>
-    clack({
-      loud: -17,
-      f: [2600, 3900, 1700],
-      at: [
-        [0, 1],
-        [0.07, 0.3]
-      ],
-      d: 0.03,
-      len: 0.22
-    }),
-  cylclose: () => clack({ loud: -15, f: [1800, 3000, 1200], k: 150, kv: 1, at: [[0, 1.3]], d: 0.03, len: 0.2 }),
+  shell: () => click(-20, 1000, 180),
+  cylopen: () => click(-18, 1400),
+  cylclose: () => click(-16.5, 980, 150, 0.9),
   spin: () =>
-    clack({
-      loud: -23,
-      f: [3200, 4100],
-      k: 300,
-      kv: 0.1,
-      at: [0, 0.03, 0.062, 0.1, 0.145, 0.2, 0.27].map((t, i) => [t, 0.7 - i * 0.08]),
-      nd: 0.0012,
-      len: 0.34
-    }),
-  dry: () => clack({ loud: -22, f: [2800, 1900], k: 220, len: 0.09 }),
-  // a glove closes around the weapon
-  grab: () =>
-    sound(0.13, -23.5, b => {
-      burst(b, 0, 400, 5000, 0.007, 0.9, 0.4);
-      knock(b, 0, [
-        [290, 0.012, 0.5],
-        [610, 0.008, 0.4],
-        [1500, 0.005, 0.25]
-      ]);
-      rustle(b, 0, 0.12, 1200, 9000, 0.7, { rate: 160, d: 0.003, peak: 0.2 });
-    }),
-  // sleeves and straps: crackling folds, quiet but clear
-  cloth: () =>
-    sound(0.2, -27.5, b => {
-      rustle(b, 0, 0.19, 900, 7000, 0.9, { rate: 170, d: 0.0045, peak: 0.35 });
-      rustle(b, 0, 0.16, 250, 1600, 1.6, { rate: 90, d: 0.009, peak: 0.3 });
-    }),
+    make(0.3, t => [0, 0.05, 0.11, 0.18].reduce((s, at, i) => s + ping(t - at, 1900, 0.006, 0.5 - i * 0.1) + ping(t - at, 3100, 0.004, 0.2), 0), 0.3),
+  dry: () => click(-22, 1700, 220),
+  // sleeves and straps: one soft brush
+  cloth: () => sound(0.17, -29, b => swish(b, 0, 0.16, [420, 1100, 600], 1, { peak: 0.4, edge: 0 })),
   // something swings past
   whoosh: () => sound(0.2, -20, b => swish(b, 0, 0.19, [420, 1400, 650], 1, { peak: 0.55 })),
   whoosh2: () => sound(0.3, -17, b => swish(b, 0, 0.29, [280, 1150, 420], 1, { peak: 0.5, edge: 0.1 })),
@@ -154,23 +78,27 @@ export const EFFECTS = {
       },
       0.13
     ),
-  thunk: () => clack({ loud: -22, f: [420, 760], k: 80, kv: 1.2, nd: 0.0048, hp: 500, len: 0.2 }),
-  // short and dry, it comes many times a second
-  hit: () =>
-    sound(
+  thunk: () =>
+    sound(0.16, -24, b => {
+      burst(b, 0, 200, 1900, 0.01, 1);
+      tone(b, 0, 130, 85, 25, 0.03, 0.7);
+    }),
+  hit: () => {
+    const l = new Soft();
+    return make(
       0.12,
-      -17.5,
-      b => {
-        burst(b, 0, 900, 15000, 0.002, 1.4);
-        burst(b, 0, 250, 3200, 0.009, 1);
-        tone(b, 0, 230, 215, 30, 0.018, 0.6);
-        knock(b, 0, [
-          [1480, 0.013, 0.85],
-          [2260, 0.008, 0.45]
-        ]);
-      },
-      1.2
-    ),
+      t =>
+        Math.tanh(
+          (noise() * Math.exp(-t / 0.002) * 0.9 +
+            ping(t, 1480, 0.013, 0.85) +
+            ping(t, 2260, 0.008, 0.45) +
+            l.go(noise(), 1900) * Math.exp(-t / 0.014) * 1.7 +
+            ping(t, 230 - 500 * t, 0.018, 0.7)) *
+            1.2
+        ),
+      0.5
+    );
+  },
   shieldhit: () =>
     make(
       0.14,
@@ -206,51 +134,44 @@ export const EFFECTS = {
       },
       1.4
     ),
-  critkill: () =>
-    sound(
+  critkill: () => {
+    const l = new Soft();
+    return make(
       0.8,
-      -12.5,
-      b => {
-        burst(b, 0, 1500, 15000, 0.0035, 1.8);
-        burst(b, 0, 500, 7000, 0.035, 1.2, 0.9);
-        tone(b, 0, 190, 70, 11, 0.1, 1.3);
-        knock(b, 0, [
-          [1180, 0.02, 0.4],
-          [2650, 0.06, 0.5]
-        ]);
-        grit(b, 0.01, 0.22, 20, 2200, 7500, 0.012, 0.3, 1.5);
-        tone(b, 0.04, 1760, 1760, 0, 0.16, 0.45);
-        tone(b, 0.08, 2640, 2640, 0, 0.22, 0.4);
-      },
-      1.3
-    ),
-  crunch: () =>
-    sound(
+      t =>
+        Math.tanh(
+          (noise() * Math.exp(-t / 0.003) * 1.2 +
+            ping(t, 160 - 180 * Math.min(t, 0.3), 0.1, 1.2) +
+            l.go(noise(), 5200 * Math.exp(-t * 7) + 400) * Math.exp(-t / 0.13) * 2.2 +
+            ping(t, 2650, 0.06, 0.5) +
+            ping(t - 0.04, 1760, 0.16, 0.45) +
+            ping(t - 0.08, 2640, 0.22, 0.4)) *
+            1.3
+        ),
+      0.55
+    );
+  },
+  crunch: () => {
+    const l = new Soft(),
+      h = new Soft();
+    return make(
       0.34,
-      -17,
-      b => {
-        for (const [at, v] of [
+      t => {
+        let s = 0;
+        for (const [a, v] of [
           [0, 1],
           [0.013, 0.7],
           [0.031, 0.85],
           [0.052, 0.5],
           [0.08, 0.32]
-        ]) {
-          burst(b, at, 500, 8000, 0.005, v * 1.8);
-          knock(
-            b,
-            at,
-            [
-              [430 + at * 3000, 0.01, 0.5],
-              [1310 + at * 5000, 0.006, 0.4]
-            ],
-            v
-          );
-        }
-        tone(b, 0, 128, 62, 12, 0.07, 1.2);
+        ])
+          if (t > a) s += noise() * Math.exp(-(t - a) / 0.006) * v;
+        const x = l.go(s, 3600);
+        return Math.tanh(((x - h.go(x, 260)) * 3.2 + ping(t, 118 - 130 * Math.min(t, 0.3), 0.075, 1.5)) * 1.5);
       },
-      1.5
-    ),
+      0.6
+    );
+  },
   confirm: () =>
     make(
       0.7,
@@ -274,39 +195,39 @@ export const EFFECTS = {
       0.4
     ),
   magdrop: () =>
-    clack({
-      loud: -20.5,
-      f: [900, 1500, 2300],
-      k: 170,
-      kv: 0.8,
-      at: [
-        [0, 1],
-        [0.09, 0.5],
-        [0.15, 0.25]
-      ],
-      nd: 0.0032,
-      len: 0.3
+    sound(0.2, -22, b => {
+      burst(b, 0, 300, 3000, 0.008, 0.8);
+      knock(b, 0, [
+        [620, 0.02, 0.4],
+        [170, 0.03, 0.7]
+      ]);
     }),
-  slapm: () => clack({ loud: -18.5, f: [700, 1300], k: 105, kv: 1, nd: 0.0056, hp: 700, len: 0.18 }),
+  // a flat hand on the weapon, and the weapon back in the shoulder
+  slapm: () =>
+    sound(0.16, -20, b => {
+      burst(b, 0, 200, 1900, 0.01, 1);
+      tone(b, 0, 130, 85, 25, 0.03, 0.7);
+    }),
   scopein: () => make(0.16, t => ping(t, 1900, 0.008, 0.4) + ping(t - 0.05, 2500, 0.01, 0.5) + noise() * Math.exp(-t / 0.004) * 0.2, 0.35),
-  // a pane bursts: one hard crack, then splinters that each ring for themselves
-  shieldbreak: () =>
-    sound(
+  shieldbreak: () => {
+    const l = new Soft();
+    return make(
       0.6,
-      -14,
-      b => {
-        burst(b, 0, 1200, 15000, 0.004, 1.8);
-        burst(b, 0.002, 2800, 14000, 0.03, 0.7, 0.9);
-        tone(b, 0, 330, 110, 12, 0.09, 0.8);
-        knock(b, 0, [
-          [1240, 0.03, 0.4],
-          [2450, 0.05, 0.35],
-          [4300, 0.05, 0.3]
-        ]);
-        grit(b, 0.006, 0.36, 40, 2400, 9500, 0.026, 0.42, 1.7);
+      t => {
+        let s = 0;
+        for (const [f, a] of [
+          [3100, 0],
+          [4300, 0.012],
+          [2450, 0.03],
+          [5200, 0.05],
+          [3700, 0.08]
+        ])
+          s += ping(t - a, f, 0.06, 0.3);
+        return s + (n => n - l.go(n, 2600))(noise()) * Math.exp(-t / 0.05) * 0.9 + ping(t, 320 - 500 * Math.min(t, 0.4), 0.1, 0.6);
       },
-      1.1
-    ),
+      0.5
+    );
+  },
   shieldup: () =>
     make(
       0.9,
@@ -315,148 +236,69 @@ export const EFFECTS = {
         Math.sin(6.2832 * (520 * t + 660 * t * t)) * Math.sin((Math.PI * t) / 0.9) * 0.22,
       0.3
     ),
-  /** a round into the vest: slap, thud, a short groan of the plates */
   hurt: () =>
     sound(
       0.26,
-      -13.8,
+      -14,
       b => {
-        burst(b, 0, 1500, 12000, 0.004, 2.1);
-        burst(b, 0, 250, 3200, 0.022, 1.5, 0.6);
-        tone(b, 0, 165, 62, 16, 0.065, 1.5);
-        knock(b, 0, [
-          [410, 0.025, 0.5],
-          [930, 0.01, 0.4]
-        ]);
+        burst(b, 0, 250, 6000, 0.014, 2);
+        tone(b, 0, 160, 60, 15, 0.07, 1.6);
       },
       1.6
     ),
-  /** the same on the shield: glassy and higher */
-  hurtshield: () =>
-    sound(
+  hurtshield: () => {
+    const l = new Soft();
+    return make(
       0.24,
-      -14.4,
-      b => {
-        burst(b, 0, 1500, 14000, 0.004, 1.5);
-        burst(b, 0, 700, 7000, 0.014, 0.9, 0.5);
-        tone(b, 0, 185, 85, 16, 0.05, 1.2);
-        knock(b, 0, [
-          [1240, 0.034, 0.5],
-          [1870, 0.026, 0.42],
-          [3790, 0.016, 0.3]
-        ]);
-      },
-      1.5
-    ),
-  // heel, then toe, and a little grit under the sole
+      t =>
+        Math.tanh(
+          (noise() * Math.exp(-t / 0.003) * 1.1 +
+            l.go(noise(), 5200) * Math.exp(-t / 0.018) * 1.6 +
+            ping(t, 1240, 0.03, 0.5) +
+            ping(t, 1870, 0.022, 0.4) +
+            ping(t, 175 - 200 * Math.min(t, 0.3), 0.05, 1.2)) *
+            1.5
+        ),
+      0.65
+    );
+  },
+  // left foot, right foot
   step0: () => step(1),
-  step1: () => step(1.12),
-  // a round into stone or plaster: a hard tap and crumbs
-  chip: () =>
-    sound(0.2, -20.5, b => {
-      burst(b, 0, 600, 12000, 0.004, 1.6);
-      burst(b, 0, 900, 6000, 0.014, 0.7, 0.8);
-      knock(b, 0, [
-        [480, 0.012, 0.5],
-        [1250, 0.007, 0.4]
-      ]);
-      rustle(b, 0.01, 0.17, 1500, 9000, 0.7, { rate: 90, d: 0.003, peak: 0.15 });
-    }),
-  // the same into metal
-  clang: () =>
-    sound(0.4, -19.5, b => {
-      burst(b, 0, 900, 14000, 0.003, 1.5);
-      knock(b, 0, [
-        [620, 0.04, 0.4],
-        [1490, 0.06, 0.42],
-        [2380, 0.05, 0.34],
-        [3870, 0.04, 0.26],
-        [6100, 0.025, 0.16]
-      ]);
-    }),
-  jump: () =>
-    sound(0.16, -23.8, b => {
-      burst(b, 0, 250, 4500, 0.012, 0.9, 0.4);
-      tone(b, 0, 150, 90, 25, 0.025, 0.4);
-      rustle(b, 0, 0.15, 900, 8500, 0.7, { rate: 160, d: 0.004, peak: 0.25 });
-    }),
-  // a push of compressed air underfoot
+  step1: () => step(1.1),
+  // what a bullet sounds like on each surface (see surfaceOf in theme.js)
+  onstone: () => impact(1900, 0.017, 0.7),
+  onmetal: () => impact(2600, 0.012, 0.5, t => ping(t, 1240, 0.045, 0.2) + ping(t, 2090, 0.03, 0.14) + ping(t, 3350, 0.02, 0.08)),
+  onwood: () => impact(1500, 0.01, 0.5, t => ping(t, 310, 0.024, 0.8) + ping(t, 540, 0.014, 0.4)),
+  onsoft: () => impact(900, 0.022, 0.9),
+  onglass: () => impact(3000, 0.008, 0.3, t => ping(t, 2650, 0.035, 0.18) + ping(t, 4100, 0.025, 0.12)),
+  onwater: () => impact(1300, 0.03, 0.3, t => ping(t, 380 + 900 * t, 0.035, 0.45)),
+  jump: () => sound(0.15, -26, b => swish(b, 0, 0.14, [320, 850], 1, { peak: 0.4, edge: 0 })),
   jump2: () =>
     sound(
-      0.32,
-      -17.5,
+      0.4,
+      -18.5,
       b => {
-        burst(b, 0, 500, 11000, 0.006, 1.2);
-        burst(b, 0, 450, 5500, 0.045, 1, 0.6);
-        tone(b, 0, 130, 330, 9, 0.07, 1);
+        burst(b, 0, 500, 7000, 0.03, 0.6);
+        tone(b, 0, 130, 430, 5, 0.1, 1.1);
       },
       1.2
     ),
   land: () =>
-    sound(
-      0.26,
-      -20.5,
-      b => {
-        for (const [at, v] of [
-          [0, 1],
-          [0.027, 0.6]
-        ]) {
-          burst(b, at, 220, 5000, 0.016, v * 1.3, 0.5);
-          tone(b, at, 105, 50, 20, 0.05, v * 0.9);
-          knock(
-            b,
-            at,
-            [
-              [175, 0.025, 0.4],
-              [420, 0.014, 0.35],
-              [1050, 0.006, 0.2]
-            ],
-            v
-          );
-        }
-        rustle(b, 0.02, 0.2, 1500, 8500, 0.6, { rate: 120, d: 0.004, peak: 0.2 });
-        grit(b, 0.03, 0.1, 4, 2100, 4800, 0.006, 0.12);
-      },
-      1.2
-    ),
-  // boots and gear dragged over the ground: gravel and a low rub
-  slide: () =>
-    sound(0.7, -17.5, b => {
-      burst(b, 0, 250, 5000, 0.014, 0.8, 0.4);
-      rustle(b, 0, 0.69, 700, 4200, 1, { rate: 260, d: 0.0045, peak: 0.08 });
-      rustle(b, 0, 0.69, 220, 1100, 2, { rate: 120, d: 0.012, peak: 0.1 });
-      grit(b, 0.02, 0.55, 26, 700, 4200, 0.004, 0.25, 1.3);
+    sound(0.26, -21, b => {
+      burst(b, 0, 160, 2600, 0.02, 1.3);
+      tone(b, 0, 110, 50, 20, 0.055, 1);
     }),
-  // wheels on a steel rope: a rising whirr with a rattle
+  slide: () => sound(0.7, -20, b => swish(b, 0, 0.69, [950, 700, 340], 1, { peak: 0.12, edge: 0.04 })),
   zip: () =>
-    sound(2.4, -21.5, b => {
+    sound(2.4, -23, b => {
       let turn = 0;
       for (let i = 0; i < b.length; i++) {
         const t = i / SR,
-          f = Math.min(1, t * 2.5),
-          a = Math.min(1, t * 25) * Math.min(1, (2.4 - t) * 4) * (0.5 + 0.5 * f);
-        turn += (6.2832 * (62 + 46 * f + 2 * Math.sin(t * 17))) / SR;
-        const beat = 0.6 + 0.4 * Math.sin(turn / 4);
-        b[i] =
-          a *
-          (Math.sin(turn) * 0.6 +
-            Math.sin(turn * 3) * 0.4 * beat +
-            Math.sin(turn * 5.02 + Math.sin(turn / 4)) * 0.3 * beat +
-            Math.sin(turn * 9.05 + 2 * Math.sin(turn / 2)) * 0.14);
+          f = Math.min(1, t * 2.5);
+        turn += (6.2832 * (170 + 90 * f)) / SR;
+        b[i] = (Math.sin(turn) * 0.5 + Math.sin(turn * 2) * 0.22 + Math.sin(turn * 3) * 0.1) * Math.min(1, t * 12) * Math.min(1, (2.4 - t) * 4) * 0.5;
       }
-      for (let t = 0.03; t < 2.1; t += 0.085 - 0.035 * Math.min(1, t * 2.5))
-        knock(
-          b,
-          t,
-          [
-            [760, 0.012, 0.35],
-            [1580, 0.008, 0.22],
-            [2950, 0.006, 0.24],
-            [5200, 0.004, 0.14]
-          ],
-          0.5 + 0.5 * Math.min(1, t * 2)
-        );
-      rustle(b, 0, 2.38, 1400, 7000, 0.8, { rate: 200, d: 0.003, peak: 0.3 });
+      swish(b, 0, 2.38, [500, 1100, 1200, 1150, 700], 0.8, { peak: 0.3, edge: 0.04 });
     }),
   pad: () =>
     sound(
@@ -470,21 +312,8 @@ export const EFFECTS = {
       },
       1.3
     ),
-  throw: () =>
-    sound(0.24, -18.5, b => {
-      swish(b, 0.02, 0.2, [380, 1350, 700], 1, { peak: 0.6 });
-      rustle(b, 0, 0.16, 900, 9000, 0.35, { rate: 150, d: 0.004, peak: 0.3 });
-    }),
-  bounce: () =>
-    sound(0.16, -17.7, b => {
-      burst(b, 0, 900, 13000, 0.003, 1);
-      knock(b, 0, [
-        [720, 0.022, 0.7],
-        [1300, 0.016, 0.5],
-        [2740, 0.012, 0.35],
-        [4600, 0.007, 0.2]
-      ]);
-    }),
+  throw: () => sound(0.24, -18.5, b => swish(b, 0.02, 0.2, [380, 1350, 700], 1, { peak: 0.6 })),
+  bounce: () => make(0.12, t => ping(t, 720, 0.02, 0.8) + ping(t, 1300, 0.015, 0.5) + noise() * Math.exp(-t / 0.004) * 0.4, 0.5),
   fuse: () => make(0.12, t => ping(t, 1760, 0.03, 0.7), 0.35),
   punch: () =>
     sound(

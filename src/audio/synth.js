@@ -1,6 +1,6 @@
 // Building blocks for the synthesised sounds. Every sound is a buffer that layers are added to: falling tones, struck
-// objects, bursts, cloth, air that moves. Two rules keep them clear: treble is never filtered away, it only dies sooner
-// than the rest (or everything sounds as if under water), and noise that lasts has a grain (or it hisses like a radio).
+// objects, bursts, air that moves. Two rules keep them clear: treble is never filtered away, it only dies sooner
+// than the rest (or everything sounds as if under water), and few layers beat many: crackle on top is only in the way.
 export const SR = 44100;
 const TAU = 2 * Math.PI;
 /** white noise from a dice of its own: the sounds are the same at every start and the match keeps its luck */
@@ -37,6 +37,17 @@ export class Filter {
     this.band = v1 * this.k;
     this.high = x - this.band - v2;
     return v2;
+  }
+}
+/** two gentle lowpasses in a row, rounder than Filter */
+export class Soft {
+  a = 0;
+  b = 0;
+  go(x, f) {
+    const k = 1 - Math.exp((-TAU * f) / SR);
+    this.a += (x - this.a) * k;
+    this.b += (this.a - this.b) * k;
+    return this.b;
   }
 }
 /** adds fn(sample, seconds since `at`) to the buffer from `at` on, for `len` seconds or until the buffer ends */
@@ -106,19 +117,6 @@ export function burst(b, at, lo, hi, d, v, rough = 0, attack = 0.0004) {
 }
 /** how loud something is that swells up to `peak` (0 to 1) and falls again */
 const swell = (k, peak) => Math.pow(Math.sin((Math.PI / 2) * (k < peak ? k / peak : (1 - k) / (1 - peak))), 2);
-/** cloth, straps, gravel: many short crackles, `rate` a second, each dying within d */
-export function rustle(b, at, len, lo, hi, v, { rate = 140, d = 0.004, peak = 0.35 } = {}) {
-  const low = new Filter(hi),
-    cut = new Filter(lo),
-    fade = Math.exp(-1 / (d * SR));
-  let e = 0;
-  each(b, at, len, (i, t) => {
-    if (noise() * 0.5 + 0.5 < rate / SR) e = Math.max(e, among(0.15, 1) ** 2);
-    e *= fade;
-    cut.go(low.go(noise()));
-    return cut.high * e * v * swell(t / len, peak);
-  });
-}
 /** air around something that swings past: a wide band whose pitch follows `path`, with a finer edge above it */
 export function swish(b, at, len, path, v, { peak = 0.5, edge = 0.09 } = {}) {
   const f1 = new Filter(path[0], 0.9),
@@ -261,12 +259,23 @@ export const clack = o =>
     1.3
   );
 
+/** one plain mechanical sound: a short contact, two resonances and a knock underneath */
+export const click = (loud, f, k = 160, kv = 0.6) =>
+  sound(0.14, loud, b => {
+    burst(b, 0, 700, 7500, 0.004, 1.2);
+    knock(b, 0, [
+      [f, 0.014, 0.4],
+      [f * 1.73, 0.01, 0.25],
+      [k, 0.022, kv]
+    ]);
+  });
+
 // ---------- tones written as a formula of time
-export function make(len, fn, gain = 1) {
+export function make(len, fn, gain = 1, fade = 0.02) {
   const b = buffer(len);
   for (let i = 0; i < b.length; i++) {
     const t = i / SR;
-    b[i] = fn(t, i) * gain * Math.min(1, (len - t) / 0.02);
+    b[i] = fn(t, i) * gain * (fade ? Math.min(1, (len - t) / fade) : 1);
   }
   return b;
 }

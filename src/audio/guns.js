@@ -1,5 +1,5 @@
 // One shot per weapon, keyed by weapon id, plus the three blasts.
-import { SR, among, burst, grit, shot, sound, tone } from './synth.js';
+import { make, shot } from './synth.js';
 
 // thump: from, to, how fast it falls, decay, volume. Every weapon has its weight in another band: that is its voice
 export const GUNS = {
@@ -20,35 +20,17 @@ export const GUNS = {
   // the hollow thump of a short tube
   m79: () => shot({ bands: [[250, 1100, 0.04, 1], [1000, 4500, 0.012, 0.8]], thump: [330, 118, 22, 0.09, 1.7], drive: 1.5, tail: 0.12, tailV: 0.112, cut: 50, metal: [[236, 0.07, 0.5], [472, 0.04, 0.3], [940, 0.02, 0.15]], len: 0.6, loud: -14.4 }),
   fusion: () => shot({ bands: [[250, 1100, 0.07, 0.8], [1000, 4000, 0.05, 0.9], [3500, 11000, 0.026, 0.65]], thump: [320, 58, 18, 0.13, 1.2], drive: 1.9, tail: 0.26, tailV: 0.144, zap: [3400, 130, 14, 0.15, 1.1], len: 1.3, loud: -7.6 }),
-  // one tick of the beam. Ticks overlap into a steady tearing hum with sparks in it, so attack and release are soft
+  // the beam: a calm hum that runs as a loop while the trigger is held (Sound.hold). Whole numbers of hertz close the loop
   beam: () =>
-    sound(0.24, -20.5, b => {
-      const sparks = new Float32Array(b.length),
-        w = 6.2832 / SR;
-      grit(sparks, 0.02, 0.17, 9, 2200, 7500, 0.0025, 1.3);
-      for (let i = 0; i < b.length; i++) {
-        const t = i / SR,
-          x = i * w,
-          a = Math.min(1, t / 0.02) * Math.min(1, (0.24 - t) / 0.13),
-          growl = Math.sin(x * 46);
-        const saw = Math.sin(x * 92) + 0.55 * Math.sin(x * 184 + 0.6) + 0.5 * Math.sin(x * 368 + growl) + 0.4 * Math.sin(x * 736 + 2.4 * growl) + 0.34 * Math.sin(x * 1472 + 3 * growl) + 0.2 * Math.sin(x * 2944 + 5 * growl);
-        b[i] = Math.tanh((saw * 0.9 + sparks[i]) * 1.5) * a;
-      }
-    }),
+    make(1, t => {
+      const w = 6.2832 * t,
+        shimmer = 0.75 + 0.25 * Math.sin(w * 5);
+      return 0.7 * Math.sin(w * 110) + 0.35 * Math.sin(w * 112) + 0.6 * Math.sin(w * 220) + 0.2 * Math.sin(w * 331) + shimmer * (0.3 * Math.sin(w * 440) + 0.13 * Math.sin(w * 660) + 0.05 * Math.sin(w * 1320));
+    }, 0.24,  0),
   rpg: () => shot({ bands: [[140, 700, 0.2, 1.1], [600, 2600, 0.14, 1], [2400, 8000, 0.07, 0.58], [6000, 15000, 0.012, 0.65]], rough: 0.9, thump: [150, 55, 12, 0.13, 1.5], drive: 2.1, tail: 0.32, tailV: 0.144, len: 1.4, loud: -10.8 }),
 
   // blasts
   boom: () => shot({ bands: [[70, 450, 0.28, 1.7], [400, 1800, 0.17, 1.3], [1700, 6500, 0.075, 1.05], [6000, 16000, 0.018, 0.86]], rough: 0.9, thump: [125, 34, 9, 0.3, 1.9], drive: 2.6, tail: 0.5, tailV: 0.192, rubble: [46, 0.08], len: 2.1, loud: -10.2 }),
   frag: () => shot({ bands: [[110, 650, 0.16, 1.5], [600, 2400, 0.1, 1.4], [2300, 8000, 0.055, 0.83], [7000, 17000, 0.015, 0.94]], rough: 0.7, thump: [150, 42, 13, 0.17, 1.7], drive: 2.5, tail: 0.36, tailV: 0.176, metal: [[1900, 0.05, 0.12], [3100, 0.04, 0.1]], rubble: [34, 0.08], len: 1.6, loud: -9.2 }),
-  slam: () => shot({ bands: [[60, 380, 0.24, 1.9], [350, 1500, 0.13, 1.4], [1400, 5500, 0.05, 1], [5000, 14000, 0.012, 0.65]], rough: 0.8, thump: [105, 28, 6, 0.42, 2.1], drive: 2.5, tail: 0.5, tailV: 0.192, rubble: [60, 0.1], len: 2.2, loud: -11.4 }),
-
-  // a bullet passing close by: a snap and a tone that drops as it goes away
-  flyby: () =>
-    sound(0.2, -18.5, b => {
-      const f = among(2100, 2700);
-      burst(b, 0, 1800, 14000, 0.0025, 2.4);
-      burst(b, 0.002, 1500, 7000, 0.022, 0.5, 0.6);
-      tone(b, 0.003, f, f * 0.45, 24, 0.03, 0.34);
-      tone(b, 0.003, f * 1.51, f * 0.68, 24, 0.02, 0.18);
-    })
+  slam: () => shot({ bands: [[60, 380, 0.24, 1.9], [350, 1500, 0.13, 1.4], [1400, 5500, 0.05, 1], [5000, 14000, 0.012, 0.65]], rough: 0.8, thump: [105, 28, 6, 0.42, 2.1], drive: 2.5, tail: 0.5, tailV: 0.192, rubble: [60, 0.1], len: 2.2, loud: -11.4 })
 };

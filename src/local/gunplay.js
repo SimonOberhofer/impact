@@ -1,7 +1,7 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd } from '../util.js';
 import { WEAPONS, FLASHCOL } from '../weapons/data.js';
-import { isMetal } from '../theme.js';
+import { surfaceOf } from '../theme.js';
 import { chestOf } from '../game/player.js';
 const D = Math.PI / 180;
 
@@ -229,7 +229,8 @@ export const Gunplay = {
       return;
     }
     this.ray(0);
-    this.sound.play(id, { vol: 0.95, wet: 0.45, vary: 0.025 });
+    if (w.mode === 'beam') this.sound.hold(id, 'me', { vol: 0.95, wet: 0.2 });
+    else this.sound.play(id, { vol: 0.95, wet: 0.45, vary: 0.025 });
     if (this.it.mag <= 2 && w.mag > 5) this.sound.play('boltback', { vol: 0.5, rate: 1.5 });
     this.vm.fire();
     this.kick(1);
@@ -272,7 +273,7 @@ export const Gunplay = {
       }
     }
     const { wall, hit } = r.ends[0].s;
-    if (wall && !hit) this.sound.play(isMetal(wall.mat) ? 'clang' : 'chip', { pos: wall.point, vol: 0.5, quiet: 30 });
+    if (wall && !hit) this.sound.play('on' + surfaceOf(this.G.world.theme, wall.mat), { pos: wall.point, vol: 0.5, quiet: 30 });
     this.onTarget = r.hits.length > 0;
     if (this.onTarget) this.hitOnce();
     for (const h of r.hits) this.predict(h.p, h.d, h.crit, h.pt, h.dir);
