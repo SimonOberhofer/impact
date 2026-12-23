@@ -1,5 +1,5 @@
 // One shot per weapon, keyed by weapon id, plus the three blasts.
-import { make, shot } from './synth.js';
+import { Soft, make, noise, shot } from './synth.js';
 
 // thump: from, to, how fast it falls, decay, volume. Every weapon has its weight in another band: that is its voice
 export const GUNS = {
@@ -20,13 +20,20 @@ export const GUNS = {
   // the hollow thump of a short tube
   m79: () => shot({ bands: [[250, 1100, 0.04, 1], [1000, 4500, 0.012, 0.8]], thump: [330, 118, 22, 0.09, 1.7], drive: 1.5, tail: 0.12, tailV: 0.112, cut: 50, metal: [[236, 0.07, 0.5], [472, 0.04, 0.3], [940, 0.02, 0.15]], len: 0.6, loud: -14.4 }),
   fusion: () => shot({ bands: [[250, 1100, 0.07, 0.8], [1000, 4000, 0.05, 0.9], [3500, 11000, 0.026, 0.65]], thump: [320, 58, 18, 0.13, 1.2], drive: 1.9, tail: 0.26, tailV: 0.144, zap: [3400, 130, 14, 0.15, 1.1], len: 1.3, loud: -7.6 }),
-  // the beam: a calm hum that runs as a loop while the trigger is held (Sound.hold). Whole numbers of hertz close the loop
-  beam: () =>
-    make(1, t => {
-      const w = 6.2832 * t,
-        shimmer = 0.75 + 0.25 * Math.sin(w * 5);
-      return 0.7 * Math.sin(w * 110) + 0.35 * Math.sin(w * 112) + 0.6 * Math.sin(w * 220) + 0.2 * Math.sin(w * 331) + shimmer * (0.3 * Math.sin(w * 440) + 0.13 * Math.sin(w * 660) + 0.05 * Math.sin(w * 1320));
-    }, 0.24,  0),
+  // one tick of the beam. Ticks overlap into a steady tearing hum, so attack and release are soft
+  beam: () => {
+    const l = new Soft();
+    return make(
+      0.24,
+      t => {
+        const a = Math.min(1, t / 0.02) * Math.min(1, (0.24 - t) / 0.13),
+          w = 6.2832 * t;
+        const saw = Math.sin(w * 92) + 0.55 * Math.sin(w * 184 + 0.6) + 0.4 * Math.sin(w * 368) + 0.22 * Math.sin(w * 1104 + 2 * Math.sin(w * 46));
+        return Math.tanh((saw * 0.8 + l.go(noise(), 3800) * 1.7 * (0.6 + 0.4 * Math.sin(w * 46))) * 1.3) * a;
+      },
+      0.36
+    );
+  },
   rpg: () => shot({ bands: [[140, 700, 0.2, 1.1], [600, 2600, 0.14, 1], [2400, 8000, 0.07, 0.58], [6000, 15000, 0.012, 0.65]], rough: 0.9, thump: [150, 55, 12, 0.13, 1.5], drive: 2.1, tail: 0.32, tailV: 0.144, len: 1.4, loud: -10.8 }),
 
   // blasts

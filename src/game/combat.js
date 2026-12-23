@@ -21,12 +21,11 @@ export const Combat = {
   /** flash, tracers, impacts and sound of a shot from the muzzle m */
   shotFx(m, e) {
     const w = WEAPONS[e.w];
-    const o = { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: 0.5 };
-    if (w.mode === 'beam') this.sound.hold(e.w, e.id, o);
-    else this.sound.play(e.w, o);
+    this.sound.play(e.w, { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: 0.5 });
     const [r, g, b] = FLASHCOL[w.tracer];
     this.fx.light(m, r / 4, g / 4, b / 4, 16 * w.flash, 22, 8);
     this.fx.spawn({ p: m, life: 0.05, r, g, b, s0: 0.34 * w.flash, s1: 0.12 });
+    const cam = this.R.camera.position;
     e.h.forEach((h, i) => {
       const q = V(h[0], h[1], h[2]);
       if (i < 8) this.fx.tracer(m, q, w.tracer);
@@ -35,6 +34,8 @@ export const Combat = {
           hit = this.world.col.ray(q.clone().addScaledVector(d, -0.4), d, 0.8);
         if (hit && i < 8) this.fx.impact(hit.point, hit.normal, hit.mat, 0.7);
       }
+      const c = raySeg(m, q.clone().sub(m).normalize(), cam, cam.clone().add(V(0, -0.3, 0)));
+      if (i === 0 && c.dist < 1.6 && c.t > 3 && c.t < m.distanceTo(q)) this.sound.play('flyby', { vol: 0.7, pos: c.p });
     });
   },
   /** first player or wall along a ray; magnet = degrees of bullet bend */

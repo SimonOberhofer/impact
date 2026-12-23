@@ -79,12 +79,13 @@ const all = Object.keys(M),
   none = (f, text) => ok(!list(f), text + (list(f) && ': ' + list(f)));
 none(n => M[n].bad, 'every sample is a number');
 none(n => M[n].peak > 1.2, 'nothing clips');
-none(n => !['wind', 'beam'].includes(n) && M[n].end > 0.005, 'every sound ends in silence');
+none(n => n !== 'wind' && M[n].end > 0.005, 'every sound ends in silence');
 none(n => n in GUNS && !['m79', 'slam', 'beam'].includes(n) && M[n].treble < -17, 'shots and blasts are not dull');
 none(n => SOFT.includes(n) && !['wind', 'land'].includes(n) && M[n].treble < -26, 'movement is not dull');
 ok(M.wind.loud < -30, 'the wind stays in the background');
 none(n => SOFT.includes(n) && M[n].loud > M.mp5.loud - 2, 'nothing that moves is as loud as a shot');
-for (const w of [EFFECTS.wind(), GUNS.beam()]) ok(Math.abs(w[0] - w[w.length - 1]) < 0.02, 'wind and beam loop without a seam');
+const w = EFFECTS.wind();
+ok(Math.abs(w[0] - w[w.length - 1]) < 0.02, 'the wind loops without a seam');
 
 // what the game asks for by name has to exist: `play('name'` in the code and `'s', 'name'` in the weapon animations
 const asked = new Set();

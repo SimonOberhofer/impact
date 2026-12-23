@@ -76,31 +76,27 @@ function stride(a, duty) {
 export class Avatar {
   constructor(scene, color) {
     const G = geos();
+    geos(true); // not in the middle of a match
     this.scene = scene;
     this.g = new THREE.Group();
     scene.add(this.g);
     this.u = { rim: { value: new THREE.Color() }, fl: { value: new THREE.Color(0, 0, 0) } };
-    this.mats = {
-      cloth: rimMat({ color: 0x4b5058, metalness: 0, roughness: 0.92 }, this.u),
-      armor: rimMat({ color: 0x2c2f34, metalness: 0.15, roughness: 0.52 }, this.u),
-      gear: rimMat({ color: 0x1e2023, metalness: 0.05, roughness: 0.75 }, this.u),
-      glove: rimMat({ color: 0x3b3e43, metalness: 0, roughness: 0.85 }, this.u),
-      boot: rimMat({ color: 0x141517, metalness: 0.05, roughness: 0.6 }, this.u),
-      metal: rimMat({ color: 0x9a9fa6, metalness: 0.9, roughness: 0.35 }, this.u),
-      team: rimMat({ color: 0xffffff, metalness: 0.1, roughness: 0.45 }, this.u),
-      glow: new THREE.MeshBasicMaterial()
-    };
+    this.mats = { body: rimMat({}, this.u), team: rimMat({}, this.u), glow: new THREE.MeshBasicMaterial() };
     this.b = {};
+    this.meshes = [];
+    this.far = false;
     for (const n in G) {
       const o = (this.b[n] = new THREE.Group());
       for (const m in G[n]) {
         const k = new THREE.Mesh(G[n][m], this.mats[m]);
-        k.castShadow = true;
+        k.castShadow = m === 'body';
         k.receiveShadow = m !== 'glow';
         o.add(k);
+        this.meshes.push([k, n, m]);
       }
       this.g.add(o);
     }
+    for (const [k] of this.meshes) k.onBeforeRender = (r, sc, cam) => this.distance(k, cam);
     this.gunH = new THREE.Group();
     this.g.add(this.gunH);
     this.guns = {};
@@ -125,6 +121,19 @@ export class Avatar {
     this.hot = 0;
     this.shotAt = -1;
     this.feet = null; // the way the feet point in the world while standing
+  }
+  /** the simple version of the model takes over where nobody can tell; a scope brings the soldier closer */
+  distance(mesh, cam) {
+    if (this.seen === this.t) return; // one piece has answered already
+    this.seen = this.t;
+    const e = mesh.matrixWorld.elements,
+      c = cam.matrixWorld.elements,
+      d = (Math.hypot(e[12] - c[12], e[13] - c[13], e[14] - c[14]) * Math.tan((cam.fov * Math.PI) / 360)) / 0.7,
+      far = d > (this.far ? 11 : 12.5);
+    if (far === this.far) return;
+    this.far = far;
+    const G = geos(far);
+    for (const [k, n, m] of this.meshes) k.geometry = G[n][m];
   }
   get springs() {
     return [this.fx1, this.fz1, this.hx, this.hz, this.back, this.up, this.dip];

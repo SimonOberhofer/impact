@@ -63,23 +63,33 @@ const r = await esbuild.build({
   legalComments: 'none',
   plugins: dev ? [] : [packLight]
 });
-let js = r.outputFiles[0].text;
+let js = r.outputFiles[0].text,
+  parts = '';
 if (!dev) {
   const data = zlib.deflateRawSync(Buffer.concat([...blobs, Buffer.from(js)]), { level: 9, memLevel: 9 }).toString('base64');
+  // in pieces that run as they arrive, so the loading bar shows the download: it fills the first half
+  const N = 24,
+    len = Math.ceil(data.length / N / 4) * 4,
+    script = s => `<script>${s}</script>\n`;
+  parts = script(
+    `var IMPACT_PACK=[];function IMPACT_PART(s){IMPACT_PACK.push(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));loadB.style.transform="scaleX("+IMPACT_PACK.length/${2 * N}+")"}`
+  );
+  for (let i = 0; i < data.length; i += len) parts += script(`IMPACT_PART("${data.slice(i, i + len)}")`);
   js = `(async()=>{
-const b=Uint8Array.from(atob("${data}"),c=>c.charCodeAt(0)),
-a=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
-globalThis.IMPACT_DATA=a.subarray(0,${size});
+const a=new Uint8Array(await new Response(new Blob(IMPACT_PACK).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+IMPACT_PACK=null;globalThis.IMPACT_DATA=a.subarray(0,${size});
 const s=document.createElement("script");s.textContent=new TextDecoder().decode(a.subarray(${size}));document.body.append(s);
-})().catch(()=>{document.querySelector("#loadS span").textContent="This browser is too old for the game. Please use a current Chrome, Edge or Firefox."});`;
+})().catch(()=>{loadS.className="err";loadT.textContent="This browser is too old for the game. Please use a current Chrome, Edge or Firefox."});`;
 }
 const face = fs.readFileSync('node_modules/@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2').toString('base64');
 let css = fs.readFileSync('src/style.css', 'utf8');
 if (!dev) css = (await esbuild.transform(css, { loader: 'css', minify: true, target: 'chrome120' })).code;
-css = `@font-face{font-family:Anybody;font-weight:100 900;font-stretch:50% 150%;src:url(data:font/woff2;base64,${face}) format("woff2")}\n` + css;
+const font = `@font-face{font-family:Anybody;font-weight:100 900;font-stretch:50% 150%;src:url(data:font/woff2;base64,${face}) format("woff2")}`;
 const html = fs
   .readFileSync('src/index.html', 'utf8')
   .replace('/*CSS*/', () => css)
+  .replace('/*FONT*/', () => font)
+  .replace('<!--PARTS-->', () => parts)
   .replace('/*JS*/', () => js.replace(/<\/script/g, '<\\/script'));
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync(dev ? 'dist/dev.html' : 'dist/impact.html', html);

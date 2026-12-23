@@ -236,16 +236,21 @@ export const EFFECTS = {
         Math.sin(6.2832 * (520 * t + 660 * t * t)) * Math.sin((Math.PI * t) / 0.9) * 0.22,
       0.3
     ),
-  hurt: () =>
-    sound(
+  hurt: () => {
+    const l = new Soft();
+    return make(
       0.26,
-      -14,
-      b => {
-        burst(b, 0, 250, 6000, 0.014, 2);
-        tone(b, 0, 160, 60, 15, 0.07, 1.6);
-      },
-      1.6
-    ),
+      t =>
+        Math.tanh(
+          (noise() * Math.exp(-t / 0.003) * 1.2 +
+            l.go(noise(), 2600 * Math.exp(-t * 16) + 300) * Math.exp(-t / 0.035) * 3.4 +
+            ping(t, 150 - 190 * Math.min(t, 0.3), 0.06, 1.5) +
+            ping(t, 410, 0.02, 0.5)) *
+            1.6
+        ),
+      0.75
+    );
+  },
   hurtshield: () => {
     const l = new Soft();
     return make(
@@ -272,34 +277,34 @@ export const EFFECTS = {
   onsoft: () => impact(900, 0.022, 0.9),
   onglass: () => impact(3000, 0.008, 0.3, t => ping(t, 2650, 0.035, 0.18) + ping(t, 4100, 0.025, 0.12)),
   onwater: () => impact(1300, 0.03, 0.3, t => ping(t, 380 + 900 * t, 0.035, 0.45)),
-  jump: () => sound(0.15, -26, b => swish(b, 0, 0.14, [320, 850], 1, { peak: 0.4, edge: 0 })),
-  jump2: () =>
-    sound(
-      0.4,
-      -18.5,
-      b => {
-        burst(b, 0, 500, 7000, 0.03, 0.6);
-        tone(b, 0, 130, 430, 5, 0.1, 1.1);
+  jump: () => {
+    const l = new Soft(),
+      l2 = new Soft();
+    return make(
+      0.16,
+      t => {
+        const f = 700 - 2500 * t,
+          x = l.go(noise(), f);
+        return (x - l2.go(x, f * 0.35)) * Math.sin((Math.PI * t) / 0.16) * 3;
       },
-      1.2
-    ),
+      0.5
+    );
+  },
+  jump2: () => {
+    const l = new Soft();
+    return make(0.32, t => l.go(noise(), 700 + 2600 * Math.exp(-t * 12)) * Math.exp(-t / 0.07) * 2 + ping(t, 210 + 260 * t, 0.09, 0.35), 0.55);
+  },
   land: () =>
     sound(0.26, -21, b => {
       burst(b, 0, 160, 2600, 0.02, 1.3);
       tone(b, 0, 110, 50, 20, 0.055, 1);
     }),
-  slide: () => sound(0.7, -20, b => swish(b, 0, 0.69, [950, 700, 340], 1, { peak: 0.12, edge: 0.04 })),
-  zip: () =>
-    sound(2.4, -23, b => {
-      let turn = 0;
-      for (let i = 0; i < b.length; i++) {
-        const t = i / SR,
-          f = Math.min(1, t * 2.5);
-        turn += (6.2832 * (170 + 90 * f)) / SR;
-        b[i] = (Math.sin(turn) * 0.5 + Math.sin(turn * 2) * 0.22 + Math.sin(turn * 3) * 0.1) * Math.min(1, t * 12) * Math.min(1, (2.4 - t) * 4) * 0.5;
-      }
-      swish(b, 0, 2.38, [500, 1100, 1200, 1150, 700], 0.8, { peak: 0.3, edge: 0.04 });
+  slide: () =>
+    sound(0.7, -20.5, b => {
+      swish(b, 0, 0.69, [720, 540, 300], 1, { peak: 0.1, edge: 0.03 });
+      tone(b, 0, 100, 60, 18, 0.05, 0.4);
     }),
+  zip: () => sound(2.4, -23, b => swish(b, 0, 2.38, [350, 900, 1000, 950, 450], 1, { peak: 0.3, edge: 0.05 })),
   pad: () =>
     sound(
       0.7,
@@ -486,5 +491,7 @@ export const EFFECTS = {
         leaves.go(n);
         b[i] = (cut.high * (0.1 + gust) + leaves.band * 0.09 * gust * gust) * 0.16;
       }
-    })
+    }),
+  // a bullet passing close by: a breath of air
+  flyby: () => sound(0.2, -27, b => swish(b, 0, 0.19, [1500, 900, 420], 1, { peak: 0.25, edge: 0.03 }))
 };

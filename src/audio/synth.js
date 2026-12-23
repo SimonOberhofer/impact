@@ -271,11 +271,11 @@ export const click = (loud, f, k = 160, kv = 0.6) =>
   });
 
 // ---------- tones written as a formula of time
-export function make(len, fn, gain = 1, fade = 0.02) {
+export function make(len, fn, gain = 1) {
   const b = buffer(len);
   for (let i = 0; i < b.length; i++) {
     const t = i / SR;
-    b[i] = fn(t, i) * gain * (fade ? Math.min(1, (len - t) / fade) : 1);
+    b[i] = fn(t, i) * gain * Math.min(1, (len - t) / 0.02);
   }
   return b;
 }

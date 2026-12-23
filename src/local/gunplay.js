@@ -229,8 +229,7 @@ export const Gunplay = {
       return;
     }
     this.ray(0);
-    if (w.mode === 'beam') this.sound.hold(id, 'me', { vol: 0.95, wet: 0.2 });
-    else this.sound.play(id, { vol: 0.95, wet: 0.45, vary: 0.025 });
+    this.sound.play(id, { vol: 0.95, wet: 0.45, vary: 0.025 });
     if (this.it.mag <= 2 && w.mag > 5) this.sound.play('boltback', { vol: 0.5, rate: 1.5 });
     this.vm.fire();
     this.kick(1);
