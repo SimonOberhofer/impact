@@ -134,9 +134,9 @@ export class Lobby {
         b.onclick = () => {
           const { k, v } = b.dataset;
           if (k === 'msel') {
-            set.vote = v === 'vote';
-            set.map = set.vote ? '' : v === 'pick' ? C.map : v;
-            game.cfg = { ...C, rot: set.vote ? 2 : set.map ? 0 : 1, map: set.map || C.map };
+            set.mapVote = v === 'vote';
+            set.map = set.mapVote ? '' : v === 'pick' ? C.map : v;
+            game.cfg = { ...C, rot: set.mapVote ? 2 : set.map ? 0 : 1, map: set.map || C.map };
           } else {
             const val = k === 'mode' ? v : k === 'streaks' ? v === '1' : +v;
             game.cfg = { ...C, [k]: val };

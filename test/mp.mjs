@@ -1,6 +1,6 @@
 // node test/mp.mjs <brokers>   three real browser pages connected through WebRTC
 import { ok } from './_page.mjs';
-import { closeAll, enter, host, join } from './_room.mjs';
+import { chooseMap, closeAll, enter, host, join } from './_room.mjs';
 const [H, C, D] = await Promise.all([join('Hostine'), join('Clemens'), join('Dora')]);
 await enter(C, 'ZZZZZZ');
 await C.waitForFunction(() => /No room/.test(document.getElementById('stat').textContent), null, { timeout: 25000 });
@@ -12,7 +12,7 @@ await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 console.log('join took', Date.now() - t, 'ms');
 ok(await H.evaluate(() => [...NG.game.players.values()].filter(p => !p.bot).length === 2), 'host sees two people');
 ok(await C.evaluate(() => NG.game.players.size === 5), 'client sees 2 people + 3 bots');
-await H.click('[data-k=msel][data-v=citadel]');
+await chooseMap(H, 'citadel');
 await H.click('[data-k=skill][data-v="2"]');
 await C.waitForFunction(() => NG.game.cfg.skill === 2, null, { timeout: 5000 });
 ok(1, 'settings replicate');
