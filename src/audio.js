@@ -7,17 +7,24 @@ const BANK = { ...GUNS, ...EFFECTS };
 
 export class Sound {
   constructor() {
-    // everything is synthesised while the game loads, so no sound can stall a fight
     this.buf = {};
-    for (const n in BANK) {
-      const d = BANK[n]();
-      this.buf[n] = new AudioBuffer({ length: d.length, sampleRate: SR });
-      this.buf[n].copyToChannel(d, 0);
-    }
     this.vol = 0.7;
     this.music = 0.5;
     this.voices = 0;
     this.pos = [0, 0, 0];
+  }
+  /** synthesises everything while the game loads, so no sound can stall a fight. Pauses every 50 ms to let the page draw */
+  async load(pause) {
+    let t = performance.now();
+    for (const n in BANK) {
+      const d = BANK[n](),
+        b = new AudioBuffer({ length: d.length, sampleRate: SR });
+      b.copyToChannel(d, 0);
+      this.buf[n] = b;
+      if (performance.now() - t < 50) continue;
+      await pause();
+      t = performance.now();
+    }
   }
   init() {
     if (this.ctx) {

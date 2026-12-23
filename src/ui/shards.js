@@ -25,14 +25,15 @@ export class Shards {
     this.c.height = this.h = Math.round(r.height * d);
     if (this.word) this.build(false);
   }
-  /** shows a new word: the old splinters burst away, the new ones slam in */
+  /** shows a new word: the old splinters burst away, the new ones slam in. The first one stands already, the loading screen showed it */
   set(word) {
     if (word === this.word) return;
+    const fly = !!this.word && !this.calm;
     this.word = word;
     this.c.setAttribute('aria-label', word);
     this.resize();
     if (!this.w) return;
-    this.old = this.calm
+    this.old = !fly
       ? []
       : this.cells.map(c => ({
           ...c,
@@ -43,7 +44,7 @@ export class Shards {
         }));
     this.oldSrc = this.src;
     this.src = document.createElement('canvas');
-    this.build(!this.calm);
+    this.build(fly);
   }
   build(fly) {
     const { w, h, src } = this,
@@ -51,7 +52,6 @@ export class Shards {
     src.width = w;
     src.height = h;
     // as wide as the field allows, up to the full height of the letters
-    x.fontStretch = 'ultra-expanded';
     let size = h * 1.12;
     x.font = `900 ${size}px ${FONT}`;
     const m = x.measureText(this.word);
