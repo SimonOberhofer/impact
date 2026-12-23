@@ -143,7 +143,7 @@ export class Hud {
     if (!r) return;
     $('cam').className = r.best ? 'best' : '';
     $('cam').innerHTML = r.best
-      ? `${chip('Best kill', 1)}<b>${esc(r.name)}</b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 2)].join(', '))}</p><i>${SKIP}Skip</i>`
+      ? `${chip('Play of the Game', 1)}<b>${esc(r.name)}</b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 2)].join(', '))}</p><i>${SKIP}Skip</i>`
       : chip('Killcam', 1);
   }
   /** 3, 2, 1, go in the middle of the screen */
