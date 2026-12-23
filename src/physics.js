@@ -102,8 +102,11 @@ const tmp = V(),
 export const STEP = 1 / 120;
 /** Character controller shared by the local player and the bots. */
 export const eyeHeight = crouch => 1.64 - 0.66 * crouch;
-/** how far the view tilts: into a sideways run, and away from where a slide goes. side: speed to the right */
-export const viewRoll = (side, sliding) => (sliding ? 0.045 + clamp(side * 0.004, -0.02, 0.05) : clamp(-side * 0.0026, -0.024, 0.024));
+/** how far the view tilts: into a sideways run, away from where a slide goes. side: speed to the right */
+export const viewRoll = (side, sliding) => {
+  const k = clamp(side / 11, -1, 1);
+  return sliding ? 0.045 * (1 - Math.abs(k)) + 0.07 * k : -0.026 * k;
+};
 export class Mover {
   constructor(world) {
     this.world = world;
