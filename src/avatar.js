@@ -81,7 +81,7 @@ export class Avatar {
     this.g = new THREE.Group();
     scene.add(this.g);
     this.u = { rim: { value: new THREE.Color() }, fl: { value: new THREE.Color(0, 0, 0) } };
-    this.mats = { body: rimMat({}, this.u), team: rimMat({}, this.u), glow: new THREE.MeshBasicMaterial() };
+    this.mats = { body: rimMat({}, this.u), team: rimMat({}, this.u) };
     this.b = {};
     this.meshes = [];
     this.far = false;
@@ -89,8 +89,7 @@ export class Avatar {
       const o = (this.b[n] = new THREE.Group());
       for (const m in G[n]) {
         const k = new THREE.Mesh(G[n][m], this.mats[m]);
-        k.castShadow = m === 'body';
-        k.receiveShadow = m !== 'glow';
+        k.castShadow = k.receiveShadow = true;
         o.add(k);
         this.meshes.push([k, n, m]);
       }
@@ -142,10 +141,8 @@ export class Avatar {
     const k = new THREE.Color(c);
     this.color = k;
     this.mats.team.color.copy(k);
-    this.mats.team.emissive.copy(k).multiplyScalar(0.25);
-    const h = k.clone().multiplyScalar(4.2 / Math.max(k.r, k.g, k.b, 0.2));
-    this.mats.glow.color.copy(h);
-    this.u.rim.value.copy(rim ? new THREE.Color(rim) : k).multiplyScalar(0.5);
+    this.mats.team.emissive.copy(k).multiplyScalar(0.14);
+    this.u.rim.value.copy(rim ? new THREE.Color(rim) : k).multiplyScalar(0.35);
   }
   setGun(id) {
     if (this.gid === id) return;
