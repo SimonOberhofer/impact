@@ -211,12 +211,11 @@ const out = await p.evaluate(() => {
   const thrown = G.pid,
     loops = [];
   L.slideS = { stop: () => loops.push('slide') };
-  L.zipS = { stop: () => loops.push('zip') };
   G.kill(me, B, 'm4', false);
   run(1);
   ok(G.pid === thrown && L.gren === 1, 'a grenade still in the hand of a dead player is not thrown, and not lost either');
-  ok(loops.includes('slide') && loops.includes('zip'), 'sliding and rope fall silent with the player');
-  L.slideS = L.zipS = null;
+  ok(loops.includes('slide'), 'sliding falls silent with the player');
+  L.slideS = null;
   // the ultimate starts in the very frame in which the empty launcher would be put away
   back();
   L.pickup({ y: 'heavy' });

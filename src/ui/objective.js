@@ -1,4 +1,4 @@
-// What the match asks for: the three zones or the next weapon under the score, zone markers in the world, and the hint at a rope.
+// What the match asks for: the three zones or the next weapon under the score and zone markers in the world.
 import { V, clamp } from '../util.js';
 import { WEAPONS } from '../weapons/data.js';
 import { LADDER, nextGun } from '../game/gungame.js';
@@ -21,7 +21,7 @@ export class Objective {
   }
   /** DOM part, every frame */
   dom() {
-    const { game: G, local: L, input: I } = this.hud,
+    const { game: G } = this.hud,
       me = G.me,
       next = G.gunGame && me ? nextGun(me) : null;
     this.hud.cls('hud', 'gun', G.gunGame);
@@ -35,7 +35,6 @@ export class Objective {
         : '',
       true
     );
-    this.hud.txt('hint', me?.alive && G.phase === 'play' && L.mv.grounded && L.mv.ropeNear() ? I.hint('jump') + ' Ride' : '', true);
   }
   /** canvas part: x context, view from the overlay */
   draw(x, view, o) {

@@ -214,7 +214,7 @@ export const Gunplay = {
     this.swing(s);
     this.shot();
     // a stab carries you the last step
-    this.leap = heavy && !this.mv.zip && this.near(3.8, 24);
+    this.leap = heavy && this.near(3.8, 24);
     this.leapT = this.t + 0.32;
   },
   /** the moment the blade arrives */
