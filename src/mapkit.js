@@ -233,6 +233,31 @@ function wedge(w, h, d, seg) {
   return g;
 }
 
+/** thickness of a flight of stairs, drawn and solid */
+const STEP = 0.75;
+/** Sloped slab with the same top as `wedge`: collision for stairs, open underneath so people can walk below. */
+function slab(w, h, d, thick) {
+  const cut = Math.min(1, thick / h),
+    // side profile in (height, z), counter-clockwise when seen from +x
+    P = [[0, d / 2], [h, -d / 2], [Math.max(0, h - thick), -d / 2], [0, d / 2 - d * cut]],
+    pos = [],
+    tri = (a, b, c) => pos.push(...a, ...b, ...c),
+    at = (i, s) => [(s * w) / 2, P[i][0], P[i][1]];
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    if (P[i][0] === P[j][0] && P[i][1] === P[j][1]) continue;
+    tri(at(i, -1), at(i, 1), at(j, 1));
+    tri(at(i, -1), at(j, 1), at(j, -1));
+  }
+  for (const s of [-1, 1]) {
+    tri(at(0, s), at(1, s), at(2, s));
+    tri(at(0, s), at(2, s), at(3, s));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
+
 /** Building kit handed to every map module: solids go into the collider, the rest is only drawn. `sym` (default) repeats a piece rotated by 180 degrees. */
 export function makeKit() {
   const vis = Object.fromEntries(MATS.map(m => [m, []])),
@@ -273,14 +298,14 @@ export function makeKit() {
     }
     add(g, mat, { ...o, collide: c });
   };
-  /** ramp: start (low) to end (high) along x or z, with carved steps on top of the smooth collision wedge */
+  /** ramp: start (low) to end (high) along x or z, with carved steps on a smooth collision slab. Open underneath unless `filled`. */
   const ramp = (x0, z0, y0, x1, z1, y1, w, mat = 'stone', o = {}) => {
     const dx = x1 - x0,
       dz = z1 - z0,
       L = Math.hypot(dx, dz),
       ry = Math.atan2(-dx, -dz),
       h = y1 - y0;
-    const c = xf(wedge(w, h, L, 50), (x0 + x1) / 2, y0, (z0 + z1) / 2, ry);
+    const c = xf(o.filled || o.smooth ? wedge(w, h, L, 50) : slab(w, h, L, STEP), (x0 + x1) / 2, y0, (z0 + z1) / 2, ry);
     c.deleteAttribute('normal');
     add(c, mat, { ...o, show: false });
     if (o.smooth) {
@@ -293,7 +318,7 @@ export function makeKit() {
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n,
         top = sh * (i + 0.62),
-        hh = Math.min(top, 0.75);
+        hh = Math.min(top, o.filled ? top : STEP);
       box(x0 + dx * t, y0 + top - hh, z0 + dz * t, w, hh, sd + 0.03, mat, { ...o, solid: false, ry, b: 0.022, seg: 0.8 });
     }
     for (const s of [-1, 1]) {

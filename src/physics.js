@@ -65,7 +65,14 @@ export class Collider {
             best = d.y;
             out.ground = true;
             out.n.copy(d);
-          } else if (d.y < -0.5) out.ceil = true;
+          } else if (d.y < -0.5) {
+            out.ceil = true;
+            // a low sloped ceiling (under stairs) stops you like a wall instead of squeezing you into the floor
+            if (d.y > -0.97) {
+              out.wall = true;
+              out.wn.set(d.x, 0, d.z).normalize();
+            }
+          }
           else if (Math.abs(d.y) < 0.5) {
             out.wall = true;
             out.wn.copy(d);
