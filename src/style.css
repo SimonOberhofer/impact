@@ -11,10 +11,10 @@
   --u: 1px;
   /* front page: width of the logo and of the rows below it, height of the field with the logo and how much wider than the logo it is,
      size of the text inside a row */
-  --home: max(54vw, min(740px, 62vw));
+  --home: max(49vw, min(680px, 62vw));
   --head: 22vh;
   --fly: 1.25;
-  --t: clamp(17px, min(2.7vh, 1.53vw), 46px);
+  --t: clamp(15px, min(2.16vh, 1.22vw), 37px);
   --cut: 14px;
   --slam: cubic-bezier(0.12, 0.9, 0.2, 1);
 }
@@ -1128,8 +1128,8 @@ body.m #menu {
   animation: land 0.34s var(--slam);
 }
 #menu #home {
-  top: 22vh;
-  bottom: 4vh;
+  top: 21vh;
+  bottom: 9vh;
   width: var(--home);
   padding: 0;
   overflow: visible;
@@ -1202,7 +1202,7 @@ h2 {
   align-items: center;
   gap: 1.1vw;
   text-align: left;
-  font-size: min(7.6vh, 4.3vw);
+  font-size: min(6.8vh, 3.9vw);
   line-height: 1;
   font-weight: 900;
   font-stretch: 50%;
@@ -1240,7 +1240,7 @@ h2 {
     opacity 0.16s 0.06s;
 }
 .rw.on .rd {
-  height: 11vh;
+  height: 10vh;
   opacity: 1;
   visibility: visible;
 }
@@ -1252,9 +1252,8 @@ h2 {
   font-size: 1.2em;
   font-weight: 600;
 }
-.rd .btn,
-.rd input {
-  font-size: 1em !important;
+#menu .rd :is(.btn, input) {
+  font-size: 1.125em;
 }
 .rd > .btn,
 .rd form .btn {
@@ -1341,7 +1340,7 @@ h2 {
 }
 /* the longest message takes three lines */
 #menu #stat:not(:empty) {
-  font-size: 0.82em;
+  font-size: 0.9em;
   line-height: 1.2;
 }
 
@@ -2090,7 +2089,7 @@ select {
     flex-grow: 3;
   }
   .rw.on .rd {
-    height: max(11vh, 66px);
+    height: max(10vh, 62px);
   }
 }
 /* no room for the soldier: one column, with the name between the headline and the rows */
