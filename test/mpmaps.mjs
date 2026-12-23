@@ -40,7 +40,7 @@ await C.fill('#code', code.toLowerCase());
 await C.click('#fJoin button');
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 console.log('join took', Date.now() - t, 'ms');
-for (const id of ['mondschacht', 'mittagsmarkt', 'nordwacht', 'abendwacht']) {
+for (const id of ['moonwell', 'bazaar', 'northwatch', 'depot', 'overgrowth', 'skyline', 'citadel']) {
   await H.click(`[data-k=msel][data-v=${id}]`);
   await C.waitForFunction(i => NG.game.cfg.map === i, id, { timeout: 5000 });
   await H.click('#bStart');
@@ -52,7 +52,7 @@ for (const id of ['mondschacht', 'mittagsmarkt', 'nordwacht', 'abendwacht']) {
     a = await st(H),
     b = await st(C);
   ok(a.m === id && b.m === id && a.br >= 3 && b.br >= 3 && b.y > -3, 'map ' + id + ' ' + JSON.stringify([a, b]));
-  if (id === 'nordwacht') {
+  if (id === 'northwatch') {
     await C.reload();
     await C.waitForFunction('window.READY', null, { timeout: 60000 });
     await C.fill('#code', code);

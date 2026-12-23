@@ -2,68 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildMap, MATS, themeOf } from './mapkit.js';
 import { MAPS, LIGHT } from './maps/index.js';
+import { Surfaces, NOISE } from './surfaces.js';
 import { Collider } from './physics.js';
 import { V, rng } from './util.js';
-
-const NOISE = `
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p,float per){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- float a=h21(mod(i,per)),b=h21(mod(i+vec2(1,0),per)),c=h21(mod(i+vec2(0,1),per)),d=h21(mod(i+vec2(1,1),per));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
-float fbm(vec2 p,float per){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*vn(p,per);p*=2.;per*=2.;a*=.5;}return s;}`;
-const TEXFRAG = `precision highp float; varying vec2 vUv; uniform int kind; uniform int outp; ${NOISE}
-vec2 brick(vec2 uv,vec2 n,out vec2 id){vec2 p=uv*n;float r=floor(p.y);p.x+=mod(r,2.)*.5+floor(h21(vec2(r,7.))*2.)*.25;id=vec2(mod(floor(p.x),n.x),r);return fract(p);}
-float edge(vec2 f,vec2 sz,float w){vec2 d=min(f,1.-f)*sz;return smoothstep(0.,w,min(d.x,d.y));}
-vec4 S(vec2 uv){ // height, tone, roughness, patina
- float n=fbm(uv*8.,8.),m=fbm(uv*32.+3.,32.),l=fbm(uv*3.+9.,3.);
- if(kind==0){vec2 id;vec2 f=brick(uv,vec2(2.,4.),id);float e=edge(f,vec2(2.,1.),.035+.03*n);float t=h21(id+3.);float pit=smoothstep(.62,.72,m);
-  return vec4(e*.8+n*.22-pit*.1+t*.12,.72+.34*t*.7+.35*(n-.5)-.18*(1.-e)-.1*pit,.82+.12*n,l);}
- if(kind==1){vec2 p=uv*2.;vec2 id=mod(floor(p),2.);vec2 f=fract(p);float e=edge(f,vec2(2.),.03);vec2 g=abs(f-.5);float q=max(g.x,g.y);float inl=smoothstep(.012,.0,abs(q-.4)-.006);
-  float dm=abs(g.x+g.y-.31);float dia=(mod(id.x+id.y,2.)<.5)?smoothstep(.01,.0,dm-.006):0.;float t=h21(id+11.);float wear=smoothstep(.35,.7,l);
-  return vec4(e*.7+n*.12-max(inl,dia)*.22+t*.05,.78+.18*t+.4*(n-.5)-.2*(1.-e)-.28*max(inl,dia),.62+.3*n-.18*wear,l);}
- if(kind==2){vec2 p=uv*vec2(2.,4.);vec2 f=fract(p);vec2 id=mod(floor(p),vec2(2.,4.));float e=edge(f,vec2(2.,1.),.02);vec2 rv=abs(f-.5);float rr=length((rv-vec2(.46,.41))*vec2(2.,1.));float rivet=smoothstep(.035,.02,rr);
-  float st=fbm(vec2(uv.x*24.,uv.y*2.),24.);float pat=smoothstep(.36,.66,l*.6+st*.5);return vec4(e*.5+rivet*.5+n*.08,.8+.5*(n-.5)-.25*(1.-e)+.15*h21(id),.38+.4*pat+.15*n,pat);}
- if(kind==3){float c=fbm(uv*16.,16.);return vec4(n*.3+c*.2,.8+.6*(c-.5),.45+.35*n,l);}
- if(kind==4){float s=fbm(vec2(uv.x*4.,uv.y*20.),20.);return vec4(n*.9+s*.6+m*.2,.6+.9*(s-.4)+.4*(n-.5),.95,l);}
- return vec4(n*.15,.85+.4*(n-.5),.3+.3*m,l);
-}
-void main(){vec4 s=S(vUv);if(outp==1){float e=1./1024.;float k=kind==4?3.2:kind==1?2.4:3.;float hx=S(vUv+vec2(e,0)).x-s.x,hy=S(vUv+vec2(0,e)).x-s.x;vec3 n=normalize(vec3(-hx*k*22.,-hy*k*22.,1.));gl_FragColor=vec4(n*.5+.5,1.);return;}
- gl_FragColor=vec4(clamp(s.y,0.,1.),clamp(s.z,0.,1.),clamp(s.w,0.,1.),1.);}`;
-
-function makeTextures(renderer) {
-  const scene = new THREE.Scene(),
-    cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { kind: { value: 0 }, outp: { value: 0 } },
-    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: TEXFRAG,
-    depthTest: false
-  });
-  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
-  const res = [];
-  for (let k = 0; k < 6; k++) {
-    const pair = [];
-    for (let o = 0; o < 2; o++) {
-      const rt = new THREE.WebGLRenderTarget(1024, 1024, {
-        generateMipmaps: true,
-        minFilter: THREE.LinearMipmapLinearFilter,
-        magFilter: THREE.LinearFilter,
-        wrapS: THREE.RepeatWrapping,
-        wrapT: THREE.RepeatWrapping,
-        anisotropy: 8,
-        depthBuffer: false
-      });
-      mat.uniforms.kind.value = k;
-      mat.uniforms.outp.value = o;
-      renderer.setRenderTarget(rt);
-      renderer.render(scene, cam);
-      pair.push(rt.texture);
-    }
-    res.push(pair);
-  }
-  renderer.setRenderTarget(null);
-  return res;
-}
-const METAL = { stone: 0, floor: 0, copper: 0.75, dark: 0.1, rock: 0, trim: 0.95, cloth: 0 };
 
 export const SKYFRAG = `precision highp float; varying vec3 vD; uniform float time; uniform vec3 sun; uniform float env,planet,stars; uniform vec3 kH,kM,kZ,kG,kS,kA,kL,kU; ${NOISE}
 float cl(vec2 p){return fbm(p,256.);}
@@ -116,9 +57,8 @@ export class World {
     this.seaU = { time: this.time, sun: { value: this.sun }, lo: u3(), hi: u3(), hz: u3(), glow: u3() };
     this.banU = { value: new THREE.Color() };
     this.embU = u3();
-    this.palU = {};
-    const tex = makeTextures(renderer),
-      skyGeo = new THREE.SphereGeometry(1, 48, 32);
+    this.surf = new Surfaces(renderer);
+    const skyGeo = new THREE.SphereGeometry(1, 48, 32);
     this.sky = new THREE.Mesh(
       skyGeo,
       new THREE.ShaderMaterial({
@@ -155,8 +95,7 @@ export class World {
     L.shadow.radius = 2.2;
     scene.add(L, L.target);
     scene.fog = new THREE.FogExp2(0xffffff, 0.004);
-    this.mats = { glow: new THREE.MeshBasicMaterial({ fog: false }) };
-    for (const m of MATS) if (METAL[m] !== undefined) this.mats[m] = this.surface(m, tex[Math.min(5, MATS.indexOf(m))]);
+    this.mats = this.surf.mats;
     this.backdrop();
     this.load(MAPS[0].id);
   }
@@ -196,11 +135,8 @@ export class World {
     set(this.banU, T.bannerCol);
     set(this.embU, T.ember);
     this.farMat.color.setRGB(...T.far);
-    this.mats.glow.color.setRGB(...T.glowCol);
-    for (const m in this.palU) {
-      set(this.palU[m].cA, T.pal[m][0]);
-      set(this.palU[m].cB, T.pal[m][1]);
-    }
+    this.surf.apply(T);
+    if (this.far) this.far.visible = T.islands;
     const pm = new THREE.PMREMGenerator(this.gl),
       old = this.envRT;
     this.envRT = pm.fromScene(this.es, 0.02);
@@ -270,41 +206,6 @@ export class World {
     this.banners(map.banners);
     this.pads();
     return true;
-  }
-  surface(name, [map, nrm]) {
-    const metal = METAL[name],
-      pu = (this.palU[name] = { cA: { value: new THREE.Color() }, cB: { value: new THREE.Color() } }),
-      m = new THREE.MeshStandardMaterial({ map, normalMap: nrm, metalness: metal, roughness: 1, normalScale: new THREE.Vector2(0.9, 0.9) });
-    m.onBeforeCompile = s => {
-      s.uniforms.cA = pu.cA;
-      s.uniforms.cB = pu.cB;
-      s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec3 gi; varying vec3 vGi; varying vec3 vWp;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGi=gi*gi*2.1; vWp=position;');
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vGi; varying vec3 vWp; uniform vec3 cA,cB; vec3 tx; ${NOISE}`)
-        .replace(
-          '#include <map_fragment>',
-          `tx=texture2D(map,vMapUv).rgb; float macro=vn(vWp.xz*.23+vWp.y*.17,512.)*.6+vn(vWp.zx*.71+vWp.y*.4,512.)*.4;
-          float pt=clamp(tx.b*1.15+(macro-.5)*.9-.05,0.,1.); diffuseColor.rgb=mix(cA,cB,${name === 'copper' ? 'smoothstep(.12,.55,pt)' : 'pt*.8'})*tx.r*(.86+.3*macro);
-          float dirt=smoothstep(.55,.12,dot(vGi,vec3(.333))); diffuseColor.rgb*=mix(1.,.72,dirt);`
-        )
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tx.g,.12,1.);')
-        .replace(
-          '#include <metalnessmap_fragment>',
-          name === 'copper' ? 'float metalnessFactor=metalness*(1.-.75*smoothstep(.12,.55,pt));' : 'float metalnessFactor=metalness;'
-        )
-        .replace(
-          '#include <lights_fragment_maps>',
-          `#include <lights_fragment_maps>
-          #if defined(USE_ENVMAP)
-          iblIrradiance=vec3(0.); radiance*=clamp(dot(vGi,vec3(.333))*2.6,0.05,1.);
-          #endif
-          irradiance+=vGi*PI;`
-        );
-    };
-    m.customProgramCacheKey = () => 'surf_' + name;
-    return m;
   }
   banners(spots) {
     if (!spots.length) return;
@@ -416,7 +317,10 @@ export class World {
         geos.push(c);
       }
     }
-    const far = new THREE.Mesh(mergeGeometries(geos), (this.farMat = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.8 })));
+    const far = (this.far = new THREE.Mesh(
+      mergeGeometries(geos),
+      (this.farMat = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.8 }))
+    ));
     far.castShadow = false;
     this.scene.add(far);
     // drifting embers

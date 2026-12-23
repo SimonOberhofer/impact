@@ -17,7 +17,7 @@ await p.addInitScript(
   },
   [mode, skill, map]
 );
-await p.goto('file:///home/user/nachglut/dist/dev.html');
+await p.goto('file://' + process.cwd() + '/dist/dev.html');
 await p.waitForFunction('window.READY', null, { timeout: 60000 });
 await p.evaluate(() => {
   window.__raf = false;

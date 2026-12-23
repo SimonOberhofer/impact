@@ -1,11 +1,12 @@
-// Mittagsmarkt: sunlit old town with alleys, walkable roofs and a domed plaza. Asymmetric, for 2 to 6 players.
+// Bazaar: sunlit old town with alleys, walkable roofs and a domed plaza. Asymmetric, for 2 to 6 players.
 import { V } from '../util.js';
 import { parts, spawns, face } from './parts.js';
 export default {
-  id: 'mittagsmarkt',
-  name: 'Mittagsmarkt',
-  desc: 'Enge Gassen, offene Dächer, ein Platz in der Mitte.',
+  id: 'bazaar',
+  name: 'Bazaar',
+  desc: 'Narrow alleys, open rooftops, one plaza in the middle.',
   players: [2, 6],
+  detail: 1.3,
   theme: {
     sun: [-0.46, 0.8, 0.4],
     sunCol: [2.55, 2.1, 1.5],
@@ -24,6 +25,8 @@ export default {
     sea: { lo: [0.5, 0.62, 0.7], hi: [1.15, 1.1, 1.02] },
     ember: [1.1, 0.9, 0.5],
     fog: { col: [0.58, 0.65, 0.66], density: 0.0028 },
+    tex: { stone: 'plaster', floor: 'pavers', dark: 'planks' },
+    metal: { dark: 0 },
     pal: {
       stone: [
         [0.74, 0.55, 0.36],
@@ -38,8 +41,12 @@ export default {
         [0.1, 0.42, 0.45]
       ],
       dark: [
-        [0.26, 0.17, 0.11],
-        [0.2, 0.15, 0.12]
+        [0.32, 0.21, 0.13],
+        [0.24, 0.16, 0.11]
+      ],
+      wood: [
+        [0.44, 0.29, 0.17],
+        [0.33, 0.22, 0.14]
       ],
       rock: [
         [0.6, 0.46, 0.33],
@@ -64,7 +71,7 @@ export default {
       cloth: [0.8, 0.22, 0.12],
       trim: [0.7, 0.5, 0.2]
     },
-    glowCol: [4.6, 1.5, 0.5],
+    glowCol: [3.6, 2.6, 1.5],
     bannerCol: [0.06, 0.36, 0.42],
     far: [0.52, 0.47, 0.4]
   },
@@ -91,12 +98,12 @@ export default {
       const c = Math.cos(ry),
         s = Math.sin(ry),
         P = (a, b) => [x + a * c + b * s, z - a * s + b * c];
-      box(x, 0, z, w, 1.05, 0.9, 'dark', { ry, b: 0.05, seg: 0.6 });
+      box(x, 0, z, w, 1.05, 0.9, 'wood', { ry, b: 0.05, seg: 0.6 });
       box(x, 1.03, z, w + 0.15, 0.1, 1.05, 'trim', { ry, b: 0.02, seg: 1 });
       for (const a of [-1, 1])
         for (const b of [-1, 1]) {
           const [px, pz] = P(a * w * 0.47, b * 0.85);
-          box(px, 0, pz, 0.12, b > 0 ? 2.35 : 2.75, 0.12, 'dark', { ry, b: 0.02, seg: 2 });
+          box(px, 0, pz, 0.12, b > 0 ? 2.35 : 2.75, 0.12, 'wood', { ry, b: 0.02, seg: 2 });
         }
       box(x, 2.5, z, w + 0.5, 0.09, 2.3, 'cloth', { ry, rx: 0.2, b: 0.02, seg: 0.6 });
       for (let i = 0; i < 3; i++) {
@@ -105,7 +112,7 @@ export default {
       }
     };
     const crate = (x, y, z, s, ry = 0) => {
-      box(x, y, z, s, s, s, 'dark', { ry, b: 0.04, seg: 0.7 });
+      box(x, y, z, s, s, s, 'wood', { ry, b: 0.04, seg: 0.7 });
       for (const h of [0.12, 0.8]) box(x, y + s * h, z, s + 0.05, s * 0.09, s + 0.05, 'trim', { ry, b: 0.015, seg: 2, ...deco });
     };
     const windows = (axis, at, dir, y, list) => {
@@ -191,7 +198,7 @@ export default {
     flat(-19.3, -17, -13.1, -11.3, 3.6, 0.45);
     // ---------- block with the minaret (north east)
     box(11.5, 0, -10.5, 7, 4.2, 7, 'stone', { b: 0.1 });
-    box(11.5, 3.72, -10.5, 7.2, 0.3, 7.2, 'trim', { b: 0.05, seg: 1.4, ...deco });
+    box(11.5, 3.72, -10.5, 7.16, 0.3, 7.16, 'trim', { b: 0.05, seg: 1.4, ...deco });
     windows('x', -6.97, 1, 1.5, [9.8, 13.2]);
     windows('z', 7.97, -1, 1.5, [-10.5]);
     cyl(13.3, 4.2, -12.3, 1.35, 1.15, 8.6, 8, 'stone');
@@ -247,7 +254,7 @@ export default {
     box(-11, 3.6, 10.2, 3.6, 2.3, 0.16, 'cloth', { b: 0.03, seg: 0.7 });
     for (const x of [-12.9, -9.1]) box(x, 3.6, 10.2, 0.16, 2.7, 0.16, 'dark', { b: 0.03, seg: 2 });
     ramp(0.6, 11.7, 0, -7.05, 11.7, 3.6, 2.2);
-    flat(-15.6, -13.4, -5, 6.05, 3.6, 0.3, 'dark', { b: 0.04 });
+    flat(-15.6, -13.4, -5, 6.05, 3.6, 0.3, 'wood', { b: 0.04 });
     for (const x of [-15.6, -13.4]) box(x, 3.5, 0.5, 0.14, 0.16, 10.9, 'trim', { b: 0.03, seg: 2, ...deco });
     arch(-14.5, 0.5, 1.5, 0, 0, 1.35, 0.3); // roof bridge
     // ---------- warehouse (south east): hollow, three doors, roof deck
@@ -258,9 +265,9 @@ export default {
     flat(6.9, 17.1, 3.9, 12.1, 4.2, 0.42);
     box(12, 3.7, 3.86, 10.4, 0.32, 0.2, 'trim', { b: 0.04, ...deco });
     box(6.86, 3.7, 8, 0.2, 0.32, 8.4, 'trim', { b: 0.04, ...deco });
-    crate(11.4, 0, 8.4, 1.5, 0.1);
-    crate(12.7, 0, 9.2, 1.1, 0.4);
-    crate(11.5, 1.5, 8.5, 1.0, 0.5);
+    crate(11.6, 0, 8.4, 1.4);
+    crate(13.05, 0, 8.4, 1.4);
+    crate(11.6, 1.4, 8.4, 1.1);
     crate(15.7, 0, 10.6, 1.2);
     glow(12, 2.9, 11.46, 6, 0.09, 0.06);
     glow(7.55, 2.9, 5.6, 0.06, 0.09, 2.2);
@@ -281,33 +288,41 @@ export default {
       [10.6, 3.5, 1.7]
     ]) {
       box(x, y - 0.12, z, 3, 0.12, 2.5, 'cloth', { b: 0.03, seg: 0.5 });
-      for (const a of [-1.4, 1.4]) for (const b of [-1.15, 1.15]) box(x + a, 0, z + b, 0.13, y - 0.1, 0.13, 'dark', { b: 0.02, seg: 2 });
+      for (const a of [-1.4, 1.4]) for (const b of [-1.15, 1.15]) box(x + a, 0, z + b, 0.13, y - 0.1, 0.13, 'wood', { b: 0.02, seg: 2 });
     }
     // ---------- street furniture that breaks the outer ring
-    stall(-20.2, 1.2, Math.PI / 2);
-    box(-20.9, 0, 4.4, 2.2, 3.3, 0.6, 'stone', { b: 0.06 });
-    stall(-10.4, 1.2, 0.12);
-    stall(9.6, -4.4, 0.05, 2.6);
-    stall(19.6, 7.2, Math.PI / 2, 2.6);
-    box(-3.2, 0, -16.6, 0.7, 3.6, 2.8, 'stone', { b: 0.06 });
-    box(-3.2, 0, -10.9, 2.4, 3.4, 2.4, 'stone', { b: 0.08 });
-    box(-3.2, 3.3, -10.9, 2.7, 0.25, 2.7, 'trim', { b: 0.05 });
-    cover(3.4, -10.6, 2.4, 1, 1.2);
-    crate(4.7, 0, -8.6, 1.2, 0.3);
-    box(20.8, 0, -6.2, 2.4, 3.4, 0.6, 'stone', { b: 0.06 });
-    box(18.1, 0, 1.6, 2.2, 3.4, 0.6, 'stone', { b: 0.06 });
-    crate(20.6, 0, -13.6, 1.4, 0.2);
-    crate(21, 0, 12.4, 1.3, 0.1);
-    cover(18.2, -9.6, 1.2, 2.2, 1.2);
-    box(3.3, 0, 9.2, 0.8, 3, 3.4, 'stone', { b: 0.07 });
-    stall(-3.3, 8.4, 0.5, 2.4);
-    box(4.2, 0, 15.4, 0.7, 3.2, 3, 'stone', { b: 0.06 });
-    box(-7.4, 0, 16.4, 0.7, 3.2, 3, 'stone', { b: 0.06 });
-    stall(-13.4, 15.6, 0);
-    cover(12, 16.6, 2.6, 0.9, 1.2);
-    crate(-18.6, 0, 12.6, 1.4, 0.3);
-    crate(-18.4, 0, 11.2, 1.0, 0.1);
-    cover(-18.9, 7.6, 1, 2, 1.2);
+    // gates close every long alley: each one spans from house to house and has one doorway off the centre line
+    const gate = (axis, at, a, b, door) => {
+      wall(axis, at, a, b, 0, 3.7, 0.6, [[...door, 2.7]]);
+      axis === 'x'
+        ? box((a + b) / 2, 3.68, at, b - a, 0.22, 0.85, 'trim', { b: 0.04, seg: 2 })
+        : box(at, 3.68, (a + b) / 2, 0.85, 0.22, b - a, 'trim', { b: 0.04, seg: 2 });
+    };
+    gate('x', 5.7, -22.1, -16.1, [-19.6, -17.2]);
+    gate('z', -3.4, -18.1, -9.6, [-16.6, -14.2]);
+    gate('x', -6.6, 14.9, 22.1, [16.4, 18.8]);
+    gate('x', 4.0, 17.1, 22.1, [19.2, 21.6]);
+    gate('z', 3.6, 7.6, 18, [14.4, 16.8]);
+    gate('z', -7.4, 13, 18, [14.2, 16.6]);
+    // market rows: three stalls face the plaza, two stand against the house walls
+    stall(-10.4, 1.4);
+    stall(-10.4, -2.4);
+    stall(9.8, -4.4, 0, 2.6);
+    stall(-20.4, 0.8, Math.PI / 2);
+    stall(-14, 16, 0);
+    stall(-1.6, 9.3, 0, 2.6);
+    // deliveries: crates stacked at the warehouse doors, the mill yard and the stairs
+    crate(18.6, 0, 9.6, 1.3);
+    crate(18.6, 0, 10.95, 1.3);
+    crate(18.6, 1.3, 10.95, 1.0);
+    crate(20.9, 0, -16.9, 1.3);
+    crate(20.9, 0, -15.5, 1.3);
+    crate(4.6, 0, -8.4, 1.3);
+    crate(4.6, 0, -9.75, 1.3);
+    crate(4.6, 1.3, -9.75, 1.0);
+    crate(-21.2, 0, 10.4, 1.3);
+    crate(-21.2, 0, 9, 1.0);
+    cover(12, 16.4, 3, 0.9, 1.2);
     // south terrace: low balustrade with gaps above the clouds
     for (const [a, b] of [
       [-22, -14.5],
@@ -351,7 +366,7 @@ export default {
     ];
     return {
       spawns: spawns(S.map(([x, y, z]) => [x, y, z, face(x, z), x > 0 ? 0 : 1])),
-      pads: [kit.pad(V(19.6, 0, -11.2), V(10.4, 4.2, 7), 2.4), kit.pad(V(-19.6, 0, 9.8), V(-13.4, 3.6, -7), 2.4)],
+      pads: [kit.pad(V(19.6, 0, -11.2), V(10.4, 4.2, 7), 2.4), kit.pad(V(-19.2, 0, 3.7), V(-13.4, 3.6, -7), 2.4)],
       heavy: V(0, 1.12, 0),
       ammo: [V(-14.4, 0, -7), V(9.2, 0, 10.4), V(3.6, 0, -16), V(-17.8, 0, 14.6)],
       bounds: { x: 22, z: 18 },

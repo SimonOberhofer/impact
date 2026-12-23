@@ -1,12 +1,13 @@
-// Nordwacht: large polar fortress. Hollow keep in the middle, crevasses, long ramparts. For full lobbies.
+// Northwatch: large polar fortress. Hollow keep in the middle, crevasses, long ramparts. For full lobbies.
 import * as THREE from 'three';
 import { V } from '../util.js';
 import { parts, spawns } from './parts.js';
 export default {
-  id: 'nordwacht',
-  name: 'Nordwacht',
-  desc: 'Festung im Eis mit Bergfried, Spalten und Wehrgängen.',
+  id: 'northwatch',
+  name: 'Northwatch',
+  desc: 'Frozen fort with a hollow keep, crevasses and long ramparts.',
   players: [4, 8],
+  detail: 1.12,
   theme: {
     sun: [0.58, 0.47, -0.52],
     sunCol: [2.45, 1.8, 1.5],
@@ -65,6 +66,7 @@ export default {
       cloth: [0.7, 0.3, 0.1],
       trim: [0.7, 0.75, 0.8]
     },
+    tex: { floor: 'snow', rock: 'snow', stone: 'brick' },
     glowCol: [0.55, 3.4, 2.0],
     bannerCol: [0.7, 0.27, 0.05],
     far: [0.4, 0.46, 0.56]
@@ -137,7 +139,7 @@ export default {
     }
     // ramp up along the keep
     ramp(-1.3, -8.6, 0, 7.6, -8.6, D, 2.6);
-    flat(7.5, 11, -9.95, -6, D, 0.5);
+    flat(7.5, 11, -9.95, -6.05, D + 0.012, 0.47);
     pillar(10.4, -9.3, 0, D - 0.5, 0.9);
     // ---------- courtyard (east; west is the rotated copy)
     const guard = [17.8, 0];
@@ -145,14 +147,18 @@ export default {
     cyl(guard[0], 0.7, guard[1], 1.0, 0.55, 5.2, 6, 'dark');
     cyl(guard[0], 5.9, guard[1], 0.75, 0.05, 1.8, 6, 'trim');
     for (const a of [0, 1, 2]) glow(guard[0] + Math.cos(a * 2.09 + 0.5) * 0.82, 1.4, guard[1] + Math.sin(a * 2.09 + 0.5) * 0.82, 0.1, 3.2, 0.1);
-    box(13.2, 0, -5.2, 0.8, 3, 4.6, 'stone', { b: 0.08, seg: 0.8 });
-    box(13.2, 2.96, -5.2, 1.0, 0.2, 4.8, 'copper', { b: 0.04 });
-    cover(21.6, -5.4, 3.2, 1, 1.2);
-    box(22.6, 0, 5, 0.8, 3, 4.4, 'stone', { b: 0.08, seg: 0.8 });
-    box(22.6, 2.96, 5, 1.0, 0.2, 4.6, 'copper', { b: 0.04 });
-    cover(14.4, 6.6, 2.6, 1.1, 1.2);
-    cover(18.6, -9.6, 1.1, 2.6, 1.2);
-    cover(12.6, 2.4, 1, 1.8, 1.2);
+    // four low walls frame the obelisk, two tall screens close the corners towards the keep and the rampart
+    cover(13.4, 0, 1, 3.4, 1.2);
+    cover(22.2, 0, 1, 3.4, 1.2);
+    cover(17.8, -4.6, 3.4, 1, 1.2);
+    cover(17.8, 4.6, 3.4, 1, 1.2);
+    const screen = (x, z, w, d) => {
+      box(x, 0, z, w, 3, d, 'stone', { b: 0.08, seg: 0.8 });
+      box(x, 2.96, z, w + 0.2, 0.2, d + 0.2, 'copper', { b: 0.04 });
+    };
+    screen(13.4, -7.2, 0.8, 4.4);
+    screen(22.2, 7.2, 0.8, 4.4);
+    screen(20.4, -9.0, 4.4, 0.8);
     // ---------- rampart along the outer edge, arcade below
     flat(26.4, 30, -12.2, 9.4, R);
     box(26.38, R - 0.5, -1.4, 0.24, 0.4, 21.6, 'copper', { b: 0.05, ...deco });

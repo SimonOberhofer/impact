@@ -46,7 +46,7 @@ await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 console.log('join took', Date.now() - t, 'ms');
 ok(await H.evaluate(() => [...NG.game.players.values()].filter(p => !p.bot).length === 2), 'host sees two people');
 ok(await C.evaluate(() => NG.game.players.size === 5), 'client sees 2 people + 3 bots');
-await H.click('[data-k=msel][data-v=abendwacht]');
+await H.click('[data-k=msel][data-v=citadel]');
 await H.click('[data-k=skill][data-v="2"]');
 await C.waitForFunction(() => NG.game.cfg.skill === 2, null, { timeout: 5000 });
 ok(1, 'settings replicate');

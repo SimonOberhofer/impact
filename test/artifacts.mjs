@@ -15,17 +15,33 @@ const r = await p.evaluate(N => {
   document.getElementById('bSolo').click();
   window.__raf = false;
   NG.show(null);
-  const { game: G, local: L, R, THREE: T } = NG, gl = R.gl, out = { bad: [], max: 0, frames: 0 };
-  const probe = R.probe = (rt, tag) => {
-    const w = rt.width, h = rt.height, a = new Uint16Array(w * h * 4);
+  const { game: G, local: L, R, THREE: T } = NG,
+    gl = R.gl,
+    out = { bad: [], max: 0, frames: 0 };
+  const probe = (R.probe = (rt, tag) => {
+    const w = rt.width,
+      h = rt.height,
+      a = new Uint16Array(w * h * 4);
     gl.readRenderTargetPixels(rt, 0, 0, w, h, a);
-    let n = 0, m = 0;
-    for (let i = 0; i < a.length; i++) if (i % 4 !== 3) { const e = a[i] & 0x7fff; if (e >= 0x7c00) n++; else if (e > m) m = e; }
+    let n = 0,
+      m = 0;
+    for (let i = 0; i < a.length; i++)
+      if (i % 4 !== 3) {
+        const e = a[i] & 0x7fff;
+        if (e >= 0x7c00) n++;
+        else if (e > m) m = e;
+      }
     const f = Math.pow(2, (m >> 10) - 15) * (1 + (m & 1023) / 1024);
     out.max = Math.max(out.max, f);
     if (n) out.bad.push([tag, n]);
+  });
+  const step = n => {
+    for (let i = 0; i < n; i++) {
+      NG.world.update(1 / 60);
+      NG.step(1 / 60, true);
+      NG.fx.update(1 / 60);
+    }
   };
-  const step = n => { for (let i = 0; i < n; i++) { NG.world.update(1 / 60); NG.step(1 / 60, true); NG.fx.update(1 / 60); } };
   step(30);
   const ids = Object.keys(NG.WEAPONS || {}).length ? Object.keys(NG.WEAPONS) : ['sonntag', 'dauer', 'amts', 'tuer', 'gluh', 'fern', 'polter'];
   const sun = NG.world.sun;
@@ -34,11 +50,17 @@ const r = await p.evaluate(N => {
     if (me?.alive) {
       const id = ids[f % ids.length];
       L.inv[id] ||= { mag: 4, res: 9 };
-      L.id = id; NG.vm.set(id, true);
+      L.id = id;
+      NG.vm.set(id, true);
       // look around, mostly near the sun and its mirror directions, shoot into close walls
       const sy = Math.atan2(-sun.x, -sun.z);
-      L.yaw = sy + (f % 4) * Math.PI / 2 + (Math.random() - .5) * 1.4; L.pitch = (Math.random() - .5) * 1.6;
-      if (f % 3 === 0) { L.next = 0; L.it.mag = 4; NG.input.edge.add('M0'); }
+      L.yaw = sy + ((f % 4) * Math.PI) / 2 + (Math.random() - 0.5) * 1.4;
+      L.pitch = (Math.random() - 0.5) * 1.6;
+      if (f % 3 === 0) {
+        L.next = 0;
+        L.it.mag = 4;
+        NG.input.edge.add('M0');
+      }
       if (f % 7 === 0) NG.fx.explosion(L.cam.position.clone().add({ x: 1, y: -1, z: 1 }), 6);
       if (f % 5 === 0) NG.vm.play('inspect');
     }

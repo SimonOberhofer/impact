@@ -1,12 +1,12 @@
-// Mondschacht: tight two-storey ring around an open shaft. Made for 1v1.
+// Moonwell: tight two-storey ring around an open shaft. Made for 1v1.
 import * as THREE from 'three';
 import { V } from '../util.js';
 import { launchVel } from '../physics.js';
 import { parts, spawns, face } from './parts.js';
 export default {
-  id: 'mondschacht',
-  name: 'Mondschacht',
-  desc: 'Enger Ring um einen bodenlosen Schacht. Gemacht für Duelle.',
+  id: 'moonwell',
+  name: 'Moonwell',
+  desc: 'Tight two-storey ring around a bottomless shaft. Built for duels.',
   players: [2, 4],
   theme: {
     sun: [0.34, 0.84, 0.42],
@@ -137,7 +137,7 @@ export default {
       [7.2, 0],
       [0, -7.3]
     ]) {
-      box(x, 0, z, 1.5, 9.0, 1.5, 'stone', { b: 0.12, seg: 0.8 });
+      box(x, 0, z, 1.5, 9.05, 1.5, 'stone', { b: 0.12, seg: 0.8 });
       box(x, 0, z, 1.85, 0.35, 1.85, 'dark', { b: 0.05, ...{ solid: false } });
       box(x, 8.6, z, 1.9, 0.4, 1.9, 'copper', { b: 0.06, solid: false });
     }
@@ -162,7 +162,7 @@ export default {
       glow(x, 5.8, z, x ? 0.16 : 0.1, 1.1, z ? 0.16 : 0.1);
     }
     box(0, 9.0, 0, 28.4, 0.7, 0.8, 'copper', { ...C, b: 0.08 });
-    box(0, 9.02, -6.3, 0.8, 0.66, 12, 'copper', { b: 0.08 });
+    box(0, 9.02, -6.3, 0.76, 0.66, 12, 'copper', { b: 0.08 });
     {
       const g = new THREE.TorusGeometry(3.3, 0.16, 8, 48);
       kit.add(kit.xf(g, 0, 9.35, 0, 0, Math.PI / 2), 'trim', C);

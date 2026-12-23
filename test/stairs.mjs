@@ -12,7 +12,9 @@ const ok = (c, t) => (c || bad++, console.log(c ? 'ok  ' : 'FAIL', t));
 const walk = (p, yaw, sec, crouch = false) => {
   const m = new Mover(col);
   m.reset(p, yaw);
-  let minY = 9, jit = 0, last = null;
+  let minY = 9,
+    jit = 0,
+    last = null;
   for (let i = 0; i < sec * 120; i++) {
     m.step({ x: 0, z: -1, jump: false, sprint: false, crouch, crouchEdge: false, ads: false }, 1 / 120);
     minY = Math.min(minY, m.pos.y);

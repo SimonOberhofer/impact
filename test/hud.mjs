@@ -12,7 +12,7 @@ await p.addInitScript(() => {
       if (window.__raf) f(t);
     });
 });
-await p.goto('file:///home/user/nachglut/dist/dev.html');
+await p.goto('file://' + process.cwd() + '/dist/dev.html');
 await p.waitForFunction('window.READY', null, { timeout: 60000 });
 const shot = async n => {
   await p.evaluate(() =>

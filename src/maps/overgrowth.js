@@ -1,0 +1,228 @@
+// Overgrowth: stepped pyramid in the jungle. King of the hill on top, a tunnel through the core, a stream on both sides.
+import { V } from '../util.js';
+import { parts, spawns } from './parts.js';
+export default {
+  id: 'overgrowth',
+  name: 'Overgrowth',
+  desc: 'Jungle pyramid. Take the top or cut through the core.',
+  players: [2, 8],
+  theme: {
+    sun: [0.5, 0.66, -0.4],
+    sunCol: [2.2, 1.85, 1.2],
+    sky: {
+      horizon: [0.58, 0.7, 0.54],
+      mid: [0.34, 0.55, 0.52],
+      zenith: [0.08, 0.25, 0.34],
+      ground: [0.24, 0.32, 0.22],
+      glow: [0.9, 0.95, 0.6],
+      halo: [0.9, 0.8, 0.4],
+      cloudLo: [0.5, 0.62, 0.56],
+      cloudHi: [1.25, 1.3, 1.05],
+      planet: 0.55,
+      stars: 0
+    },
+    sea: { lo: [0.3, 0.44, 0.38], hi: [0.92, 1.0, 0.82] },
+    fog: { col: [0.5, 0.62, 0.46], density: 0.0075 },
+    glowCol: [0.5, 3.2, 2.6],
+    bannerCol: [0.62, 0.3, 0.04],
+    far: [0.24, 0.34, 0.24],
+    ember: [1.5, 1.8, 0.6],
+    tex: { stone: 'brick', floor: 'grass', copper: 'brick', dark: 'pavers', trim: 'smooth' },
+    metal: { copper: 0, dark: 0 },
+    pal: {
+      stone: [
+        [0.47, 0.45, 0.35],
+        [0.2, 0.3, 0.12]
+      ],
+      floor: [
+        [0.22, 0.3, 0.1],
+        [0.34, 0.32, 0.17]
+      ],
+      copper: [
+        [0.36, 0.34, 0.26],
+        [0.16, 0.28, 0.1]
+      ],
+      dark: [
+        [0.3, 0.3, 0.25],
+        [0.18, 0.26, 0.13]
+      ],
+      trim: [
+        [0.85, 0.66, 0.28],
+        [0.6, 0.46, 0.2]
+      ],
+      wood: [
+        [0.36, 0.25, 0.16],
+        [0.24, 0.26, 0.12]
+      ],
+      leaf: [
+        [0.16, 0.32, 0.07],
+        [0.36, 0.46, 0.1]
+      ],
+      rock: [
+        [0.36, 0.34, 0.28],
+        [0.18, 0.28, 0.12]
+      ],
+      water: [
+        [0.03, 0.2, 0.19],
+        [0.06, 0.26, 0.22]
+      ]
+    },
+    albedo: {
+      stone: [0.95, 0.95, 0.75],
+      floor: [0.45, 0.58, 0.28],
+      copper: [0.85, 0.85, 0.65],
+      dark: [0.6, 0.62, 0.48],
+      leaf: [0.3, 0.5, 0.15],
+      wood: [0.5, 0.38, 0.25]
+    }
+  },
+  build(kit) {
+    const { box, ramp, cyl, glow } = kit,
+      { cover, wall, rock, tree, bush, arch } = parts(kit),
+      C = { sym: false },
+      deco = { solid: false };
+    const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
+      box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.08, seg: 1, ...o });
+    const column = (x, z, h, y = 0) => {
+      cyl(x, y, z, 0.55, 0.48, h, 10, 'stone');
+      box(x, y - 0.02, z, 1.4, 0.3, 1.4, 'copper', { b: 0.06, seg: 2, ...deco });
+      if (h > 3) box(x, y + h, z, 1.4, 0.35, 1.4, 'copper', { b: 0.06, seg: 2 });
+    };
+    // ---------- ground, with a shallow stream cut into each long side
+    flat(-24, 24, -11, 11, 0, 2, 'floor', { ...C, seg: 1.1 });
+    flat(-24, -9, -14, -11, 0, 2, 'floor');
+    flat(-24, 24, -20.5, -14, 0, 2, 'floor', { seg: 1.1 });
+    flat(-9, 24, -14, -11, -0.13, 1.6, 'rock', { b: 0.02 });
+    flat(-8.98, 24.1, -13.98, -11.02, -0.05, 0.04, 'water', { ...deco, b: 0.01, seg: 3 });
+    box(24.16, -9, -12.5, 0.1, 9, 2.7, 'water', { ...deco, b: 0.02, seg: 1.5 });
+    for (let i = 0; i < 6; i++) for (const z of [-14.05, -10.95]) box(-7 + i * 5.6, -0.12, z, 2.6, 0.2, 0.5, 'copper', { b: 0.05, seg: 2, ...deco });
+    // ---------- pyramid: three tiers of 1.6 m, tunnel along z through the core
+    for (const [x1, z1, y0, y1] of [
+      [11, 7.6, 0, 1.55],
+      [7.5, 5.2, 1.55, 3.2]
+    ]) {
+      flat(1.6, x1, -z1, z1, y1, y1 - y0, 'stone', { b: 0.1 });
+      box((1.6 + x1) / 2, y1 - 0.32, -z1 - 0.02, x1 - 1.66, 0.22, 0.16, 'copper', { b: 0.04, seg: 2, ...deco });
+      box((1.6 + x1) / 2, y1 - 0.32, z1 + 0.02, x1 - 1.66, 0.22, 0.16, 'copper', { b: 0.04, seg: 2, ...deco });
+      box(x1 + 0.02, y1 - 0.32, 0, 0.16, 0.22, z1 * 2, 'copper', { b: 0.04, seg: 2, ...deco });
+    }
+    flat(1.6, 7.4, -5.1, 5.1, 1.56, 1.56, 'stone', { seg: 2 });
+    flat(-1.62, 1.62, -5.2, 5.2, 3.2, 0.45, 'stone', { ...C, b: 0.05 });
+    flat(-4.2, 4.2, -3.1, 3.1, 4.8, 1.6, 'stone', { ...C, b: 0.1 });
+    box(0, 4.48, -3.12, 8.3, 0.22, 0.16, 'copper', { b: 0.04, seg: 2, ...deco });
+    box(4.22, 4.48, 0, 0.16, 0.22, 6.2, 'copper', { b: 0.04, seg: 2, ...deco });
+    ramp(15.4, 0, 0, 11, 0, 1.55, 4, 'stone', { filled: true });
+    ramp(10.7, 0, 1.55, 7.5, 0, 3.2, 3, 'stone', { filled: true });
+    ramp(7.3, 0, 3.2, 4.2, 0, 4.8, 2.2, 'stone', { filled: true });
+    for (const s of [-1, 1]) {
+      glow(1.56, 1.7, s * 2.6, 0.05, 0.1, 3.4);
+      box(1.72, 0, s * 7.5, 0.7, 2.6, 0.7, 'copper', { b: 0.06, seg: 1 });
+    }
+    // shrine on top: four columns, roof, stele in the middle
+    for (const z of [-2.4, 2.4]) column(3.3, z, 2.9, 4.8);
+    flat(-4.1, 4.1, -3.1, 3.1, 8.4, 0.4, 'stone', { ...C, seg: 1.4 });
+    box(0, 8.4, 0, 4.2, 0.7, 3.2, 'copper', { ...C, b: 0.1, seg: 1.4 });
+    box(0, 4.8, 0, 1.5, 2.6, 0.7, 'dark', { ...C, b: 0.08, seg: 0.8 });
+    glow(0, 5.3, -0.37, 0.5, 1.5, 0.05);
+    // tier cover sits on the corners of each step
+    cover(9.6, -6.2, 1.5, 1.5, 1.1, 1.55);
+    cover(9.6, 6.2, 1.5, 1.5, 1.1, 1.55);
+    cover(6.5, -4.2, 1.2, 1.2, 1.05, 3.2);
+    cover(6.5, 4.2, 1.2, 1.2, 1.05, 3.2);
+    // ---------- broken colonnade between pyramid and stream
+    column(4.4, -9.4, 4.2);
+    column(8.2, -9.4, 2.1);
+    column(12, -9.4, 3.6);
+    cyl(-4.6, 0.5, -9.4, 0.5, 0.5, 3.4, 10, 'stone', { rz: Math.PI / 2, ry: 0 });
+    // ---------- ruined chapel (north east): three doors, half a roof
+    wall('z', 14.4, -9.6, -3, 0, 3.6, 0.7, [[-7.6, -5, 2.7]]);
+    wall('x', -3, 14.1, 21.3, 0, 3.6, 0.7, [[16.4, 19, 2.7]]);
+    wall('z', 21, -9.6, -3, 0, 3.6, 0.7);
+    wall('x', -9.6, 14.1, 21.3, 0, 3.6, 0.7, [[15.4, 18, 2.7]]);
+    flat(17.6, 21.4, -10, -2.6, 4.0, 0.42, 'copper', { b: 0.06 });
+    cover(19.2, -6.2, 1.2, 2.2, 1.15);
+    glow(20.6, 2.4, -6.3, 0.05, 0.12, 2.6);
+    // ---------- old tree with roots (south east; rotated copy north west)
+    tree(17.6, 8.4, 9.5, 1.3, 5.2);
+    for (const [x, z, ry] of [
+      [15.2, 9.3, 0.35],
+      [19.6, 6.9, 0.7]
+    ])
+      box(x, -0.2, z, 2.6, 0.95, 0.6, 'wood', { ry, b: 0.2, seg: 0.7 });
+    wall('z', 12.2, 3.6, 10.6, 0, 3.2, 0.7, [[5.4, 8, 2.6]]);
+    // ---------- far bank: watch terrace with steps, second tree, low walls at the edge
+    flat(-3, 7, -20, -16.6, 2.3, 2.3, 'stone', { b: 0.1 });
+    ramp(-8.4, -18.4, 0, -3, -18.4, 2.3, 2.8, 'stone', { filled: true });
+    cover(5.8, -18.3, 0.6, 2.6, 1.05, 2.3);
+    cover(1.6, -16.85, 3, 0.5, 0.95, 2.3);
+    tree(13.6, -17.6, 10.5, 1.1, 4.8);
+    wall('z', 18.6, -20.3, -14.4, 0, 3.2, 0.7, [[-18.6, -16, 2.6]]);
+    wall('z', -12.6, -20.3, -14.2, 0, 3.2, 0.7, [[-17.4, -14.8, 2.6]]);
+    for (const [a, b] of [
+      [-23, -14],
+      [8, 18]
+    ])
+      cover((a + b) / 2, -20.2, b - a, 0.6, 0.9);
+    for (const [z, l] of [
+      [-7, 6],
+      [4, 6]
+    ])
+      cover(23.6, z, 0.6, l, 0.9);
+    for (const [x, z, r] of [
+      [22.6, -15.4, 1.0],
+      [11.2, -15, 0.7],
+      [-22.8, -18.8, 1.1],
+      [22.7, 9.8, 1.1],
+      [13.4, 10.2, 0.7],
+      [-10.4, -19.7, 0.8],
+      [22.5, 1, 0.7]
+    ])
+      bush(x, 0, z, r);
+    // ---------- cliffs and jungle around the island
+    rock(0, -9, 0, 27, 24, 21);
+    for (const s of [-1, 1]) {
+      rock(17 * s, -8, 13 * s, 13, 20, 12);
+      rock(-17 * s, -8, 13 * s, 13, 20, 12);
+    }
+    for (const [x, z, h, y] of [
+      [33, -16, 13, -6],
+      [34, 5, 15, -8],
+      [29, 20, 14, -9],
+      [6, -31, 14, -9],
+      [-16, -30, 15, -8]
+    ]) {
+      cyl(x, y - 3, z, 1.6, 0.9, h + 3, 8, 'wood', deco);
+      rock(x, y - 6, z, 6, 12, 6);
+      rock(-x, y - 6, -z, 6, 12, 6);
+      for (let i = 0; i < 3; i++) bush(x + Math.cos(i * 2.1) * 3, y + h - 1 + i * 0.8, z + Math.sin(i * 2.1) * 3, 4.6);
+    }
+    arch(28.6, -5, 5, Math.PI / 2, -6, 9, 0.7);
+    const pads = [kit.pad(V(21.6, 0, 3.2), V(6.2, 3.2, 2.4), 2.4), kit.pad(V(-21.6, 0, -3.2), V(-6.2, 3.2, -2.4), 2.4)];
+    return {
+      spawns: spawns(
+        [
+          [16, 0, -8, Math.PI / 2, 0],
+          [22.3, 0, -9, Math.PI, 0],
+          [21.4, 0, -17.6, Math.PI / 2, 0],
+          [9.6, 0, -18, Math.PI / 2, 0],
+          [-10.6, 0, -16, -Math.PI / 2, 1],
+          [-17, 0, -17.6, Math.PI, 1],
+          [14.6, 0, 6, Math.PI / 2, 0],
+          [21, 0, 10, Math.PI / 2, 0],
+          [2.6, 0, -15.6, Math.PI, 0]
+        ],
+        true
+      ),
+      pads,
+      heavy: V(0, 0.02, 0),
+      ammo: [V(17.2, 0, -5), V(-17.2, 0, 5), V(4, 2.3, -18.4), V(-4, 2.3, 18.4)],
+      bounds: { x: 24, z: 20 },
+      killY: -14,
+      center: V(12.6, 0, -1),
+      banners: [
+        [3.3, 7.4, -3.02, 0.9, 1.9, Math.PI],
+        [-3.3, 7.4, 3.02, 0.9, 1.9, 0]
+      ]
+    };
+  }
+};

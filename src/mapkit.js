@@ -4,84 +4,9 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { V, rng } from './util.js';
 import { launchVel } from './physics.js';
 
-export const MATS = ['stone', 'floor', 'copper', 'dark', 'rock', 'glow', 'cloth', 'trim'];
-export const ALBEDO = {
-  stone: [0.62, 0.53, 0.43],
-  floor: [0.5, 0.43, 0.36],
-  copper: [0.16, 0.36, 0.33],
-  dark: [0.13, 0.13, 0.15],
-  rock: [0.33, 0.27, 0.24],
-  glow: [0.9, 0.5, 0.2],
-  cloth: [0.7, 0.16, 0.08],
-  trim: [0.5, 0.34, 0.17]
-};
-export const PAL = {
-  stone: [
-    [0.7, 0.58, 0.45],
-    [0.52, 0.47, 0.42]
-  ],
-  floor: [
-    [0.56, 0.47, 0.38],
-    [0.4, 0.39, 0.37]
-  ],
-  copper: [
-    [0.62, 0.3, 0.17],
-    [0.2, 0.44, 0.4]
-  ],
-  dark: [
-    [0.16, 0.155, 0.17],
-    [0.12, 0.14, 0.16]
-  ],
-  rock: [
-    [0.42, 0.32, 0.27],
-    [0.27, 0.25, 0.25]
-  ],
-  trim: [
-    [0.86, 0.56, 0.25],
-    [0.7, 0.42, 0.2]
-  ],
-  cloth: [
-    [0.72, 0.16, 0.06],
-    [0.55, 0.12, 0.06]
-  ]
-};
-/** Light and colour of a map; a map's theme only needs to name what differs. */
-export const THEME = {
-  sun: [0.62, 0.4, 0.36],
-  sunCol: [3.5, 2.05, 1.15],
-  sky: {
-    horizon: [0.98, 0.5, 0.28],
-    mid: [0.4, 0.43, 0.5],
-    zenith: [0.05, 0.135, 0.23],
-    ground: [0.4, 0.29, 0.32],
-    glow: [1.05, 0.4, 0.2],
-    halo: [1.4, 0.6, 0.25],
-    cloudLo: [0.62, 0.36, 0.36],
-    cloudHi: [1.5, 0.78, 0.42],
-    planet: 1,
-    stars: 1
-  },
-  sea: { lo: [0.3, 0.24, 0.33], hi: [1.05, 0.56, 0.38] },
-  fog: { col: [0.8, 0.46, 0.32], density: 0.0042 },
-  glowCol: [5.2, 2.0, 0.62],
-  bannerCol: [0.72, 0.13, 0.05],
-  far: [0.254, 0.159, 0.122],
-  ember: [2.4, 1, 0.35],
-  pal: {},
-  albedo: {}
-};
-export const themeOf = d => {
-  const t = d.theme || {};
-  return {
-    ...THEME,
-    ...t,
-    sky: { ...THEME.sky, ...t.sky },
-    sea: { ...THEME.sea, ...t.sea },
-    fog: { ...THEME.fog, ...t.fog },
-    pal: { ...PAL, ...t.pal },
-    albedo: { ...ALBEDO, ...t.albedo }
-  };
-};
+import { MATS } from './theme.js';
+export { MATS, themeOf } from './theme.js';
+
 /** Cheap version of the sky shader for the bake. */
 export function skyColor(T, sun, d) {
   const S = T.sky,
@@ -239,7 +164,12 @@ const STEP = 0.75;
 function slab(w, h, d, thick) {
   const cut = Math.min(1, thick / h),
     // side profile in (height, z), counter-clockwise when seen from +x
-    P = [[0, d / 2], [h, -d / 2], [Math.max(0, h - thick), -d / 2], [0, d / 2 - d * cut]],
+    P = [
+      [0, d / 2],
+      [h, -d / 2],
+      [Math.max(0, h - thick), -d / 2],
+      [0, d / 2 - d * cut]
+    ],
     pos = [],
     tri = (a, b, c) => pos.push(...a, ...b, ...c),
     at = (i, s) => [(s * w) / 2, P[i][0], P[i][1]];
@@ -259,7 +189,8 @@ function slab(w, h, d, thick) {
 }
 
 /** Building kit handed to every map module: solids go into the collider, the rest is only drawn. `sym` (default) repeats a piece rotated by 180 degrees. */
-export function makeKit() {
+/** detail scales the size of the light-bake grid: above 1 means fewer vertices */
+export function makeKit(detail = 1) {
   const vis = Object.fromEntries(MATS.map(m => [m, []])),
     col = [];
   const M = new THREE.Matrix4(),
@@ -290,7 +221,7 @@ export function makeKit() {
   /** box by centre x/z and bottom y */
   const box = (x, y, z, w, h, d, mat, o = {}) => {
     const b = o.b ?? 0.05,
-      g = xf(chamferBox(w, h, d, b, o.seg ?? 0.9), x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0);
+      g = xf(chamferBox(w, h, d, b, (o.seg ?? 0.9) * detail), x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0);
     const c = o.solid === false ? null : xf(new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0);
     if (c) {
       c.deleteAttribute('uv');
@@ -393,7 +324,7 @@ export function makeKit() {
   return { THREE, V, rng, launchVel, mergeGeometries, mergeVertices, add, xf, box, ramp, cyl, glow, rockAt, both, pad, finish };
 }
 export function buildMap(def) {
-  const kit = makeKit(),
+  const kit = makeKit(def.detail),
     info = def.build(kit);
   return { center: V(), banners: [], heavy: null, ammo: [], pads: [], killY: -14, ...info, ...kit.finish() };
 }

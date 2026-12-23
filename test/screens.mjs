@@ -46,7 +46,7 @@ await p.waitForFunction(() => NG.game.phase === 'end', null, { timeout: 15000 })
 await p.waitForTimeout(500);
 await shot('end');
 await p.close();
-const q = await open('file:///home/user/nachglut/dist/nachglut.html');
+const q = await open('file://' + process.cwd() + '/dist/nachglut.html');
 await q.waitForFunction(
   () => {
     const e = document.getElementById('bSolo');

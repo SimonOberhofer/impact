@@ -1,11 +1,64 @@
-// "Abendwacht": two bases, a raised sundial in the middle and a gallery over the side lane.
+import { parts } from './parts.js';
+// Citadel: two bases, a raised sundial in the middle and a gallery over the side lane.
 export default {
-  id: 'abendwacht',
-  name: 'Abendwacht',
-  desc: 'Zitadelle im Abendlicht, Mitte ist Trumpf.',
+  id: 'citadel',
+  name: 'Citadel',
+  desc: 'Marble fortress in the clouds. Hold the high middle.',
   players: [4, 8],
-  theme: {},
-  build({ THREE, V, launchVel, add, xf, box, ramp, cyl, glow, rockAt, both }) {
+  detail: 1.12,
+  theme: {
+    sun: [0.62, 0.52, 0.36],
+    sunCol: [2.25, 2.0, 1.7],
+    sky: {
+      horizon: [0.74, 0.8, 0.86],
+      mid: [0.36, 0.52, 0.72],
+      zenith: [0.07, 0.18, 0.38],
+      ground: [0.44, 0.48, 0.56],
+      glow: [0.95, 0.88, 0.8],
+      halo: [0.9, 0.75, 0.55],
+      cloudLo: [0.55, 0.62, 0.72],
+      cloudHi: [1.35, 1.3, 1.25],
+      planet: 1,
+      stars: 0.3
+    },
+    sea: { lo: [0.42, 0.5, 0.62], hi: [1.05, 1.05, 1.08] },
+    fog: { col: [0.6, 0.67, 0.76], density: 0.0034 },
+    glowCol: [3.4, 3.0, 2.3],
+    bannerCol: [0.5, 0.04, 0.06],
+    far: [0.42, 0.46, 0.52],
+    ember: [0.9, 0.9, 1.0],
+    tex: { stone: 'pavers' },
+    pal: {
+      stone: [
+        [0.52, 0.51, 0.49],
+        [0.4, 0.41, 0.43]
+      ],
+      floor: [
+        [0.4, 0.41, 0.43],
+        [0.26, 0.29, 0.34]
+      ],
+      copper: [
+        [0.36, 0.27, 0.16],
+        [0.12, 0.38, 0.33]
+      ],
+      dark: [
+        [0.2, 0.21, 0.24],
+        [0.15, 0.16, 0.19]
+      ],
+      rock: [
+        [0.42, 0.43, 0.46],
+        [0.28, 0.3, 0.34]
+      ],
+      trim: [
+        [0.86, 0.66, 0.32],
+        [0.7, 0.5, 0.24]
+      ]
+    },
+    albedo: { stone: [1.0, 1.0, 1.0], floor: [0.85, 0.86, 0.9], copper: [0.35, 0.5, 0.48], dark: [0.4, 0.42, 0.46] }
+  },
+  build(kit) {
+    const { THREE, V, launchVel, add, xf, box, ramp, cyl, glow, rockAt, both } = kit,
+      { cover, wall } = parts(kit);
     const C = { sym: false };
     // ---------- floor plates
     box(0, -2, 0, 64, 2, 32, 'floor', { ...C, b: 0.12, seg: 0.8 });
@@ -58,10 +111,11 @@ export default {
       box(0, 3.2, 4.35 * s, 0.9, 5.0, 0.7, 'copper', { b: 0.1, solid: true });
     }
     // ---------- mid cover
-    box(10.5, 0, -7.2, 3.4, 1.25, 1.1, 'stone', { b: 0.09, seg: 0.5 });
-    box(10.5, 1.22, -7.2, 3.5, 0.12, 1.2, 'copper', { b: 0.03 });
-    box(3.5, 0, -10.8, 1.2, 1.25, 3.2, 'stone', { b: 0.09, seg: 0.5 });
-    box(3.5, 1.22, -10.8, 1.3, 0.12, 3.3, 'copper', { b: 0.03 });
+    // screens join the big pillars, each with one doorway; a balustrade marks the bridge head
+    wall('x', -9.6, 8.4, 15.8, 0, 3.1, 0.7, [[10.6, 13, 2.5]]);
+    wall('x', 9.4, 10, 15.8, 0, 3.1, 0.7, [[11.6, 14, 2.5]]);
+    cover(3.4, -13.6, 2.6, 0.8, 1.2);
+    cover(-3.4, -13.6, 2.6, 0.8, 1.2);
     for (const [x, z, h] of [
       [16.5, -9.6, 6.2],
       [16.5, 9.4, 4.4]
@@ -74,7 +128,6 @@ export default {
     }
     box(18.6, 0, -2.2, 0.9, 2.9, 6.2, 'stone', { b: 0.1, seg: 0.6 });
     box(18.6, 2.86, -2.2, 1.1, 0.16, 6.4, 'copper', { b: 0.04 });
-    box(20.4, 0, -4.9, 2.8, 1.2, 0.8, 'stone', { b: 0.08, seg: 0.5 });
     // ---------- base (x+ side; the other half is rotated)
     box(28.1, 0, 0, 7.8, 2.4, 18, 'stone', { b: 0.1, seg: 0.8 });
     box(24.15, 2.02, 0, 0.25, 0.36, 18.2, 'copper', { b: 0.04 });
@@ -87,7 +140,7 @@ export default {
     box(24.9, 7.45, 0, 0.5, 0.8, 13.4, 'copper', { b: 0.08 });
     for (const z of [-5.8, 5.8]) {
       box(25.4, 2.4, z * 1.03, 1.0, 5.2, 1.0, 'stone', { b: 0.1, seg: 0.6 });
-      box(25.4, 2.4, z * 1.03, 1.4, 0.4, 1.4, 'dark', { b: 0.06 });
+      box(25.4, 2.4, z * 1.03, 1.4, 0.38, 1.4, 'dark', { b: 0.06 });
       box(25.4, 6.9, z * 1.03, 1.4, 0.3, 1.4, 'copper', { b: 0.05 });
     }
     box(24.65, 2.4, -1.4, 0.5, 1.0, 5.2, 'stone', { b: 0.07, seg: 0.5 });
@@ -116,12 +169,12 @@ export default {
     box(17.2, 4.5, 17.45, 4.2, 1.0, 0.45, 'stone', { b: 0.06, seg: 0.5 });
     box(24.2, 4.5, 17.45, 2.6, 1.0, 0.45, 'stone', { b: 0.06, seg: 0.5 });
     box(15, 4.5, 21.6, 1.4, 1.35, 1.0, 'stone', { b: 0.07, seg: 0.5 });
-    // lane under the gallery + garden end
-    box(16.6, 0, 19.4, 1.0, 1.3, 3.2, 'stone', { b: 0.08, seg: 0.5 });
-    box(9.6, 0, 22.4, 2.6, 1.15, 1.0, 'stone', { b: 0.08, seg: 0.5 });
-    box(9.4, 0, -21.4, 2.6, 1.2, 1.0, 'stone', { b: 0.08, seg: 0.5 });
-    box(14.6, 0, -18.4, 1.0, 1.9, 3.0, 'stone', { b: 0.08, seg: 0.5 });
-    box(21.8, 0, -21.8, 2.2, 1.2, 2.2, 'stone', { b: 0.1, seg: 0.5 });
+    // lanes: one gate across each, plus a line of low walls
+    wall('z', 16.4, 17.0, 22.2, 0, 4.0, 0.6, [[18.6, 21, 2.7]]);
+    cover(9.6, 22.6, 3, 0.8, 1.15);
+    wall('z', 12.6, -24, -16, 0, 3.3, 0.7, [[-20.6, -18.2, 2.6]]);
+    cover(18.4, -23.4, 3, 0.8, 1.15);
+    cover(6.8, -23.4, 3, 0.8, 1.15);
     box(23.8, 0, -18, 0.4, 0.9, 7, 'stone', { b: 0.06, seg: 0.6 });
     // ---------- outer arches (landmarks) and spires
     const arch = (x, z, r, ry, y = 0) => {

@@ -15,7 +15,7 @@ await p.addInitScript(() => {
       else window.__held = f;
     });
 });
-await p.goto('file:///home/user/nachglut/dist/dev.html');
+await p.goto('file://' + process.cwd() + '/dist/dev.html');
 await p.waitForFunction('window.READY', null, { timeout: 90000 });
 await p.evaluate(() => {
   window.__raf = false;
