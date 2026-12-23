@@ -1,4 +1,4 @@
-# IMPACT
+# TRIGGER//IMPACT
 
 A fast arena shooter in a single HTML file. Up to eight players, bots for empty seats, no game server:
 the players' browsers connect to each other directly.
@@ -13,7 +13,8 @@ Open `impact.html` in a current Chrome, Edge or Firefox.
 
 All keys and controller buttons can be changed under **Controls**.
 
-The website is https://simonoberhofer.github.io/impact/. Every push to `main` updates it (`.github/workflows/pages.yml`).
+The website is on GitHub Pages, at `https://simonoberhofer.github.io/<name of the repository>/`. Every push to `main` updates it (`.github/workflows/pages.yml`).
+Nothing in the game knows that name: the build reads it from the address of the repository.
 The file works without it. People on the website and with the file can share a room as long as both show the same version.
 
 The connection is WebRTC. Public relays only pass on the
@@ -43,6 +44,7 @@ After changing a cut in `src/audio/handling.js` or a finished recording in `src/
 | `src/weapons/`                                                  | balance (`data.js`), models, animations (`clips.js`), first-person view; newer weapons have a file each                                                                             |
 | `src/avatar.js`, `src/avatar/`                                  | the soldier seen from outside: how each weapon is held (`holds.js`), walking, aiming, reloading                                                                                     |
 | `src/ui/`                                                       | menus, HUD, crosshairs, health bar, icons, 3D stage                                                                                                                                 |
+| `src/ui/logo.js`                                                | the name of the game and the logo, for the menu and the loading screen                                                                                                              |
 | `src/capture.js`                                                | mouse capture, full screen and Esc                                                                                                                                                  |
 | `src/input.js`, `src/keys.js`                                   | keyboard, mouse and controller; default keys, the player's own keys and what a key is called                                                                                        |
 | `src/audio.js`, `src/audio/`                                    | playback and all sounds: shots (`guns.js`) and reloading (`handling.js`) and footsteps (`movement.js`) from recordings, the rest synthesised at start-up (`synth.js`, `effects.js`) |

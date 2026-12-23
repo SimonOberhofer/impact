@@ -2,8 +2,6 @@
 import { cleanCode } from './net.js';
 import { $ } from './ui/dom.js';
 
-/** where the game is on the web. The file on somebody's disk uses it for invite links too */
-const SITE = 'https://simonoberhofer.github.io/impact/';
 /** a host that fell silent may only have hiccuped: this long (ms) it is looked for before somebody replaces it */
 const PROBE = 3500,
   /** head start of everybody further up the line of succession */
@@ -22,7 +20,11 @@ const ERRORS = {
 const SEAT = 'impact-seat',
   ROOM = 'impact-room';
 
-export const inviteLink = code => (/^https?:/.test(location.protocol) ? location.href.split('#')[0] : SITE) + '#' + code;
+/** the page somebody plays on, wherever that is. The file on a disk leads to the website (SITE, see build.mjs), or gives the bare code if there is none */
+export const inviteLink = code => {
+  const page = /^https?:/.test(location.protocol) ? location.href.split('#')[0] : SITE;
+  return page ? page + '#' + code : code;
+};
 const invited = () => {
   const c = cleanCode(location.hash.slice(1));
   return c.length === 6 ? c : '';

@@ -1,4 +1,4 @@
-/* IMPACT: black, white, grey. Colour belongs to the maps and to the players.
+/* TRIGGER//IMPACT: black, white, grey. Colour belongs to the maps and to the players.
    Everything is cut at the same slant (--cut), type is one variable face that gets squeezed and stretched. */
 :root {
   --black: #0b0b0c;
@@ -1014,7 +1014,7 @@ tr.dv td {
   display: none;
   background:
     linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.72) 40%, rgba(8, 8, 9, 0) 66%),
-    linear-gradient(180deg, rgba(8, 8, 9, 0.62) 0, rgba(8, 8, 9, 0) 36%);
+    linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.5) 22%, rgba(8, 8, 9, 0) 40%);
 }
 body.m #shade {
   display: block;
@@ -1939,7 +1939,7 @@ select {
   left: 3.4vw;
   top: 6.45vh;
   width: calc(93.2vw * 0.985);
-  height: 18.9vh; /* cap height 0.675 of a font size of 1.12 * 25vh */
+  height: 18.9vh; /* the tallest letters Shards draws: 0.756 of 25vh */
   overflow: visible;
 }
 #loadS div {
