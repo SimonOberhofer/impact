@@ -15,9 +15,9 @@ export const MODES = {
     team: false,
     time: 420,
     unit: 'Weapon',
-    desc: 'Every kill brings the next weapon. Melee sends your victim one back.'
+    desc: 'Every kill brings a new weapon. Melee sets others back.'
   },
-  tdm: { name: 'Team Deathmatch', limit: 40, team: true, time: 480, unit: 'Kills', desc: 'First team to 40 kills wins.' },
+  tdm: { name: 'Team Deathmatch', short: 'Team', limit: 40, team: true, time: 480, unit: 'Kills', desc: 'First team to 40 kills wins.' },
   zones: { name: 'Zones', limit: 250, team: true, time: 480, unit: 'Points', desc: 'Hold the zones A, B and C. First team to 250 points wins.' }
 };
 /** kills needed in a free-for-all, by head count */

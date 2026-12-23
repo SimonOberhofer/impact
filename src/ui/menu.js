@@ -10,7 +10,7 @@ import { buildControls, buildSettings } from './options.js';
 
 const TITLES = { home: 'IMPACT', lobby: 'LOBBY', loadout: 'LOADOUT', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
 /** [id, name] of every mode, for the pickers */
-export const MODE_LIST = Object.entries(MODES).map(([k, m]) => [k, m.name]);
+export const MODE_LIST = Object.entries(MODES).map(([k, m]) => [k, m.short || m.name]);
 export const SKILLS = ['Easy', 'Normal', 'Hard'];
 
 /** home rows: [key, label, icon, details]. The first button in the details is the action of the row */
