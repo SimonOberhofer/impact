@@ -196,11 +196,13 @@ export class Game {
     av.update(dt, s, p.alive);
     if (!p.alive) return;
     const speed = Math.hypot(s.v.x, s.v.z);
-    if (s.grounded && !s.sliding && speed > 4.6 && s.crouch < 0.5) {
+    const landed = s.grounded && p.airT > 0.2;
+    p.airT = s.grounded ? 0 : p.airT + dt;
+    if (landed || (s.grounded && !s.sliding && speed > 4.6 && s.crouch < 0.5)) {
       p.stepD += speed * dt;
-      if (p.stepD > 2.5) {
+      if (landed || p.stepD > 2.5) {
         p.stepD = 0;
-        this.sound.step(this.world.ground(s.p), { pos: s.p, vol: s.sprint ? 1 : 0.75, quiet: 24, ref: 4, wet: 0.15 });
+        this.sound.step(this.world.ground(s.p), { pos: s.p, vol: landed || s.sprint ? 1 : 0.75, quiet: 24, ref: 4, wet: 0.15 });
       }
     }
     if (p.glowT > 0) {

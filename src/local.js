@@ -35,7 +35,10 @@ const FEEL = {
   land(mv) {
     const q = clamp((mv.landV - 2) / 14, 0, 1.4);
     if (q <= 0.02) return;
-    this.sound.play('land', { vol: 0.25 + q * 0.7 });
+    this.sound.step(this.world.ground(mv.pos), { vol: 0.7 + q * 0.5, wet: 0.12 });
+    this.stepD = 0;
+    // from high up the body comes down behind the feet
+    if (q > 0.7) this.sound.play('land', { vol: 0.7 * q });
     this.dip.kick(-1.9 * q - 0.3);
     this.vm.sPos.kick(0, -0.35 * q, 0);
     this.vm.sRot.kick(-60 * q, 0, rnd(-20, 20) * q);

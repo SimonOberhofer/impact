@@ -108,7 +108,7 @@ export class Player {
     this.crated = false; // the heavy weapon came out of a Supply Drop
     this.heal = null; // steps still to come after a kill
     this.spotT = -9;
-    this.stepD = this.glowT = 0;
+    this.stepD = this.airT = this.glowT = 0;
   }
   /** forgets how the others were seen so far: their positions now come over another way, with other clocks */
   resync() {
