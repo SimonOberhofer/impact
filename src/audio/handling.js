@@ -3,6 +3,7 @@
 // SpringySpringo (assaultriflereload1_0, gunreload1, shotguncock_0), LFA (equipmentclicks, equipment_clicks3) and
 // BMacZero (clipload, singlebullet1), the last four from opengameart.org.
 import DATA from './recordings.bake.js';
+import { reader } from './recorded.js';
 import { SR, level } from './synth.js';
 
 /** name: [recording, from, to] in seconds. After a change: node recordings.mjs <folder with the recordings> */
@@ -127,23 +128,7 @@ const WEAPON = {
   }
 };
 
-let bytes;
-const place = {};
-/** a cut as samples: 8 bits each, fine steps where it is quiet (see recordings.mjs) */
-function cut(name) {
-  if (!bytes) {
-    bytes = typeof DATA === 'string' ? Uint8Array.from(atob(DATA), c => c.charCodeAt(0)) : DATA;
-    let at = 0;
-    for (const c in CUTS) {
-      place[c] = at;
-      at += lengthOf(c);
-    }
-  }
-  return Float32Array.from(bytes.subarray(place[name], place[name] + lengthOf(name)), v => {
-    const x = (v - 64) / 63;
-    return (Math.sign(x) * (Math.pow(256, Math.abs(x)) - 1)) / 255;
-  });
-}
+const cut = reader(DATA, Object.keys(CUTS), lengthOf);
 /** the finished sounds as `weapon.movement`. `speed` on the samples says how much faster than recorded they play */
 export const HANDLING = {};
 for (const w in WEAPON)

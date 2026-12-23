@@ -92,17 +92,6 @@ export function knock(b, at, modes, v = 1) {
   const size = among(0.97, 1.03);
   for (const [f, d, mv] of modes) tone(b, at, f * size, f * size, 0, d, mv * v * among(0.85, 1.15));
 }
-/** the first contact: a few milliseconds of noise between two edges */
-export function tick(b, at, lo, hi, d, v) {
-  const low = new Filter(hi),
-    cut = new Filter(lo),
-    fade = Math.exp(-1 / (d * SR));
-  let e = v;
-  each(b, at, d * 8, () => {
-    cut.go(low.go(noise()));
-    return cut.high * (e *= fade);
-  });
-}
 /** a burst of noise between two edges that dies within d; `rough` breaks it up so that it tears instead of hissing */
 export function burst(b, at, lo, hi, d, v, rough = 0, attack = 0.0004) {
   const low = new Filter(hi),
@@ -236,11 +225,10 @@ export function shot(o) {
     });
   }
   for (const [f, d, v, at = 0] of o.metal || []) tone(b, at, f, f, 0, d, v);
-  if (o.act) tick(b, o.act[0], 900, 11000, 0.004, o.act[1] * 1.6);
   for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * o.drive);
   echo(b, o.tail, o.tailV);
   if (o.rubble) grit(b, 0.12, o.len * 0.7, o.rubble[0], 400, 4200, 0.008, o.rubble[1], 1.6);
-  const low = new Filter(o.cut || 30);
+  const low = new Filter(30);
   for (let i = 0; i < b.length; i++) {
     low.go(b[i]);
     b[i] = low.high;
