@@ -7,7 +7,7 @@ import { $, replay } from './dom.js';
 import { icon } from './icons.js';
 import { Shards } from './shards.js';
 import { Controls } from './controls.js';
-import { buildSettings } from './options.js';
+import { buildSettings, drawPace } from './options.js';
 
 const TITLES = { home: 'IMPACT', lobby: 'LOBBY', loadout: 'LOADOUT', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
 /** [id, name] of every mode, for the pickers */
@@ -78,6 +78,7 @@ export class Menu {
       this.title.set(TITLES[s]);
       if (s === 'home') this.refresh();
       if (s === 'loadout') this.loadout();
+      if (s === 'sett') drawPace(this);
     }
     if (was !== s) {
       replay($('wipe'), s ? 'go' : 'go out');

@@ -3,7 +3,8 @@ import { esc } from '../util.js';
 import { ACTIONS, RESERVED } from '../keys.js';
 import { $ } from './dom.js';
 
-const HELP = 'Pick a field, then press a key, mouse button or controller button. Delete empties it, Esc cancels.';
+const HELP = 'Pick a field, then press the new key. Delete empties it, Esc cancels.';
+const STICK = ['forward', 'back', 'left', 'right']; // the controller always walks with the stick
 const COLUMNS = ['key', 'second key', 'controller button'];
 
 /** waits for one key, or for one or two buttons of the controller. done(code) gets '' for Delete and null for Esc; returns a way to stop */
@@ -20,8 +21,13 @@ function listen(pad, keys, done) {
     },
     // what still follows the key or button must not press the field again
     swallow = (ms, ...types) => {
-      const signal = AbortSignal.timeout(ms);
-      for (const t of types) addEventListener(t, eat, { capture: true, once: true, signal });
+      const rest = new AbortController(),
+        once = e => {
+          rest.abort();
+          eat(e);
+        };
+      for (const t of types) addEventListener(t, once, { capture: true, signal: rest.signal });
+      setTimeout(() => rest.abort(), ms);
     };
   on('keydown', e => {
     eat(e);
@@ -46,7 +52,7 @@ function listen(pad, keys, done) {
     on('mouseup', e => {
       eat(e);
       if (e.button !== button || button > 4) return;
-      swallow(60, 'click', 'auxclick');
+      swallow(0, 'click', 'auxclick');
       end('M' + button);
     });
     on('wheel', e => {
@@ -106,7 +112,7 @@ export class Controls {
           const hit = this.keys.bind(action, i, code);
           this.save();
           this.sound.play('magin', { vol: 0.6 });
-          if (hit) text = `${label(hit.action)} ${this.keys.map[hit.action].some(Boolean) ? 'is now on ' + this.all(hit.action) : 'has no key now'}.`;
+          if (hit) text = `${label(hit.action)} ${hit.code ? 'is now on ' + this.keys.name(hit.code) : `has lost its ${COLUMNS[i]}`}.`;
         }
         this.draw(text);
         this.field(action, i).focus();
@@ -123,12 +129,6 @@ export class Controls {
   field(action, i) {
     return $('keys').querySelector(`[data-a=${action}][data-i="${i}"]`);
   }
-  all(action) {
-    return this.keys.map[action]
-      .filter(Boolean)
-      .map(c => this.keys.name(c))
-      .join(', ');
-  }
   say(t) {
     $('keyT').textContent = t;
   }
@@ -143,6 +143,7 @@ export class Controls {
           return (
             `<span class="${none ? 'none' : ''}">${name}</span>` +
             L.map((c, i) => {
+              if (i === 2 && STICK.includes(a)) return `<span>${a === STICK[0] ? 'Left stick' : ''}</span>`;
               const t = K.name(c) || (none && !i ? 'None' : '');
               return `<button data-a="${a}" data-i="${i}" class="${c ? '' : 'free'}" aria-label="${label(a)}, ${COLUMNS[i]}: ${esc(t || 'empty')}">${esc(t)}</button>`;
             }).join('')

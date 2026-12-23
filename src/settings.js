@@ -18,6 +18,8 @@ const DEFAULTS = {
   vol: 0.7,
   music: 0.5,
   quality: 'high',
+  pace: 1, // a new picture on every, every second, third or fourth refresh of the monitor
+  showFps: false,
   adsToggle: false,
   autoSprint: false,
   invert: false,
@@ -49,6 +51,7 @@ export function loadSettings() {
   if (WEAPONS[S.pri]?.slot !== 0) S.pri = DEFAULT_LOADOUT.pri;
   if (WEAPONS[S.spe]?.slot !== 1) S.spe = DEFAULT_LOADOUT.spe;
   if (!Object.hasOwn(ULTS, S.ult)) S.ult = DEFAULT_LOADOUT.ult;
+  if (![1, 2, 3, 4].includes(S.pace)) S.pace = 1;
   if (!COLORS.includes(S.color)) S.color = DEFAULTS.color;
   if (!MAPS.some(m => m.id === S.map)) S.map = '';
   if (!Object.hasOwn(MODES, S.mode)) S.mode = DEFAULTS.mode;

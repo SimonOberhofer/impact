@@ -17,13 +17,14 @@ const SLIDERS = [
 const SWITCHES = [
   ['adsToggle', 'Toggle aim'],
   ['autoSprint', 'Always sprint'],
+  ['showFps', 'Show FPS'],
   ['killcam', 'Killcam'],
   ['full', 'Full screen while playing'],
   ['invert', 'Invert Y axis'],
   ['rumble', 'Controller vibration']
 ];
 
-export function buildSettings({ set: S, save, sound, R }) {
+export function buildSettings({ set: S, save, sound, R, pace }) {
   const fill = e => e.style.setProperty('--v', (e.value - e.min) / (e.max - e.min));
   $('setl').innerHTML =
     SLIDERS.map(
@@ -31,6 +32,7 @@ export function buildSettings({ set: S, save, sound, R }) {
         `<label><span>${n}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${S[k]}"><output>${f(S[k])}</output></label>`
     ).join('') +
     `<label><span>Graphics</span><select id="qual"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>` +
+    `<label><span>Frame rate</span><select id="pace"></select></label>` +
     SWITCHES.map(([k, n]) => `<label><span>${n}</span><input type="checkbox" data-c="${k}" ${S[k] ? 'checked' : ''}></label>`).join('');
   for (const e of $('setl').querySelectorAll('[data-k]')) {
     const [k, , , , , f] = SLIDERS.find(q => q[0] === e.dataset.k);
@@ -57,4 +59,18 @@ export function buildSettings({ set: S, save, sound, R }) {
     R.setQuality(S.quality);
     save();
   };
+  $('pace').onchange = e => {
+    S.pace = +e.target.value;
+    save();
+  };
+  drawPace({ pace });
+}
+
+/** the numbers behind the choices are only known once the monitor has been measured, so this runs whenever the settings open */
+export function drawPace({ pace }) {
+  $('pace').innerHTML = pace
+    .choices()
+    .map(([n, text]) => `<option value="${n}">${text}</option>`)
+    .join('');
+  $('pace').value = pace.every;
 }

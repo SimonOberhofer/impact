@@ -11,6 +11,8 @@ Open `impact.html` in a current Chrome, Edge or Firefox.
 - **Create room** shows a six-character code. A click on it copies an invite link, which leads friends straight into the room.
   They can also open the website or the file, choose **Join room** and type the code in.
 
+All keys and controller buttons can be changed under **Controls**.
+
 The website is https://simonoberhofer.github.io/impact/. Every push to `main` updates it (`.github/workflows/pages.yml`).
 The file works without it. People on the website and with the file can share a room as long as both show the same version.
 
@@ -39,9 +41,11 @@ After changing a map, bake its light again: `node bake.mjs <map id> 64`.
 | `src/weapons/`                                                  | balance (`data.js`), models, animations (`clips.js`), first-person view                              |
 | `src/avatar.js`, `src/avatar/`                                  | the soldier seen from outside: how each weapon is held (`holds.js`), walking, aiming, reloading      |
 | `src/ui/`                                                       | menus, HUD, crosshairs, health bar, icons, 3D stage                                                  |
+| `src/input.js`, `src/keys.js`                                   | keyboard, mouse and controller; default keys, the player's own keys and what a key is called         |
 | `src/audio.js`, `src/audio/`                                    | playback and all sounds, synthesised at start-up                                                     |
 | `src/maps/`, `src/mapkit.js`, `src/surfaces.js`, `src/theme.js` | maps, their building blocks and materials                                                            |
 | `src/world.js`, `src/backdrop.js`                               | the loaded map with its light, and the sky and sea around it                                         |
+| `src/pace.js`                                                   | frame rate: measuring the monitor, the limit from the settings, the counter                          |
 | `src/net.js`                                                    | signalling and WebRTC links                                                                          |
 | `src/room.js`, `src/game/handover.js`                           | opening, joining, coming back, and the change of host                                                |
 | `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                                                           |
@@ -58,6 +62,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/screens.mjs            # pictures of every menu
     node test/replay.mjs cam         # countdown and killcam; `end`: scoreboard and best kill
+    node test/pace.mjs               # frame rate limit and counter
     node test/monkey.mjs 1 2         # random keys through whole matches
 
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
