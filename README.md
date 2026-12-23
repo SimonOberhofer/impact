@@ -28,12 +28,13 @@ After changing a map, bake its light again: `node bake.mjs <map id> 64`.
 | Path                                                            | Content                                                                 |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `src/main.js`                                                   | start-up, frame loop, glue between menu, network and match              |
-| `src/game.js`, `src/game/`                                      | rules and roles; combat, projectiles, pickups, replication              |
+| `src/game.js`, `src/game/`                                      | the match: rules (`host.js`), what everybody sees (`events.js`), combat |
 | `src/local.js`, `src/local/`                                    | the player at this machine: movement, gunplay, aim, ultimates           |
 | `src/weapons/`                                                  | balance (`data.js`), models, animations (`clips.js`), first-person view |
 | `src/ui/`                                                       | menus, HUD, crosshairs, health bar, icons, 3D stage                     |
 | `src/audio.js`, `src/audio/`                                    | playback and all sounds, synthesised at start-up                        |
 | `src/maps/`, `src/mapkit.js`, `src/surfaces.js`, `src/theme.js` | maps, their building blocks and materials                               |
+| `src/world.js`, `src/backdrop.js`                               | the loaded map with its light, and the sky and sea around it            |
 | `src/net.js`                                                    | signalling and WebRTC links                                             |
 | `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                              |
 
@@ -46,6 +47,10 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/rules.mjs              # healing, ultimates, explosives
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/screens.mjs            # pictures of every menu
+    node test/monkey.mjs 1 2         # random keys through whole matches
+
+The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
+that must not change the game can be checked against the version before it.
 
 `test/mp.mjs` and `test/mpmaps.mjs` connect real browser pages and need a local MQTT broker (9001),
 a PeerServer (9002) and `dist/dev.html` served on port 9003.

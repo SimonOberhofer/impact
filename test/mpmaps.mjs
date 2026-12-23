@@ -1,45 +1,10 @@
 // node test/mpmaps.mjs [broker] [map,map]   host and client play every map in turn: same map on both, pickups, rejoin mid-match, rotation
-import { chromium } from 'playwright';
-const br = process.argv[2] || 'ws://127.0.0.1:9001';
-const args = [
-  '--use-angle=swiftshader',
-  '--enable-unsafe-swiftshader',
-  '--disable-features=WebRtcHideLocalIpsWithMdns',
-  '--autoplay-policy=no-user-gesture-required',
-  '--disable-renderer-backgrounding',
-  '--disable-background-timer-throttling',
-  '--disable-backgrounding-occluded-windows'
-];
-const bs = [];
-const mk = async n => {
-  const b = await chromium.launch({ args });
-  bs.push(b);
-  const p = await b.newPage({ viewport: { width: 320, height: 180 } });
-  p.on('console', m => /ReadPixels|GPU stall|non-indexed/.test(m.text()) || console.log(n, 'LOG', m.text().slice(0, 500)));
-  p.on('pageerror', e => console.log(n, 'ERR', e.stack.slice(0, 500)));
-  await p.addInitScript(n => localStorage.setItem('impact', JSON.stringify({ quality: 'low', full: false, name: n, mode: 'ffa', roomBots: 3 })), n);
-  await p.goto('http://127.0.0.1:9003/?broker=' + br);
-  await p.waitForFunction('window.READY', null, { timeout: 60000 });
-  await p.evaluate(() => {
-    const r = NG.R.render.bind(NG.R);
-    let n = 0;
-    NG.R.render = d => {
-      if (n++ % 400 === 0) r(d);
-    };
-  });
-  return p;
-};
-const ok = (c, t) => console.log(c ? 'ok  ' : 'FAIL', t);
-const [H, C] = await Promise.all([mk('Hostine'), mk('Clemens')]);
-await H.hover('[data-r=create]');
-await H.click('#bHost');
-await H.waitForFunction(() => /open/.test(document.getElementById('lstat').textContent), null, { timeout: 15000 });
-const code = await H.textContent('#codeB');
-ok(/^[A-Z0-9]{6}$/.test(code), 'room ' + code);
-let t = Date.now();
-await C.hover('[data-r=join]');
-await C.fill('#code', code.toLowerCase());
-await C.click('#fJoin button');
+import { ok } from './_page.mjs';
+import { closeAll, enter, host, join, skipFrames } from './_room.mjs';
+const [H, C] = await Promise.all([join('Hostine'), join('Clemens')]);
+const code = await host(H);
+const t = Date.now();
+await enter(C, code.toLowerCase());
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 console.log('join took', Date.now() - t, 'ms');
 for (const id of (process.argv[3] || 'moonwell,bazaar,northwatch,depot,overgrowth,skyline,citadel').split(',')) {
@@ -57,9 +22,8 @@ for (const id of (process.argv[3] || 'moonwell,bazaar,northwatch,depot,overgrowt
   if (id === 'northwatch') {
     await C.reload();
     await C.waitForFunction('window.READY', null, { timeout: 60000 });
-    await C.hover('[data-r=join]');
-    await C.fill('#code', code);
-    await C.click('#fJoin button');
+    await skipFrames(C);
+    await enter(C, code);
     await C.waitForFunction(() => NG.game.me?.alive, null, { timeout: 30000 });
     ok((await C.evaluate(() => NG.world.id)) === id, 'rejoining mid-match loads the right map');
   }
@@ -84,4 +48,4 @@ for (let i = 0; i < 3; i++) {
   ok(a && a === c && a !== prev, `rotation ${prev} -> ${a} / ${c}`);
   prev = a;
 }
-for (const b of bs) await b.close();
+await closeAll();

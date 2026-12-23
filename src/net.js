@@ -288,13 +288,11 @@ class Link {
     this.u.binaryType = 'arraybuffer';
     this.rtt = 0;
     this.r.onopen = this.u.onopen = () => {
-      if (!this.open && !this.gone && this.r.readyState === 'open' && this.u.readyState === 'open') {
-        this.open = true;
-        clearTimeout(this.to);
-        this.net._open();
-      }
+      if (this.r.readyState === 'open' && this.u.readyState === 'open') this.opened();
     };
     this.r.onmessage = e => {
+      // the first message can overtake the open event of the other channel, and its answer must not get lost
+      this.opened();
       let m;
       try {
         m = JSON.parse(e.data);
@@ -314,6 +312,12 @@ class Link {
       if (s === 'failed') this.end();
       else if (s === 'disconnected') this.dt = setTimeout(() => this.end(), 5000);
     };
+  }
+  opened() {
+    if (this.open || this.gone) return;
+    this.open = true;
+    clearTimeout(this.to);
+    this.net._open();
   }
   end() {
     if (this.gone) return;

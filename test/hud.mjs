@@ -1,24 +1,7 @@
 // node test/hud.mjs [out prefix]   a match in stills: start, fight, damage, death, scoreboard, end -> /tmp/h_*.jpg
-import { open } from './_page.mjs';
+import { open, run, solo } from './_page.mjs';
 const { b, p } = await open({ w: 1440, h: 810, settings: { quality: 'medium', bots: 5, map: process.env.MAP || 'depot', skill: 0 } });
-await p.evaluate(() => {
-  window.__raf = false;
-  document.getElementById('bSolo').click();
-  NG.show(null);
-  document.getElementById('click').hidden = true;
-});
-const run = s =>
-  p.evaluate(s => {
-    const N = NG,
-      n = Math.max(1, Math.round(s * 60));
-    for (let i = 0; i < n - 1; i++) {
-      N.world.update(1 / 60);
-      N.step(1 / 60, true);
-      N.fx.update(1 / 60);
-      N.hud.t += 1 / 60;
-    }
-    N.frame(1 / 60);
-  }, s);
+await solo(p);
 const shot = async n => {
   await p.evaluate(() =>
     document.getAnimations().forEach(a => {
@@ -28,7 +11,7 @@ const shot = async n => {
   );
   await p.screenshot({ path: `/tmp/h_${n}.jpg`, type: 'jpeg', quality: 85 });
 };
-await run(0.4);
+await run(p, 0.4);
 await shot('start');
 await p.evaluate(() => {
   document.getElementById('big').className = '';
@@ -47,7 +30,7 @@ await p.evaluate(() => {
   const c = L.cam.position.clone().addScaledVector(L.dir(), 9);
   NG.hud.hit(o, 34, true, c, false);
 });
-await run(0.02);
+await run(p, 0.02);
 await p.evaluate(() => {
   const G = NG.game,
     o = [...G.players.values()].find(x => x !== G.me);
@@ -55,7 +38,7 @@ await p.evaluate(() => {
   o.s.p.x += 6;
   G.damage(G.me, o, 135, false, 'ak', [0, 0, 0]);
 });
-await run(0.12);
+await run(p, 0.12);
 await shot('hurt');
 await p.evaluate(() => {
   const G = NG.game;
@@ -66,7 +49,7 @@ await p.evaluate(() => {
     true
   );
 });
-await run(0.6);
+await run(p, 0.6);
 await shot('dead');
 await p.evaluate(() => {
   NG.game.left = 0.01;

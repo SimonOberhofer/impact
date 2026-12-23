@@ -1,21 +1,10 @@
 // node test/artifacts.mjs [frames]   looks for broken pixels (NaN, infinity, half-float overflow) in the HDR picture before bloom can smear them
-import { chromium } from 'playwright';
+import { open, solo } from './_page.mjs';
 const N = +process.argv[2] || 60;
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const p = await b.newPage({ viewport: { width: 480, height: 270 } });
-p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 400)));
-await p.addInitScript(() => {
-  const o = requestAnimationFrame.bind(window);
-  window.__raf = true;
-  window.requestAnimationFrame = f => o(t => window.__raf && f(t));
-});
-await p.goto('file://' + process.cwd() + '/dist/dev.html');
-await p.waitForFunction('window.READY', null, { timeout: 60000 });
+const { b, p } = await open({ w: 480, h: 270, settings: { quality: 'high', bots: 5 } });
+await solo(p);
 const r = await p.evaluate(N => {
-  document.getElementById('bSolo').click();
-  window.__raf = false;
-  NG.show(null);
-  const { game: G, local: L, R, THREE: T } = NG,
+  const { game: G, local: L, R } = NG,
     gl = R.gl,
     out = { bad: [], max: 0, frames: 0 };
   const probe = (R.probe = (rt, tag) => {
@@ -43,9 +32,7 @@ const r = await p.evaluate(N => {
     }
   };
   step(30);
-  const ids = Object.keys(NG.WEAPONS || {}).length
-    ? Object.keys(NG.WEAPONS)
-    : ['m4', 'mp5', 'ak', 'm16', 'python', 'r870', 'awm', 'm79', 'fusion', 'beam', 'rpg'];
+  const ids = ['m4', 'mp5', 'ak', 'm16', 'python', 'r870', 'awm', 'm79', 'fusion', 'beam', 'rpg'];
   const sun = NG.world.sun;
   for (let f = 0; f < N; f++) {
     const me = G.me;
@@ -76,4 +63,4 @@ const r = await p.evaluate(N => {
 }, N);
 console.log(JSON.stringify({ frames: r.frames, brightest: Math.round(r.max), broken: r.bad.length, sample: r.bad.slice(0, 12) }));
 await b.close();
-process.exit(r.bad.length ? 1 : 0);
+process.exit(r.bad.length || p.errors.length ? 1 : 0);

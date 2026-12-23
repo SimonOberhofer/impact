@@ -1,50 +1,13 @@
 // node test/mp.mjs <brokers>   three real browser pages connected through WebRTC
-import { chromium } from 'playwright';
-const br = process.argv[2] || 'ws://127.0.0.1:9001';
-const args = [
-  '--use-angle=swiftshader',
-  '--enable-unsafe-swiftshader',
-  '--disable-features=WebRtcHideLocalIpsWithMdns',
-  '--autoplay-policy=no-user-gesture-required',
-  '--disable-renderer-backgrounding',
-  '--disable-background-timer-throttling',
-  '--disable-backgrounding-occluded-windows'
-];
-const bs = [];
-const mk = async n => {
-  const b = await chromium.launch({ args });
-  bs.push(b);
-  const p = await b.newPage({ viewport: { width: 320, height: 180 } });
-  p.on('console', m => /ReadPixels|GPU stall|non-indexed/.test(m.text()) || console.log(n, 'LOG', m.text().slice(0, 500)));
-  p.on('pageerror', e => console.log(n, 'ERR', e.stack.slice(0, 500)));
-  await p.addInitScript(n => localStorage.setItem('impact', JSON.stringify({ quality: 'low', full: false, name: n, mode: 'ffa', roomBots: 3 })), n);
-  await p.goto('http://127.0.0.1:9003/?broker=' + br);
-  await p.waitForFunction('window.READY', null, { timeout: 60000 });
-  await p.evaluate(() => {
-    const r = NG.R.render.bind(NG.R);
-    let n = 0;
-    NG.R.render = d => {
-      if (n++ % 400 === 0) r(d);
-    };
-  });
-  return p;
-};
-const ok = (c, t) => console.log(c ? 'ok  ' : 'FAIL', t);
-const [H, C, D] = await Promise.all([mk('Hostine'), mk('Clemens'), mk('Dora')]);
-await C.hover('[data-r=join]');
-await C.fill('#code', 'ZZZZZZ');
-await C.click('#fJoin button');
+import { ok } from './_page.mjs';
+import { closeAll, enter, host, join } from './_room.mjs';
+const [H, C, D] = await Promise.all([join('Hostine'), join('Clemens'), join('Dora')]);
+await enter(C, 'ZZZZZZ');
 await C.waitForFunction(() => /No room/.test(document.getElementById('stat').textContent), null, { timeout: 25000 });
 ok(1, 'unknown code gives a clear message');
-await H.hover('[data-r=create]');
-await H.click('#bHost');
-await H.waitForFunction(() => /open/.test(document.getElementById('lstat').textContent), null, { timeout: 15000 });
-const code = await H.textContent('#codeB');
-ok(/^[A-Z0-9]{6}$/.test(code), 'room ' + code);
-let t = Date.now();
-await C.hover('[data-r=join]');
-await C.fill('#code', code.toLowerCase());
-await C.click('#fJoin button');
+const code = await host(H);
+const t = Date.now();
+await enter(C, code.toLowerCase());
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 console.log('join took', Date.now() - t, 'ms');
 ok(await H.evaluate(() => [...NG.game.players.values()].filter(p => !p.bot).length === 2), 'host sees two people');
@@ -62,23 +25,10 @@ for (const p of [H, C])
   await p.evaluate(() => {
     document.getElementById('click').hidden = true;
   });
-const D2 = (async () => {
-  await D.hover('[data-r=join]');
-  await D.fill('#code', code);
-  await D.click('#fJoin button');
-  await D.waitForFunction(() => NG.game.me?.alive, null, { timeout: 30000 });
-  ok(1, 'late join spawns into the running match');
-})();
-await D2;
+await enter(D, code);
+await D.waitForFunction(() => NG.game.me?.alive, null, { timeout: 30000 });
+ok(1, 'late join spawns into the running match');
 await H.waitForTimeout(1500);
-// a log of deaths helps when something below fails
-await H.evaluate(() => {
-  const k = NG.game.kill.bind(NG.game);
-  NG.game.kill = (v, by, w, ...r) => {
-    console.log('kill', v.name, 'by', by?.name, w);
-    k(v, by, w, ...r);
-  };
-});
 // freeze bots, line players up, compare replicated positions
 await H.evaluate(() => {
   NG.game.strikes.length = 0;
@@ -195,4 +145,4 @@ ok(1, 'back to lobby');
 await H.click('#bLeave');
 await C.waitForFunction(() => /host/.test(document.getElementById('stat').textContent) && NG.game.phase === 'menu', null, { timeout: 9000 });
 ok(1, 'host leaving is explained');
-for (const b of bs) await b.close();
+await closeAll();

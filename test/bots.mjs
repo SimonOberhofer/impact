@@ -1,28 +1,8 @@
 // bots only, many minutes of simulated play per mode: node test/bots.mjs ffa|tdm minutes skill map
-import { chromium } from 'playwright';
+import { open, solo } from './_page.mjs';
 const [, , mode = 'ffa', min = '4', skill = '1', map = ''] = process.argv;
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const p = await b.newPage({ viewport: { width: 320, height: 180 } });
-p.on('console', m => /ReadPixels|GPU stall|non-indexed/.test(m.text()) || console.log('LOG', m.text().slice(0, 400)));
-p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 500)));
-await p.addInitScript(
-  ([m, s, map]) => {
-    localStorage.setItem('impact', JSON.stringify({ quality: 'low', full: false, name: 'S', mode: m, bots: 7, skill: +s, map }));
-    const o = requestAnimationFrame.bind(window);
-    window.__raf = true;
-    window.requestAnimationFrame = f =>
-      o(t => {
-        if (window.__raf) f(t);
-      });
-  },
-  [mode, skill, map]
-);
-await p.goto('file://' + process.cwd() + '/dist/dev.html');
-await p.waitForFunction('window.READY', null, { timeout: 60000 });
-await p.evaluate(() => {
-  window.__raf = false;
-  document.getElementById('bSolo').click();
-});
+const { b, p } = await open({ w: 320, h: 180, settings: { name: 'S', mode, bots: 7, skill: +skill, map } });
+await solo(p);
 if (mode === 'tdm')
   await p.evaluate(() => {
     const G = NG.game;
@@ -31,7 +11,7 @@ if (mode === 'tdm')
   });
 const r = await p.evaluate(min => {
   const G = NG.game,
-    st = { cause: {}, dist: [], heavy: 0, spark: 0, ends: 0, still: 0, n: 0, below: 0, ttk: [] };
+    st = { cause: {}, dist: [], ends: 0, still: 0, n: 0 };
   const on = G.on.bind(G);
   G.on = e => {
     if (e.k === 'kill') {
@@ -42,10 +22,8 @@ const r = await p.evaluate(min => {
       if (G.mode.team && a && v && a !== v && a.team === v.team) st.friendly = (st.friendly || 0) + 1;
     }
     if (e.k === 'end') st.ends++;
-    if (e.k === 'pk-' && e.b >= 0) st[e.b] = 0;
     on(e);
   };
-  NG.show(null);
   const N = min * 60 * 30,
     prev = new Map();
   const t0 = performance.now();
@@ -56,7 +34,7 @@ const r = await p.evaluate(min => {
       NG.local.mv.vel.set(0, 0, 0);
     }
     G.update(1 / 30, false);
-    NG.local.update(1 / 30, NG.input.poll(1 / 30));
+    NG.local.update(1 / 30, NG.input.poll());
     NG.fx.update(1 / 30);
     if (i % 30 === 0)
       for (const q of G.players.values())
@@ -78,3 +56,4 @@ const r = await p.evaluate(min => {
 }, +min);
 console.log(mode, skill, JSON.stringify(r));
 await b.close();
+process.exit(p.errors.length || r.nan || r.friendly ? 1 : 0);
