@@ -103,7 +103,12 @@
         <div id="cols"></div>
       </aside>
       <section id="lobby" hidden>
-        <button id="codeB" title="Copy invite code"></button>
+        <div id="invite">
+          <button id="codeB"></button>
+          <button id="codeC" class="btn">Copy code</button>
+          <output id="link" title="Invite link"></output>
+          <button id="linkC" class="btn">Copy link</button>
+        </div>
         <p id="lstat" role="status"></p>
         <div class="two">
           <div>
@@ -118,15 +123,19 @@
         </div>
       </section>
       <section id="loadout" hidden>
+        <div id="kits"></div>
         <div id="load"></div>
-        <div class="acts"><button class="btn pri" data-back>Done</button></div>
+        <div class="acts">
+          <button class="btn pri" data-back>Done</button><label for="kitN">Name</label><input id="kitN" autocomplete="off" spellcheck="false" />
+          <p id="loadH"></p>
+        </div>
       </section>
       <section id="pause" hidden>
-        <p id="pcode"></p>
         <div class="acts col">
           <button id="bRes" class="btn pri">Resume</button><button class="btn" data-go="loadout">Loadout</button
           ><button class="btn" data-go="sett">Settings</button><button class="btn" data-go="help">Controls</button
-          ><button id="bToLobby" class="btn">Back to lobby</button><button id="bQuit" class="btn">Leave match</button>
+          ><button id="bInvite" class="btn">Copy invite link</button><button id="bToLobby" class="btn">Back to lobby</button
+          ><button id="bQuit" class="btn">Leave match</button>
         </div>
       </section>
       <section id="sett" hidden>

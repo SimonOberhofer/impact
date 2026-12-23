@@ -23,7 +23,7 @@ await H.evaluate(ids => {
   const G = NG.game,
     [c, d] = ids.map(i => G.players.get(i));
   for (const p of G.players.values()) if (p.bot) p.brain.update = () => {};
-  Object.assign(c, { k: 5, score: 5, streak: 3 });
+  Object.assign(c, { k: 5, score: 5, streak: 3, pts: 777 });
   Object.assign(d, { k: 2, score: 2, d: 4, w: 1 });
   if (G.zones.length) {
     Object.assign(G.zones[1], { o: 1, c: 1 });
@@ -70,7 +70,7 @@ const state = p =>
       host: G.hostId,
       me: G.myId,
       left: G.left,
-      pl: G.roster.map(p => [p.name, p.k, p.d, p.score, p.w]).sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+      pl: G.roster.map(p => [p.name, p.k, p.d, p.score, p.w, p.pts]).sort((a, b) => (a[0] < b[0] ? -1 : 1)),
       bots: G.roster.filter(p => p.bot).length,
       room: NG.net.code
     };
@@ -80,6 +80,10 @@ ok(n.host === before.line[0] && o.host === n.host, 'both agree on the host');
 ok(n.room === code && o.room === code, 'the room keeps its code');
 const row = (s, name) => JSON.stringify(s.pl.find(p => p[0] === name));
 ok(row(n, 'Clemens').startsWith('["Clemens",5') && row(o, 'Clemens').startsWith('["Clemens",5'), 'score kept: ' + row(o, 'Clemens'));
+ok(
+  [n, o].every(s => JSON.parse(row(s, 'Clemens')).at(-1) >= 777),
+  'and the points'
+);
 ok(row(n, 'Dora').startsWith('["Dora",2,4,2,1') && row(o, 'Dora').startsWith('["Dora",2,4,2,1'), 'score kept: ' + row(o, 'Dora'));
 ok(!row(n, 'Hostine') && !row(o, 'Hostine') && n.bots === 3 && o.bots === 3, 'old host gone, three bots');
 ok(before.left - n.left < 25 && n.left < before.left, `clock goes on: ${before.left.toFixed(1)} -> ${n.left.toFixed(1)}`);

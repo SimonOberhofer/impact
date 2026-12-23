@@ -164,7 +164,7 @@ await C.waitForFunction(() => NG.game.phase === 'end', null, { timeout: 5000 });
 ok(1, 'match end replicates');
 const tally = p =>
   p.evaluate(() =>
-    [...NG.game.players.values()].map(q => [q.id, q.score, q.d, Math.round(q.dmg), [...q.vs].filter(([, v]) => v.k).map(([i, v]) => [i, v.k])])
+    [...NG.game.players.values()].map(q => [q.id, q.score, q.pts, q.d, Math.round(q.dmg), [...q.vs].filter(([, v]) => v.k).map(([i, v]) => [i, v.k])])
   );
 const [tH, tC] = [await tally(H), await tally(C)].map(t => JSON.stringify(t.sort((a, b) => a[0] - b[0])));
 ok(tH === tC, 'same scoreboard on both sides' + (tH === tC ? '' : `\n  ${tH}\n  ${tC}`));

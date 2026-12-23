@@ -1,4 +1,8 @@
+import { esc } from '../util.js';
+
 export const $ = id => document.getElementById(id);
+/** the colour of a player as a small slanted square */
+export const swatch = c => `<i class="sw" style="background:${esc(c)}"></i>`;
 
 /** palette of the canvas overlay; the style sheet uses the same values */
 export const WHITE = '#f5f6f7',

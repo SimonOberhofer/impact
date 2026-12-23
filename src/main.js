@@ -6,12 +6,15 @@ import { Sound } from './audio.js';
 import { ViewModel } from './weapons/viewmodel.js';
 import { WEAPONS } from './weapons/data.js';
 import { Input } from './input.js';
+import { Capture } from './capture.js';
 import { Net } from './net.js';
 import { Room } from './room.js';
 import { Game } from './game.js';
 import { Local } from './local.js';
 import { MAPS } from './maps/index.js';
 import { LETTERS } from './game/zones.js';
+import { cleanLoadout, kitOf } from './game/loadout.js';
+import { POINTS } from './game/points.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
 import { Lobby } from './ui/lobby.js';
@@ -64,49 +67,53 @@ async function boot() {
   game.local = local;
   const icons = silhouettes(R.gl).catch(() => ({})); // the game works without the pictures
   const stage = new Stage({ ...ctx, game }),
-    menu = new Menu({ ...ctx, game, hud, stage }),
+    menu = new Menu({ ...ctx, game, local, hud, stage }),
     lobby = new Lobby({ ...ctx, game });
 
   const inMatch = () => game.phase === 'play' || game.phase === 'end',
-    me = () => ({ name: S.name.trim().slice(0, 16) || 'Player', color: S.color, pri: S.pri, spe: S.spe, ult: S.ult });
+    me = () => ({ name: S.name.trim().slice(0, 16) || 'Player', color: S.color, ...cleanLoadout(kitOf(S)) });
   let chatOpen = false,
     result = null,
     matchPoint = false;
 
-  // ---------- mouse capture and pause
+  // ---------- in and out of the running match
+  const capture = new Capture({
+    input,
+    set: S,
+    onLost: () => {
+      if (menu.screen === null && inMatch() && !input.usingPad && !chatOpen) pause();
+    },
+    onFail: () => {
+      if (!input.locked && menu.screen === null && !input.usingPad) $('click').hidden = false;
+    }
+  });
   const resume = () => {
     sound.init();
     menu.show(null);
     $('click').hidden = true;
-    // in full screen even Ctrl+W can belong to the game
-    const keep = () => navigator.keyboard?.lock?.(input.keys.codes()).catch(() => {});
-    if (document.fullscreenElement) keep();
-    else if (S.full)
-      document.documentElement
-        .requestFullscreen?.({ navigationUI: 'hide' })
-        .then(keep)
-        .catch(() => {});
-    capture();
+    input.edge.clear(); // the key that closed the menu does nothing in the match
+    return capture.take();
   };
-  const capture = () =>
-    input.lock().then(ok => {
-      if (!ok && !input.locked && !menu.screen && !input.usingPad) $('click').hidden = false;
-    });
   const pause = () => {
-    $('pcode').textContent = net.role ? `Room ${net.code}` : '';
+    capture.release();
+    $('click').hidden = true;
+    $('bInvite').hidden = !net.role;
     $('bToLobby').hidden = !game.isHost;
     menu.show('pause');
   };
-  input.onLock = on => {
-    if (on) $('click').hidden = true;
-    else if (menu.screen === null && inMatch() && !input.usingPad && !chatOpen) pause();
+  const quickLoadout = () => {
+    if (game.gunGame) return hud.toast('Gun Game', 'Every kill brings the next weapon');
+    capture.release();
+    $('click').hidden = true;
+    menu.quickLoadout();
   };
+  menu.resume = resume;
+  menu.from.pause = null; // the way back from there is the match
+  menu.capture = capture;
   input.onPadStart = () => {
-    if (menu.screen === 'pause') resume();
-    else if (menu.screen === null) {
-      input.unlock();
-      pause();
-    }
+    if (menu.screen === null) {
+      if (inMatch()) pause();
+    } else if (inMatch()) menu.back();
   };
   $('click').onclick = $('bRes').onclick = resume;
   addEventListener('beforeunload', e => {
@@ -119,10 +126,12 @@ async function boot() {
 
   // ---------- starting, hosting, joining, leaving
   const config = () => ({ mode: S.mode, bots: S.roomBots, skill: S.skill, map: S.map || pick(MAPS).id, rot: S.vote ? 2 : S.map ? 0 : 1 });
-  const begin = () => {
+  const begin = async () => {
     stage.clear();
-    resume();
-    game.start();
+    const taken = resume();
+    // loading the map keeps the page busy, and the click must not grow old before it has opened full screen
+    if (S.full && !capture.full) await Promise.race([taken, new Promise(r => setTimeout(r, 2500))]);
+    if (game.phase === 'lobby') game.start();
   };
   $('bSolo').onclick = () => {
     if (room.busy) return;
@@ -142,13 +151,12 @@ async function boot() {
   };
   const leave = msg => {
     room.quit();
-    room.address('');
+    room.away();
     game.clear();
     game.phase = 'menu';
     game.isHost = true;
     game.myId = 0;
-    input.unlock();
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    capture.release();
     leaveMatch();
     menu.show('home');
     menu.stat(msg || '', !!msg);
@@ -166,7 +174,7 @@ async function boot() {
   Object.assign(ui, {
     lobby: () => lobby.draw(),
     toLobby() {
-      input.unlock();
+      capture.release();
       leaveMatch();
       menu.show('lobby');
       lobby.draw();
@@ -211,9 +219,10 @@ async function boot() {
       $('board').hidden = true;
       $('top').hidden = false;
       $('feed').innerHTML = '';
-      if (menu.screen && !input.locked) {
+      menu.begun();
+      if (menu.screen === 'lobby') {
         menu.show(null);
-        capture();
+        capture.take();
       }
       big(world.def.name, `${game.mode.name}. ${game.mode.desc}`);
     },
@@ -250,7 +259,7 @@ async function boot() {
     captured({ z, t, by }) {
       const ours = t === game.me?.team;
       if (by.includes(game.myId)) {
-        hud.award('Captured', `Zone ${LETTERS[z]}`, 100);
+        hud.award('Captured', `Zone ${LETTERS[z]}`, POINTS.capture);
         local.sup = Math.min(1, local.sup + 0.06);
       } else hud.toast(`${ours ? 'We have' : 'They have'} ${LETTERS[z]}`, '');
       sound.play(ours ? 'medal' : 'heavy', { vol: 0.45, wet: 0.2, vary: 0 });
@@ -261,8 +270,8 @@ async function boot() {
       hud.replay(r);
       if (result) menu.announce(r ? null : result.text);
     },
-    points(a, b) {
-      hud.points(a, b);
+    points(what, whom, n) {
+      hud.award(what, whom, n);
       local.sup = Math.min(1, local.sup + 0.03);
     },
     chat(p, t) {
@@ -279,8 +288,13 @@ async function boot() {
     $('chi').hidden = true;
     chatOpen = input.typing = false;
   };
+  // in a window the browser takes Esc for itself and only frees the mouse; in full screen it arrives here
   input.onKey = e => {
-    if (e.code === 'Escape' && menu.screen === 'pause') resume();
+    if (e.code !== 'Escape' || performance.now() - capture.freed < 250) return;
+    if (menu.screen === null) inMatch() && pause();
+    else if (menu.screen !== 'pause' && menu.from[menu.screen] === undefined) capture.leave();
+    // the browser frees the mouse once more at the end of this key press, so in a window it is taken a moment later
+    else setTimeout(() => menu.screen && menu.back(), capture.full ? 0 : 150);
   };
   const openChat = () => {
     chatOpen = input.typing = true;
@@ -325,9 +339,18 @@ async function boot() {
   });
   let last = performance.now(),
     simLast = last;
+  /** its own key closes the loadout again; on the controller LB and RB switch, A and B close */
+  const loadoutKeys = I => {
+    const pad = input.padHit,
+      by = pad ? pad[5] - pad[4] : 0;
+    if (by) menu.loadout.step(by);
+    if (menu.loadout.quick && (I.loadout || pad?.[0] || pad?.[1])) menu.back();
+  };
   const step = (dt, vis) => {
     let I = input.poll();
     if (I.chat && !chatOpen && inMatch() && !menu.screen && net.role) openChat();
+    if (I.loadout && menu.screen === null && !chatOpen && game.phase === 'play') quickLoadout();
+    else if (menu.screen === 'loadout') loadoutKeys(I);
     if (menu.screen !== null || chatOpen || !$('click').hidden) I = input.idle(I);
     game.update(dt, vis);
     if (I.vote >= 0 && result && game.vote) game.req({ k: 'vote', i: I.vote });
@@ -430,6 +453,7 @@ async function boot() {
       pace,
       step,
       resume,
+      capture,
       show: s => menu.show(s),
       sound,
       frame: dt => {
@@ -457,7 +481,7 @@ async function boot() {
   await breath();
   menu.show('home');
   menu.frame(0); // the headline has to be there before the loading screen lets go of it
-  room.invitation();
+  if (!room.invitation()) room.reloaded();
   await breath();
   requestAnimationFrame(t => {
     last = t;

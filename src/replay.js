@@ -8,7 +8,8 @@ import { actOf } from './game/acts.js';
 import { clipOf } from './weapons/clips.js';
 import { eyeHeight, viewRoll } from './physics.js';
 import { CLOSE } from './ui/frame.js';
-import { medals, worth } from './game/medals.js';
+import { medals } from './game/medals.js';
+import { worth } from './game/points.js';
 
 const EVERY = 1 / 40, // seconds between two pictures
   LEN = 480, // pictures kept, twelve seconds

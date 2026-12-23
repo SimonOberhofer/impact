@@ -2,7 +2,8 @@
 import { clamp, damp, esc } from '../util.js';
 import { CAUSE, ULTS, WEAPONS } from '../weapons/data.js';
 import { TEAMCOL, TEAMNAME } from '../game/player.js';
-import { KILL_POINTS, NEMESIS, medals } from '../game/medals.js';
+import { NEMESIS, medals } from '../game/medals.js';
+import { worth } from '../game/points.js';
 import { $, replay } from './dom.js';
 import { icon, iconUrl } from './icons.js';
 import { Overlay } from './overlay.js';
@@ -24,7 +25,7 @@ export class Hud {
     this.resize();
   }
   resize() {
-    const u = clamp(innerHeight / 900, 0.7, 1.7);
+    const u = clamp(Math.min(innerHeight / 900, innerWidth / 1500), 0.55, 1.7); // the kill feed needs its place beside the score
     document.documentElement.style.setProperty('--u', u + 'px');
     this.overlay.resize(innerWidth, innerHeight, u);
   }
@@ -69,12 +70,7 @@ export class Hud {
       big = M.some(m => m[2]);
     this.overlay.badge(e.c);
     if (M.length) this.sound.play('medal', { vol: big ? 0.7 : 0.4, rate: big ? 1.12 : 1, wet: 0.2, vary: 0, delay: 0.12 });
-    return this.award(
-      'Eliminated',
-      v.name,
-      M.reduce((n, m) => n + m[1], KILL_POINTS),
-      M
-    );
+    return this.award('Eliminated', v.name, worth(e), M);
   }
   /** points under the reticle: what for, whom, and a chip for everything special about it */
   award(what, whom, points, chips = []) {
@@ -96,9 +92,6 @@ export class Hud {
         .map(m => chip(m[0], m[2]))
         .join('');
     return points;
-  }
-  points(a, b) {
-    this.award(a, b, 40);
   }
   toast(a, b) {
     $('toast').innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`;
@@ -253,7 +246,8 @@ export class Hud {
       ready = s <= 0.05;
     const cam = this.game.replay.busy ? this.skip() : '',
       text = me.alive ? '' : !ready ? `${cam && cam + 'Skip. '}Respawn in ${s.toFixed(1)}` : cam ? cam + 'Respawn' : 'Respawning';
-    this.txt('deadC', text, true);
+    const kit = !me.alive && !this.game.gunGame && this.input.hint('loadout');
+    this.txt('deadC', text + (kit ? ` <span>${kit} Loadout</span>` : ''), true);
     this.sty('dead', '--p', clamp(1 - s / this.respawn, 0, 1).toFixed(3));
     if (me.alive || this.game.phase !== 'play') $('dead').hidden = true;
   }

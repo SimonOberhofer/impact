@@ -2,7 +2,7 @@
 import { esc } from '../util.js';
 import { MAPS } from '../maps/index.js';
 import { PICTURES } from '../maps/pictures.js';
-import { swatch } from './menu.js';
+import { swatch } from './dom.js';
 
 /** input: show which key votes, for when the mouse is captured */
 export const voteHtml = (game, input) =>

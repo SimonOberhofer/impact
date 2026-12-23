@@ -60,7 +60,8 @@ export class Player {
         k: 0,
         d: 0,
         a: 0,
-        score: 0,
+        score: 0, // what the match is about: kills, zones or the rung in Gun Game
+        pts: 0, // see points.js
         w: 0,
         streak: 0,
         dmg: 0,
@@ -73,6 +74,7 @@ export class Player {
     this.buf = [];
     this.off = null;
     this.jit = 20;
+    this.from = {}; // points by source, only what this machine has seen
     this.dmgBy = new Map();
     this.vs = new Map(); // tally against every other player, see against()
     this.lastHit = -99;
@@ -97,9 +99,13 @@ export class Player {
     if (!this.vs.has(id)) this.vs.set(id, { k: 0, run: 0 });
     return this.vs.get(id);
   }
+  earn(source, n) {
+    this.pts += n;
+    this.from[source] = (this.from[source] || 0) + n;
+  }
   pub() {
-    const { id, name, color, team, bot, alive, k, d, a, score, dmg, w, pri, spe, ult } = this;
-    return { id, name, color, team, bot, alive, k, d, a, score, dmg, w, pri, spe, ult, p: r3(this.s.p) };
+    const { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, pri, spe, ult } = this;
+    return { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, pri, spe, ult, p: r3(this.s.p) };
   }
 }
 /**

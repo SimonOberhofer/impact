@@ -12,6 +12,7 @@ await p.addInitScript(() =>
 await p.goto(`file://${ROOT}/dist/impact.html`);
 await p.waitForSelector('#loadS', { state: 'detached', timeout: 90000 });
 console.log('name kept from the old version:', await p.inputValue('#name'));
+await p.hover('[data-r=bots]');
 await p.click('#bSolo');
 await p.waitForFunction(() => /^5:5/.test(document.getElementById('time').textContent), null, { timeout: 60000 });
 await p.waitForTimeout(4000);

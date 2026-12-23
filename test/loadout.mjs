@@ -1,0 +1,66 @@
+// node test/loadout.mjs   five loadouts, the key during a match, when a change arrives, and the points on the scoreboard
+import { ok, open, run, solo } from './_page.mjs';
+const { b, p } = await open({ w: 640, h: 360, settings: { bots: 3, map: 'depot', pri: 'ak', spe: 'awm', ult: 'strike' } });
+await p.evaluate(() => (NG.R.render = () => {}));
+const js = f => p.evaluate(f),
+  gun = () => js(() => NG.local.slots.slice(0, 2).join()),
+  press = async c => {
+    await p.keyboard.press(c);
+    await run(p, 0.05, '', false);
+  };
+ok((await js(() => { const k = NG.S.kits; return k.length + k[0].name + k[0].pri + k[0].spe + k[0].ult; })) === '5Customakawmstrike', 'the single loadout of older versions becomes the first of five'); // prettier-ignore
+await solo(p, true);
+await run(p, 0.5, '', false);
+ok((await gun()) === 'ak,awm', 'the match starts with it');
+await press('Digit7');
+ok((await js(() => NG.menu.screen)) === 'loadout', '7 opens the loadouts');
+await press('Digit2');
+ok((await js(() => NG.menu.screen)) === null && (await gun()) === 'mp5,fusion', 'before the start a loadout arrives at once: ' + (await gun()));
+ok((await js(() => NG.local.id)) === 'mp5', 'and the 2 does not draw the second weapon');
+await js(() => (NG.game.wait = 0));
+await run(p, 0.2, '', false);
+await press('Digit7');
+await js(() => document.querySelector('[data-id=r870]').click());
+await press('Digit7');
+ok((await gun()) === 'mp5,fusion' && /next life/.test(await p.textContent('#toast')), 'during a life it waits: ' + (await p.textContent('#toast')));
+await js(() => NG.game.kill(NG.game.me, NG.game.roster[1], 'ak', false));
+await run(p, 0.2, '', false);
+await press('Digit7');
+ok((await js(() => NG.menu.screen)) === 'loadout', 'the key also works while you are dead');
+await press('Digit7');
+await run(p, 5, 'if (i === 60) NG.input.edge.add("Space")', false);
+ok((await gun()) === 'mp5,r870', 'and it is there in the next life');
+const kept = await js(() => JSON.parse(localStorage.getItem('impact')));
+ok(kept.kit === 1 && kept.kits[1].spe === 'r870', 'the choice is stored');
+
+// ---------- points
+const pts = await js(() => {
+  const G = NG.game;
+  G.emit({ k: 'start', cfg: G.cfg, left: 300 });
+  const [me, a, c] = G.roster;
+  for (const q of G.roster) Object.assign(q, { alive: true, hp: 100, sh: 100, safe: 0, streak: 0, multi: 0, brain: q.brain });
+  G.wait = 0;
+  me.s.p.set(0, 0, 0);
+  a.s.p.set(3, 0, 0);
+  G.damage(a, c, 60, false, 'm4', [0, 0, 0]);
+  G.damage(a, me, 200, true, 'm4', [0, 0, 0]);
+  return [me.pts, c.pts, me.from.kill, me.from.medal, c.from.assist, me.pub().pts];
+});
+ok(pts.join() === '150,40,100,50,40,150', 'headshot 150, assist 40: ' + pts);
+await js(() => NG.game.on({ k: 'cap', z: 0, t: 0, by: [NG.game.myId] }));
+ok((await js(() => NG.game.me.pts)) === 250, 'a zone brings 100');
+await js(() => NG.input.k.add('Tab'));
+const board = await js(() => {
+  window.__raf = true;
+  requestAnimationFrame(window.__f);
+  return new Promise(r => setTimeout(() => r(document.getElementById('board').textContent), 600));
+});
+ok(/Score/.test(board) && /250/.test(board) && /Medals 50/.test(board), 'the scoreboard shows them and where they came from');
+await js(() => (NG.game.cfg.mode = 'gun'));
+await js(() => (window.__raf = false));
+await p.waitForTimeout(100);
+await js(() => NG.input.k.clear());
+await press('Digit7');
+ok((await js(() => NG.menu.screen)) === null, 'no loadouts in Gun Game');
+ok(!p.errors.length, 'no errors');
+await b.close();

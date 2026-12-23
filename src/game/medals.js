@@ -26,5 +26,3 @@ export function medals(e) {
   add(e.lo, 'Close Call', 25);
   return L;
 }
-export const KILL_POINTS = 100;
-export const worth = e => medals(e).reduce((s, m) => s + m[1], KILL_POINTS);

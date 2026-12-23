@@ -73,12 +73,13 @@ export class Overlay {
     this.dirs = this.dirs.filter(d => d.p.distanceTo(p) > 2);
     this.dirs.push({ p: p.clone(), t: 0, w: clamp(d / 60, 0.5, 1.4) });
   }
-  /** a name over a point of the world, for the line-up in the lobby */
-  label(p, text, f) {
+  /** a name over a point of the world; left out where it would reach left of `from` */
+  label(p, text, f, from = 0) {
     const q = this.project(p),
       x = this.x;
     if (!q) return;
     x.font = f;
+    if (q[0] - x.measureText(text).width / 2 < from) return;
     x.textAlign = 'center';
     x.lineJoin = 'round';
     x.lineWidth = 4;
@@ -120,7 +121,7 @@ export class Overlay {
     this.numbers(dt);
     this.direction(dt);
     if (me?.alive && G.phase === 'play') this.vitals.draw(this.x, this.view, me, dt);
-    if (me && !this.frame.bars) this.radar(me);
+    if (me && !this.frame.bars && G.phase === 'play') this.radar(me);
     this.frame.draw(this.x, this.view);
   }
   plates(me) {
