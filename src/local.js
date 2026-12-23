@@ -6,7 +6,8 @@ import { chestOf } from './game/player.js';
 import { Gunplay } from './local/gunplay.js';
 import { Aim } from './local/aim.js';
 import { Ultimate } from './local/ultimate.js';
-const D = Math.PI / 180;
+const D = Math.PI / 180,
+  PUNCH = 0.15; // how much of the view a kick of `fovK` takes: about two percent for a headshot kill
 /** hands and weapon while you are dead */
 const UNSEEN = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 1, mag: 1, hidden: true };
 /** sound and camera for what the body does, called with the local player as `this` */
@@ -94,6 +95,7 @@ export class Local {
     this.flash = 0;
     this.sunT = 0;
     this.sun = 1;
+    this.zoomLag = 1; // left-over zoom of the weapon just put away
     this.recHold = this.heart = this.stepD = this.sprF = this.scoped = 0;
   }
   get w() {
@@ -121,6 +123,7 @@ export class Local {
     this.rec = [0, 0];
     this.recT = [0, 0];
     this.ads = 0;
+    this.zoomLag = 1;
     this.bloom = 0;
     this.next = this.burst = this.bolts = this.charge = this.trig = 0;
     this.wantR = this.adsOn = this.fell = false;
@@ -173,7 +176,7 @@ export class Local {
       mv = this.mv;
     this.pain(dt, me);
     if (!me?.alive) {
-      this.R.final.u.scope.value = 0;
+      this.R.final.u.scope.value = this.scoped = 0;
       this.deathCam(dt);
       this.vm.update(dt, { ...UNSEEN, sunDir: this.world.sun });
       return;
@@ -233,7 +236,7 @@ export class Local {
       mag: it.mag,
       trigger: I.fire,
       charge: this.charge / (w.charge || 1),
-      hidden: this.scoped > 0.55
+      hidden: this.scoped > 0.3
     });
     mv.show(me.s);
     me.s.ads = this.ads > 0.5;
@@ -396,6 +399,7 @@ export class Local {
       if (w.scoped) this.sound.play('scopein', { vol: 0.6, delay: w.ads * 0.5, wet: 0 });
       this.adsS = true;
     }
+    if (!up && this.scoped > 0.5 && this.adsS) this.sound.play('scopein', { vol: 0.35, rate: 0.75, wet: 0 });
     this.adsS &&= up;
   }
   camera(dt, side) {
@@ -418,7 +422,9 @@ export class Local {
       this.roll + this.camR + n(55) * 0.03 * sh + Math.sin(vm.phase) * bob,
       'YXZ'
     );
-    this.R.setFov(lerp(1, this.w.zoom, smooth(this.ads)) / (1 + (this.sprF * 0.07 + this.fovK.x * 0.006) * (1 - this.ads)));
+    this.zoomLag = damp(this.zoomLag, 1, 20, dt);
+    const wide = this.sprF * 0.07 * (1 - this.ads) + this.fovK.x * PUNCH * (1 - 0.5 * this.ads);
+    this.R.setFov((lerp(1, this.w.zoom, smooth(this.ads)) * this.zoomLag) / (1 + wide));
     cam.updateMatrixWorld();
     this.sound.listener(cam.position, dirFrom(this.yaw, 0));
     this.sunT -= dt;
@@ -433,7 +439,8 @@ export class Local {
       u = this.R.final.u,
       [sx, sy] = this.sw;
     this.scoped = w.scoped ? smooth((this.ads - 0.72) / 0.22) : 0;
-    u.scope.value = this.scoped * (w.fullScope ? 1 : 0.985);
+    u.scope.value = this.scoped;
+    u.dark.value = w.fullScope ? 1 : 0.9; // around a combat scope you still see something move
     // the lens shadow follows fast turns a little, never enough to hide what you aim at
     const lag = v => clamp((v / Math.max(dt, 0.004)) * 0.012, -0.035, 0.035);
     sx.t = lag(turned.yaw) + Math.sin(this.t * 0.9) * 0.003;

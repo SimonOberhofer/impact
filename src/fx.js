@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { V, rnd, lerp } from './util.js';
+import { V, rnd, clamp, lerp } from './util.js';
 import { FLASHCOL } from './weapons/data.js';
 const MAX = 2600,
   UP = V(0, 1, 0);
 export class FX {
-  constructor(scene, world) {
+  constructor(scene, world, cam) {
     this.scene = scene;
+    this.cam = cam;
     this.col = world.col;
     this.n = 0;
     this.p = Array.from({ length: MAX }, () => ({ on: false, p: V(), v: V(), d: V() }));
@@ -44,7 +45,7 @@ export class FX {
     // decals
     const DM = (this.DM = 140),
       dg = new THREE.PlaneGeometry(1, 1);
-    this.dt = new THREE.InstancedBufferAttribute(new Float32Array(DM * 2).fill(-99), 2);
+    this.dt = new THREE.InstancedBufferAttribute(new Float32Array(DM * 3).fill(-99), 3);
     dg.setAttribute('b', this.dt);
     this.du = { time: { value: 0 } };
     this.dec = new THREE.InstancedMesh(
@@ -57,8 +58,8 @@ export class FX {
         polygonOffsetFactor: -4,
         polygonOffsetUnits: -4,
         vertexShader:
-          'attribute vec2 b;varying vec2 u,t;void main(){u=uv*2.-1.;t=b;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
-        fragmentShader: `varying vec2 u,t;uniform float time;void main(){float r=length(u),a=atan(u.y,u.x);float j=.5+.18*sin(a*5.+t.y)+.12*sin(a*11.+t.y*3.);float hole=smoothstep(.26,.18,r);float cr=smoothstep(j,.1,r)*.65;float age=time-t.x;float fade=smoothstep(22.,16.,age);vec3 c=mix(vec3(.07,.05,.045),vec3(5.,1.5,.3)*exp(-age*2.2),smoothstep(.34,.1,r)*exp(-age*1.6));gl_FragColor=vec4(c,max(hole,cr)*fade);if(gl_FragColor.a<.01)discard;}`
+          'attribute vec3 b;varying vec2 u;varying vec3 t;void main(){u=uv*2.-1.;t=b;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
+        fragmentShader: `varying vec2 u;varying vec3 t;uniform float time;void main(){float r=length(u),a=atan(u.y,u.x);float j=.5+.18*sin(a*5.+t.y)+.12*sin(a*11.+t.y*3.);float hole=smoothstep(.26,.18,r);float cr=smoothstep(j,.1,r)*.65;float age=time-t.x;float fade=smoothstep(22.,16.,age);vec3 c=mix(vec3(.07,.05,.045),vec3(5.,1.5,.3)*t.z*exp(-age*2.2),t.z*smoothstep(.34,.1,r)*exp(-age*1.6));gl_FragColor=vec4(c,max(hole,cr)*fade);if(gl_FragColor.a<.01)discard;}`
       }),
       DM
     );
@@ -85,7 +86,7 @@ export class FX {
           blending: THREE.AdditiveBlending,
           vertexShader:
             'varying float f;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);f=1.-abs(dot(n,normalize(-p.xyz)));gl_Position=projectionMatrix*p;}',
-          fragmentShader: 'varying float f;uniform float a;uniform vec3 c;void main(){gl_FragColor=vec4(c*(pow(f,2.5)*1.2+.10)*a,1.);}'
+          fragmentShader: 'varying float f;uniform float a;uniform vec3 c;void main(){gl_FragColor=vec4(c*(pow(max(f,0.),2.5)*1.2+.10)*a,1.);}'
         })
       );
       m2.visible = false;
@@ -117,7 +118,15 @@ export class FX {
     q.rot = Math.random();
     q.col = !!o.col;
     q.fade = o.fade ?? 1;
+    q.once = !!o.once;
     return q;
+  }
+  /**
+   * 1 for anything far enough away, less the closer it is to the eye, measured through the current zoom. Effects shrink by it,
+   * otherwise a bullet that hits your own cover fills the whole scope.
+   */
+  near(p) {
+    return clamp(p.distanceTo(this.cam.position) / (0.8 * this.cam.projectionMatrix.elements[5]), 0.1, 1);
   }
   clear() {
     for (const q of this.p) q.on = false;
@@ -132,13 +141,27 @@ export class FX {
     L.k = k;
     L.l.distance = dist;
   }
-  sparks(p, n, count, col, sp = 6, len = 0.05) {
+  sparks(p, n, count, col, sp = 6, len = 0.05, k = 1) {
     for (let i = 0; i < count; i++) {
       const v = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1))
         .normalize()
         .addScaledVector(n, 1.1)
         .multiplyScalar(rnd(0.3, 1) * sp);
-      this.spawn({ p, v, life: rnd(0.12, 0.5), r: col[0], g: col[1], b: col[2], s0: 0.009, s1: 0.003, len, k: 1, gr: 12, drag: 1.5, col: 1 });
+      this.spawn({
+        p,
+        v,
+        life: rnd(0.12, 0.5),
+        r: col[0],
+        g: col[1],
+        b: col[2],
+        s0: 0.009 * k,
+        s1: 0.003 * k,
+        len: len * k,
+        k: 1,
+        gr: 12,
+        drag: 1.5,
+        col: 1
+      });
     }
   }
   smoke(p, n, count, s, life = 0.8, tint = [0.42, 0.41, 0.4], a = 0.35) {
@@ -161,11 +184,12 @@ export class FX {
       });
   }
   impact(p, n, mat, w = 1) {
-    const metal = mat === 2 || mat === 7;
-    this.sparks(p, n, Math.round((metal ? 12 : 6) * w), metal ? [6, 3, 1] : [4, 2.2, 0.9], metal ? 8 : 5);
-    this.spawn({ p: p.clone().addScaledVector(n, 0.02), life: 0.07, r: 4, g: 2, b: 0.8, s0: 0.16 * w, s1: 0.05 });
+    const metal = mat === 2 || mat === 7,
+      k = this.near(p);
+    this.sparks(p, n, Math.round((metal ? 12 : 6) * w), metal ? [6, 3, 1] : [4, 2.2, 0.9], metal ? 8 : 5, 0.05, k);
+    this.spawn({ p: p.clone().addScaledVector(n, 0.02), life: 0.07, r: 4 * k, g: 2 * k, b: 0.8 * k, s0: 0.16 * w * k, s1: 0.05 * k });
     if (!metal) {
-      this.smoke(p, n, Math.ceil(2 * w), 0.22 * w, 0.7);
+      this.smoke(p, n, Math.ceil(2 * w), 0.22 * w * k, 0.7);
       for (let i = 0; i < 3 * w; i++)
         this.spawn({
           p,
@@ -175,32 +199,34 @@ export class FX {
           g: 0.17,
           b: 0.13,
           a: 0.9,
-          s0: 0.022,
-          s1: 0.012,
+          s0: 0.022 * k,
+          s1: 0.012 * k,
           gr: 14,
           k: 0,
           col: 1
         });
     }
-    this.decal(p, n, 0.13 * Math.min(1.5, w) * rnd(0.85, 1.2));
+    this.decal(p, n, 0.13 * Math.min(1.5, w) * rnd(0.85, 1.2) * Math.sqrt(k), k * k);
   }
-  decal(p, n, s) {
+  /** heat: how much the hole glows at first */
+  decal(p, n, s, heat = 1) {
     const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), rnd(6.28)));
     this.dec.setMatrixAt(this.di, new THREE.Matrix4().compose(p.clone().addScaledVector(n, 0.004), q, V(s, s, s)));
     this.dec.instanceMatrix.needsUpdate = true;
-    this.dt.setXY(this.di, this.du.time.value, rnd(6.28));
+    this.dt.setXYZ(this.di, this.du.time.value, rnd(6.28), heat);
     this.dt.needsUpdate = true;
     this.di = (this.di + 1) % this.DM;
   }
   blood(p, dir, crit, shield, col = [3, 2.6, 2.2]) {
     // sparks, no gore
+    const k = this.near(p);
     if (shield) {
-      this.spawn({ p, life: 0.16, r: 0.7, g: 2.0, b: 2.4, s0: 0.12, s1: 0.4, k: 3 });
-      this.sparks(p, dir.clone().negate(), 6, [1, 3.4, 4], 4);
-      this.spawn({ p, life: 0.09, r: 0.8, g: 2.4, b: 3, s0: 0.24, s1: 0.1 });
+      this.spawn({ p, life: 0.16, r: 0.7, g: 2.0, b: 2.4, s0: 0.12 * k, s1: 0.4 * k, k: 3 });
+      this.sparks(p, dir.clone().negate(), 6, [1, 3.4, 4], 4, 0.05, k);
+      this.spawn({ p, life: 0.09, r: 0.8, g: 2.4, b: 3, s0: 0.24 * k, s1: 0.1 * k });
     } else {
-      this.sparks(p, dir.clone().multiplyScalar(-0.6), crit ? 14 : 7, crit ? [6, 6, 6.4] : col, crit ? 7 : 4.5);
-      this.spawn({ p, life: 0.1, r: 3.4, g: 3.2, b: 3, s0: crit ? 0.3 : 0.18, s1: 0.06 });
+      this.sparks(p, dir.clone().multiplyScalar(-0.6), crit ? 14 : 7, crit ? [6, 6, 6.4] : col, crit ? 7 : 4.5, 0.05, k);
+      this.spawn({ p, life: 0.1, r: 3.4, g: 3.2, b: 3, s0: (crit ? 0.3 : 0.18) * k, s1: 0.06 * k });
     }
   }
   tracer(a, b, kind) {
@@ -217,9 +243,10 @@ export class FX {
       return;
     }
     if (kind === 'sniper') {
-      const m = a.clone().lerp(b, 0.5);
-      this.spawn({ p: m, d, life: 0.38, r: c[0] * 0.8, g: c[1] * 0.8, b: c[2] * 0.8, s0: 0.022, s1: 0.002, len: L / 2, k: 1 });
-      this.spawn({ p: m, d, life: 0.9, r: 0.1, g: 0.13, b: 0.16, a: 0.12, s0: 0.02, s1: 0.09, len: L / 2, k: 1 });
+      const m = a.clone().lerp(b, 0.5),
+        w = this.near(a);
+      this.spawn({ p: m, d, life: 0.38, r: c[0] * 0.8, g: c[1] * 0.8, b: c[2] * 0.8, s0: 0.022 * w, s1: 0.002, len: L / 2, k: 1 });
+      this.spawn({ p: m, d, life: 0.9, r: 0.1, g: 0.13, b: 0.16, a: 0.12, s0: 0.02 * w, s1: 0.09 * w, len: L / 2, k: 1 });
       return;
     }
     const sp = kind === 'fusion' ? 130 : kind === 'pellet' ? 220 : 260,
@@ -345,9 +372,14 @@ export class FX {
     for (const q of this.p) {
       if (!q.on) continue;
       q.t += dt;
-      if (q.t >= q.life) {
+      if (q.t >= q.life || q.once === 2) {
         q.on = false;
         continue;
+      }
+      if (q.once) {
+        // drawn in exactly one frame, for things that are renewed every frame
+        q.t = 0;
+        q.once = 2;
       }
       if (q.gr) q.v.y -= q.gr * dt;
       if (q.drag) q.v.multiplyScalar(Math.exp(-q.drag * dt));

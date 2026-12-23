@@ -45,6 +45,7 @@ Balance lives in `src/weapons/data.js`: weapons, abilities, ultimates (`ULTS`) a
 Build with `npm run dev` first. Every test is a script in `test/` and explains itself in its first line, for example:
 
     node test/rules.mjs              # healing, ultimates, explosives
+    node test/scope.mjs              # shooting through a scope, also from behind low cover
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/screens.mjs            # pictures of every menu
     node test/monkey.mjs 1 2         # random keys through whole matches

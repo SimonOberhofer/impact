@@ -240,7 +240,8 @@ export class Overlay {
       const L2 = this.skulls,
         last = this.t - L2[L2.length - 1].t0,
         fade = 1 - smooth((last - 1.7) / 0.4),
-        y = this.view.cy + this.view.H * 0.118;
+        // lower through a scope, where the target falls right below the crosshair
+        y = this.view.cy + this.view.H * (0.118 + 0.09 * this.local.scoped);
       if (fade <= 0) this.skulls = [];
       else
         L2.forEach((s, i) => {

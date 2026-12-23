@@ -8,6 +8,9 @@ export const Gunplay = {
   equip(id) {
     if (!id || id === this.id || !this.inv[id] || this.vm.busy === 'super') return;
     this.lastId = this.id;
+    // the new weapon starts at the hip; the picture glides back from the old zoom instead of jumping
+    this.zoomLag *= lerp(1, this.w.zoom, smooth(this.ads));
+    this.ads = 0;
     this.id = id;
     this.vm.set(id);
     this.charge = this.burst = this.bolts = 0;
@@ -247,17 +250,19 @@ export const Gunplay = {
       n: single ? 1 : 0,
       mult: w.ramp ? 1 + w.ramp * Math.min(1, this.heat) : 1
     });
-    const m =
-      this.scoped > 0.5
+    const through = this.scoped > 0.5,
+      m = through
         ? o
             .clone()
             .add(V(0, -0.12, 0))
             .addScaledVector(d, 0.8)
         : this.vm.muzzleWorld(this.cam);
     const [r1, g1, b1] = FLASHCOL[w.tracer];
-    this.fx.light(m, r1 / 4, g1 / 4, b1 / 4, 9 * w.shake + 5, 24, 9);
-    if (w.shake > 0.8) this.fx.smoke(m, d, 3, 0.12, 0.6, [0.45, 0.45, 0.46], 0.16);
-    else if (Math.random() < 0.5) this.fx.smoke(m, d, 1, 0.07, 0.4, [0.45, 0.45, 0.46], 0.12);
+    // through a scope the muzzle is out of sight, only a hint of its light and smoke reaches the picture
+    const k = through ? this.fx.near(m) : 1;
+    this.fx.light(m, r1 / 4, g1 / 4, b1 / 4, (9 * w.shake + 5) * (through ? 0.3 : 1), 24, 9);
+    if (w.shake > 0.8) this.fx.smoke(m, d, 3, 0.12 * k, 0.6, [0.45, 0.45, 0.46], 0.16);
+    else if (Math.random() < 0.5) this.fx.smoke(m, d, 1, 0.07 * k, 0.4, [0.45, 0.45, 0.46], 0.12);
     for (const e of r.ends) {
       const s = e.s;
       if (s.end.distanceTo(o) > 2.5) this.fx.tracer(m, s.end, w.tracer);
@@ -309,13 +314,22 @@ export const Gunplay = {
   },
   killFeel(c, run) {
     const S = this.sound;
-    S.play(c ? 'critkill' : 'kill', { vol: 0.9, wet: 0.1, vary: 0.01 });
-    S.play('crunch', { vol: c ? 0.85 : 0.6, wet: 0.04, vary: 0.05 });
-    S.play(c ? 'confirmc' : 'confirm', { vol: 0.75, rate: Math.pow(2, [0, 2, 4, 5, 7, 9][clamp(run, 0, 5)] / 12), wet: 0.12, vary: 0, delay: 0.05 });
+    // the shot keeps its crack, then steps back for a moment so that the kill is what you hear
+    S.duck();
+    S.play(c ? 'critkill' : 'kill', { vol: 0.9, wet: 0.1, vary: 0.01, front: true });
+    S.play('crunch', { vol: c ? 0.85 : 0.6, wet: 0.04, vary: 0.05, front: true });
+    S.play(c ? 'confirmc' : 'confirm', {
+      vol: 0.75,
+      rate: Math.pow(2, [0, 2, 4, 5, 7, 9][clamp(run, 0, 5)] / 12),
+      wet: 0.12,
+      vary: 0,
+      delay: 0.05,
+      front: true
+    });
     this.hud.mark(c ? 'killc' : 'kill');
     this.shake = Math.min(1, this.shake + (c ? 0.2 : 0.12));
     this.fovK.kick(c ? -9 : -5);
-    this.killV = c ? 1 : 0.6;
+    this.R.final.u.kill.value = this.killV = c ? 1 : 0.6;
     this.input.rumble(0.6, c ? 0.8 : 0.4, 110);
   },
   killed(e, v) {

@@ -52,7 +52,7 @@ async function boot() {
   sound.vol = S.vol;
   sound.music = S.music;
   const world = new World(R.gl, R.scene, pick(MAPS).id), // a different view behind the menu every time
-    fx = new FX(R.scene, world),
+    fx = new FX(R.scene, world, R.camera),
     vm = new ViewModel(R, sound),
     net = new Net(),
     input = new Input(canvas, S),

@@ -76,18 +76,19 @@ export const Aim = {
       const f = dirFrom(p.s.yaw, p.s.pitch),
         c = v.dot(f) / L;
       if (c < 0.975 || !this.world.col.los(o, h)) continue;
-      const k = smooth((c - 0.975) / 0.02) * (0.8 + 0.2 * Math.sin(this.t * 31 + p.id));
+      const k = smooth((c - 0.975) / 0.02) * (0.8 + 0.2 * Math.sin(this.t * 31 + p.id)),
+        s = 1 / Math.sqrt(this.R.zoom); // a glint tells where somebody is, it must not blind through a scope
       h.addScaledVector(f, 0.35);
-      this.fx.spawn({ p: h, life: 0.034, r: 5 * k, g: 6 * k, b: 7 * k, s0: 0.011 * L + 0.1, fade: 0 });
+      this.fx.spawn({ p: h, once: 1, r: 10 * k, g: 12 * k, b: 14 * k, s0: (0.011 * L + 0.1) * s, fade: 0 });
       this.fx.spawn({
         p: h,
         d: V(0, 1, 0).cross(f).normalize(),
-        life: 0.034,
-        r: 2 * k,
-        g: 2.6 * k,
-        b: 3.2 * k,
-        s0: 0.014 + L * 0.001,
-        len: 0.035 * L + 0.3,
+        once: 1,
+        r: 4 * k,
+        g: 5.2 * k,
+        b: 6.4 * k,
+        s0: (0.014 + L * 0.001) * s,
+        len: (0.035 * L + 0.3) * s,
         k: 1,
         fade: 0
       });

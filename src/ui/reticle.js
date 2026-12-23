@@ -123,26 +123,32 @@ const HIP = {
   }
 };
 
+/** closer than this in metres, the shot goes into your own cover */
+const BLOCKED = 1.3;
+const recoil = L => Math.min(18, Math.abs(L.rec[0]) * 260);
+/** the lines jump apart with the recoil and close again when the next shot will sit */
 function sniperScope(p, x, cx, cy, u, col, L, H) {
-  const R = (H * 0.41) / u;
+  const R = (H * 0.41 * (0.5 + 0.5 * L.scoped)) / u, // grows with the eyepiece
+    g = 26 + recoil(L);
   p.lines(
     [
-      [-R, 0, -26, 0],
-      [26, 0, R, 0],
-      [0, 26, 0, R]
+      [-R, 0, -g, 0],
+      [g, 0, R, 0],
+      [0, g, 0, R]
     ],
     1.6
   );
   for (let i = 1; i < 5; i++) p.lines([[-6, 26 + i * 26, 6, 26 + i * 26]], 1.4);
   p.dot(1.7);
-  p.arc(26, 0.2, PI - 0.2, 1.4);
+  p.arc(g, 0.2, PI - 0.2, 1.4);
   x.font = font(600, 14 * u);
   x.textAlign = 'left';
   x.fillStyle = col;
   x.fillText(`${Math.round(Math.min(999, L.range || 0))} m`, cx + 36 * u, cy + 34 * u);
   for (let i = 0; i < L.it.mag; i++) x.fillRect(cx - (36 + i * 8 + 4) * u, cy + 23 * u, 4 * u, 11 * u);
 }
-function combatScope(p) {
+function combatScope(p, L) {
+  const g = recoil(L) * 1.6;
   p.lines(
     [
       [-9, 13, 0, 0],
@@ -152,8 +158,8 @@ function combatScope(p) {
   );
   p.lines(
     [
-      [-60, 0, -24, 0],
-      [24, 0, 60, 0]
+      [-60 - g, 0, -24 - g, 0],
+      [24 + g, 0, 60 + g, 0]
     ],
     1.6
   );
@@ -176,7 +182,13 @@ export class Reticle {
     if (L.scoped > 0.5) {
       x.globalAlpha = L.scoped;
       if (w.fullScope) sniperScope(p, x, cx, cy, u, col, L, H);
-      else combatScope(p);
+      else combatScope(p, L);
+      if (L.range < BLOCKED) {
+        x.font = font(700, 14 * u);
+        x.fillStyle = RED;
+        x.textAlign = 'center';
+        x.fillText('Blocked', cx, cy - 34 * u);
+      }
       x.globalAlpha = 1;
       return;
     }
