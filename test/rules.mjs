@@ -59,7 +59,7 @@ const out = await p.evaluate(() => {
   L.yaw = best[1];
   L.pitch = 0;
 
-  // healing after a kill comes in three steps and stops short of full
+  // a kill fills the shield and leaves the health alone, which comes back first after a while, then the shield
   place(A, 6);
   place(B, 60);
   me.safe = 0;
@@ -67,12 +67,13 @@ const out = await p.evaluate(() => {
   me.hp = 30;
   me.lastHit = G.time;
   G.kill(A, me, 'm4', false);
-  const steps = [full(me)];
-  for (let i = 0; i < 9; i++) {
-    run(0.2);
-    if (full(me) !== steps.at(-1)) steps.push(Math.round(full(me)));
+  const heals = [`${me.hp}+${me.sh}`];
+  me.sh = 40;
+  for (const sec of [3.8, 1.2, 1.7, 2.2]) {
+    run(sec);
+    heals.push(`${Math.round(me.hp / 10) * 10}+${Math.round(me.sh / 10) * 10}`);
   }
-  ok(steps.join() === '30,55,80,105', 'heal steps ' + steps);
+  ok(heals.join() === '30+100,30+40,70+40,100+40,100+60', 'healing after a kill and without hits: ' + heals);
 
   // resistance
   const hit = d => {

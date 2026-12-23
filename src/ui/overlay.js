@@ -3,7 +3,7 @@ import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
 import { BLAST } from '../weapons/data.js';
 import { zoneView } from '../game/zones.js';
-import { BLUE, GREY, RED, WHITE, font } from './dom.js';
+import { BLUE, GREY, RED, SHIELD, WHITE, font } from './dom.js';
 import { SKULL, SKULL_CRACK, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
 import { Reticle } from './reticle.js';
 import { Vitals, angleTo } from './vitals.js';
@@ -166,7 +166,7 @@ export class Overlay {
         x.fillRect(q[0] - w / 2, q[1] - 4 * u, w, h);
         x.fillStyle = en ? RED : BLUE;
         x.fillRect(q[0] - w / 2, q[1] - 4 * u, (w * 0.5 * p.hp) / 100, h);
-        x.fillStyle = '#fff';
+        x.fillStyle = SHIELD;
         x.fillRect(q[0], q[1] - 4 * u, (w * 0.5 * p.sh) / 100, h);
       }
       x.globalAlpha = 1;

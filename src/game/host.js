@@ -1,6 +1,6 @@
 // The rules. Only the host runs this: roster, requests, damage, kills, spawns and the clock.
 import { V, clamp, rnd, pick } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, BLAST, KILL_HEAL, LATE, STREAKS, TIERS } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, BLAST, LATE, REGEN, STREAKS, TIERS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
@@ -315,7 +315,6 @@ export const Host = {
     if (this.counts(by, e.w)) this.advance(by);
     by.multi = this.time - by.lastKill < 4.2 ? by.multi + 1 : 1;
     by.lastKill = this.time;
-    if (by.alive) by.heal = { left: KILL_HEAL.steps, at: this.time + KILL_HEAL.every };
     e.m = by.multi;
     e.st = by.streak;
     e.ds = Math.round(by.s.p.distanceTo(v.s.p));
@@ -323,6 +322,7 @@ export const Host = {
     if (v.streak >= TIERS[1]) e.sd = v.streak >= TIERS[2] ? 2 : 1;
     if (!by.alive) e.gh = 1;
     else if (by.hp <= 25) e.lo = 1;
+    if (by.alive) by.sh = 100; // the reward, right for the next one. The health stays as it is
     for (const [id, x] of v.dmgBy) {
       const a = id !== by.id && this.time - x.t < 8 && x.d >= 40 && this.players.get(id);
       if (!a) continue;
@@ -387,7 +387,6 @@ export const Host = {
     p.alive = true;
     p.dmgBy.clear();
     p.driveT = 0;
-    p.heal = null;
     p.crated = false;
     this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(yaw), ...this.gear(p) });
   },
@@ -397,17 +396,12 @@ export const Host = {
     p.hp += h;
     p.sh = Math.min(100, p.sh + n - h);
   },
-  /** healing: after a kill, during Overdrive, and after a while without a hit */
+  /** healing during Overdrive and after a while without a hit */
   recover(p, dt) {
-    if (p.heal && this.time >= p.heal.at) {
-      this.mend(p, KILL_HEAL.amount);
-      p.heal.at += KILL_HEAL.every;
-      if (--p.heal.left <= 0) p.heal = null;
-    }
     if (p.driveT > this.time) this.mend(p, STREAKS.drive.heal * dt);
-    if (this.time - p.lastHit <= 4.2) return;
-    if (p.hp < 100) p.hp = Math.min(100, p.hp + 60 * dt);
-    else if (p.sh < 100) p.sh = Math.min(100, p.sh + 75 * dt);
+    const what = p.hp < 100 ? 'hp' : 'sh',
+      { after, rate } = REGEN[what];
+    if (this.time - p.lastHit > after) p[what] = Math.min(100, p[what] + rate * dt);
   },
   tickHost(dt) {
     if (this.phase === 'end') {

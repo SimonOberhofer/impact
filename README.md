@@ -55,7 +55,7 @@ After changing a cut in `src/audio/handling.js` or a finished recording in `src/
 | `src/room.js`, `src/game/handover.js`                           | opening, joining, coming back, and the change of host                                                                                                                               |
 | `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                                                                                                                                          |
 
-Balance lives in `src/weapons/data.js`: weapons, abilities, streaks (`STREAKS`, `GADGETS`) and healing after a kill (`KILL_HEAL`).
+Balance lives in `src/weapons/data.js`: weapons, abilities, streaks (`STREAKS`, `GADGETS`) and healing (`REGEN`).
 
 ## Tests
 
