@@ -267,13 +267,14 @@ kbd {
   display: flex;
   align-items: center;
   gap: calc(10 * var(--u));
-  width: calc(330 * var(--u));
+  width: calc(360 * var(--u));
   justify-content: flex-end;
 }
 #top .r {
   justify-content: flex-start;
 }
 #top .bar {
+  flex: none;
   width: calc(120 * var(--u));
   height: calc(7 * var(--u));
   background: rgba(0, 0, 0, 0.5);
@@ -288,15 +289,17 @@ kbd {
   transition: width 0.3s;
 }
 #top b {
-  font-size: calc(30 * var(--u));
+  /* the slant has a fixed width and the padding clears it, so two and three digits get the same margin as one */
+  flex: none;
+  font-size: calc(27 * var(--u));
   line-height: 1;
   font-weight: 900;
-  font-stretch: 100%;
-  min-width: 1.5em;
-  padding: calc(4 * var(--u)) 0;
+  font-stretch: 92%;
+  min-width: calc(56 * var(--u));
+  padding: calc(6 * var(--u)) calc(17 * var(--u));
   text-align: center;
   background: rgba(0, 0, 0, 0.5);
-  clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%);
+  clip-path: polygon(calc(8 * var(--u)) 0, 100% 0, calc(100% - 8 * var(--u)) 100%, 0 100%);
   transition: background 0.2s;
 }
 #top.lead #sa,
@@ -652,12 +655,12 @@ body:has(#dead:not([hidden])) #points {
 }
 #deadV b {
   min-width: calc(34 * var(--u));
-  padding: 0 calc(8 * var(--u));
+  padding: 0 calc(13 * var(--u));
   background: rgba(0, 0, 0, 0.6);
   font-size: calc(22 * var(--u));
   line-height: 1.35;
   font-weight: 900;
-  clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
+  clip-path: polygon(calc(6 * var(--u)) 0, 100% 0, calc(100% - 6 * var(--u)) 100%, 0 100%);
 }
 #deadV b.on {
   background: var(--white);
