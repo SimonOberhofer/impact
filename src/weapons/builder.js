@@ -10,8 +10,10 @@ export function solid(g) {
   if (g.index) g = g.toNonIndexed();
   const P = g.attributes.position.array,
     N = g.attributes.normal.array,
+    W = g.attributes.edge?.array,
     p = [],
-    n = [];
+    n = [],
+    e = [];
   for (let i = 0; i < P.length; i += 9) {
     const ux = P[i + 3] - P[i],
       uy = P[i + 4] - P[i + 1],
@@ -21,10 +23,12 @@ export function solid(g) {
       vz = P[i + 8] - P[i + 2];
     if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-10) continue;
     for (let k = i; k < i + 9; k++) (p.push(P[k]), n.push(N[k]));
+    for (let k = i / 3; k < i / 3 + 3; k++) e.push(W ? W[k] : 0);
   }
   const r = new THREE.BufferGeometry();
   r.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   r.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+  r.setAttribute('edge', new THREE.Uint8BufferAttribute(e, 1, true)); // 1 where use rubs the finish off, see materials.js
   return r;
 }
 /** box with rounded edges of radius b, turned by r (Euler angles) and moved to x, y, z */
@@ -130,6 +134,14 @@ function extrude(s, w, bev, seg = 3) {
     bevelSegments: bev < 0.002 ? 2 : seg,
     curveSegments: 8
   });
+  // the bevel is neither face nor side: that is where the finish wears off
+  const N = g.attributes.normal,
+    e = new Uint8Array(N.count);
+  for (let i = 0; i < e.length; i++) {
+    const z = N.getZ(i) ** 2;
+    e[i] = bev > 0.0012 ? 255 * Math.min(1, 5 * z * (1 - z)) : 0;
+  }
+  g.setAttribute('edge', new THREE.BufferAttribute(e, 1, true));
   return g.translate(0, 0, -(w - bev * 2) / 2);
 }
 export class Build {
@@ -165,16 +177,19 @@ export class Build {
     return this.add(mat, soften(g));
   }
   box(mat, x, y, f, w, h, l, b = 0.002, r) {
-    const s = new THREE.Shape(),
-      a = w / 2 - b,
-      c = h / 2 - b;
-    s.moveTo(-a, -c);
-    s.lineTo(a, -c);
-    s.lineTo(a, c);
-    s.lineTo(-a, c);
-    s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: l - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2 });
-    g.translate(0, 0, -(l - 2 * b) / 2);
+    const a = w / 2,
+      c = h / 2,
+      g = extrude(
+        outline([
+          [-a, -c],
+          [a, -c],
+          [a, c],
+          [-a, c]
+        ]),
+        l,
+        b,
+        2
+      );
     if (r) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2])));
     g.translate(x, y, -f);
     return this.add(mat, b < 0.0015 ? g : soften(g));
