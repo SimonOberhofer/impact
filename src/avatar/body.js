@@ -1,16 +1,15 @@
-// The soldier: pieces merged per bone and material. Front is -z, limbs hang along -y from their joint.
+// The soldier: everything fitted onto the bones of skeleton.js. Front is -z, limbs hang along -y from their joint.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { wearMat } from '../weapons/materials.js';
 import { gloveGeo, knuckleGeo, WRIST } from '../weapons/hands.js';
 import { band, box, cable, folds, loft, plate, sculpt, setDetail, strap, wrinkle } from './shape.js';
 import { occlude } from './occlude.js';
+import { BONES, FIT, FORE, SIDES, UPPER } from './skeleton.js';
 import { clamp, smooth } from '../util.js';
 
 /** gloves are a little larger than in the first person, to go with the thick sleeves */
 export const HAND = 1.1;
-/** from the elbow to the wrist */
-export const FOREARM = 0.262;
 
 /** what the pieces are made of: colour, roughness, metalness, 1 for woven cloth. team... wears the colour of the player */
 const STUFF = {
@@ -54,71 +53,111 @@ function clean(g, mat) {
   return o;
 }
 
-/** All pieces by bone, built once and shared by every soldier: `body`, and `team` in the colour of the player. far: the simple version */
+/**
+ * Hangs a piece on bones: hold(p) tells how much each of them moves the point p, [[bone, share], ...].
+ * With `torn` every triangle belongs to a single bone, so that the soldier can fall apart.
+ */
+function attach(g, hold) {
+  const P = g.attributes.position,
+    p = new THREE.Vector3(),
+    q = new THREE.Vector3(),
+    index = [],
+    weight = [],
+    torn = [];
+  for (let i = 0; i < P.count; i += 3) {
+    q.set(0, 0, 0);
+    for (let k = i; k < i + 3; k++) {
+      p.fromBufferAttribute(P, k);
+      q.addScaledVector(p, 1 / 3);
+      const L = [...hold(p), [BONES[0], 0]].slice(0, 2);
+      index.push(...L.map(l => BONES.indexOf(l[0])), 0, 0);
+      weight.push(...L.map(l => l[1]), 0, 0);
+    }
+    const [most] = hold(q).sort((a, b) => b[1] - a[1])[0];
+    for (let k = 0; k < 3; k++) torn.push(BONES.indexOf(most), 0, 0, 0);
+  }
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+  g.setAttribute('torn', new THREE.Uint16BufferAttribute(torn, 4));
+  return g;
+}
+/** shares of two bones that meet: all of `a` from place `from` on, all of `b` from `to` on */
+const blend = (x, from, to, a, b) => {
+  const k = smooth((x - from) / (to - from));
+  return [
+    [a, 1 - k],
+    [b, k]
+  ];
+};
+
+/** All pieces, built once and shared by every soldier: `body`, and `team` in the colour of the player. far: the simple version */
 const GEO = {};
 export function geos(far = false) {
   if (GEO[far]) return GEO[far];
-  const B = {},
-    add = (bone, mat, ...g) => ((B[bone] ||= {})[mat.startsWith('team') ? 'team' : 'body'] ||= []).push(...g.map(q => clean(q, mat)));
+  const B = { body: [], team: [] },
+    group = mat => B[mat.startsWith('team') ? 'team' : 'body'],
+    // stiff things sit on one bone, in its own coordinates; cloth lies over several and comes in place, with its own hold()
+    add = (bone, mat, ...L) => {
+      for (const g of L) group(mat).push(attach(clean(g, mat).applyMatrix4(FIT[bone].matrix), () => [[bone, 1]]));
+    },
+    cloth = (mat, g, hold) => group(mat).push(attach(clean(g, mat), hold));
   setDetail(far ? 0.5 : 1);
   hips(add);
-  torso(add);
+  torso(add, cloth);
   head(add);
-  for (const [n, s] of [
-    ['L', -1],
-    ['R', 1]
-  ]) {
+  for (const [n, s] of SIDES) {
+    sleeve(cloth, n, s);
     arm(add, n, s);
+    trouser(cloth, n, s);
     leg(add, n, s);
   }
   setDetail(1);
-  for (const b in B) {
-    for (const m in B[b]) B[b][m] = mergeGeometries(B[b][m]);
-    occlude(Object.values(B[b]), far ? 6 : 10);
+  for (const m in B) B[m] = mergeGeometries(B[m]);
+  occlude(Object.values(B), far ? 6 : 10);
+  for (const m in B) {
+    const whole = B[m],
+      torn = new THREE.BufferGeometry();
+    for (const n of ['position', 'normal', 'color', 'surf']) torn.setAttribute(n, whole.attributes[n]);
+    torn.setAttribute('skinIndex', whole.attributes.torn);
+    torn.setAttribute(
+      'skinWeight',
+      new THREE.Float32BufferAttribute(
+        Array.from({ length: whole.attributes.position.count * 4 }, (_, i) => +!(i % 4)),
+        4
+      )
+    );
+    whole.deleteAttribute('torn');
+    B[m] = { whole, torn };
   }
   return (GEO[far] = B);
 }
 
 function hips(add) {
-  add(
-    'pelvis',
-    'trousers',
-    loft(
-      [
-        [-0.13, 0.02, 0.035],
-        [-0.11, 0.06, 0.062],
-        [-0.075, 0.115, 0.096, 0, 0.002],
-        [-0.03, 0.158, 0.118, 0, 0.006],
-        [0.03, 0.162, 0.119, 0, 0.007],
-        [0.1, 0.148, 0.107],
-        [0.15, 0.126, 0.092]
-      ],
-      { n: 24, m: 16, sq: 2.35, fold: wrinkle(-0.05, 0.08, 0.008, 80) }
-    )
-  );
+  // the belt; the trousers below it belong to the legs
   add('pelvis', 'gear', band(0.078, 0.044, 0.155, 0.115, 0.015, 0, 0.003, { n: 26, sq: 2.35 }));
   add('pelvis', 'metal', box(0.05, 0.034, 0.012, 0.004, 0, 0.078, -0.129));
 }
 
-function torso(add) {
-  add(
-    'chest',
+function torso(add, cloth) {
+  // the shirt follows the hips at the bottom
+  cloth(
     'shirt',
     loft(
       [
         [-0.06, 0.1, 0.082],
-        [-0.045, 0.13, 0.092],
-        [0.03, 0.142, 0.102],
+        [-0.045, 0.142, 0.103],
+        [0.03, 0.146, 0.106],
         [0.1, 0.153, 0.109],
         [0.17, 0.169, 0.115],
         [0.24, 0.185, 0.12],
-        [0.3, 0.192, 0.117],
-        [0.345, 0.178, 0.105, 0, 0.004],
-        [0.38, 0.14, 0.09, 0, 0.008],
-        [0.41, 0.098, 0.078, 0, 0.01]
+        [0.3, 0.188, 0.117],
+        [0.345, 0.172, 0.105, 0, 0.004],
+        [0.385, 0.138, 0.09, 0, 0.008],
+        [0.415, 0.098, 0.078, 0, 0.01]
       ],
-      { n: 28, m: 22, sq: 2.35, fold: folds(wrinkle(0.02, 0.1, 0.01, 75), wrinkle(0.3, 0.12, 0.008, 60, 1)) }
-    )
+      { n: 28, m: 24, sq: 2.35, fold: folds(wrinkle(0.02, 0.1, 0.01, 75), wrinkle(0.3, 0.12, 0.008, 60, 1)) }
+    ).translate(0, 1.01, 0.02),
+    p => blend(p.y, 0.97, 1.08, 'pelvis', 'chest')
   );
   // the balaclava runs into the collar in loose turns
   add(
@@ -258,44 +297,83 @@ function head(add) {
   for (const s of [-1, 1]) add('head', 'team', strap([[0.094, 0.004, -0.068, 1, 0.1, -0.6], [0.105, 0.035, -0.058, 1, 0, -0.6], [0.113, 0.07, -0.044, 1, 0, -0.5]], 0.026, 0.006, { side: s, n: 8 })); // prettier-ignore
 }
 
+/** one sleeve from the neck over the shoulder and the elbow to the wrist, so that no joint shows a seam */
+function sleeve(cloth, n, s) {
+  const A = FIT['ua' + n],
+    B = FIT['fa' + n],
+    ALL = UPPER + FORE,
+    // three straight stretches with their directions, bent softly into each other. x counts from the shoulder down the arm
+    neck = new THREE.Quaternion().setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(new THREE.Vector3(0.32, s * 0.95, 0), new THREE.Vector3(s * -0.95, 0.32, 0), new THREE.Vector3(0, 0, 1))
+    ),
+    q = new THREE.Quaternion(),
+    c = new THREE.Vector3(),
+    v = new THREE.Vector3(),
+    // the way along the middle of the arm, as a sum of small steps in the direction it has there
+    turn = (x, out) => {
+      if (x < 0.1) return out.copy(neck).slerp(A.quaternion, smooth((x + 0.075) / 0.15));
+      return out.copy(A.quaternion).slerp(B.quaternion, smooth((x - UPPER + 0.06) / 0.12));
+    },
+    STEP = 0.004,
+    line = [];
+  const walk = (from, to, x0, start) => {
+    c.copy(start);
+    const d = Math.sign(to - from) * STEP;
+    for (let x = from; d > 0 ? x <= to : x >= to; x += d) {
+      line[Math.round((x - x0) / STEP)] = c.clone();
+      c.addScaledVector(v.set(0, -d, 0).applyQuaternion(turn(x + d / 2, q)), 1);
+    }
+  };
+  const x0 = -0.2;
+  walk(0.12, ALL + 0.02, x0, v.set(0, -0.12, 0).applyQuaternion(A.quaternion).add(A.position).clone());
+  walk(0.12, x0, x0, v.set(0, -0.12, 0).applyQuaternion(A.quaternion).add(A.position).clone());
+  const g = loft(
+    [
+      [-0.24, 0.036, 0.04],
+      [-0.205, 0.039, 0.043],
+      [-0.15, 0.044, 0.048],
+      [-0.08, 0.052, 0.057],
+      [-0.02, 0.055, 0.06],
+      [0.03, 0.054, 0.059],
+      [0.09, 0.056, 0.062],
+      [0.16, 0.061, 0.067],
+      [0.22, 0.067, 0.074],
+      [0.265, 0.07, 0.08],
+      [0.31, 0.067, 0.082, 0.002],
+      [0.36, 0.055, 0.076, 0.004],
+      [0.42, 0.038, 0.062, 0.004],
+      [0.47, 0.02, 0.04, 0.002]
+    ].map(([y, ...o]) => [y - UPPER, ...o]),
+    {
+      side: s,
+      n: 22,
+      m: 64,
+      fold: folds(wrinkle(-UPPER - 0.01, 0.12, 0.011, 90), wrinkle(-0.1, 0.09, 0.007, 75), wrinkle(-UPPER - 0.19, 0.07, 0.009, 105))
+    }
+  );
+  sculpt(g, p => {
+    const x = clamp(-p.y, x0 + 0.001, ALL + 0.015),
+      k = (x - x0) / STEP,
+      i = Math.min(Math.floor(k), line.length - 2);
+    v.set(p.x, 0, p.z).applyQuaternion(turn(x, q));
+    p.copy(line[i])
+      .lerp(line[i + 1], k - i)
+      .add(v);
+  });
+  // how far down the arm a point sits decides who moves it
+  const a = new THREE.Vector3(),
+    b = new THREE.Vector3(),
+    up = new THREE.Vector3(0, 1, 0).applyQuaternion(A.quaternion),
+    low = new THREE.Vector3(0, 1, 0).applyQuaternion(B.quaternion),
+    mid = up.clone().add(low).normalize();
+  cloth('shirt', g, p => {
+    const elbow = b.copy(p).sub(B.position).dot(mid);
+    if (elbow < 0.075) return blend(elbow, -0.05, 0.05, 'fa' + n, 'ua' + n);
+    return blend(-a.copy(p).sub(A.position).dot(up), -0.05, 0.085, 'chest', 'ua' + n);
+  });
+}
 function arm(add, n, s) {
   const o = { side: s };
-  add(
-    'ua' + n,
-    'shirt',
-    loft(
-      [
-        [-0.316, 0.03, 0.03],
-        [-0.312, 0.046, 0.05],
-        [-0.25, 0.051, 0.055, 0, -0.001],
-        [-0.195, 0.056, 0.061, 0, -0.002],
-        [-0.09, 0.062, 0.068, 0.002, 0],
-        [-0.03, 0.067, 0.074, 0.001, 0],
-        [0.02, 0.064, 0.071, -0.004, 0],
-        [0.055, 0.048, 0.056, -0.012, 0],
-        [0.075, 0.016, 0.02, -0.02, 0]
-      ],
-      { ...o, n: 18, m: 26, fold: folds(wrinkle(-0.25, 0.1, 0.012, 100), wrinkle(-0.08, 0.09, 0.009, 75)) }
-    )
-  );
-  add(
-    'fa' + n,
-    'shirt',
-    loft(
-      [
-        [-0.232, 0.022, 0.024],
-        [-0.226, 0.036, 0.038],
-        [-0.205, 0.038, 0.041],
-        [-0.16, 0.042, 0.046],
-        [-0.1, 0.048, 0.053],
-        [-0.045, 0.052, 0.056],
-        [0.0, 0.049, 0.054],
-        [0.03, 0.034, 0.04],
-        [0.045, 0.008, 0.01]
-      ],
-      { ...o, n: 18, m: 24, fold: folds(wrinkle(-0.03, 0.09, 0.012, 100), wrinkle(-0.18, 0.08, 0.01, 105)) }
-    )
-  );
   // elbow pad
   add(
     'fa' + n,
@@ -309,7 +387,6 @@ function arm(add, n, s) {
       { ...o, t: 0.013, bevel: 0.008, n: 8, m: 5, sq: 2.3 }
     )
   );
-  add('fa' + n, 'gear', band(-0.03, 0.016, 0.054, 0.059, 0.006));
   // a band around the upper arm in the colour of the player
   const y = -0.135;
   add('ua' + n, 'teamCloth', loft([[y - 0.034, 0.05, 0.055], [y - 0.033, 0.066, 0.072], [y, 0.0685, 0.075], [y + 0.033, 0.069, 0.076], [y + 0.034, 0.055, 0.06]], { ...o, n: 20, m: 8 })); // prettier-ignore
@@ -320,44 +397,59 @@ function arm(add, n, s) {
   add('fa' + n, 'gear', loft([[-0.279, 0.012, 0.013], [-0.268, 0.029, 0.03], [-0.25, 0.036, 0.037], [-0.215, 0.041, 0.043], [-0.207, 0.036, 0.038]], { ...o, n: 18, m: 9 })); // prettier-ignore
 }
 
+/** one leg of the trousers: half of the hips from the belt to the crotch, then a tube down to the boot */
+function trouser(cloth, n, s) {
+  const g = loft(
+    [
+      [0.152, 0.04, 0.044, 0.1, 0.006],
+      [0.158, 0.06, 0.067, 0.1, 0.008],
+      [0.186, 0.068, 0.076, 0.1, 0.011],
+      [0.245, 0.064, 0.074, 0.1, 0.015],
+      [0.33, 0.065, 0.077, 0.1, 0.014],
+      [0.4, 0.064, 0.072, 0.1, 0.004],
+      [0.44, 0.065, 0.071, 0.1, 0],
+      [0.5, 0.068, 0.075, 0.1, -0.003],
+      [0.58, 0.077, 0.086, 0.102, -0.003],
+      [0.67, 0.088, 0.099, 0.101, 0.001],
+      [0.75, 0.095, 0.109, 0.097, 0.005],
+      [0.8, 0.1, 0.115, 0.088, 0.008],
+      [0.845, 0.115, 0.119, 0.066, 0.01],
+      [0.89, 0.138, 0.119, 0.03, 0.009],
+      [0.93, 0.157, 0.117, 0.004, 0.007],
+      [0.965, 0.157, 0.116, 0, 0.004],
+      [1.0, 0.15, 0.11, 0, 0.002],
+      [1.02, 0.13, 0.095, 0, 0]
+    ],
+    {
+      side: s,
+      n: 28,
+      m: 84,
+      sq: 2.15,
+      fold: folds(
+        wrinkle(0.22, 0.08, 0.0125, 90),
+        wrinkle(0.43, 0.11, 0.0105, 85),
+        wrinkle(0.64, 0.13, 0.005, 42, 1),
+        (a, y) => 0.006 * Math.sin((y - 0.84) * 95 + Math.sin(a) * 2.6) * Math.exp(-(((y - 0.83) / 0.05) ** 2)) * Math.max(0, Math.cos(a))
+      )
+    }
+  );
+  // both legs meet in the middle of the body, without a seam in front and behind
+  const P = g.attributes.position,
+    inner = [];
+  for (let i = 0; i < P.count; i++) if (P.getX(i) * s < 0.001 && P.getY(i) > 0.8) (P.setX(i, 0), inner.push(i));
+  g.computeVertexNormals();
+  const N = g.attributes.normal;
+  for (const i of inner) {
+    const z = N.getZ(i),
+      y = N.getY(i),
+      L = Math.hypot(y, z);
+    if (L > 0.05) N.setXYZ(i, 0, y / L, z / L);
+  }
+  g.translate(0, 0, 0.02);
+  cloth('trousers', g, p => (p.y > 0.6 ? blend(p.y, 0.74, 0.93, 'th' + n, 'pelvis') : blend(p.y, 0.37, 0.48, 'sh' + n, 'th' + n)));
+}
 function leg(add, n, s) {
   const o = { side: s };
-  add(
-    'th' + n,
-    'trousers',
-    loft(
-      [
-        [-0.485, 0.02, 0.02],
-        [-0.465, 0.055, 0.058],
-        [-0.42, 0.065, 0.07, 0, -0.002],
-        [-0.36, 0.068, 0.074, 0, -0.004],
-        [-0.27, 0.078, 0.086, 0.002, -0.006],
-        [-0.15, 0.09, 0.1, 0.003, -0.004],
-        [-0.04, 0.096, 0.108, 0.002, 0.003],
-        [0.03, 0.086, 0.1, 0, 0.007],
-        [0.09, 0.03, 0.04]
-      ],
-      { ...o, n: 20, m: 40, fold: folds(wrinkle(-0.41, 0.08, 0.011, 85), wrinkle(-0.02, 0.1, 0.0095, 65), wrinkle(-0.22, 0.13, 0.005, 42, 1)) }
-    )
-  );
-  // trousers bloused over the boots
-  add(
-    'sh' + n,
-    'trousers',
-    loft(
-      [
-        [-0.268, 0.04, 0.044, 0, 0.006],
-        [-0.262, 0.061, 0.068, 0, 0.008],
-        [-0.234, 0.067, 0.075, 0, 0.011],
-        [-0.176, 0.064, 0.074, 0, 0.016],
-        [-0.09, 0.065, 0.078, 0, 0.015],
-        [-0.02, 0.063, 0.071, 0, 0.004],
-        [0.035, 0.057, 0.062],
-        [0.06, 0.02, 0.02]
-      ],
-      { ...o, n: 20, m: 30, fold: folds(wrinkle(-0.212, 0.08, 0.0135, 90), wrinkle(-0.02, 0.06, 0.0095, 95)) }
-    )
-  );
   // knee pad: cup, cap and straps
   add(
     'sh' + n,
@@ -380,7 +472,7 @@ function leg(add, n, s) {
       { t: 0.009, bevel: 0.008, n: 6, m: 5, sq: 2.3 }
     )
   );
-  add('sh' + n, 'gear', band(-0.05, 0.016, 0.066, 0.076, 0.004, 0, 0.008), band(0.022, 0.016, 0.061, 0.068, 0.005, 0, 0.002));
+  add('sh' + n, 'gear', band(-0.055, 0.02, 0.066, 0.076, 0.012, 0, 0.012));
   boot(add, n, o);
   if (s > 0) {
     // pistol in a holster on its plate
@@ -395,8 +487,8 @@ function leg(add, n, s) {
         ],
         { t: 0.011, bevel: 0.006, n: 6, m: 5 }
       ),
-      band(-0.205, 0.02, 0.086, 0.095, 0.005, 0.002, -0.005),
-      band(-0.1, 0.02, 0.093, 0.103, 0.005, 0.002, -0.002)
+      band(-0.205, 0.022, 0.087, 0.098, 0.01, 0, 0),
+      band(-0.115, 0.022, 0.094, 0.107, 0.01, -0.002, 0.004)
     );
     add(
       'th' + n,

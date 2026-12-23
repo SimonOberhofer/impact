@@ -1,10 +1,10 @@
-// Soft shadows where pieces of a soldier touch, worked out once per bone and kept in the colour of the corners.
+// Soft shadows where pieces of a soldier touch, worked out once in the fitting pose and kept in the colour of the corners.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBVH } from 'three-mesh-bvh';
 
 const REACH = 0.11;
-/** set: the geometries of a bone; rays: how many directions are tried from every corner */
+/** set: all geometries; rays: how many directions are tried from every corner */
 export function occlude(set, rays) {
   const all = mergeGeometries(set.map(g => new THREE.BufferGeometry().setAttribute('position', g.attributes.position.clone()))),
     bvh = new MeshBVH(all),

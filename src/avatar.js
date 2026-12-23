@@ -5,17 +5,14 @@ import { anchors, WRIST } from './weapons/hands.js';
 import { BLADE_CLIPS, WEAPONS } from './weapons/data.js';
 import { grenadeMesh } from './weapons/projectiles.js';
 import { actOf } from './game/acts.js';
-import { FOREARM, HAND, geos, rimMat } from './avatar/body.js';
+import { HAND, geos, rimMat } from './avatar/body.js';
+import { BONES, FORE, INVERSE, SHIN, THIGH, UPPER, ik } from './avatar/skeleton.js';
 import { holdOf } from './avatar/holds.js';
 import { Action } from './avatar/action.js';
 import { V, angDiff, clamp, damp, lerp, rnd, times, smooth, Spring } from './util.js';
 
 let NADE;
-const THIGH = 0.43,
-  SHIN = 0.385,
-  UA = 0.292,
-  FA = FOREARM,
-  /** ankle above the ground with the sole flat */
+const /** ankle above the ground with the sole flat */
   ANKLE = 0.076,
   X = V(1, 0, 0),
   Y = V(0, 1, 0),
@@ -26,33 +23,6 @@ const THIGH = 0.43,
   turned = (x, y, z, out = new THREE.Quaternion()) => out.setFromEuler(EU.set(x, y, z, 'YXZ')),
   wrap = a => angDiff(0, a);
 
-/**
- * Bends a limb of two bones (a and b long) from its root to a target, with the joint towards `pole`. Bones hang along -y.
- * pads: which way the pads on the joint look, 1 for elbows (+z), -1 for knees (-z). Returns the end that was really reached.
- */
-function ik(root, tgt, pole, a, b, A, B, pads) {
-  const d = tgt.clone().sub(root),
-    L = clamp(d.length(), Math.abs(a - b) + 0.02, a + b - 0.002);
-  d.normalize();
-  const c = clamp((a * a + L * L - b * b) / (2 * a * L), -1, 1),
-    s = Math.sqrt(1 - c * c),
-    side = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(),
-    joint = root
-      .clone()
-      .addScaledVector(d, a * c)
-      .addScaledVector(side, a * s),
-    end = root.clone().addScaledVector(d, L);
-  const set = (o, p, to) => {
-    const y = p.clone().sub(to).normalize(),
-      z = side.clone().multiplyScalar(pads);
-    z.addScaledVector(y, -z.dot(y)).normalize();
-    o.position.copy(p);
-    o.quaternion.setFromRotationMatrix(mm.makeBasis(y.clone().cross(z), y, z));
-  };
-  set(A, root, joint);
-  set(B, joint, end);
-  return end;
-}
 /** a fist at the end of a stretched arm: its back in line with the arm, closed around `post` */
 function fist(dir, post, out) {
   const z = dir.clone().negate(),
@@ -83,19 +53,18 @@ export class Avatar {
     this.u = { rim: { value: new THREE.Color() }, fl: { value: new THREE.Color(0, 0, 0) } };
     this.mats = { body: rimMat({}, this.u), team: rimMat({}, this.u) };
     this.b = {};
-    this.meshes = [];
-    this.far = false;
-    for (const n in G) {
-      const o = (this.b[n] = new THREE.Group());
-      for (const m in G[n]) {
-        const k = new THREE.Mesh(G[n][m], this.mats[m]);
-        k.castShadow = k.receiveShadow = true;
-        o.add(k);
-        this.meshes.push([k, n, m]);
-      }
-      this.g.add(o);
-    }
-    for (const [k] of this.meshes) k.onBeforeRender = (r, sc, cam) => this.distance(k, cam);
+    for (const n of BONES) this.g.add((this.b[n] = new THREE.Group()));
+    this.skeleton = new THREE.Skeleton(Object.values(this.b), INVERSE);
+    this.far = this.broken = false;
+    this.meshes = Object.keys(G).map(m => {
+      const k = new THREE.SkinnedMesh(G[m].whole, this.mats[m]);
+      k.bind(this.skeleton, new THREE.Matrix4());
+      k.boundingSphere = new THREE.Sphere(V(0, 0.9, 0), 1.5);
+      k.castShadow = k.receiveShadow = true;
+      k.onBeforeRender = (r, sc, cam) => this.distance(k, cam);
+      this.g.add(k);
+      return [k, m];
+    });
     this.gunH = new THREE.Group();
     this.g.add(this.gunH);
     this.guns = {};
@@ -123,7 +92,7 @@ export class Avatar {
   }
   /** the simple version of the model takes over where nobody can tell; a scope brings the soldier closer */
   distance(mesh, cam) {
-    if (this.seen === this.t) return; // one piece has answered already
+    if (this.broken || this.seen === this.t) return; // one piece has answered already
     this.seen = this.t;
     const e = mesh.matrixWorld.elements,
       c = cam.matrixWorld.elements,
@@ -131,8 +100,15 @@ export class Avatar {
       far = d > (this.far ? 11 : 12.5);
     if (far === this.far) return;
     this.far = far;
-    const G = geos(far);
-    for (const [k, n, m] of this.meshes) k.geometry = G[n][m];
+    this.dress();
+  }
+  /** the clothes: simple from afar, torn at the joints once the soldier falls apart */
+  dress() {
+    const G = geos(this.far);
+    for (const [k, m] of this.meshes) {
+      k.geometry = G[m][this.broken ? 'torn' : 'whole'];
+      k.frustumCulled = !this.broken;
+    }
   }
   get springs() {
     return [this.fx1, this.fz1, this.hx, this.hz, this.back, this.up, this.dip];
@@ -240,12 +216,16 @@ export class Avatar {
         };
       })
     };
+    this.broken = true;
+    this.dress();
     this.g.position.set(0, 0, 0);
     this.g.quaternion.identity();
     this.g.updateMatrixWorld();
   }
   revive() {
     this.debris = null;
+    this.broken = false;
+    this.dress();
     for (const s of this.springs) s.reset();
     for (const n in this.b) this.b[n].scale.setScalar(1);
     this.gunH.scale.setScalar(1);
@@ -565,10 +545,10 @@ export class Avatar {
         goal = p.clone().add(wrist),
         way = goal.clone().sub(sh),
         L = way.length(),
-        over = clamp(L - (UA + FA) * 0.95, 0, 0.1 + 0.08 * S.climb);
+        over = clamp(L - (UPPER + FORE) * 0.95, 0, 0.1 + 0.08 * S.climb);
       sh.addScaledVector(way, over / L);
       elbow.lerp(V(w, 0.1, 0.3), S.climb);
-      const end = ik(sh, goal, elbow, UA, FA, this.b['ua' + n], this.b['fa' + n], 1),
+      const end = ik(sh, goal, elbow, UPPER, FORE, this.b['ua' + n], this.b['fa' + n], 1),
         o = this.b['hd' + n];
       o.quaternion.copy(q);
       o.position.copy(end).sub(wrist);
@@ -629,5 +609,6 @@ export class Avatar {
   dispose() {
     this.scene.remove(this.g);
     for (const m of Object.values(this.mats)) m.dispose();
+    this.skeleton.dispose();
   }
 }
