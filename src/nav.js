@@ -14,7 +14,7 @@ export class Nav {
       for (let j = -Z; j <= Z; j++) {
         let y = 9;
         const L = [];
-        for (let k = 0; k < 5; k++) {
+        for (let k = 0; k < 10; k++) {
           const h = col.ray(V(i, y, j), dn, y + 1);
           if (!h) break;
           const p = h.point;

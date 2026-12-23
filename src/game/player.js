@@ -34,6 +34,7 @@ const zero = () => ({
   sprint: false,
   ads: false,
   zip: false,
+  climb: false,
   crouch: 0,
   weapon: DEFAULT_LOADOUT.pri
 });
