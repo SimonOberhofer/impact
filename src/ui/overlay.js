@@ -3,12 +3,11 @@ import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
 import { zoneView } from '../game/zones.js';
 import { BLUE, GREY, RED, WHITE, font } from './dom.js';
-import { SKULL, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
+import { SKULL, SKULL_CRACK, SKULL_EYES, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
 import { Reticle } from './reticle.js';
 import { Vitals, angleTo } from './vitals.js';
 
 const BONE = [WHITE, '#b4bac3'], // a skull in the light and in the shade
-  BLOODY = ['#ffb3b0', '#d27f80'], // and one that was hit in the head
   ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
 export class Overlay {
@@ -300,40 +299,30 @@ export class Overlay {
           x.strokeStyle = 'rgba(0,0,0,.8)';
           x.lineWidth = 2.4;
           x.stroke(SKULL);
-          const [light, shade] = t < 0.1 ? [RED, RED] : s.c ? BLOODY : BONE;
+          const [light, shade] = t < 0.1 ? [RED, RED] : BONE;
           x.fillStyle = light;
           x.fill(SKULL);
           x.fillStyle = shade;
           x.fill(SKULL_SHADE);
           x.fillStyle = '#0b0b0c';
           x.fill(SKULL_FACE);
-          if (s.c && t > 0.13) this.cross(t - 0.13);
+          if (s.c && t > 0.1) this.crack(ease((t - 0.1) / 0.12));
           x.restore();
         });
     }
   }
-  /** strikes the skull out after a hit to the head, one stroke after the other */
-  cross(t) {
+  /** a hit to the head: a crack runs down from the top (k: how far), and the eyes turn red */
+  crack(k) {
     const x = this.x;
-    for (const [w, c] of [
-      [4.2, '#0b0b0c'],
-      [2.4, RED]
-    ]) {
-      x.strokeStyle = c;
-      x.lineWidth = w;
-      x.beginPath();
-      for (const [side, from] of [
-        [1, 0],
-        [-1, 0.07]
-      ]) {
-        const k = ease((t - from) / 0.09),
-          r = w > 3 ? 7.8 : 7;
-        if (k <= 0) continue;
-        x.moveTo(-r * side, -r);
-        x.lineTo(side * lerp(-r, r, k), lerp(-r, r, k));
-      }
-      x.stroke();
-    }
+    x.fillStyle = RED;
+    x.fill(SKULL_EYES);
+    x.fillStyle = '#0b0b0c';
+    x.save();
+    x.beginPath();
+    x.rect(-12, -15, 24, 12.5 * k);
+    x.clip();
+    x.fill(SKULL_CRACK);
+    x.restore();
   }
   numbers(dt) {
     const x = this.x,
