@@ -96,7 +96,8 @@ export class Bot {
     this.ammo[w] = WEAPONS[w].mag;
     this.res = this.heavy = Infinity;
     this.cd = 0.5;
-    this.rel = this.burst = this.charge = 0;
+    this.rel = this.burst = 0;
+    this.letGo();
   }
   got(y) {
     if (y === 'heavy') this.heavy = 2;
@@ -299,8 +300,7 @@ export class Bot {
     inp.ads = d > 9 && !w.pump && !blade;
     const aim = this.aimAt(dt, T, c, eye, d, fx, fz),
       off = Math.hypot(angDiff(mv.yaw, aim.yaw), mv.pitch - aim.pitch) / DEG;
-    if (this.seen > sk.react && off < (blade ? 40 : Math.max(2.2, 22 / d))) this.attack(dt, d, eye);
-    else this.charge = 0;
+    if (this.charge || (this.seen > sk.react && off < (blade ? 40 : Math.max(2.2, 22 / d)))) this.attack(dt, d, eye);
     if (d < 3.4 && !blade && this.slap < 0 && this.seen > sk.react) this.punch(T, fx, fz);
     if (this.nade < 0 && !this.G.gunGame && d > 7 && d < 26 && this.seen > 0.5) this.throwNade(T, eye);
     if (this.sup < 0 && !this.G.gunGame) this.useUlt(T, d, fx, fz);
@@ -399,7 +399,7 @@ export class Bot {
       path = this.path,
       fresh = this.mem && G.time - this.mem.t < 2.5 && path?.length < 40,
       at = fresh ? this.mem.p : path?.[Math.min(this.pi + 3, path.length - 1)];
-    this.charge = 0;
+    this.letGo();
     inp.sprint = !fresh && mv.grounded;
     if (inp.sprint && path?.length - this.pi > 7 && Math.random() < dt * 0.22) this.crouchT = 0.7;
     inp.crouch = inp.crouchEdge = this.crouchT > 0 && mv.grounded;
@@ -469,7 +469,7 @@ export class Bot {
     const moved = mv.advance(inp, dt);
     mv.ev.length = 0;
     const pad = mv.launch(G.world.map.pads);
-    if (pad) G.sound.play('pad', { pos: pad.a, vol: 0.7 });
+    if (pad) G.sound.play('pad', { pos: pad.a, vol: 0.2, quiet: 25 });
     mv.show(p.s);
     p.s.ads = inp.ads;
     p.s.weapon = this.w;
@@ -489,7 +489,8 @@ export class Bot {
     if (this.tgt && !this.G.gunGame && d < (this.w === 'knife' ? 7 : 4.5) && this.ammo[w] <= 0 && this.cd < 0.1) {
       if (this.w === 'knife') return;
       this.w = 'knife';
-      this.rel = this.charge = 0;
+      this.rel = 0;
+      this.letGo();
       this.cd = 0.35;
       setAct(this.p.s, '');
       return;
@@ -502,7 +503,7 @@ export class Bot {
     if (w !== this.w && this.rel <= 0 && this.cd < 0.1) {
       this.w = w;
       this.cd = 0.5;
-      this.charge = 0;
+      this.letGo();
     }
   }
   /** the knife: swings in reach, the slow stab for a back that is turned */
@@ -517,6 +518,11 @@ export class Bot {
     G.emit({ k: 'slap', id: p.id, s: this.side });
     G.handle(p.id, { k: 'hit', t: T.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: dirFrom(this.mv.yaw, 0).toArray() });
   }
+  /** takes the finger off a weapon that is charging */
+  letGo() {
+    if (this.charge) this.hum?.stop();
+    this.charge = 0;
+  }
   attack(dt, d, eye) {
     if (this.cd > 0 || this.rel > 0 || this.ammo[this.w] <= 0 || (this.w === HEAVY && this.heavy <= 0)) return;
     const G = this.G,
@@ -524,9 +530,10 @@ export class Bot {
       w = WEAPONS[this.w],
       dir = dirFrom(this.mv.yaw, this.mv.pitch);
     if (w.mode === 'blade') return this.stab(d);
-    if (d > w.r1 * 1.25) return;
+    if (d > w.r1 * 1.25) return this.letGo();
     if (w.mode === 'charge') {
-      if (!this.charge) G.sound.play('charge', { pos: eye, vol: 0.6 });
+      // once the trigger is down it stays down, as with a player: aim that slips for a moment does not start over
+      if (!this.charge) this.hum = G.sound.play('charge', { pos: eye, vol: 0.3, quiet: 30 });
       this.charge += dt;
       if (this.charge < w.charge) return;
       this.charge = 0;
