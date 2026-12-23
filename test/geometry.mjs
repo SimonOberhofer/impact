@@ -1,10 +1,11 @@
 // node test/geometry.mjs   finds broken normals, which turn into black or blinking pixels on some graphics cards,
-// and faces of a weapon that lie in the same plane, which flicker
+// gaps between glove and sleeve, and faces of a weapon that lie in the same plane, which flicker
 import * as THREE from 'three';
 import { MODELS } from '../src/weapons/models.js';
 import { MAT } from '../src/weapons/materials.js';
-import { buildHand } from '../src/weapons/hands.js';
-import { geos } from '../src/avatar/body.js';
+import { buildHand, WRIST } from '../src/weapons/hands.js';
+import { HAND, geos } from '../src/avatar/body.js';
+import { BONES, FORE, INVERSE } from '../src/avatar/skeleton.js';
 import { MAPS } from '../src/maps/index.js';
 import { buildMap } from '../src/mapkit.js';
 let bad = 0;
@@ -57,8 +58,24 @@ for (const id in MODELS) {
 }
 walk('hand', buildHand(false));
 walk('hand left', buildHand(true));
-for (const far of [false, true])
-  for (const [n, L] of Object.entries(geos(far))) for (const [m, g] of Object.entries(L)) check('soldier ' + n + ' ' + m, g);
+for (const far of [false, true]) {
+  const G = geos(far),
+    P = G.body.whole.attributes.position,
+    I = G.body.torn.attributes.skinIndex,
+    p = new THREE.Vector3(),
+    reach = {};
+  for (const m in G) check('soldier ' + m, G[m].whole);
+  // glove and sleeve both reach past the wrist, otherwise a bent hand floats in front of the arm
+  for (let i = 0; i < P.count; i++) {
+    const n = BONES[I.getX(i)],
+      s = n.at(-1);
+    if (!/^(fa|hd)[LR]$/.test(n)) continue;
+    const d = p.fromBufferAttribute(P, i).applyMatrix4(INVERSE[BONES.indexOf('fa' + s)]).y + FORE;
+    reach[n] = Math.min(reach[n] ?? 9, d);
+  }
+  for (const s of ['L', 'R'])
+    if (reach['fa' + s] > -0.01 || reach['hd' + s + 1] < WRIST.z * HAND + 0.02) (bad++, console.log('FAIL gap at the wrist', s, far));
+}
 for (const m of MAPS) for (const [k, g] of Object.entries(buildMap(m).visual)) check(m.id + ' ' + k, g);
 console.log(bad ? bad + ' broken places' : 'ok   all normals fine, no weapon flickers');
 process.exit(bad ? 1 : 0);

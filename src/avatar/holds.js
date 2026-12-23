@@ -9,6 +9,8 @@
  * wrap    turns a palm that supports from below so that the wrist points back to the elbow
  * run     place and angles [x, y, z, pitch, yaw, roll] while sprinting, `rest` the same while standing around in the menu,
  * work    the same while reloading
+ *         (for one hand only the angles count: it swings with the arms)
+ * low     the same while nobody is being attacked, for what is not aimed
  * free    one hand is enough: where the other fist waits while something is going on
  */
 const LONG = {
@@ -22,7 +24,7 @@ const LONG = {
   wrap: 0.6,
   run: [0.12, 0.17, -0.3, 0.42, 0.98, -0.12],
   rest: [0.13, 0.16, -0.29, -0.62, 0.72, -0.1],
-  work: [0.1, 0.24, -0.33, 0.2, 0.22, 0.12]
+  work: [0.08, 0.24, -0.3, 0.2, 0.26, 0.12]
 };
 export const HOLDS = {
   m4: { butt: 0.262 },
@@ -47,7 +49,7 @@ export const HOLDS = {
     blade: 0.06,
     dip: 0.42,
     drop: 0.07,
-    run: [0.27, 0.06, -0.2, 0.15, 0.1, 0],
+    run: [0, 0, 0, 0, 0.3, 0.1],
     rest: [0.04, 0.02, -0.29, -0.75, 0.18, 0],
     work: [0.05, 0.27, -0.36, 0.1, 0.1, 0]
   },
@@ -57,26 +59,27 @@ export const HOLDS = {
     y: 0.3,
     z: 0,
     gy: 0.3,
-    blade: -0.12,
+    blade: 0.3,
     dip: 0.05,
     drop: 0.03,
-    free: [-0.17, 0.27, -0.33],
-    run: [0.25, 0.08, -0.16, -0.5, 0.1, 0],
+    free: [-0.05, 0.23, -0.31],
+    low: [0.21, 0.12, -0.27, -0.95, 0.4, 0.15],
+    run: [0, 0, 0, -0.9, 0.3, 0.1],
     rest: [0.27, -0.06, -0.16, -0.75, 0.1, 0.1],
     work: [0.08, 0.32, -0.36, 0, 0.1, 0]
   },
   rpg: {
     butt: 0.23,
-    x: 0.185,
-    y: 0.435,
+    x: 0.2,
+    y: 0.492,
     z: 0.0,
-    gy: 0.352,
+    gy: 0.409,
     blade: 0.3,
     dip: -0.06,
     drop: 0,
-    run: [0.185, 0.35, -0.21, 0.22, 0.1, 0],
-    rest: [0.185, 0.35, -0.21, 0.3, 0.06, 0],
-    work: [0.17, 0.24, -0.26, 0.1, 0.1, 0]
+    run: [0.19, 0.41, -0.22, 0.06, 0.06, 0],
+    rest: [0.19, 0.41, -0.22, 0.06, 0.04, 0],
+    work: [0.15, 0.27, -0.13, 0.22, 0.16, 0]
   }
 };
 /** height of the eye above the base of the chest when it is down behind the sight */

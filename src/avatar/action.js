@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import { clipOf, track, Z } from '../weapons/clips.js';
 import { trackHand } from '../weapons/hands.js';
 import { WEAPONS, clipTime } from '../weapons/data.js';
-import { V, damp } from '../util.js';
+import { V, damp, ease } from '../util.js';
 
 const D = Math.PI / 180,
   E = new THREE.Euler(0, 0, 0, 'YXZ'),
+  at = V(),
   o = [...Z];
 const lasts = (w, name, c) => clipTime(w, name) || c.dur || 1;
 /** clips that need the weapon in front of the chest instead of at the shoulder */
@@ -114,6 +115,7 @@ export class Action {
     this.rh = { p: V(), q: new THREE.Quaternion() };
     this.arm = { p: V(), k: 0, turn: 0, held: false }; // the free hand
     this.work = 0;
+    this.left = [...Z]; // what an ended clip leaves behind, on its way to nothing
     this.stop();
   }
   stop() {
@@ -142,7 +144,9 @@ export class Action {
   /** moves the parts of the weapon m (with its anchors in m.a) and works out where the hands belong */
   step(dt, m) {
     const g = this.gun,
-      P = m.parts;
+      P = m.parts,
+      was = [...g],
+      { left } = this;
     g.fill(0);
     if (this.dirty) {
       for (const n in P) {
@@ -183,16 +187,20 @@ export class Action {
       // the clip stays on its last picture until the next one or stop() if that comes soon
       if (r.t >= r.dur + (key === 'main' && r.name !== 'draw' ? 0.1 : 0)) this[key] = null;
     }
-    this.work = damp(this.work, this.main && WORK.has(this.main.name) ? 1 : 0, 11, dt);
+    // one clip breaks into another: the weapon takes the difference along and loses it bit by bit instead of jumping
+    const cut = this.last !== this.main;
+    for (let i = 0; i < 6; i++) g[i] += left[i] = cut ? was[i] - g[i] : damp(left[i], 0, 12, dt);
+    this.last = this.main;
+    ease(this, 'work', this.main && WORK.has(this.main.name) ? 1 : 0, 11, dt);
     this.stepArm(dt);
   }
   stepArm(dt) {
     const a = this.arm,
       f = this.free;
     a.held = false;
-    a.turn = 0;
     if (!f) {
-      a.k = damp(a.k, 0, 14, dt);
+      ease(a, 'k', 0, 14, dt);
+      a.turn = damp(a.turn, 0, 14, dt);
       return;
     }
     const t = (f.t += dt) / f.dur;
@@ -202,13 +210,20 @@ export class Action {
       t,
       o
     );
-    a.p.set(o[0], o[1], o[2]);
-    a.turn = track(
-      f.turn.map(([k, y]) => [k, y, 0, 0, 0, 0, 0]),
-      t,
-      o
-    )[0];
+    // a second punch starts where the first one is
+    const k = a.k < 0.05 ? 1 : 1 - Math.exp(-45 * dt);
+    a.p.lerp(at.set(o[0], o[1], o[2]), k);
+    a.turn = damp(
+      a.turn,
+      track(
+        f.turn.map(([k, y]) => [k, y, 0, 0, 0, 0, 0]),
+        t,
+        o
+      )[0],
+      45,
+      dt
+    );
     a.held = !!f.held && t >= f.held[0] && t < f.held[1];
-    a.k = damp(a.k, t < 0.8 ? 1 : 0, 26, dt);
+    ease(a, 'k', t < 0.8 ? 1 : 0, 26, dt);
   }
 }
