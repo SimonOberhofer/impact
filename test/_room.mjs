@@ -8,7 +8,7 @@ export async function join(name) {
     url: 'http://127.0.0.1:9003/?broker=' + BROKER,
     w: 1000,
     h: 640,
-    settings: { name, roomBots: 3 },
+    settings: { name, roomBots: 3, vote: false }, // as saved before the vote was on by default
     manual: false,
     args: [
       '--disable-features=WebRtcHideLocalIpsWithMdns',
@@ -37,6 +37,13 @@ export async function host(p) {
   ok(/^[A-Z0-9]{6}$/.test(code), 'room ' + code);
   return code;
 }
+/** the host fixes the map; the list is behind a button while the room votes. Clicked by script, a small window hides part of the lobby */
+export const chooseMap = (p, id) =>
+  p.evaluate(id => {
+    const click = v => document.querySelector(`[data-k=msel][data-v=${v}]`).click();
+    if (NG.game.vote) click('pick');
+    click(id);
+  }, id);
 export async function enter(p, code) {
   await p.hover('[data-r=join]');
   await p.fill('#code', code);

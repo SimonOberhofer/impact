@@ -131,7 +131,7 @@ async function boot() {
     bots: S.roomBots,
     skill: S.skill,
     map: S.map || pick(MAPS).id,
-    rot: S.vote ? 2 : S.map ? 0 : 1,
+    rot: S.mapVote ? 2 : S.map ? 0 : 1,
     streaks: S.streaks
   });
   const begin = async () => {

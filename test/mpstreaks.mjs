@@ -1,6 +1,6 @@
 // node test/mpstreaks.mjs [broker]   a guest earns streaks and uses them, everybody sees the same, the switch in the lobby (servers as in mp.mjs)
 import { ok } from './_page.mjs';
-import { closeAll, enter, host, join } from './_room.mjs';
+import { chooseMap, closeAll, enter, host, join } from './_room.mjs';
 const [H, C, D] = await Promise.all([join('Hostine'), join('Clemens'), join('Dora')]);
 const code = await host(H);
 await enter(C, code);
@@ -12,7 +12,7 @@ ok((await lit(H)) === 'On' && (await lit(C)) === 'On', 'streaks are on in a new 
 await click('[data-k=streaks][data-v="0"]');
 await C.waitForFunction(() => NG.game.cfg.streaks === false, null, { timeout: 5000 });
 ok((await lit(H)) === 'Off' && (await lit(C)) === 'Off', 'the host turns them off, the guest sees it');
-await click('[data-k=msel][data-v=depot]');
+await chooseMap(H, 'depot');
 await click('#bStart');
 const playing = p => p.waitForFunction(() => NG.game.phase === 'play' && !NG.game.wait && NG.game.me?.alive, null, { timeout: 25000 });
 await Promise.all([H, C].map(playing));

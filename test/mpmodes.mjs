@@ -1,13 +1,13 @@
 // node test/mpmodes.mjs   Zones and Gun Game between two real browser pages, with a guest who comes late (servers as in mp.mjs)
 import { ok } from './_page.mjs';
-import { closeAll, enter, host, join } from './_room.mjs';
+import { chooseMap, closeAll, enter, host, join } from './_room.mjs';
 const [H, C, D] = await Promise.all([join('Host'), join('Guest'), join('Late')]);
 const play = p => p.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive, null, { timeout: 15000 });
 const go = p => p.evaluate(() => void (document.getElementById('click').hidden = true));
 const code = await host(H);
 await enter(C, code);
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
-await H.click('[data-k=msel][data-v=skyline]');
+await chooseMap(H, 'skyline');
 await H.click('[data-k=mode][data-v=zones]');
 await H.click('#bStart');
 await Promise.all([play(H), play(C)]);
