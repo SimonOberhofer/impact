@@ -569,7 +569,7 @@ export class Local {
       return;
     }
     d.t += dt;
-    const k = smooth(d.t / 0.8),
+    const k = smooth(d.t / 1.2),
       back = V(d.dir.x, 0, d.dir.z)
         .normalize()
         .multiplyScalar(-3.2 * k);
@@ -593,7 +593,7 @@ export class Local {
             .clone()
             .addScaledVector(d.dir, 4)
             .add(V(0, -0.8 * k, 0));
-    d.look.lerp(target, 1 - Math.exp(-6 * dt));
+    d.look.lerp(target, 1 - Math.exp(-4 * dt));
     c.up.set(0, 1, 0);
     c.lookAt(d.look);
     this.R.setFov(1.05);
