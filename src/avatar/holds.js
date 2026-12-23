@@ -34,6 +34,11 @@ export const HOLDS = {
   m79: { butt: 0.288, blade: 0.36 },
   fusion: { butt: 0.258 },
   beam: { butt: 0.28 },
+  vector: { butt: 0.303, blade: 0.34 },
+  fal: { butt: 0.316, blade: 0.5, L: [0, 0.008, -0.03] },
+  m249: { butt: 0.288, blade: 0.5, dip: 0.16, L: [0, 0.008, -0.03] },
+  lever: { butt: 0.305, blade: 0.48 },
+  aa12: { butt: 0.301, blade: 0.36, L: [0, 0.008, -0.03] },
   python: {
     butt: 0.47,
     x: 0.035,

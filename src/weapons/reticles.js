@@ -15,6 +15,8 @@ const STYLE = {
     col: [7, 0.55, 0.3],
     geo: [GEO.dot(0.0005), GEO.ring(0.0047, 0.00042), ...[0, 1, 2, 3].map(i => GEO.tick(0.0055, 0.0016, 0.0005, quarter(i)))]
   },
+  // nothing but a bright dot
+  dot: { col: [8, 0.5, 0.25], geo: [GEO.dot(0.00085)] },
   // three open arcs in the colour of the plasma
   plasma: { col: [1.6, 3, 7.5], geo: [GEO.dot(0.00045), ...[0, 1, 2].map(i => GEO.ring(0.0042, 0.0004, 0.32 + (i * Math.PI * 2) / 3, 1.45))] },
   // dot between two brackets

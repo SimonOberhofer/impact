@@ -2,8 +2,8 @@
 // No loadout, grenades, ultimates or pickups: only the weapon in hand and the fists.
 import { WEAPONS } from '../weapons/data.js';
 
-/** easy ones first, then two that ask for a steady hand, and the knife to finish it */
-export const LADDER = ['mp5', 'm4', 'r870', 'ak', 'beam', 'm16', 'fusion', 'rpg', 'm79', 'awm', 'python', 'knife'];
+/** easy ones first, then those that ask for a steady hand, and the knife to finish it */
+export const LADDER = ['mp5', 'm4', 'r870', 'vector', 'ak', 'aa12', 'm249', 'beam', 'm16', 'fusion', 'rpg', 'fal', 'm79', 'lever', 'awm', 'python', 'knife'];
 
 export const GunGame = {
   get gunGame() {

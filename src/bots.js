@@ -33,7 +33,7 @@ const SK = [
   { react: 0.2, turn: 12, err: 1.7, settle: 3.6, head: 0.48, fire: 1, str: 1 }
 ];
 /** distances at which a bot reaches for its special weapon */
-const SPECIAL_RANGE = { r870: [0, 8], fusion: [4, 17], awm: [24, 99], m79: [9, 20], beam: [4, 24] };
+const SPECIAL_RANGE = { r870: [0, 8], aa12: [0, 7], fusion: [4, 17], awm: [24, 99], m79: [9, 20], beam: [4, 24] };
 
 const TIMERS = ['think', 'cd', 'nade', 'slap', 'sup', 'strT', 'repath', 'hop', 'crouchT'];
 const DEG = Math.PI / 180,
@@ -557,7 +557,7 @@ export class Bot {
       return;
     }
     this.ammo[this.w]--;
-    if (w.slot === 1 && this.ammo[this.w] % (w.mode === 'beam' ? 25 : 2) === 0) this.res--;
+    if (w.slot === 1 && this.ammo[this.w] % Math.max(2, Math.round(w.mag / 2.4)) === 0) this.res--;
     const r = G.shoot(this.p, eye, dir, this.w, { spread: w.bolt ? 0.1 : 0.35, cone: w.cone || 0, magnet: w.magnet * 0.4 });
     G.sendShot(this.p, this.w, r);
     if (w.mode === 'burst') {

@@ -15,6 +15,7 @@ export const Gunplay = {
     this.id = id;
     this.vm.set(id);
     this.charge = this.burst = this.bolts = 0;
+    this.loose = 1;
     this.wantR = false;
     this.ch?.stop();
     this.next = Math.max(this.next, this.t + this.w.equip * 0.82);
@@ -261,8 +262,10 @@ export const Gunplay = {
       auto = w.mode === 'auto',
       row = (this.row = this.t - (this.kickT ?? -9) > 0.25 ? 0 : this.row + 1),
       side = auto ? 0.6 * Math.sin(row * 0.5) + rnd(-0.35, 0.35) : rnd(-1, 1),
-      a = lerp(1, 0.82, this.ads) * k;
+      a = lerp(1, 0.82, this.ads) * this.loose * k;
     this.kickT = this.t;
+    // a machine gun settles into its own fire: what is left of its spread and recoil. After a short pause it starts over
+    if (w.steady) this.loose = lerp(1, w.steadyTo, Math.min(1, row / w.steady));
     this.recT[0] += w.kick[0] * D * a * rnd(0.92, 1.08);
     this.recT[1] += w.kick[1] * D * a * side;
     this.recHold = this.t + 0.045;
@@ -324,7 +327,7 @@ export const Gunplay = {
       d = this.dir(),
       mv = this.mv,
       air = mv.grounded ? 0 : 0.7,
-      spread = lerp(w.spread + this.bloom + Math.hypot(mv.vel.x, mv.vel.z) * 0.04 + air, w.adsSpread + this.bloom * 0.16 + air * 0.25, a) * 0.55,
+      spread = lerp(w.spread + this.bloom + Math.hypot(mv.vel.x, mv.vel.z) * 0.04 + air, w.adsSpread + this.bloom * 0.16 + air * 0.25, a) * 0.55 * this.loose,
       cone = w.cone ? lerp(w.cone, w.adsCone, a) : 0;
     const r = this.G.shoot(this.me, o, d, this.id, {
       spread,

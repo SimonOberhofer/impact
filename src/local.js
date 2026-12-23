@@ -77,6 +77,7 @@ export class Local {
     this.recT = [0, 0];
     this.ads = 0;
     this.bloom = 0;
+    this.loose = 1;
     this.shake = 0;
     this.dip = new Spring(3.6, 0.5);
     this.roll = 0;
@@ -134,6 +135,7 @@ export class Local {
     this.ads = 0;
     this.zoomLag = 1;
     this.bloom = 0;
+    this.loose = 1;
     this.next = this.burst = this.bolts = this.charge = this.trig = 0;
     this.wantR = this.adsOn = this.fell = false;
     this.quickT = 0;
@@ -240,6 +242,7 @@ export class Local {
     this.shootLogic(dt, I, act, busy);
     this.smoulder(dt);
     this.bloom = Math.max(0, this.bloom - dt * (w.mode === 'semi' ? 5.5 : 4.2) * (this.t > this.next ? 1.4 : 0.4));
+    if (this.t - this.kickT > 0.3) this.loose = 1;
     // recoil: quick rise, eased return
     for (let i = 0; i < 2; i++) {
       this.recT[i] = damp(this.recT[i], 0, this.t < this.recHold ? 0 : w.kickRet, dt);

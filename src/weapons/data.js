@@ -26,6 +26,13 @@ export const WEAPONS = {
     kick: [0.24, 0.17], kickRet: 11, vm: { z: 0.018, up: 1.5, roll: 1.1, y: 0.001 }, move: 1.07, shake: 0.24, equip: 0.25,
     tracer: 'pistol', flash: 0.6, eject: 0.85, reticle: 'cross', bot: [9, 0], force: 4, bars: [0.32, 0.3, 1, 1]
   },
+  vector: {
+    name: 'KRISS Vector', type: 'Submachine Gun', slot: 0, desc: 'Empties itself in two seconds. Get close and stay there.',
+    mode: 'auto', rpm: 1100, mag: 33, reload: 1.2, reloadE: 1.65,
+    body: 12, crit: 15, r0: 9, r1: 21, min: 0.4, zoom: 1.3, ads: 0.11, spread: 0.95, adsSpread: 0.3, bloom: 0.09, bloomMax: 1.3, magnet: 1.15,
+    kick: [0.13, 0.2], kickRet: 12, vm: { z: 0.012, up: 0.8, roll: 1, y: 0.001 }, move: 1.06, shake: 0.2, equip: 0.26,
+    tracer: 'pistol', flash: 0.55, eject: 0.85, reticle: 'cross', bot: [6, 0], force: 3.5, bars: [0.28, 0.2, 1, 0.95]
+  },
   ak: {
     name: 'AK-47', type: 'Assault Rifle', slot: 0, desc: 'Hits like a truck and kicks like one.',
     mode: 'auto', rpm: 540, mag: 30, reload: 1.7, reloadE: 2.2,
@@ -40,6 +47,22 @@ export const WEAPONS = {
     kick: [0.62, 0.2], kickRet: 8, vm: { z: 0.032, up: 3.4, roll: 1.6, y: 0.003 }, move: 0.98, shake: 0.42, equip: 0.35, scoped: true,
     tracer: 'rifle', flash: 0.85, eject: 1, reticle: 'chevron', bot: [24, 0], force: 4, bars: [0.5, 0.8, 0.6, 0.6]
   },
+  // semi-automatic: as fast as the finger, but every shot has to come back down first
+  fal: {
+    name: 'FN FAL', type: 'Battle Rifle', slot: 0, desc: 'One heavy round per pull. Finds its rhythm at range.',
+    mode: 'semi', rpm: 260, mag: 20, reload: 1.65, reloadE: 2.15,
+    body: 40, crit: 67, r0: 36, r1: 64, min: 0.7, zoom: 1.75, ads: 0.185, spread: 1.4, adsSpread: 0.03, bloom: 0.8, bloomMax: 2.6, magnet: 0.85,
+    kick: [1.45, 0.4], kickRet: 8.5, vm: { z: 0.06, up: 6, roll: 2.6, y: 0.006 }, move: 0.97, shake: 0.66, equip: 0.36,
+    tracer: 'rifle', flash: 1.15, eject: 1.2, reticle: 'chevron', bot: [23, 0.12], force: 5.5, bars: [0.7, 0.85, 0.45, 0.55]
+  },
+  // steady: rounds of sustained fire after which spread and recoil are down to `steadyTo`
+  m249: {
+    name: 'M249', type: 'Light Machine Gun', slot: 0, desc: 'A hundred rounds. The longer it fires, the steadier it gets.',
+    mode: 'auto', rpm: 720, mag: 100, reload: 3.1, reloadE: 3.6, steady: 14, steadyTo: 0.35,
+    body: 18, crit: 25, r0: 28, r1: 54, min: 0.65, zoom: 1.5, ads: 0.29, spread: 3.2, adsSpread: 0.75, bloom: 0, bloomMax: 0, magnet: 0.9,
+    kick: [0.72, 0.42], kickRet: 8, vm: { z: 0.032, up: 2.2, roll: 2, y: 0.003 }, move: 0.88, shake: 0.44, equip: 0.5,
+    tracer: 'rifle', flash: 1.1, eject: 1.05, reticle: 'cross', bot: [18, 0], force: 4.5, bars: [0.45, 0.7, 0.85, 0.2]
+  },
   python: {
     name: 'Colt Python', type: 'Revolver', slot: 0, desc: 'Six rounds of .357. Three to the head end it.',
     mode: 'semi', rpm: 150, mag: 6, reload: 1.42, reloadE: 1.42,
@@ -47,12 +70,27 @@ export const WEAPONS = {
     kick: [2.6, 0.55], kickRet: 7, vm: { z: 0.085, up: 17, roll: 5, y: 0.012 }, move: 1.02, shake: 1, equip: 0.3,
     tracer: 'pistol', flash: 1.35, drum: true, caseScale: 1.3, reticle: 'ring', bot: [17, 0.12], force: 5.5, bars: [0.75, 0.6, 0.35, 0.8]
   },
+  // no scope and no spread to speak of: two shots do it if one of them is a headshot. Rounds go in one by one
+  lever: {
+    name: 'Model 1894', type: 'Lever-Action Rifle', slot: 0, desc: 'Two shots, if one hits the head. As good from the hip.',
+    mode: 'semi', rpm: 72, mag: 8, shell: 0.33, reloadIn: 0.25, reloadOut: 0.27, reloadPump: 0.6,
+    body: 90, crit: 150, r0: 30, r1: 54, min: 0.7, zoom: 1.65, ads: 0.15, spread: 0.45, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.95,
+    kick: [3.1, 0.5], kickRet: 7, vm: { z: 0.1, up: 9, roll: 3.5, y: 0.012 }, move: 1.03, shake: 1.05, equip: 0.3, bolt: true,
+    tracer: 'rifle', flash: 1.3, caseScale: 1.4, reticle: 'ring', bot: [20, 0.18], force: 6.5, bars: [0.9, 0.7, 0.2, 0.75]
+  },
   r870: {
     name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. One good hit up close is enough.',
     mode: 'semi', rpm: 72, mag: 5, reserve: 4, reserveMax: 12, brick: 4, start: [2, 2], shell: 0.4, reloadIn: 0.296, reloadOut: 0.313, reloadPump: 0.55,
     body: 19, crit: 21, pellets: 12, cone: 2.9, adsCone: 2.45, r0: 6.5, r1: 15, min: 0.1, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
     kick: [4.6, 0.9], kickRet: 6, vm: { z: 0.13, up: 13, roll: 5, y: 0.02 }, move: 1, shake: 1.6, equip: 0.32, pump: true,
     tracer: 'pellet', flash: 1.5, caseScale: 1.8, loud: true, reticle: 'spread', bot: [5, 0.1], force: 8, bars: [0.95, 0.15, 0.25, 0.8]
+  },
+  aa12: {
+    name: 'AA-12', type: 'Automatic Shotgun', slot: 1, desc: 'Hold the trigger and walk forward.',
+    mode: 'auto', rpm: 300, mag: 8, reserve: 8, reserveMax: 24, brick: 8, start: [8, 8], reload: 1.75, reloadE: 2.2,
+    body: 9, crit: 11, pellets: 8, cone: 3.7, adsCone: 3.2, r0: 5, r1: 12.5, min: 0.12, zoom: 1.2, ads: 0.19, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.2,
+    kick: [1.5, 0.6], kickRet: 7, vm: { z: 0.07, up: 4, roll: 2.6, y: 0.008 }, move: 0.95, shake: 0.9, equip: 0.38,
+    tracer: 'pellet', flash: 1.3, eject: 1.8, loud: true, reticle: 'spread', bot: [4, 0.05], force: 7, bars: [0.8, 0.12, 0.6, 0.45]
   },
   awm: {
     name: 'AWM', type: 'Sniper Rifle', slot: 1, desc: 'Bolt action. A headshot always ends it.',

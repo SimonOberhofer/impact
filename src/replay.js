@@ -184,6 +184,7 @@ export class Replay {
       ads: 0,
       scoped: 0,
       bloom: 0,
+      loose: 1,
       heat: 0,
       charge: 0,
       range: 99,

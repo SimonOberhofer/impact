@@ -184,7 +184,7 @@ export class Reticle {
       p = pen(x, cx, cy, u, col),
       v = L.mv.vel,
       moving = Math.min(1, Math.hypot(v.x, v.z) / 9) * 5 + (L.mv.grounded ? 0 : 6);
-    this.spread = damp(this.spread, L.bloom * 7 + moving, 26, dt);
+    this.spread = damp(this.spread, (L.bloom + (w.steady ? w.spread * 0.8 : 0)) * 7 * L.loose + moving, 26, dt);
     x.lineCap = 'butt';
     if (L.scoped > 0.5) {
       x.globalAlpha = L.scoped;

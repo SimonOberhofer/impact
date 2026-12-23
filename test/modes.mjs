@@ -71,7 +71,7 @@ const gun = async () => {
       'late guests start level with the last one'
     );
     G.players.delete(7);
-    me.score = 10;
+    me.score = 15;
     G.spawn(A);
     G.kill(A, me, 'python', false);
     run(0.6);

@@ -32,7 +32,7 @@ const r = await p.evaluate(N => {
     }
   };
   step(30);
-  const ids = ['m4', 'mp5', 'ak', 'm16', 'python', 'r870', 'awm', 'm79', 'fusion', 'beam', 'rpg'];
+  const ids = ['m4', 'mp5', 'ak', 'm16', 'python', 'r870', 'awm', 'm79', 'fusion', 'beam', 'rpg', 'vector', 'fal', 'm249', 'lever', 'aa12'];
   const sun = NG.world.sun;
   for (let f = 0; f < N; f++) {
     const me = G.me;

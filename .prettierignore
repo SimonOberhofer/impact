@@ -6,3 +6,10 @@ src/weapons/models.js
 src/weapons/data.js
 src/audio/guns.js
 src/weapons/knife.js
+src/weapons/vector.js
+src/weapons/m249.js
+src/weapons/fal.js
+src/weapons/lever.js
+src/weapons/aa12.js
+src/weapons/fittings.js
+src/weapons/moves.js

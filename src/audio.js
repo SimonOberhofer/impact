@@ -1,6 +1,6 @@
 // Playback: 3D voices, reverb, the muffled low-health mix and the menu music. All sounds are synthesised at start-up.
 import { rnd, clamp } from './util.js';
-import { SR, room } from './audio/synth.js';
+import { SR, room, seed } from './audio/synth.js';
 import { GUNS } from './audio/guns.js';
 import { EFFECTS } from './audio/effects.js';
 const BANK = { ...GUNS, ...EFFECTS };
@@ -10,6 +10,10 @@ const TAKES = {
   mp5: 3,
   ak: 3,
   m16: 3,
+  vector: 3,
+  m249: 3,
+  fal: 3,
+  aa12: 3,
   step0: 3,
   step1: 3,
   cloth: 2,
@@ -36,6 +40,7 @@ export class Sound {
     let t = performance.now();
     for (const n in BANK) {
       const takes = (this.buf[n] = []);
+      seed(n);
       while (takes.length < (TAKES[n] || 1)) {
         const d = BANK[n](),
           b = new AudioBuffer({ length: d.length, sampleRate: SR });

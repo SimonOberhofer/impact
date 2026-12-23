@@ -16,7 +16,7 @@ export const MODES = {
     name: 'Gun Game',
     limit: LADDER.length,
     team: false,
-    time: 420,
+    time: 540,
     unit: 'Weapon',
     desc: 'Every kill brings a new weapon. Melee sets others back.'
   },

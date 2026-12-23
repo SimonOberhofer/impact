@@ -5,6 +5,8 @@ export const SR = 44100;
 const TAU = 2 * Math.PI;
 /** white noise from a dice of its own: the sounds are the same at every start and the match keeps its luck */
 let dice = 0x2f6e2b1;
+/** starts the dice for one sound by its name, so that a new sound changes nothing about the others */
+export const seed = name => void (dice = [...name].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 0x2f6e2b1) || 1);
 export const noise = () => {
   dice ^= dice << 13;
   dice ^= dice >>> 17;

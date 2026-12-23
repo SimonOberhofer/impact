@@ -32,23 +32,23 @@ After changing a map, bake its light again: `node bake.mjs <map id> 64`.
 
 ## Where things are
 
-| Path                                                            | Content                                                                                              |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `src/main.js`                                                   | start-up, frame loop, glue between menu, network and match                                           |
-| `src/game.js`, `src/game/`                                      | the match: rules (`host.js`), what everybody sees (`events.js`), combat                              |
-| `src/local.js`, `src/local/`                                    | the player at this machine: movement, gunplay, aim, ultimates                                        |
-| `src/replay.js`, `src/game/medals.js`                           | killcam and best kill of the round, filmed by every machine for itself; what is special about a kill |
-| `src/weapons/`                                                  | balance (`data.js`), models, animations (`clips.js`), first-person view                              |
-| `src/avatar.js`, `src/avatar/`                                  | the soldier seen from outside: how each weapon is held (`holds.js`), walking, aiming, reloading      |
-| `src/ui/`                                                       | menus, HUD, crosshairs, health bar, icons, 3D stage                                                  |
-| `src/input.js`, `src/keys.js`                                   | keyboard, mouse and controller; default keys, the player's own keys and what a key is called         |
-| `src/audio.js`, `src/audio/`                                    | playback and all sounds, synthesised at start-up: layers (`synth.js`), weapons, everything else      |
-| `src/maps/`, `src/mapkit.js`, `src/surfaces.js`, `src/theme.js` | maps, their building blocks and materials                                                            |
-| `src/world.js`, `src/backdrop.js`                               | the loaded map with its light, and the sky and sea around it                                         |
-| `src/pace.js`                                                   | frame rate: measuring the monitor, the limit from the settings, the counter                          |
-| `src/net.js`                                                    | signalling and WebRTC links                                                                          |
-| `src/room.js`, `src/game/handover.js`                           | opening, joining, coming back, and the change of host                                                |
-| `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                                                           |
+| Path                                                            | Content                                                                                                 |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/main.js`                                                   | start-up, frame loop, glue between menu, network and match                                              |
+| `src/game.js`, `src/game/`                                      | the match: rules (`host.js`), what everybody sees (`events.js`), combat                                 |
+| `src/local.js`, `src/local/`                                    | the player at this machine: movement, gunplay, aim, ultimates                                           |
+| `src/replay.js`, `src/game/medals.js`                           | killcam and best kill of the round, filmed by every machine for itself; what is special about a kill    |
+| `src/weapons/`                                                  | balance (`data.js`), models, animations (`clips.js`), first-person view; newer weapons have a file each |
+| `src/avatar.js`, `src/avatar/`                                  | the soldier seen from outside: how each weapon is held (`holds.js`), walking, aiming, reloading         |
+| `src/ui/`                                                       | menus, HUD, crosshairs, health bar, icons, 3D stage                                                     |
+| `src/input.js`, `src/keys.js`                                   | keyboard, mouse and controller; default keys, the player's own keys and what a key is called            |
+| `src/audio.js`, `src/audio/`                                    | playback and all sounds, synthesised at start-up: layers (`synth.js`), weapons, everything else         |
+| `src/maps/`, `src/mapkit.js`, `src/surfaces.js`, `src/theme.js` | maps, their building blocks and materials                                                               |
+| `src/world.js`, `src/backdrop.js`                               | the loaded map with its light, and the sky and sea around it                                            |
+| `src/pace.js`                                                   | frame rate: measuring the monitor, the limit from the settings, the counter                             |
+| `src/net.js`                                                    | signalling and WebRTC links                                                                             |
+| `src/room.js`, `src/game/handover.js`                           | opening, joining, coming back, and the change of host                                                   |
+| `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                                                              |
 
 Balance lives in `src/weapons/data.js`: weapons, abilities, ultimates (`ULTS`) and healing after a kill (`KILL_HEAL`).
 
@@ -60,6 +60,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/avatar.mjs             # weapons in both hands in every pose; `out.jpg aim ak` draws a sheet of pictures
     node test/scope.mjs              # shooting through a scope, also from behind low cover
     node test/kill.mjs               # handling times, hit flashes, the blink before a soldier falls apart, recoil that repeats
+    node test/arsenal.mjs            # seconds and shots to a kill with every weapon, what makes each one special
     node test/knife.mjs              # slashes, stab, backstabs, running speed, bots with the knife
     node test/sights.mjs out.jpg ads
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes

@@ -1,6 +1,6 @@
 // node test/sounds.mjs [dir]   no sound is dull, clicks, clips or falls out of the mix; with a directory it also writes every sound as a WAV file
 import fs from 'fs';
-import { SR, Filter } from '../src/audio/synth.js';
+import { SR, Filter, seed } from '../src/audio/synth.js';
 import { GUNS } from '../src/audio/guns.js';
 import { EFFECTS } from '../src/audio/effects.js';
 import { ok } from './_page.mjs';
@@ -56,6 +56,7 @@ function wav(b) {
 }
 const M = {};
 for (const n in BANK) {
+  seed(n);
   const takes = [0, 1, 2].map(() => BANK[n]()),
     m = takes.map(measure);
   M[n] = {
