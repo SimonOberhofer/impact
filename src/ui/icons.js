@@ -32,6 +32,7 @@ const D = {
   headshot:
     'M11 1h2v3.1A8 8 0 0 1 19.9 11H23v2h-3.1A8 8 0 0 1 13 19.9V23h-2v-3.1A8 8 0 0 1 4.1 13H1v-2h3.1A8 8 0 0 1 11 4.1zM12 6.5A5.5 5.5 0 1 0 12 17.5 5.5 5.5 0 1 0 12 6.5zM12 9.5l2.5 2.5-2.5 2.5L9.5 12z',
   overcharge: 'M14 1L4 13.5h6L8.5 23 20 9.5h-6.5z',
+  skull: 'M5 1H19L23 6V14L19 17.5V23H5V17.5L1 14V6ZM4 9L9.5 10.5 9 14 5 13.5ZM20 9L14.5 10.5 15 14 19 13.5ZM12 14.5L10.3 17.5H13.7Z',
   chat: 'M2 3h20v13H11l-6 5v-5H2zM6 7v2h12V7zM6 11v2h8v-2z'
 };
 export const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${D[n]}"/></svg>`;

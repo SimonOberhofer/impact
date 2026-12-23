@@ -45,6 +45,8 @@ export class Player {
         score: 0,
         w: 0,
         streak: 0,
+        dmg: 0,
+        ping: 0,
         ...DEFAULT_LOADOUT
       },
       o
@@ -54,6 +56,7 @@ export class Player {
     this.off = null;
     this.jit = 20;
     this.dmgBy = new Map();
+    this.vs = new Map(); // tally against every other player, see against()
     this.lastHit = -99;
     this.multi = 0;
     this.lastKill = -99;
@@ -63,9 +66,14 @@ export class Player {
     this.spotT = -9;
     this.stepD = this.glowT = 0;
   }
+  /** k: kills on that player, run: how many of them since that player last struck back */
+  against(id) {
+    if (!this.vs.has(id)) this.vs.set(id, { k: 0, run: 0 });
+    return this.vs.get(id);
+  }
   pub() {
-    const { id, name, color, team, bot, alive, k, d, a, score, w, pri, spe, ult } = this;
-    return { id, name, color, team, bot, alive, k, d, a, score, w, pri, spe, ult, p: r3(this.s.p) };
+    const { id, name, color, team, bot, alive, k, d, a, score, dmg, w, pri, spe, ult } = this;
+    return { id, name, color, team, bot, alive, k, d, a, score, dmg, w, pri, spe, ult, p: r3(this.s.p) };
   }
 }
 export function headOf(s, out = V()) {

@@ -179,11 +179,17 @@ export const Projectiles = {
     }
     return n;
   },
-  boomFx(p, ty, by) {
+  boomLook(p, ty) {
     const big = ty === 's',
       R = BLAST[ty].r;
     this.fx.explosion(p, R * (big ? 0.9 : 0.8), big);
     this.sound.play(big ? 'slam' : ty === 'r' || ty === 'a' ? 'boom' : 'frag', { pos: p, vol: 1, ref: 12, wet: 0.6 });
+  },
+  boomFx(p, ty, by) {
+    const big = ty === 's',
+      R = BLAST[ty].r;
+    this.boomLook(p, ty);
+    this.replay.note({ k: 'boom', id: by, ty, p: r3(p) });
     this.local.shakeAt(p, R);
     const push = (s, mv, own) => {
       const d = chestOf(s).sub(p),

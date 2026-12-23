@@ -97,6 +97,7 @@ const tmp = V(),
 /** movement always runs in steps of this many seconds, whatever the frame rate */
 export const STEP = 1 / 120;
 /** Character controller shared by the local player and the bots. */
+export const eyeHeight = crouch => 1.64 - 0.66 * crouch;
 export class Mover {
   constructor(world) {
     this.world = world;
@@ -138,7 +139,7 @@ export class Mover {
     return MOVE.height + (MOVE.crouchH - MOVE.height) * this.crouch;
   }
   get eye() {
-    return 1.64 - 0.66 * this.crouch;
+    return eyeHeight(this.crouch);
   }
   impulse(v) {
     this.climb = null;

@@ -59,7 +59,7 @@ export const Replication = {
     const L = [...this.players.values()].filter(p => p.alive && (p.bot || p.id === 0 || p.raw)),
       b = new ArrayBuffer(4 + L.length * REC),
       d = new DataView(b);
-    d.setUint8(0, this.phase === 'play' ? 1 : 0);
+    d.setUint8(0, clamp(Math.round(this.wait * 50), 0, 255));
     d.setUint16(1, Math.round(this.left * 10));
     d.setUint8(3, L.length);
     L.forEach((p, i) => {
@@ -81,6 +81,7 @@ export const Replication = {
       return;
     }
     if (b.byteLength < 4) return;
+    this.wait = d.getUint8(0) / 50;
     this.left = d.getUint16(1) / 10;
     const n = d.getUint8(3);
     if (b.byteLength !== 4 + n * REC) return;

@@ -1,0 +1,183 @@
+// node test/replay.mjs [cam|end] [map]   countdown and killcam (cam), tally, scoreboard and best kill of the round (end), with pictures -> /tmp/r_*.jpg
+import { ok, open, run, solo } from './_page.mjs';
+const { b, p } = await open({
+  w: 1440,
+  h: 810,
+  settings: { quality: 'medium', bots: process.argv[2] === 'cam' ? 1 : 5, map: process.argv[3] || 'depot', skill: 2 }
+});
+const part = process.argv[2];
+const shot = async n => {
+  await p.evaluate(() =>
+    document.getAnimations().forEach(a => {
+      if (a.playState !== 'running') return;
+      a.pause();
+      a.currentTime = 400;
+    })
+  );
+  await p.screenshot({ path: `/tmp/r_${n}.jpg`, type: 'jpeg', quality: 85 });
+  await p.evaluate(() => document.getAnimations().forEach(a => a.finish()));
+};
+const get = f => p.evaluate(f);
+/** plays until the condition holds; draws the last picture */
+const until = async (cond, sec = 30, js = '') => {
+  for (let t = 0; t < sec; t += 0.1) {
+    if (await p.evaluate(c => new Function('G', 'L', `return ${c}`)(NG.game, NG.local), cond)) return true;
+    await run(p, 0.1, js, false);
+  }
+  return false;
+};
+/** puts a bot in the open in front of me and waits for the inevitable */
+const die = async () => {
+  await until('G.me.alive', 5);
+  await get(() => {
+    const G = NG.game,
+      me = G.me.s.p,
+      A = [...G.players.values()].find(q => q.bot && q.alive),
+      V = me.clone().constructor;
+    let best = [0];
+    for (let a = 0; a < 6.28; a += 0.1) {
+      const d = new V(Math.sin(a), 0, Math.cos(a)),
+        r = G.world.col.ray(me.clone().setY(me.y + 0.6), d, 14)?.dist ?? 14;
+      if (r > best[0]) best = [r, d];
+    }
+    A.s.p.copy(me).addScaledVector(best[1], best[0] - 1);
+    A.brain.mv.pos.copy(A.s.p);
+  });
+  return until('!G.me.alive', 20);
+};
+const cam = async () => {
+  // ---------- countdown
+  await solo(p, true);
+  const from = await get(() => NG.game.left);
+  await run(p, 0.5, 'NG.input.k.add("KeyW")');
+  await shot('count');
+  const at = await get(() => NG.game.me.s.p.toArray());
+  await run(p, 2.2, 'NG.input.k.add("KeyW")');
+  ok((await get(() => NG.game.wait)) > 0 && (await get(() => NG.game.left)) === from, 'the clock waits for the countdown');
+  ok(
+    await p.evaluate(a => NG.game.me.alive && Math.hypot(NG.game.me.s.p.x - a[0], NG.game.me.s.p.z - a[2]) < 0.05, at),
+    'nobody walks during the countdown'
+  );
+  ok(
+    await get(() => (NG.game.damage(NG.game.me, [...NG.game.players.values()][1], 90, false, 'm4', [0, 0, 0]), NG.game.me.sh === 100)),
+    'nor gets hurt'
+  );
+  await run(p, 0.9, 'NG.input.k.add("KeyW")');
+  ok(await p.evaluate(a => Math.hypot(NG.game.me.s.p.x - a[0], NG.game.me.s.p.z - a[2]) > 0.5, at), 'then it goes');
+  await get(() => NG.input.k.clear());
+  // ---------- killcam: stand still until a bot does it
+  ok(await die(), 'a bot kills me');
+  await run(p, 0.5);
+  await shot('dead');
+  ok(await until('G.replay.clip', 1), 'the killcam starts');
+  let aim = 9;
+  for (let i = 0; i < 26; i++) {
+    await run(p, 0.1, '', i === 8 || i === 22);
+    if (i === 8) await shot('killcam');
+    if (i === 22) await shot('killcam-end');
+    // how far off the crosshair of the killer is at the moment of the kill
+    const a = await get(() => {
+      const c = NG.game.replay.clip,
+        g = NG.game.replay.ghosts.get(NG.game.myId);
+      if (!c || Math.abs(NG.game.replay.t - c.kill) > 0.11) return 99;
+      const o = NG.R.camera.position,
+        d = g.s.p
+          .clone()
+          .setY(g.s.p.y + 1.2)
+          .sub(o)
+          .normalize(),
+        f = NG.R.camera.getWorldDirection(o.clone());
+      return (Math.acos(Math.min(1, d.dot(f))) * 180) / Math.PI;
+    });
+    if (a < 99) aim = a;
+  }
+  ok(aim < 8, `the killer looks at me when it happens: ${aim.toFixed(1)} degrees off`);
+  ok(await until('G.me.alive', 3), 'back in the match afterwards');
+  ok(await get(() => !NG.game.replay.busy && !NG.fx.mute && !NG.sound.mute), 'nothing left of the replay');
+  // skipping
+  const skip = async key => {
+    await die();
+    await until('G.replay.clip', 2);
+    await run(p, 0.4);
+    await p.evaluate(k => NG.input.edge.add(k), key);
+    const t = await get(() => NG.game.time);
+    await run(p, 0.05);
+    const off = await get(() => !NG.game.replay.clip);
+    await until('G.me.alive', 5);
+    const e = await get(() => NG.game.time);
+    ok(off && e - t < 1.3, `${key} skips the killcam, back after ${(e - t).toFixed(2)} s`);
+  };
+  await get(() => (NG.game.me.safe = 0));
+  await skip('Space');
+  await skip('M0');
+  await get(() => (NG.S.killcam = false));
+  await die();
+  await run(p, 1.2);
+  ok(await get(() => !NG.game.replay.clip), 'switched off in the settings it stays away');
+  await get(() => (NG.S.killcam = true));
+};
+const end = async () => {
+  await solo(p);
+  await run(p, 0.5);
+  // ---------- tally
+  const tally = await get(() => {
+    const G = NG.game,
+      [A] = [...G.players.values()].filter(q => q.bot),
+      seen = [],
+      on = G.replay.note.bind(G.replay);
+    G.replay.note = e => (e.k === 'kill' && seen.push([e.run, e.rv]), on(e));
+    A.vs.clear();
+    G.me.vs.clear();
+    for (let i = 0; i < 3; i++) {
+      G.kill(G.me, A, 'm4', false);
+      G.spawn(G.me);
+    }
+    if (!A.alive) G.spawn(A);
+    G.kill(A, G.me, 'awm', true);
+    G.replay.note = on;
+    return JSON.stringify(seen);
+  });
+  ok(tally === '[[1,0],[2,0],[3,0],[1,3]]', 'unanswered kills are counted and paid back: ' + tally);
+  await run(p, 0.35);
+  await shot('revenge');
+  await p.evaluate(() => {
+    window.__raf = true;
+    NG.input.k.add('Tab');
+    window.__f && requestAnimationFrame(window.__f);
+  });
+  await p.waitForFunction(() => !document.getElementById('board').hidden, null, { timeout: 8000 }).catch(() => 0);
+  ok(await get(() => !document.getElementById('board').hidden), 'Tab opens the scoreboard');
+  await shot('board');
+  await p.evaluate(() => {
+    NG.input.k.delete('Tab');
+    window.__raf = false;
+  });
+  await get(() => (document.getElementById('board').hidden = true));
+  // ---------- best kill
+  await until('G.replay.best', 40);
+  const s = await get(() => {
+    NG.game.left = 0.01;
+    return NG.game.replay.finaleTime;
+  });
+  await run(p, 0.1);
+  ok(await get(() => NG.game.phase === 'end' && NG.game.replay.busy), `the round ends with its best kill, ${s.toFixed(1)} s`);
+  await run(p, 0.5);
+  await shot('result');
+  ok(await until('G.replay.clip', 3), 'it starts');
+  await until('G.replay.t > G.replay.clip.kill - 0.05', 9);
+  await run(p, 0.1);
+  await shot('best');
+  ok(await until('!G.replay.busy', 5), 'it ends');
+  await p.evaluate(() => {
+    window.__raf = true;
+    window.__f && requestAnimationFrame(window.__f);
+  });
+  await p.waitForTimeout(2500);
+  await p.screenshot({ path: '/tmp/r_end.jpg', type: 'jpeg', quality: 85 });
+  await get(() => (window.__raf = false));
+  ok(await until('G.phase === "play" && G.wait > 0', 14), 'the next round begins with a countdown');
+};
+if (part !== 'end') await cam();
+if (part !== 'cam') await end();
+ok(!p.errors.length, 'no errors');
+await b.close();

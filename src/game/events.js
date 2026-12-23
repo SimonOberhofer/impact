@@ -3,9 +3,6 @@ import { V } from '../util.js';
 import { WEAPONS, HEAVY, LATE, ULTS } from '../weapons/data.js';
 import { Player, chestOf } from './player.js';
 
-/** how hard a body is thrown by things that are not weapons */
-const FORCE = { melee: 13, slam: 9, strike: 9, grenade: 9 };
-
 /** called with the game as `this` */
 export const EVENTS = {
   init(e) {
@@ -13,6 +10,7 @@ export const EVENTS = {
     this.setMap(e.cfg.map);
     this.phase = e.ph;
     this.left = e.left;
+    this.wait = e.wait;
     this.teamScore = e.ts;
     this.myId = e.you;
     for (const p of e.pl) {
@@ -33,6 +31,7 @@ export const EVENTS = {
     if (!p) return;
     p.av?.dispose();
     this.players.delete(e.id);
+    for (const q of this.players.values()) q.vs.delete(e.id);
     this.ui.lobby();
     if (!p.bot) this.ui.note(`${p.name} left`);
   },
@@ -65,17 +64,21 @@ export const EVENTS = {
     this.teamScore = [0, 0];
     this.clearMatch();
     for (const p of this.players.values()) {
-      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, alive: false });
+      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, dmg: 0, alive: false });
+      p.vs.clear();
       if (p.av) p.av.g.visible = false;
     }
     this.recolor();
     this.ui.onStart();
   },
+  wait(e) {
+    this.wait = e.s;
+  },
   sc(e) {
     this.teamScore = e.ts;
-    for (const [id, k, d, a, s] of e.pl) {
+    for (const [id, k, d, a, s, ping] of e.pl) {
       const p = this.players.get(id);
-      if (p) Object.assign(p, { k, d, a, score: s });
+      if (p) Object.assign(p, { k, d, a, score: s, ping });
     }
     this.ui.score();
   },
@@ -109,6 +112,7 @@ export const EVENTS = {
     const p = this.players.get(e.t),
       b = this.players.get(e.b);
     if (!p) return;
+    if (b && b !== p) b.dmg += e.n;
     p.hp = e.hp;
     p.sh = e.sh;
     const dir = V(...e.q);
@@ -129,13 +133,20 @@ export const EVENTS = {
     if (!v) return;
     v.alive = false;
     v.hp = 0;
-    const at = chestOf(v.s);
-    if (e.w !== 'fall') this.fx.death(at, this.rgb(v), e.c);
+    if (b && b !== v) {
+      // everybody keeps the same tally of who owes whom
+      const mine = b.against(v.id),
+        his = v.against(b.id);
+      mine.k++;
+      e.run = ++mine.run;
+      e.rv = his.run;
+      his.run = 0;
+    }
+    this.fallApart(v.id === this.myId ? null : v.av, v.s, v, e);
     if (v.id === this.myId) this.local.die(e, b);
     else {
-      v.av?.shatter(V(...e.q), WEAPONS[e.w]?.force ?? FORCE[e.w] ?? 4, this.world.col, e.c, this.fx);
       if (e.b === this.myId) this.local.killed(e, v);
-      else this.sound.play('kill', { pos: at, vol: 0.4 });
+      else this.sound.play('kill', { pos: chestOf(v.s), vol: 0.4 });
     }
     if (e.as?.includes(this.myId)) this.ui.points('Assist', v.name);
     this.ui.feed(e, v, b);
@@ -199,6 +210,9 @@ export const EVENTS = {
   },
   end(e) {
     this.phase = 'end';
+    this.nextIn = e.s;
+    this.wait = 0;
+    this.replay.finale();
     if (!this.mode.team && this.players.has(e.win)) this.players.get(e.win).w++;
     this.ui.onEnd(e.win);
   },

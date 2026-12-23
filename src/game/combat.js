@@ -2,15 +2,25 @@
 import { V, rnd } from '../util.js';
 import { WEAPONS, FLASHCOL, falloff } from '../weapons/data.js';
 import { chestOf, headOf, raySeg, r3 } from './player.js';
+/** how hard a body is thrown by things that are not weapons */
+const FORCE = { melee: 13, slam: 9, strike: 9, grenade: 9 };
 const a1 = V();
 
 export const Combat = {
   remoteFire(p, e) {
-    const w = WEAPONS[e.w];
     p.spotT = this.now();
     if (!p.av) return;
     p.av.shoot();
-    const m = p.av.g.visible && !p.av.debris ? p.av.muzzle() : chestOf(p.s);
+    this.shotFx(p.av.g.visible && !p.av.debris ? p.av.muzzle() : chestOf(p.s), e);
+  },
+  /** a body that breaks into pieces; the player at this machine has none */
+  fallApart(av, s, who, e) {
+    if (e.w !== 'fall') this.fx.death(chestOf(s), this.rgb(who), e.c);
+    av?.shatter(V(...e.q), WEAPONS[e.w]?.force ?? FORCE[e.w] ?? 4, this.world.col, e.c, this.fx);
+  },
+  /** flash, tracers, impacts and sound of a shot from the muzzle m */
+  shotFx(m, e) {
+    const w = WEAPONS[e.w];
     this.sound.play(e.w, { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: 0.5 });
     const [r, g, b] = FLASHCOL[w.tracer];
     this.fx.light(m, r / 4, g / 4, b / 4, 16 * w.flash, 22, 8);
@@ -99,8 +109,10 @@ export const Combat = {
   },
   sendShot(p, id, res) {
     const h = res.ends.map(e => e.slice(0, 4));
-    if (p.id === this.myId) this.req({ k: 'fire', w: id, h });
-    else this.emit({ k: 'fire', id: p.id, w: id, h });
+    if (p.id === this.myId) {
+      this.replay.note({ k: 'fire', id: p.id, w: id, h });
+      this.req({ k: 'fire', w: id, h });
+    } else this.emit({ k: 'fire', id: p.id, w: id, h });
     for (const x of res.hits) {
       const m = { k: 'hit', t: x.p.id, d: x.d, c: x.crit ? 1 : 0, w: id, q: r3(x.dir) };
       if (p.id === this.myId) this.req(m);

@@ -17,12 +17,13 @@ export async function open({ url = DEV, w = 1280, h = 720, settings = {}, manual
       localStorage.setItem('impact', JSON.stringify({ quality: 'low', full: false, name: 'Simon', bots: 3, ...s }));
       const o = requestAnimationFrame.bind(window);
       window.__raf = true;
-      if (manual)
-        window.requestAnimationFrame = f =>
-          o(t => {
-            if (window.__raf) f(t);
-            else window.__f = f;
-          });
+      if (!manual) return;
+      window.Worker = undefined; // it would keep the match going while the test takes its time
+      window.requestAnimationFrame = f =>
+        o(t => {
+          if (window.__raf) f(t);
+          else window.__f = f;
+        });
     },
     [settings, manual]
   );
@@ -35,14 +36,15 @@ export function ok(good, text) {
   console.log(good ? 'ok  ' : 'FAIL', text);
   if (!good) process.exitCode = 1;
 }
-/** starts a match against bots with the clock in the hands of the test */
-export const solo = p =>
-  p.evaluate(() => {
+/** starts a match against bots with the clock in the hands of the test, past the countdown unless asked for */
+export const solo = (p, countdown = false) =>
+  p.evaluate(countdown => {
     window.__raf = false;
     document.getElementById('bSolo').click();
+    if (!countdown) NG.game.wait = 0;
     NG.show(null);
     document.getElementById('click').hidden = true;
-  });
+  }, countdown);
 /** plays so many seconds, js runs before every step (i, NG); draws the last frame unless told not to */
 export const run = (p, sec, js = '', draw = true) =>
   p.evaluate(
