@@ -5,6 +5,7 @@ import fs from 'fs';
 import zlib from 'zlib';
 import { createHash } from 'crypto';
 import { execSync } from 'child_process';
+import { LOGO } from './src/ui/logo.js';
 const dev = process.argv.includes('--dev');
 
 /** light of a map or the recordings -> their place in the packed data; in order of the names, so that the same code always gives the same file */
@@ -65,6 +66,17 @@ try {
 } catch {
   // not a git checkout
 }
+// where GitHub Pages puts the website, read from the address of the repository, so it stays right when that is renamed
+let SITE = '';
+try {
+  const [owner, repo] = git('remote get-url origin')
+    .replace(/(\.git)?\/?$/, '')
+    .split(/[/:]/)
+    .slice(-2);
+  SITE = `https://${owner.toLowerCase()}.github.io/${repo}/`;
+} catch {
+  // no repository on GitHub
+}
 const r = await esbuild.build({
   entryPoints: ['src/main.js'],
   bundle: true,
@@ -72,7 +84,7 @@ const r = await esbuild.build({
   format: 'iife',
   target: 'es2022',
   write: false,
-  define: { DEV: String(dev), BUILD: JSON.stringify(BUILD), RELEASE: JSON.stringify(RELEASE) },
+  define: { DEV: String(dev), BUILD: JSON.stringify(BUILD), RELEASE: JSON.stringify(RELEASE), SITE: JSON.stringify(SITE) },
   legalComments: 'none',
   plugins: dev ? [] : [packData]
 });
@@ -102,6 +114,7 @@ const html = fs
   .readFileSync('src/index.html', 'utf8')
   .replace('/*CSS*/', () => css)
   .replace('/*FONT*/', () => font)
+  .replace('<!--LOGO-->', () => `<svg viewBox="0 0 ${LOGO.w} 1000" preserveAspectRatio="xMinYMid" fill="#f5f6f7"><path d="${LOGO.path}"/></svg>`)
   .replace('<!--PARTS-->', () => parts)
   .replace('/*JS*/', () => js.replace(/<\/script/g, '<\\/script'));
 fs.mkdirSync('dist', { recursive: true });
