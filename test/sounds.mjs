@@ -104,7 +104,7 @@ for (const f of fs.readdirSync(new URL('../src', import.meta.url), { recursive: 
       .matchAll(/ound\.play\((?:[^'(),]+\? )?'([\w.]+)'(?: : '(\w+)')?/g))
       for (const n of m.slice(1)) if (n && n !== 'on') asked.add(n);
 for (const n of ['stone', 'metal', 'wood', 'soft', 'glass', 'water']) asked.add('on' + n);
-for (const n of ['stone', 'wood', 'soft']) asked.add('step' + n);
+for (const n of ['stone', 'wood', 'soft', 'metal']) asked.add('step' + n);
 for (const w in WEAPONS)
   for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'super', 'throw', 'melee'])
     for (const [, kind, n] of clipOf(w, clip)?.ev || []) {
