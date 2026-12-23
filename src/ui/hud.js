@@ -69,7 +69,8 @@ export class Hud {
     const M = medals(e),
       big = M.some(m => m[2]);
     this.overlay.badge(e.c);
-    if (M.length) this.sound.play('medal', { vol: big ? 0.7 : 0.4, rate: big ? 1.12 : 1, wet: 0.2, vary: 0, delay: 0.12 });
+    // the kill itself already says that it was the head
+    if (M.some(m => m[0] !== 'Headshot')) this.sound.play('medal', { vol: big ? 0.7 : 0.4, rate: big ? 1.12 : 1, wet: 0.2, vary: 0, delay: 0.12 });
     return this.award('Eliminated', v.name, worth(e), M);
   }
   /** points under the reticle: what for, whom, and a chip for everything special about it */
