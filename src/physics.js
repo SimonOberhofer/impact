@@ -85,6 +85,8 @@ export class Collider {
 }
 
 const MOVE = { walk: 6.3, sprint: 9.0, crouch: 3.6, ads: 4.3, jump: 7.5, jump2: 7.3, g: 18.5, gFall: 22, radius: 0.4, height: 1.8, crouchH: 1.15 };
+/** a slide: speed gained at the start and its limits, seconds, friction and what a slope adds or takes */
+const SLIDE = { boost: 1.2, min: 11.2, max: 12.8, time: 1.05, rub: 5, slope: 16 };
 /** a jump at an edge of this height above the feet gets the lift it lacks; `over` is the room left above it, `pull` how many seconds it draws ahead */
 const EDGE = { min: 0.25, max: 1.75, over: 0.22, pull: 0.4, again: 0.5 };
 const tmp = V(),
@@ -228,7 +230,7 @@ export class Mover {
 
     // slide
     if (this.grounded && inp.crouch && !this.sliding && this.slideCd <= 0 && hs > 7.2 && (inp.crouchEdge || this.airT > 0.2 || this.wantSlide)) {
-      const s = Math.min(Math.max(hs + 2.2, 11.6), 13.5) / hs;
+      const s = clamp(hs + SLIDE.boost, SLIDE.min, SLIDE.max) / hs;
       v.x *= s;
       v.z *= s;
       this.sliding = true;
@@ -238,7 +240,7 @@ export class Mover {
     this.wantSlide = !this.grounded && inp.crouch;
     if (this.sliding) {
       this.slideT += dt;
-      if (!inp.crouch || hs < 4.4 || this.slideT > 1.5) {
+      if (!inp.crouch || hs < 4.4 || this.slideT > SLIDE.time) {
         this.sliding = false;
         this.slideCd = 0.45;
       }
@@ -255,14 +257,15 @@ export class Mover {
     if (this.grounded) {
       if (this.sliding) {
         const n = this.res.n,
-          down = 16;
-        v.x += n.x * down * dt;
-        v.z += n.z * down * dt;
-        const f = Math.max(0, 1 - (5.2 / Math.max(hs, 1)) * dt);
+          along = Math.max(0, wx * v.x + wz * v.z) / Math.max(hs, 1) ** 2;
+        v.x += n.x * SLIDE.slope * dt;
+        v.z += n.z * SLIDE.slope * dt;
+        const f = Math.max(0, 1 - (SLIDE.rub / Math.max(hs, 1)) * dt);
         v.x *= f;
         v.z *= f;
-        v.x += wx * 6 * dt;
-        v.z += wz * 6 * dt;
+        // steering turns a slide, it does not push it on
+        v.x += (wx - v.x * along) * 6 * dt;
+        v.z += (wz - v.z * along) * 6 * dt;
       } else {
         const tx = wx * sp,
           tz = wz * sp,
@@ -319,7 +322,7 @@ export class Mover {
       this.sliding = false;
       this.airT = 0;
       this.ev.push('jump');
-      if (this.slideT > 0) this.slideCd = Math.max(this.slideCd, 0.3);
+      if (this.slideT > 0) this.slideCd = Math.max(this.slideCd, 0.5);
     } else if (this.jumpBuf > 0 && this.jumps < 2 && this.airT > 0.08) {
       v.y = Math.max(v.y * 0.3, 0) + MOVE.jump2;
       this.jumps = 2;
@@ -358,7 +361,7 @@ export class Mover {
     }
     if (r.ceil && v.y > 0) v.y = 0;
     const canGround = r.ground && (was || v.y <= 0.5 || v.x * r.n.x + v.y * r.n.y + v.z * r.n.z < 0.2);
-    if (canGround && !(v.y > 3)) {
+    if (canGround && (was || v.y <= 3)) {
       if (!was) {
         this.ev.push('land');
         this.landV = -fallV;
@@ -367,11 +370,8 @@ export class Mover {
       this.coyote = 0.11;
       this.jumps = 0;
       this.launched = 0;
-      if (!was) {
-        /* keep airT for landing slides this frame */ this._land = true;
-      }
     } else {
-      if (was && v.y < 0) v.y = Math.max(v.y, -0.5);
+      if (was) v.y = clamp(v.y, -0.5, 2); // over the top of a slope without taking off
       this.grounded = false;
       this.coyote -= dt;
       if (this.coyote <= 0 && this.jumps === 0) this.jumps = 1;

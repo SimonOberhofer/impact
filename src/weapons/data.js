@@ -79,18 +79,18 @@ export const WEAPONS = {
     tracer: 'rifle', flash: 1.3, caseScale: 1.4, reticle: 'ring', bot: [20, 0.18], force: 6.5, bars: [0.9, 0.7, 0.2, 0.75]
   },
   r870: {
-    name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. One good hit up close is enough.',
+    name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. Two good hits up close, or one to the head from a step away.',
     mode: 'semi', rpm: 72, mag: 5, reserve: 4, reserveMax: 12, brick: 4, shell: 0.4, reloadIn: 0.296, reloadOut: 0.313, reloadPump: 0.55,
-    body: 19, crit: 21, pellets: 12, cone: 2.9, adsCone: 2.45, r0: 6.5, r1: 15, min: 0.1, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
+    body: 14, crit: 18, pellets: 12, cone: 2.9, adsCone: 2.45, r0: 6.5, r1: 15, min: 0.1, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
     kick: [4.6, 0.9], kickRet: 6, vm: { z: 0.13, up: 13, roll: 5, y: 0.02 }, move: 1, shake: 1.6, equip: 0.32, pump: true,
-    tracer: 'pellet', flash: 1.5, caseScale: 1.8, loud: true, reticle: 'spread', bot: [5, 0.1], force: 8, bars: [0.95, 0.15, 0.25, 0.8]
+    tracer: 'pellet', flash: 1.5, caseScale: 1.8, loud: true, reticle: 'spread', bot: [5, 0.1], force: 8, bars: [0.8, 0.15, 0.25, 0.8]
   },
   aa12: {
     name: 'AA-12', type: 'Automatic Shotgun', slot: 1, desc: 'Hold the trigger and walk forward.',
     mode: 'auto', rpm: 300, mag: 8, reserve: 8, reserveMax: 24, brick: 8, reload: 1.75, reloadE: 2.2,
-    body: 9, crit: 11, pellets: 8, cone: 3.7, adsCone: 3.2, r0: 5, r1: 12.5, min: 0.12, zoom: 1.2, ads: 0.19, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.2,
+    body: 7, crit: 9, pellets: 8, cone: 3.7, adsCone: 3.2, r0: 5, r1: 12.5, min: 0.12, zoom: 1.2, ads: 0.19, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.2,
     kick: [1.5, 0.6], kickRet: 7, vm: { z: 0.07, up: 4, roll: 2.6, y: 0.008 }, move: 0.95, shake: 0.9, equip: 0.38,
-    tracer: 'pellet', flash: 1.3, eject: 1.8, loud: true, reticle: 'spread', bot: [4, 0.05], force: 7, bars: [0.8, 0.12, 0.6, 0.45]
+    tracer: 'pellet', flash: 1.3, eject: 1.8, loud: true, reticle: 'spread', bot: [4, 0.05], force: 7, bars: [0.7, 0.12, 0.6, 0.45]
   },
   awm: {
     name: 'AWM', type: 'Sniper Rifle', slot: 1, desc: 'Bolt action. A headshot always ends it.',
@@ -121,8 +121,8 @@ export const WEAPONS = {
     tracer: 'beam', flash: 0.45, reticle: 'beam', bot: [14, 0], force: 4, bars: [0.7, 0.55, 1, 0.65]
   },
   rpg: {
-    name: 'RPG-7', type: 'Rocket Launcher', slot: 2, desc: 'Clears rooms. Including yours.',
-    mode: 'launch', shot: 'r', speed: 44, rpm: 50, mag: 1, reserve: 1, reserveMax: 2, reload: 1.827, reloadE: 1.827,
+    name: 'RPG-7', type: 'Rocket Launcher', slot: 2, desc: 'One rocket. Clears rooms, including yours.',
+    mode: 'launch', shot: 'r', speed: 44, rpm: 50, mag: 1, reserve: 0, reload: 1.827, reloadE: 1.827,
     body: 260, crit: 260, r0: 99, r1: 99, min: 1, zoom: 1.3, ads: 0.234, spread: 0.3, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0,
     kick: [5.5, 1.2], kickRet: 5, vm: { z: 0.17, up: 9, roll: 6, y: 0.02 }, move: 0.92, shake: 2.1, equip: 0.5,
     tracer: '', flash: 1.9, loud: true, reticle: 'corners', bot: [16, 0.4], force: 9, bars: [1, 0.9, 0.1, 0.3]

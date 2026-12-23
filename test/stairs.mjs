@@ -6,6 +6,7 @@ const k = makeKit();
 k.box(0, -1, 0, 40, 1, 40, 'floor', { sym: false });
 k.ramp(0, 6, 0, 0, -6, 6, 3, 'stone', { sym: false });
 k.ramp(-14, 4.3, 0, -14, 0, 4.3, 3, 'stone', { sym: false });
+k.ramp(20, 0, 0, 20, -14, 7, 6, 'stone', { sym: false });
 const col = new Collider(k.finish().collide);
 let bad = 0;
 const ok = (c, t) => (c || bad++, console.log(c ? 'ok  ' : 'FAIL', t));
@@ -44,4 +45,24 @@ for (const [name, x, slope] of [
   for (let i = 0; i < 1200; i++) m.step(idle, 1 / 120);
   ok(m.grounded && m.pos.distanceTo(at) < 0.01, `stands still on the ${name}: ${m.pos.distanceTo(at).toFixed(3)} m in ten seconds`);
 }
+// a slide: a little further than running on the flat, short uphill, and no taking off
+const slide = (x, z) => {
+  const m = new Mover(col);
+  m.reset(V(x, 0.05, z), 0);
+  let from = null,
+    air = 0;
+  for (let i = 0; i < 600; i++) {
+    const go = m.pos.z < from?.z || m.pos.z < 0 || (z > 9 && i > 60);
+    m.step({ x: 0, z: -1, jump: false, sprint: true, crouch: go, crouchEdge: go && !from, ads: false }, 1 / 120);
+    if (m.sliding) {
+      from ||= m.pos.clone();
+      if (!m.grounded) air++;
+    } else if (from) break;
+  }
+  return { d: Math.hypot(m.pos.x - from.x, m.pos.z - from.z), air };
+};
+const flat = slide(8, 18);
+ok(flat.d > 6 && flat.d < 10, `slides ${flat.d.toFixed(1)} m on the flat`);
+const up = slide(20, 4);
+ok(up.d < flat.d * 0.6 && !up.air, `and ${up.d.toFixed(1)} m uphill, on the ground all the way`);
 process.exit(bad ? 1 : 0);
