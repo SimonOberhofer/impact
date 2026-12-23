@@ -1,7 +1,6 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd } from '../util.js';
 import { WEAPONS, FLASHCOL } from '../weapons/data.js';
-import { isMetal } from '../theme.js';
 import { chestOf } from '../game/player.js';
 const D = Math.PI / 180;
 
@@ -271,8 +270,7 @@ export const Gunplay = {
         this.fx.impact(s.wall.point, s.wall.normal, s.wall.mat, w.pellets ? 0.6 : w.fullScope ? 1.6 : 1);
       }
     }
-    const { wall, hit } = r.ends[0].s;
-    if (wall && !hit) this.sound.play(isMetal(wall.mat) ? 'clang' : 'chip', { pos: wall.point, vol: 0.5, quiet: 30 });
+    if (r.ends[0].s.wall && !r.ends[0].s.hit) this.sound.play('step1', { pos: r.ends[0].s.wall.point, vol: 0.5, rate: 1.8, quiet: 30 });
     this.onTarget = r.hits.length > 0;
     if (this.onTarget) this.hitOnce();
     for (const h of r.hits) this.predict(h.p, h.d, h.crit, h.pt, h.dir);
