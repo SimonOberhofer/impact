@@ -41,6 +41,8 @@ export class Sound {
     this.muffle.type = 'lowpass';
     this.muffle.frequency.value = 20000;
     this.dry.connect(this.muffle).connect(this.master);
+    this.front = x.createGain(); // past the muffling and the ducking
+    this.front.connect(this.master);
     const ir = x.createBuffer(2, x.sampleRate * 1.9, x.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = ir.getChannelData(ch),
@@ -67,6 +69,15 @@ export class Sound {
   }
   setLow(l) {
     if (this.muffle) this.muffle.frequency.setTargetAtTime(20000 * Math.pow(0.045, l), this.ctx.currentTime, 0.08);
+  }
+  /** turns everything but the `front` sounds down for a fifth of a second */
+  duck() {
+    if (!this.ctx) return;
+    const g = this.dry.gain,
+      t = this.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0.5, t + 0.035, 0.012);
+    g.setTargetAtTime(1, t + 0.17, 0.09);
   }
   play(name, o = {}) {
     if (!this.ctx || this.ctx.state !== 'running' || this.voices > 54) return null;
@@ -97,7 +108,7 @@ export class Sound {
       out = p;
     }
     g.gain.value = v;
-    out.connect(this.dry);
+    out.connect(o.front ? this.front : this.dry);
     if (o.wet !== 0) {
       const w = x.createGain();
       w.gain.value = o.wet ?? 0.35;

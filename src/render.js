@@ -36,6 +36,7 @@ class FinalPass extends Pass {
       flash: { value: 0 },
       expo: { value: 0.92 },
       scope: { value: 0 },
+      dark: { value: 1 },
       kill: { value: 0 },
       sw: { value: new THREE.Vector2() },
       asp: { value: 1 },
@@ -47,15 +48,20 @@ class FinalPass extends Pass {
         depthTest: false,
         depthWrite: false,
         vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-        fragmentShader: `precision highp float;varying vec2 v;uniform sampler2D t;uniform float time,hurt,low,flash,expo,scope,asp,kill;uniform vec2 sw;uniform vec3 fcol;
+        fragmentShader: `precision highp float;varying vec2 v;uniform sampler2D t;uniform float time,hurt,low,flash,expo,scope,dark,asp,kill;uniform vec2 sw;uniform vec3 fcol;
     vec3 aces(vec3 x){const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=a*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.432951)+.238081);return clamp(b*x,0.,1.);}
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-    void main(){vec2 c=v-.5;float r2=dot(c,c);float sd=length(c*vec2(asp,1.)),rimk=scope*smoothstep(.27,.415,sd);float ca=.0012+hurt*.008+flash*.004+kill*.004+rimk*.012;vec2 o=c*r2*ca*8.,w=v-c*rimk*.10;vec3 x;x.r=texture2D(t,w+o).r;x.g=texture2D(t,w).g;x.b=texture2D(t,w-o).b;
+    void main(){vec2 c=v-.5;float r2=dot(c,c);float sd=length(c*vec2(asp,1.))/mix(.5,1.,scope),rimk=scope*smoothstep(.27,.415,sd);float ca=.0012+hurt*.008+flash*.004+kill*.004+rimk*.012;vec2 o=c*r2*ca*8.,w=v-c*rimk*.10;vec3 x;x.r=texture2D(t,w+o).r;x.g=texture2D(t,w).g;x.b=texture2D(t,w-o).b;
      x=clamp(x,0.,40.);x*=expo*(1.+flash*.8);x+=fcol*flash*.12;x=aces(x*1.35);
      x=mix(x,x*x*(3.-2.*x),.22);float l=dot(x,vec3(.3,.59,.11));x=mix(vec3(l),x,1.1-.65*low);x=mix(x,x*vec3(.93,1.,1.05),(1.-l)*.5);
      x*=1.-r2*.75;float e=smoothstep(.12,.55,r2);x=mix(x,vec3(.75,.03,.03)*(l+.3),e*clamp(hurt*1.15+low*.45*(.75+.25*sin(time*7.)),0.,.9));
      x=mix(x,x*1.12+vec3(.05),e*kill*.7);
-     if(scope>.01){float m=smoothstep(.412,.42,sd);x=mix(x,x*vec3(.93,1.,1.03),scope*(1.-m));float sh=smoothstep(.36,.43,length(c*vec2(asp,1.)-sw));x*=1.-scope*sh*.8;x+=vec3(.10,.16,.2)*scope*smoothstep(.012,.0,abs(sd-.405))*(.35+.65*smoothstep(-.2,.6,dot(normalize(c+1e-4),vec2(-.6,.8))));x=mix(x,vec3(.004),m*scope);x+=vec3(.05,.045,.04)*scope*smoothstep(.006,.0,abs(sd-.424));}
+     // the eyepiece opens from half its size while the surroundings go dark at once, so the weapon never shines through
+     if(scope>.0){float m=smoothstep(.412,.42,sd),on=smoothstep(.0,.3,scope),ring=1.-smoothstep(.0,.012,abs(sd-.405));
+      x=mix(x,x*vec3(.93,1.,1.03),on*(1.-m));float sh=smoothstep(.36,.43,length(c*vec2(asp,1.)/mix(.5,1.,scope)-sw));x*=1.-on*sh*.8*(1.-m);
+      x+=vec3(.10,.16,.2)*on*ring*(.35+.65*smoothstep(-.2,.6,dot(normalize(c+1e-4),vec2(-.6,.8))));
+      x=mix(x,mix(vec3(l),x,.4)*(1.-dark)+.004,m*on);x+=vec3(.05,.045,.04)*on*(1.-smoothstep(.0,.006,abs(sd-.424)));
+      x+=vec3(1.,.95,.9)*on*kill*(1.-m)*(ring*.45+.14*smoothstep(.2,.41,sd));}
      x=pow(x,vec3(1./2.2));x+=(h(v*917.+fract(time))-.5)*.016;gl_FragColor=vec4(x,1.);}`
       })
     );
@@ -70,6 +76,12 @@ class FinalPass extends Pass {
 // so nothing broken may leave the material in the first place.
 THREE.ShaderChunk.opaque_fragment += `
 { vec3 q = gl_FragColor.rgb; if (any(isnan(q)) || any(isinf(q))) q = vec3(0.); gl_FragColor.rgb = clamp(q, 0., 48.); }`;
+// A lamp a hand's width from a wall would light it hundreds of times brighter than the sun. The lights in the world (all reach
+// further than 4 m) stop getting stronger closer than about half a metre; the small ones on the weapon keep their falloff.
+THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace(
+  'max( pow( lightDistance, decayExponent ), 0.01 )',
+  'max( pow( lightDistance, decayExponent ), cutoffDistance > 4.0 ? 0.35 : 0.01 )'
+);
 /** bloom with a soft threshold and a cap per pixel, so tiny specular sparkles do not flash */
 function makeBloom() {
   const b = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.55, 1.05);

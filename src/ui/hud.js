@@ -100,7 +100,7 @@ export class Hud {
     this.ptS += sum;
     this.ptT = this.t;
     $('points').className = 'on';
-    this.last['points.out'] = false;
+    this.last['points.out'] = this.last['points.low'] = false;
     replay($('ptn'), 'go');
     lines.forEach(([a, v, b], i) => {
       const d = document.createElement('div');
@@ -170,6 +170,7 @@ export class Hud {
       this.ptV = damp(this.ptV, this.ptS, 16, dt);
       this.txt('ptn', '+' + Math.round(this.ptV));
       this.cls('points', 'out', this.t - this.ptT > 2.1);
+      this.cls('points', 'low', this.local.scoped > 0.5);
     }
     if (!on || !this.local.it) return;
     this.ammo();

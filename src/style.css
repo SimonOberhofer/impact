@@ -371,11 +371,16 @@ kbd {
   transform: translateX(-50%);
   display: grid;
   justify-items: center;
-  transition: opacity 0.3s;
+  transition:
+    opacity 0.3s,
+    top 0.15s;
   opacity: 0;
 }
 #points.on {
   opacity: 1;
+}
+#points.low {
+  top: 74%;
 }
 #points.out {
   opacity: 0;
