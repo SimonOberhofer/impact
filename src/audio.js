@@ -9,20 +9,29 @@ const TAKES = { m4: 3, mp5: 3, ak: 3, m16: 3, beam: 3, step0: 3, step1: 3, cloth
 
 export class Sound {
   constructor() {
-    // everything is synthesised while the game loads, so no sound can stall a fight
     this.buf = {};
-    for (const n in BANK)
-      this.buf[n] = Array.from({ length: TAKES[n] || 1 }, () => {
-        const d = BANK[n](),
-          b = new AudioBuffer({ length: d.length, sampleRate: SR });
-        b.copyToChannel(d, 0);
-        return b;
-      });
     this.take = {};
     this.vol = 0.7;
     this.music = 0.5;
     this.voices = 0;
     this.pos = [0, 0, 0];
+  }
+  /** synthesises everything while the game loads, so no sound can stall a fight. Pauses every 50 ms to let the page draw */
+  async load(pause) {
+    let t = performance.now();
+    for (const n in BANK) {
+      const takes = [];
+      while (takes.length < (TAKES[n] || 1)) {
+        const d = BANK[n](),
+          b = new AudioBuffer({ length: d.length, sampleRate: SR });
+        b.copyToChannel(d, 0);
+        takes.push(b);
+        if (performance.now() - t < 50) continue;
+        await pause();
+        t = performance.now();
+      }
+      this.buf[n] = takes;
+    }
   }
   init() {
     if (this.ctx) {

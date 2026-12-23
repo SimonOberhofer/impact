@@ -59,6 +59,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/sounds.mjs out         # no sound hisses, clips or clicks; writes them all to out/ as WAV files
     node test/screens.mjs            # pictures of every menu
+    node test/loading.mjs            # the headline does not move between the loading screen and the menu
     node test/replay.mjs cam         # countdown and killcam; `end`: scoreboard and best kill
     node test/pace.mjs               # frame rate limit and counter
     node test/monkey.mjs 1 2         # random keys through whole matches

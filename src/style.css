@@ -1648,36 +1648,73 @@ select {
     transform: scaleX(0);
   }
 }
+/* the headline has the place and size that Shards gives it in #title, the bar runs where the menu will open */
 #loadS {
   position: fixed;
   inset: 0;
+  z-index: 99;
   background: var(--black);
-  display: grid;
-  place-content: center;
-  text-align: center;
-  gap: 8px;
-  color: var(--grey);
-  padding: 20px;
   transition: opacity 0.4s;
 }
-#loadS b {
-  color: var(--white);
-  font-size: 12vw;
-  line-height: 1;
-  font-weight: 900;
-  animation: press 1.1s infinite alternate cubic-bezier(0.8, 0, 0.2, 1);
+#loadS svg {
+  position: absolute;
+  left: 3.4vw;
+  top: 6.45vh;
+  width: calc(93.2vw * 0.985);
+  height: 18.9vh; /* cap height 0.675 of a font size of 1.12 * 25vh */
+  overflow: visible;
 }
-@keyframes press {
+#loadS div {
+  position: absolute;
+  left: 3.4vw;
+  top: 33vh;
+  width: max(50vw, min(720px, 62vw));
+  height: 6px;
+  overflow: hidden;
+  background: var(--line);
+  transform: skewX(-14deg);
+}
+#loadB,
+#loadS div::after {
+  position: absolute;
+  inset: 0;
+  background: var(--white);
+}
+#loadB {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+/* a dark glint that keeps running while a step takes its time */
+#loadS div::after {
+  content: '';
+  background: linear-gradient(90deg, transparent, rgba(11, 11, 12, 0.55), transparent) 0 / 30% 100% no-repeat;
+  animation: glint 1.3s linear infinite;
+}
+@keyframes glint {
   from {
-    font-stretch: 50%;
+    transform: translateX(-30%);
   }
   to {
-    font-stretch: 150%;
+    transform: translateX(100%);
   }
+}
+#loadT {
+  position: absolute;
+  left: 3.4vw;
+  top: calc(33vh + 26px);
+  max-width: 34em;
+  color: var(--grey);
+}
+#loadS.err div {
+  display: none;
 }
 #loadS.off {
   opacity: 0;
   pointer-events: none;
+}
+#loadS.off #loadB {
+  transition-duration: 0.25s;
 }
 
 @media (max-width: 900px) {
@@ -1696,7 +1733,8 @@ select {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #wipe {
+  #wipe,
+  #loadS div::after {
     display: none;
   }
   #menu section,
