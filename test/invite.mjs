@@ -18,7 +18,12 @@ ok(/^Version \d+, \d+ \w+ \d{4}$/.test(await text(H, 'ver')), await text(H, 'ver
 await C.evaluate(c => (location.hash = c), code);
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 ok(1, 'the link leads straight into the lobby');
-// vote
+// vote: on in a new room, and the host can switch it
+await C.waitForSelector('#cfg [data-vote]', { timeout: 5000 });
+ok(await H.evaluate(() => document.querySelector('[data-k=msel][data-v=vote]').classList.contains('on')), 'a new room starts with the vote');
+await H.click('[data-k=msel][data-v=""]');
+await C.waitForFunction(() => !document.querySelector('#cfg [data-vote]'), null, { timeout: 5000 });
+ok((await H.evaluate(() => JSON.parse(localStorage.getItem('impact')).mapVote)) === false, 'the host switches it off, and that is remembered');
 await H.click('[data-k=msel][data-v=vote]');
 await C.waitForSelector('#cfg [data-vote]', { timeout: 5000 });
 const maps = await C.evaluate(() => NG.game.vote.m);

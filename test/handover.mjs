@@ -1,6 +1,6 @@
 // node test/handover.mjs [leave|crash|split] [ffa|gun|tdm|zones]   the host goes in the middle of a match: who takes over, and is everything still there?
 import { ok } from './_page.mjs';
-import { closeAll, enter, host, join, skipFrames } from './_room.mjs';
+import { chooseMap, closeAll, enter, host, join, skipFrames } from './_room.mjs';
 const how = process.argv[2] || 'leave',
   mode = process.argv[3] || 'ffa';
 const [H, C, D] = await Promise.all([join('Hostine'), join('Clemens'), join('Dora')]);
@@ -10,8 +10,8 @@ await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 await enter(D, code);
 await D.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 // clicked by script, the tiny window hides part of the lobby
-for (const s of ['[data-k=msel][data-v=depot]', `[data-k=mode][data-v=${mode}]`, '#bStart'])
-  await H.evaluate(s => document.querySelector(s).click(), s);
+await chooseMap(H, 'depot');
+for (const s of [`[data-k=mode][data-v=${mode}]`, '#bStart']) await H.evaluate(s => document.querySelector(s).click(), s);
 const playing = p =>
   p.waitForFunction(() => NG.game.phase === 'play' && !NG.game.hold && !NG.game.wait && NG.game.me?.alive, null, { timeout: 25000 });
 await Promise.all([H, C, D].map(playing));

@@ -1,6 +1,6 @@
 // node test/mpmaps.mjs [broker] [map,map]   host and client play every map in turn: same map on both, pickups, rejoin mid-match, rotation
 import { ok } from './_page.mjs';
-import { closeAll, enter, host, join, skipFrames } from './_room.mjs';
+import { chooseMap, closeAll, enter, host, join, skipFrames } from './_room.mjs';
 const [H, C] = await Promise.all([join('Hostine'), join('Clemens')]);
 const code = await host(H);
 const t = Date.now();
@@ -8,7 +8,7 @@ await enter(C, code.toLowerCase());
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 console.log('join took', Date.now() - t, 'ms');
 for (const id of (process.argv[3] || 'moonwell,bazaar,northwatch,depot,overgrowth,skyline,citadel').split(',')) {
-  await H.click(`[data-k=msel][data-v=${id}]`);
+  await chooseMap(H, id);
   await C.waitForFunction(i => NG.game.cfg.map === i, id, { timeout: 5000 });
   await H.click('#bStart');
   await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive, null, { timeout: 9000 });
