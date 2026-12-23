@@ -1380,9 +1380,11 @@ export class ViewModel {
     this.sway.y.t = clamp(s.dx * 0.9, -7, 7) * (0.35 + 0.65 * A);
     this.sway.z.t = clamp(s.dx * 0.7, -6, 6) * (0.4 + 0.6 * A) - s.vx * 0.5 * (0.3 + 0.7 * A);
     this.sway.step(dt);
-    this.mv.x.t = -s.vx * 0.0014;
-    this.mv.y.t = s.grounded ? 0 : clamp(-s.vy * 0.0045, -0.035, 0.04);
-    this.mv.z.t = -s.vz * -0.0012;
+    // aiming keeps the sight where you look, also in the air: only a hint of the movement stays
+    const steady = 1 - 0.93 * smooth(s.ads);
+    this.mv.x.t = -s.vx * 0.0014 * steady;
+    this.mv.y.t = s.grounded ? 0 : clamp(-s.vy * 0.0045, -0.035, 0.04) * steady;
+    this.mv.z.t = s.vz * 0.0012 * steady;
     this.mv.step(dt);
     this.sPos.step(dt);
     this.sRot.step(dt);

@@ -502,11 +502,13 @@ export class Local {
     this.scoped = sc;
     const sx = this.sw[0],
       sy = this.sw[1];
-    sx.t = clamp(((ly * 1.4) / Math.max(dt, 0.004)) * 0.02, -0.07, 0.07) + Math.sin(this.t * 0.9) * 0.004 - lx * 0.003;
-    sy.t = clamp(((-lp * 1.4) / Math.max(dt, 0.004)) * 0.02, -0.07, 0.07) + Math.sin(this.t * 1.7) * 0.005;
+    // the lens shadow follows fast turns a little, never enough to hide what you aim at
+    const turn = v => clamp((v / Math.max(dt, 0.004)) * 0.012, -0.035, 0.035);
+    sx.t = turn(ly) + Math.sin(this.t * 0.9) * 0.003;
+    sy.t = turn(-lp) + Math.sin(this.t * 1.7) * 0.003;
     sx.step(dt);
     sy.step(dt);
-    this.R.final.u.sw.value.set(clamp(sx.x, -0.16, 0.16), clamp(sy.x, -0.16, 0.16));
+    this.R.final.u.sw.value.set(clamp(sx.x, -0.06, 0.06), clamp(sy.x, -0.06, 0.06));
     if (sc > 0.5) {
       const h = this.world.col.ray(cam.position, this.dir(), 400);
       this.range = h ? h.dist : 999;
@@ -683,7 +685,7 @@ export class Local {
       o = this.cam.position.clone(),
       d = this.dir(),
       mv = this.mv,
-      air = mv.grounded ? 0 : 0.8,
+      air = mv.grounded ? 0 : 0.7,
       spread = lerp(w.spread + this.bloom + Math.hypot(mv.vel.x, mv.vel.z) * 0.04 + air, w.adsSpread + this.bloom * 0.16 + air * 0.25, a) * 0.55,
       cone = w.cone ? lerp(w.cone, w.adsCone, a) : 0;
     const r = this.G.shoot(this.me, o, d, this.id, {

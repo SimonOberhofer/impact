@@ -39,7 +39,7 @@ class FinalPass extends Pass {
       kill: { value: 0 },
       sw: { value: new THREE.Vector2() },
       asp: { value: 1 },
-      fcol: { value: new THREE.Color(1, 0.6, 0.3) }
+      fcol: { value: new THREE.Color(1, 1, 1) }
     };
     this.q = new FullScreenQuad(
       new THREE.ShaderMaterial({
@@ -51,11 +51,11 @@ class FinalPass extends Pass {
     vec3 aces(vec3 x){const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=a*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.432951)+.238081);return clamp(b*x,0.,1.);}
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vec2 c=v-.5;float r2=dot(c,c);float sd=length(c*vec2(asp,1.)),rimk=scope*smoothstep(.27,.415,sd);float ca=.0012+hurt*.008+flash*.004+kill*.004+rimk*.012;vec2 o=c*r2*ca*8.,w=v-c*rimk*.10;vec3 x;x.r=texture2D(t,w+o).r;x.g=texture2D(t,w).g;x.b=texture2D(t,w-o).b;
-     x=min(x,vec3(40.));x*=expo*(1.+flash*.8);x+=fcol*flash*.12;x=aces(x*1.35);
+     x=clamp(x,0.,40.);x*=expo*(1.+flash*.8);x+=fcol*flash*.12;x=aces(x*1.35);
      x=mix(x,x*x*(3.-2.*x),.22);float l=dot(x,vec3(.3,.59,.11));x=mix(vec3(l),x,1.1-.65*low);x=mix(x,x*vec3(.93,1.,1.05),(1.-l)*.5);
      x*=1.-r2*.75;float e=smoothstep(.12,.55,r2);x=mix(x,vec3(.62,.05,.02)*(l+.25),e*clamp(hurt*.9+low*.45*(.75+.25*sin(time*7.)),0.,.9));
-     x=mix(x,x*vec3(1.18,1.0,.8)+vec3(.10,.045,.0),e*kill*.9);
-     if(scope>.01){float m=smoothstep(.412,.42,sd);x=mix(x,x*vec3(.93,1.,1.03),scope*(1.-m));float sh=smoothstep(.30,.425,length(c*vec2(asp,1.)-sw));x*=1.-scope*sh*.93;x+=vec3(.10,.16,.2)*scope*smoothstep(.012,.0,abs(sd-.405))*(.35+.65*smoothstep(-.2,.6,dot(normalize(c+1e-4),vec2(-.6,.8))));x=mix(x,vec3(.004),m*scope);x+=vec3(.05,.045,.04)*scope*smoothstep(.006,.0,abs(sd-.424));}
+     x=mix(x,x*1.12+vec3(.05),e*kill*.7);
+     if(scope>.01){float m=smoothstep(.412,.42,sd);x=mix(x,x*vec3(.93,1.,1.03),scope*(1.-m));float sh=smoothstep(.36,.43,length(c*vec2(asp,1.)-sw));x*=1.-scope*sh*.8;x+=vec3(.10,.16,.2)*scope*smoothstep(.012,.0,abs(sd-.405))*(.35+.65*smoothstep(-.2,.6,dot(normalize(c+1e-4),vec2(-.6,.8))));x=mix(x,vec3(.004),m*scope);x+=vec3(.05,.045,.04)*scope*smoothstep(.006,.0,abs(sd-.424));}
      x=pow(x,vec3(1./2.2));x+=(h(v*917.+fract(time))-.5)*.016;gl_FragColor=vec4(x,1.);}`
       })
     );
@@ -65,6 +65,20 @@ class FinalPass extends Pass {
     renderer.setRenderTarget(this.renderToScreen ? null : w);
     this.q.render(renderer);
   }
+}
+// Every built-in material ends here. A single undefined or huge pixel would be smeared into a large block by the bloom,
+// so nothing broken may leave the material in the first place.
+THREE.ShaderChunk.opaque_fragment += `
+{ vec3 q = gl_FragColor.rgb; if (any(isnan(q)) || any(isinf(q))) q = vec3(0.); gl_FragColor.rgb = clamp(q, 0., 48.); }`;
+/** bloom with a soft threshold and a cap per pixel, so tiny specular sparkles do not flash */
+function makeBloom() {
+  const b = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.55, 1.05);
+  b.highPassUniforms.smoothWidth.value = 0.5;
+  b.materialHighPassFilter.fragmentShader = b.materialHighPassFilter.fragmentShader.replace(
+    /vec4 texel = texture2D\( tDiffuse, vUv \);/,
+    'vec4 texel = min(max(texture2D(tDiffuse, vUv), 0.), 14.);'
+  );
+  return b;
 }
 export class Renderer {
   constructor(canvas) {
@@ -96,14 +110,22 @@ export class Renderer {
     this.comp.addPass(new ScenePass(this));
     this.bloom = null;
     if (q !== 'low') {
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.55, 1.05);
+      this.bloom = makeBloom();
       this.comp.addPass(this.bloom);
     }
     this.final ||= new FinalPass();
     this.comp.addPass(this.final);
     this.resize();
   }
+  /** sizes are applied right before the next frame: resizing clears the canvas, and doing it after drawing shows a black flash */
   resize() {
+    this.dirty = true;
+    this.camera.aspect = this.vmCamera.aspect = innerWidth / innerHeight;
+    this.setFov(this.zoom || 1);
+    this.vmCamera.updateProjectionMatrix();
+  }
+  applySize() {
+    this.dirty = false;
     const w = innerWidth,
       h = innerHeight,
       pr =
@@ -114,10 +136,7 @@ export class Renderer {
     this.gl.setSize(w, h, false);
     this.comp.setPixelRatio(pr);
     this.comp.setSize(w, h);
-    this.camera.aspect = this.vmCamera.aspect = w / h;
     this.final.u.asp.value = w / h;
-    this.setFov(this.zoom || 1);
-    this.vmCamera.updateProjectionMatrix();
   }
   /** Horizontal FOV setting is quoted for 16:9, zoom divides it. */
   setFov(zoom) {
@@ -127,6 +146,7 @@ export class Renderer {
     this.camera.updateProjectionMatrix();
   }
   render(dt) {
+    if (this.dirty) this.applySize();
     this.final.u.time.value = (this.final.u.time.value + dt) % 1000;
     this.comp.render(dt);
   }

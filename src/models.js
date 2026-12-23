@@ -48,6 +48,23 @@ export const glowMat = (r, g, b) => {
   return m;
 };
 
+/** plain triangles without the zero-area ones that lathes leave at their tips (their normals are undefined) */
+export function solid(g) {
+  if (g.index) g = g.toNonIndexed();
+  const P = g.attributes.position.array,
+    N = g.attributes.normal.array,
+    p = [],
+    n = [];
+  for (let i = 0; i < P.length; i += 9) {
+    const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], vx = P[i + 6] - P[i], vy = P[i + 7] - P[i + 1], vz = P[i + 8] - P[i + 2];
+    if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-10) continue;
+    for (let k = i; k < i + 9; k++) (p.push(P[k]), n.push(N[k]));
+  }
+  const r = new THREE.BufferGeometry();
+  r.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  r.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+  return r;
+}
 class Build {
   constructor(glow) {
     this.parts = {};
@@ -60,8 +77,7 @@ class Build {
     return this;
   }
   add(mat, g) {
-    if (g.index) g = g.toNonIndexed();
-    g.deleteAttribute('uv');
+    g = solid(g);
     const p = this.cur.piv;
     g.translate(-p.x, -p.y, -p.z);
     (this.cur.geo[mat] ||= []).push(g);
@@ -123,8 +139,7 @@ class Build {
       p[4].x = r2 - b;
       p.splice(5, 1, new THREE.Vector2(o.bore, l), new THREE.Vector2(o.bore, l - (o.deep || 0.03)), new THREE.Vector2(0, l - (o.deep || 0.03)));
     }
-    let g = new THREE.LatheGeometry(p, n);
-    g = g.toNonIndexed();
+    let g = solid(new THREE.LatheGeometry(p, n));
     g.computeVertexNormals();
     if (n > 10) this.smoothN(g);
     g.rotateX(-Math.PI / 2);
