@@ -1,4 +1,4 @@
-// node test/replay.mjs [cam|skip|end] [map]   countdown and killcam (cam), skipping it (skip), tally, scoreboard and best kill of the round (end), with pictures -> /tmp/r_*.jpg
+// node test/replay.mjs [cam|skip|throw|end] [map]   countdown and killcam (cam), skipping it (skip), a grenade in it (throw), tally, scoreboard and best kill of the round (end), with pictures -> /tmp/r_*.jpg
 import { ok, open, run, solo } from './_page.mjs';
 const { b, p } = await open({
   w: 1440,
@@ -139,6 +139,44 @@ const skipping = async () => {
   ok(await get(() => !NG.game.replay.clip), 'switched off in the settings it stays away');
   await get(() => (NG.S.killcam = true));
 };
+/** a bot throws a grenade: the arm goes back first, and the killcam starts early enough to show it */
+const throwing = async () => {
+  await solo(p);
+  await run(p, 2.5, '', false);
+  const r = await get(() => {
+    const G = NG.game,
+      A = [...G.players.values()].find(q => q.bot),
+      d = 1 / 60,
+      step = () => (NG.world.update(d), NG.step(d, true), NG.hud.draw(d)),
+      mine = () => G.projs.find(q => q.ty === 'g' && q.id === A.id);
+    A.brain.nade = 99;
+    A.brain.throws(eye => A.brain.throwNade(G.me, eye));
+    let wait = 0,
+      fly = 0;
+    while (!mine() && wait < 1) (step(), (wait += d));
+    // it goes off late: longer ago than an ordinary killcam reaches back
+    const g = mine();
+    while (g && fly < 2.3) {
+      g.fuse = -1;
+      g.v.set(0, 0.1, 0);
+      G.me.safe = A.brain.sup = 9;
+      Object.assign(A.brain, { nade: 99, cd: 1, slap: 9 });
+      step();
+      fly += d;
+    }
+    G.me.safe = 0;
+    G.damage(G.me, A, 400, false, 'grenade', [0, 0, 0]);
+    for (let t = 0; !G.replay.clip && t < 2; t += d) step();
+    const c = G.replay.clip,
+      at = c?.flights.find(f => f.by === A.id)?.path[0][0];
+    let seen = false;
+    while (G.replay.clip && G.replay.t < at) (step(), (seen ||= NG.vm.busy === 'throw'));
+    return { wait, seen, lead: at - c?.from };
+  });
+  ok(r.wait > 0.12 && r.wait < 0.3, `a bot swings its arm for ${r.wait.toFixed(2)} s before the grenade flies`);
+  ok(r.lead > 0.5, `the killcam starts ${r.lead.toFixed(2)} s before the throw`);
+  ok(r.seen, 'and shows it through the eyes of the bot');
+};
 const end = async () => {
   await solo(p);
   await run(p, 0.5);
@@ -203,6 +241,7 @@ const end = async () => {
 };
 if (!part || part === 'cam') await cam();
 if (!part || part === 'skip') await skipping();
+if (!part || part === 'throw') await throwing();
 if (!part || part === 'end') await end();
 ok(!p.errors.length, 'no errors');
 await b.close();

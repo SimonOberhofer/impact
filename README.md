@@ -69,7 +69,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/sounds.mjs out         # no sound is dull, clips or clicks; writes them all to out/ as WAV files
     node test/screens.mjs            # pictures of every menu
     node test/loading.mjs            # the headline does not move between the loading screen and the menu
-    node test/replay.mjs cam         # countdown and killcam; `skip`: skipping it, `end`: scoreboard and best kill
+    node test/replay.mjs cam         # countdown and killcam; `skip`: skipping it, `throw`: a grenade in it, `end`: scoreboard and best kill
     node test/pace.mjs               # frame rate limit and counter
     node test/layout.mjs             # nothing overlaps or is cut off, every page in nine window sizes; `1280x720 pics` for pictures
     node test/loadout.mjs            # five loadouts, their key during a match, the points on the scoreboard

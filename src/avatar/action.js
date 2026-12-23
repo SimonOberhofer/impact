@@ -72,20 +72,21 @@ const ARM = {
     dur: 0.6,
     path: [
       [0, -0.2, 0.2, -0.3],
-      [0.28, -0.36, 0.62, 0.1, 'o'],
-      [0.36, -0.36, 0.66, 0.08],
-      [0.5, -0.12, 0.66, -0.48, 'i'],
-      [0.66, -0.06, 0.3, -0.52, 'o'],
+      [0.16, -0.36, 0.64, 0.12, 'o'],
+      [0.22, -0.36, 0.68, 0.1],
+      [0.32, -0.12, 0.68, -0.48, 'i'],
+      [0.52, -0.04, 0.26, -0.52, 'o'],
+      [0.7, -0.05, 0.22, -0.48],
       [1, -0.1, 0.2, -0.35]
     ],
     turn: [
       [0, 0],
-      [0.32, 0.5],
-      [0.52, -0.4],
-      [0.7, -0.3],
+      [0.2, 0.55],
+      [0.34, -0.45],
+      [0.6, -0.4],
       [1, 0]
     ],
-    held: [0, 0.48]
+    held: [0, 0.3] // as long as in clips.js
   },
   super: {
     dur: 1.35,
@@ -125,12 +126,10 @@ export class Action {
   get busy() {
     return !!this.main;
   }
-  /** plays an animation of weapon `id`; from: skip to this part of it */
-  play(id, name, from = 0) {
+  play(id, name) {
     if (name === 'melee') name = ['melee', 'melee2', 'melee3'][(this.punches = (this.punches || 0) + 1) % 3];
-    if (name === 'toss') [name, from] = ['throw', 0.42];
     if (ARM[name]) {
-      this.free = { ...ARM[name], t: from * ARM[name].dur };
+      this.free = { ...ARM[name], t: 0 };
       if (!name.startsWith('melee')) this.main = null;
       return;
     }
