@@ -1,0 +1,203 @@
+// Small modelling kit for weapons: bevelled profiles, boxes and lathes, collected into named, animatable parts.
+// Gun space: grip top at the origin, -z is forward. In the arguments "f" always means distance forward.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { V } from '../util.js';
+import { MAT } from './materials.js';
+
+/** plain triangles without the zero-area ones that lathes leave at their tips (their normals are undefined) */
+export function solid(g) {
+  if (g.index) g = g.toNonIndexed();
+  const P = g.attributes.position.array,
+    N = g.attributes.normal.array,
+    p = [],
+    n = [];
+  for (let i = 0; i < P.length; i += 9) {
+    const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], vx = P[i + 6] - P[i], vy = P[i + 7] - P[i + 1], vz = P[i + 8] - P[i + 2];
+    if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-10) continue;
+    for (let k = i; k < i + 9; k++) (p.push(P[k]), n.push(N[k]));
+  }
+  const r = new THREE.BufferGeometry();
+  r.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  r.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+  return r;
+}
+export class Build {
+  constructor(glow) {
+    this.parts = {};
+    this.glow = glow;
+    this.cur = null;
+    this.part('body');
+  }
+  part(name, piv = [0, 0, 0], parent = 'body') {
+    this.cur = this.parts[name] ||= { piv: V(piv[0], piv[1], -piv[2]), geo: {}, parent: name === 'body' ? null : parent };
+    return this;
+  }
+  add(mat, g) {
+    g = solid(g);
+    const p = this.cur.piv;
+    g.translate(-p.x, -p.y, -p.z);
+    (this.cur.geo[mat] ||= []).push(g);
+    return this;
+  }
+  prof(mat, pts, w, bev = 0.003, o = {}) {
+    const s = new THREE.Shape();
+    pts.forEach(([x, y, cx, cy], i) => (i ? (cx !== undefined ? s.quadraticCurveTo(cx, cy, x, y) : s.lineTo(x, y)) : s.moveTo(x, y)));
+    s.closePath();
+    for (const h of o.holes || []) {
+      const q = new THREE.Path();
+      h.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y)));
+      q.closePath();
+      s.holes.push(q);
+    }
+    const g = new THREE.ExtrudeGeometry(s, {
+      depth: Math.max(w - bev * 2, 0.0005),
+      bevelEnabled: true,
+      bevelThickness: bev,
+      bevelSize: bev,
+      bevelOffset: -bev,
+      bevelSegments: 2,
+      curveSegments: 8
+    });
+    g.translate(0, 0, -(w - bev * 2) / 2);
+    g.rotateY(Math.PI / 2);
+    g.translate(o.x || 0, 0, 0);
+    return this.add(mat, g);
+  }
+  box(mat, x, y, f, w, h, l, b = 0.002, r) {
+    const s = new THREE.Shape(),
+      a = w / 2 - b,
+      c = h / 2 - b;
+    s.moveTo(-a, -c);
+    s.lineTo(a, -c);
+    s.lineTo(a, c);
+    s.lineTo(-a, c);
+    s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, { depth: l - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2 });
+    g.translate(0, 0, -(l - 2 * b) / 2);
+    if (r) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2])));
+    g.translate(x, y, -f);
+    return this.add(mat, g);
+  }
+  /** cylinder along the barrel, from f to f+l */
+  cyl(mat, x, y, f, r, l, o = {}) {
+    const n = o.seg || 24,
+      b = Math.min(o.b ?? 0.0015, r * 0.4, l * 0.3),
+      r2 = o.r2 ?? r;
+    const p = [
+      [0, 0],
+      [r - b, 0],
+      [r, b],
+      [r2, l - b],
+      [r2 - b, l],
+      [0, l]
+    ].map(q => new THREE.Vector2(q[0], q[1]));
+    if (o.bore) {
+      p[4].x = r2 - b;
+      p.splice(5, 1, new THREE.Vector2(o.bore, l), new THREE.Vector2(o.bore, l - (o.deep || 0.03)), new THREE.Vector2(0, l - (o.deep || 0.03)));
+    }
+    let g = solid(new THREE.LatheGeometry(p, n));
+    g.computeVertexNormals();
+    if (n > 10) this.smoothN(g);
+    g.rotateX(-Math.PI / 2);
+    if (o.axis === 'x') g.rotateY(-Math.PI / 2);
+    if (o.axis === 'y') g.rotateX(Math.PI / 2);
+    g.translate(x, y, -f);
+    return this.add(mat, g);
+  }
+  smoothN(g) {
+    const P = g.attributes.position,
+      N = g.attributes.normal,
+      m = new Map(),
+      k = i => Math.round(P.getX(i) * 2e4) + '_' + Math.round(P.getY(i) * 2e4) + '_' + Math.round(P.getZ(i) * 2e4);
+    const a = V(),
+      b = V();
+    for (let i = 0; i < P.count; i++) {
+      const q = k(i);
+      (m.get(q) || m.set(q, []).get(q)).push(i);
+    }
+    const src = N.array.slice();
+    for (const L of m.values())
+      for (const i of L) {
+        a.fromArray(src, i * 3);
+        const s = V();
+        for (const j of L) {
+          b.fromArray(src, j * 3);
+          if (a.dot(b) > 0.8) s.add(b);
+        }
+        s.normalize();
+        N.setXYZ(i, s.x, s.y, s.z);
+      }
+  }
+  tor(mat, x, y, f, r, t, o = {}) {
+    const g = new THREE.TorusGeometry(r, t, 8, o.seg || 28, o.arc || Math.PI * 2);
+    if (o.rot) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...o.rot)));
+    g.translate(x, y, -f);
+    return this.add(mat, g);
+  }
+  tube(mat, pts, r, seg = 16) {
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(p[0], p[1], -p[2]))), seg, r, 7);
+    return this.add(mat, g);
+  }
+  /** Picatinny rail on top of a surface */
+  rail(y, f0, f1, w = 0.021) {
+    this.box('dark', 0, y, (f0 + f1) / 2, w * 0.72, 0.006, f1 - f0, 0.001);
+    for (let f = f0 + 0.006; f < f1 - 0.003; f += 0.0125) this.box('dark', 0, y + 0.0045, f, w, 0.0048, 0.0072, 0.0009);
+    return this;
+  }
+  /** trigger guard and trigger; `dy` shifts both */
+  trigger(dy = 0, mat = 'dark') {
+    this.prof(mat, [[0.024, 0.002 + dy], [0.068, 0.0 + dy], [0.064, -0.03 + dy, 0.071, -0.024 + dy], [0.012, -0.036 + dy, 0.044, -0.037 + dy], [0.012, -0.031 + dy], [0.058, -0.025 + dy, 0.044, -0.031 + dy], [0.061, -0.002 + dy]], 0.009, 0.0018);
+    const keep = this.cur;
+    this.part('trigger', [0, dy, 0.036]).prof('dark', [[0.031, 0.002 + dy], [0.04, 0.002 + dy], [0.036, -0.012 + dy, 0.036, -0.004 + dy], [0.042, -0.024 + dy, 0.037, -0.019 + dy], [0.036, -0.024 + dy], [0.029, -0.008 + dy, 0.03, -0.018 + dy]], 0.006, 0.0014);
+    this.cur = keep;
+    return this;
+  }
+  label(text, x, y, f, h, col = '#e9dcc3', side = -1) {
+    (this.labels ||= []).push({ text, x, y, f, h, col, side });
+    return this;
+  }
+  done(meta) {
+    const g = new THREE.Group(),
+      parts = {};
+    for (const [n, p] of Object.entries(this.parts)) {
+      const o = new THREE.Group();
+      o.name = n;
+      for (const [m, L] of Object.entries(p.geo)) {
+        const k = new THREE.Mesh(mergeGeometries(L), m === 'glow' ? this.glow : MAT[m]);
+        k.castShadow = true;
+        o.add(k);
+      }
+      parts[n] = o;
+      o.userData.rest = p.parent && p.parent !== 'body' ? p.piv.clone().sub(this.parts[p.parent].piv) : p.piv.clone();
+      o.position.copy(o.userData.rest);
+    }
+    for (const [n, p] of Object.entries(this.parts)) (p.parent ? parts[p.parent] : g).add(parts[n]);
+    if (typeof document !== 'undefined')
+      for (const L of this.labels || []) {
+        const c = document.createElement('canvas'),
+          x = c.getContext('2d');
+        x.font = '700 48px "Barlow Condensed",sans-serif';
+        x.letterSpacing = '6px';
+        const w = Math.ceil(x.measureText(L.text).width) + 8;
+        c.width = w;
+        c.height = 56;
+        x.font = '700 48px "Barlow Condensed",sans-serif';
+        x.letterSpacing = '6px';
+        x.fillStyle = L.col;
+        x.fillText(L.text, 4, 44);
+        const t = new THREE.CanvasTexture(c);
+        t.anisotropy = 8;
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry((L.h * w) / 56, L.h),
+          new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2 })
+        );
+        m.position.set(L.x, L.y, -L.f);
+        m.rotation.y = (L.side * Math.PI) / 2;
+        m.userData.label = true;
+        g.add(m);
+      }
+    g.userData.parts = parts;
+    return { group: g, parts, glow: this.glow, ...meta };
+  }
+}
