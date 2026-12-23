@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
-import { V, clamp } from './util.js';
+import { V, clamp, lerp } from './util.js';
 
 const ray = new THREE.Ray(),
   box = new THREE.Box3(),
@@ -87,6 +87,10 @@ export class Collider {
 }
 
 const MOVE = { walk: 6.3, sprint: 9.0, crouch: 3.6, ads: 4.3, jump: 7.5, jump2: 7.3, g: 18.5, gFall: 22, radius: 0.4, height: 1.8, crouchH: 1.15 };
+/** a sprint goes in every direction, sideways and backwards a little slower than ahead */
+const PACE = { side: 0.94, back: 0.86 };
+/** slide: speed it takes, speed it adds, the most it reaches, seconds, and how far the keys bend it away from the run before */
+const SLIDE = { from: 7.2, add: 2.6, most: 13.5, time: 1.5, bend: 0.6 };
 /** climbing a ledge: heights that can be reached above the feet, speed upwards, and from where on the hands are needed */
 const LEDGE = { min: 0.25, max: 1.75, speed: 5.6, high: 0.9 };
 /** riding a rope: feet below it, how far the hands reach, speed, and the shortest ride worth taking */
@@ -98,6 +102,11 @@ const tmp = V(),
 export const STEP = 1 / 120;
 /** Character controller shared by the local player and the bots. */
 export const eyeHeight = crouch => 1.64 - 0.66 * crouch;
+/** how far the view tilts: into a sideways run, away from where a slide goes. side: speed to the right */
+export const viewRoll = (side, sliding) => {
+  const k = clamp(side / 11, -1, 1);
+  return sliding ? 0.045 * (1 - Math.abs(k)) + 0.07 * k : -0.026 * k;
+};
 export class Mover {
   constructor(world) {
     this.world = world;
@@ -292,6 +301,23 @@ export class Mover {
     }
     v.set(c.x * (over ? c.v : 2), over ? 0 : LEDGE.speed, c.z * (over ? c.v : 2));
   }
+  /** throws the body into a slide, the way the keys point; a sharp turn costs speed */
+  slide(wx, wz, hs) {
+    const v = this.vel,
+      fx = v.x / hs,
+      fz = v.z / hs,
+      w = Math.hypot(wx, wz),
+      [kx, kz] = w > 0.1 ? [wx / w, wz / w] : [fx, fz],
+      x = lerp(fx, kx, SLIDE.bend),
+      z = lerp(fz, kz, SLIDE.bend),
+      straight = (1 + fx * kx + fz * kz) / 2, // 1 straight on, 0 back where it came from
+      s = (Math.min(hs + SLIDE.add, SLIDE.most) * lerp(0.75, 1, straight)) / Math.hypot(x, z);
+    v.x = x * s;
+    v.z = z * s;
+    this.sliding = true;
+    this.slideT = 0;
+    this.ev.push('slide');
+  }
   /** inp: {x,z (local wish), jump (edge), sprint, crouch, crouchEdge, ads} */
   step(inp, dt) {
     const p = this.pos,
@@ -316,21 +342,15 @@ export class Mover {
     this.jumpBuf -= dt;
     if (this.zip) return this.ride(inp, dt);
     if (inp.jump) this.jumpBuf = 0.13;
-    this.sprinting = inp.sprint && inp.z < -0.3 && moving && !inp.ads && !this.sliding && this.crouch < 0.5;
+    this.sprinting = inp.sprint && moving && !inp.ads && !this.sliding && this.crouch < 0.5;
 
     // slide
-    if (this.grounded && inp.crouch && !this.sliding && this.slideCd <= 0 && hs > 7.2 && (inp.crouchEdge || this.airT > 0.2 || this.wantSlide)) {
-      const s = Math.min(Math.max(hs + 2.2, 11.6), 13.5) / hs;
-      v.x *= s;
-      v.z *= s;
-      this.sliding = true;
-      this.slideT = 0;
-      this.ev.push('slide');
-    }
+    if (this.grounded && inp.crouch && !this.sliding && this.slideCd <= 0 && hs > SLIDE.from && (inp.crouchEdge || this.airT > 0.2 || this.wantSlide))
+      this.slide(wx, wz, hs);
     this.wantSlide = !this.grounded && inp.crouch;
     if (this.sliding) {
       this.slideT += dt;
-      if (!inp.crouch || hs < 4.4 || this.slideT > 1.5) {
+      if (!inp.crouch || hs < 4.4 || this.slideT > SLIDE.time) {
         this.sliding = false;
         this.slideCd = 0.45;
       }
@@ -343,7 +363,9 @@ export class Mover {
     }
     this.crouch = clamp(this.crouch + (ct ? 1 : -1) * dt * 7, 0, 1);
 
-    const sp = (this.sprinting ? MOVE.sprint : this.crouch > 0.6 && this.grounded ? MOVE.crouch : inp.ads ? MOVE.ads : MOVE.walk) * this.speedMul;
+    const ahead = moving ? -inp.z / Math.hypot(inp.x, inp.z) : 1,
+      run = MOVE.sprint * (ahead > 0 ? lerp(PACE.side, 1, Math.min(1, ahead * 1.5)) : lerp(PACE.side, PACE.back, -ahead)),
+      sp = (this.sprinting ? run : this.crouch > 0.6 && this.grounded ? MOVE.crouch : inp.ads ? MOVE.ads : MOVE.walk) * this.speedMul;
     if (this.grounded) {
       if (this.sliding) {
         const n = this.res.n,

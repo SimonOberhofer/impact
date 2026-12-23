@@ -6,7 +6,7 @@ import { BLADE_CLIPS, WEAPONS, WEAPON_IDS, clipTime } from './weapons/data.js';
 import { FOE, FRIEND, chestOf } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf } from './weapons/clips.js';
-import { eyeHeight } from './physics.js';
+import { eyeHeight, viewRoll } from './physics.js';
 import { CLOSE } from './ui/frame.js';
 import { medals, worth } from './game/medals.js';
 
@@ -402,7 +402,7 @@ export class Replay {
       cos = Math.cos(s.yaw),
       side = s.v.x * cos - s.v.z * sin,
       bob = vm.bobA * (1 - E.ads) * 0.0035;
-    E.roll = damp(E.roll, clamp(-side * 0.0022, -0.02, 0.02) + (s.sliding ? 0.045 : 0), 9, dt);
+    E.roll = damp(E.roll, viewRoll(side, s.sliding), 9, dt);
     E.wide = damp(E.wide, s.sprint ? 1 : s.sliding ? 1.4 : 0, 8, dt);
     cam.rotation.set(
       clamp(s.pitch + this.kick.x * 0.02 + Math.cos(vm.phase * 2) * bob * 0.5, -1.55, 1.55),

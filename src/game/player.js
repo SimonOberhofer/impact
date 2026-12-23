@@ -102,14 +102,38 @@ export class Player {
     return { id, name, color, team, bot, alive, k, d, a, score, dmg, w, pri, spe, ult, p: r3(this.s.p) };
   }
 }
+/**
+ * How far the body tips over and which way: f ahead, r to the right, as angles; legs is the turn of the hips in a slide.
+ * A run leans into its direction. A slide goes feet first with the back away from it, backwards it ends up on the back.
+ */
+export function leanOf(s) {
+  const sin = Math.sin(s.yaw),
+    cos = Math.cos(s.yaw),
+    r = s.v.x * cos - s.v.z * sin,
+    f = -s.v.x * sin - s.v.z * cos,
+    v = Math.hypot(r, f) || 1,
+    o = { f: 0.06 + 0.1 * s.crouch, r: 0, legs: 0 };
+  if (s.sliding) {
+    const way = f / v > -0.25 ? 1 : -1;
+    o.legs = Math.atan2(-r * way, f * way);
+    o.f -= 0.5 * Math.cos(o.legs);
+    o.r = 0.5 * Math.sin(o.legs);
+  } else {
+    o.f += 0.008 * f + (s.sprint ? (0.16 * f) / v : 0);
+    o.r = 0.016 * r + (s.sprint ? (0.05 * r) / v : 0);
+  }
+  return o;
+}
 export function headOf(s, out = V()) {
   const cr = s.crouch,
     sl = s.sliding ? 1 : 0,
-    lean = 0.06 + 0.16 * (s.sprint ? 1 : 0) + 0.1 * cr - 0.5 * sl,
-    th = -lean + s.pitch * 0.35,
+    lean = leanOf(s),
+    th = -lean.f + s.pitch * 0.35,
+    up = 0.58 * Math.cos(lean.r),
+    x = 0.58 * Math.sin(lean.r),
     y = 0.92 - 0.42 * cr - 0.1 * sl + 0.09,
-    z = 0.02 + 0.1 * cr + 0.58 * Math.sin(th);
-  return out.set(s.p.x + z * Math.sin(s.yaw), s.p.y + y + 0.58 * Math.cos(th), s.p.z + z * Math.cos(s.yaw));
+    z = 0.02 + 0.1 * cr + up * Math.sin(th);
+  return out.set(s.p.x + z * Math.sin(s.yaw) + x * Math.cos(s.yaw), s.p.y + y + up * Math.cos(th), s.p.z + z * Math.cos(s.yaw) - x * Math.sin(s.yaw));
 }
 export const chestOf = (s, out = V()) => out.set(s.p.x, s.p.y + 1.22 - 0.47 * s.crouch - 0.1 * (s.sliding ? 1 : 0), s.p.z);
 const b1 = V(),
