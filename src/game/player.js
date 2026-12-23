@@ -52,7 +52,6 @@ const zero = () => ({
   sliding: false,
   sprint: false,
   ads: false,
-  climb: false,
   crouch: 0,
   act: 0, // what the hands are doing, see acts.js
   weapon: DEFAULT_LOADOUT.pri

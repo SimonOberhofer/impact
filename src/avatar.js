@@ -106,7 +106,7 @@ export class Avatar {
     this.setGun('m4');
     this.setColor(color);
     this.phase = rnd(6);
-    this.st = { spd: 0, turn: 0, crouch: 0, air: 0, slide: 0, sprint: 0, climb: 0, aim: 0, calm: 0, go: 0, lx: 0, lz: 0, ax: 0, az: 0, legs: 0 };
+    this.st = { spd: 0, turn: 0, crouch: 0, air: 0, slide: 0, sprint: 0, aim: 0, calm: 0, go: 0, lx: 0, lz: 0, ax: 0, az: 0, legs: 0 };
     this.flash = 0;
     this.debris = null;
     this.t = this.phase * 3;
@@ -289,7 +289,6 @@ export class Avatar {
     D('air', !s.grounded, 14);
     D('slide', !!s.sliding, 12);
     D('sprint', s.sprint && !s.sliding && !this.hot && !this.action.busy, s.sprint ? 9 : 16);
-    D('climb', !!s.climb, 24);
     D('aim', s.ads ? 1 : this.hot > 0 || s.sliding ? 0.72 : 0, 15);
     D('calm', !!s.calm, 6);
     D('ax', s.grounded ? lx - S.lx : 0, 16); // getting going and stopping
@@ -356,7 +355,7 @@ export class Avatar {
     this.tilt = clamp(-this.lean + this.nod + s.pitch * 0.35 - clamp(this.fx1.x, -0.45, 0.45) + breath * 0.006 * stand, -0.95, 0.95);
     const side = roll + clamp(this.fz1.x, -0.4, 0.4),
       blade = hold.blade * (1 - 0.45 * S.sprint) * (1 - 0.4 * S.calm);
-    turned(this.tilt, -blade * (1 - S.climb) + swing * 1.5 + this.action.arm.turn, side, C.quaternion);
+    turned(this.tilt, -blade + swing * 1.5 + this.action.arm.turn, side, C.quaternion);
     this.trunk = turned(this.tilt, 0, side, this.trunk); // the same without the twist: what the weapon rests on
   }
   poseLegs(dt, s) {
@@ -438,10 +437,6 @@ export class Avatar {
         t.lerp(right ? V(0.13, 0.11, -0.8) : V(-0.14, 0.09, -0.3), S.slide);
         pitch = lerp(pitch, right ? 0.75 : 0.1, S.slide);
       }
-      if (S.climb > 0.01) {
-        t.lerp(V(w * 0.13, right ? 0.5 : 0.22, right ? -0.22 : 0.02), S.climb);
-        pitch = lerp(pitch, -0.3, S.climb);
-      }
       // a tilted sole lifts the ankle over the toes or the heel
       t.y += (Math.max(0, -Math.sin(pitch)) * 0.12 + Math.max(0, Math.sin(pitch)) * 0.05) * (1 - S.air) * (1 - (right ? kneel : 0));
       const pole = put(w * (0.16 + 0.12 * cr) + (right ? 0.1 : 0) * (1 - S.go), 0.12, -1);
@@ -460,7 +455,7 @@ export class Avatar {
       G = this.gunH,
       base = this.b.chest.position,
       ph = this.phase * Math.PI * 2,
-      aim = S.aim * (1 - S.climb),
+      aim = S.aim,
       work = A.work,
       p = G.position,
       q = G.quaternion;
@@ -493,7 +488,6 @@ export class Avatar {
       } else carry([x - a * 0.03, y + b * 0.018, z, rx + b * 0.04, ry + a * 0.1, rz + a * 0.05], S.sprint, 0.25);
     }
     carry(h.work, work * 0.85, 0.5);
-    carry([0.22, 0.02, -0.16, -1.1, 0.3, 0], S.climb, 0);
     // walking makes it sway a little, less behind the sight
     const loose = S.go * (1 - 0.7 * S.aim) * (1 - S.sprint);
     p.add(V(Math.sin(ph) * 0.008 * loose, Math.cos(ph * 2 + 0.6) * 0.007 * loose, 0));
@@ -588,7 +582,7 @@ export class Avatar {
       const p = hand.p.clone().applyMatrix4(G.matrix),
         q = G.quaternion.clone().multiply(hand.q),
         elbow = V(w * (right ? 0.62 : 0.5), -1, right ? 0.12 : 0.05);
-      // away from the weapon: punching, throwing, holding on to a ledge
+      // away from the weapon: punching and throwing
       const go = (k, to, post, dir = to.clone().sub(sh)) => {
         if (k < 0.01) return;
         p.lerp(to, k);
@@ -598,7 +592,6 @@ export class Avatar {
         go(free, fistAt, V(0.35, 1, 0), fistTo);
         go(A.arm.k, A.arm.p.clone().applyQuaternion(this.trunk).add(C.position), A.arm.held ? Y : V(0.3, 1, 0));
       }
-      go(S.climb, V(w * 0.2, 1.62, -0.36), V(-1, 0, 0.001));
       // the shoulder follows when the arm is too short
       const wrist = V(WRIST.x * w, WRIST.y, WRIST.z)
           .multiplyScalar(HAND)
@@ -607,7 +600,7 @@ export class Avatar {
         way = goal.clone().sub(sh),
         L = way.length(),
         over = Math.max(0, L - (UPPER + FORE) * 0.95),
-        out = Math.min(over, SHRUG + 0.15 * S.climb + 0.06 * Math.max(0, s.pitch) * (1 - A.work)),
+        out = Math.min(over, SHRUG + 0.06 * Math.max(0, s.pitch) * (1 - A.work)),
         bring = (over - out) * A.work;
       way.divideScalar(L);
       sh.addScaledVector(way, out);
@@ -619,7 +612,6 @@ export class Avatar {
         goal.addScaledVector(way, -bring);
       }
       elbow.lerp(V(w * 0.3, -0.5, 1), run); // behind the body while the arms swing
-      elbow.lerp(V(w, 0.1, 0.3), S.climb);
       if (!right) elbow.lerp(V(-1, -0.35, 0.35), A.arm.k);
       // the elbow swings round, it does not jump from one side of the arm to the other
       way.copy(goal).sub(sh).normalize();

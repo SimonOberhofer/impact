@@ -16,7 +16,7 @@ const EVERY = 1 / 40, // seconds between two pictures
   SEATS = 8,
   F = 13, // numbers per player: id + 1, position, velocity, yaw, pitch, crouch, flags, weapon, what the hands do
   ROW = SEATS * F,
-  FLAGS = ['grounded', 'sliding', 'sprint', 'ads', 'climb'];
+  FLAGS = ['grounded', 'sliding', 'sprint', 'ads'];
 /** seconds before and after the kill */
 const KILL = { before: 2.2, after: 0.8, longest: 3.6 },
   BEST = { before: 1.8, after: 0.8, longest: 8, gap: 4.2 }; // gap: between two kills that belong together
@@ -558,7 +558,6 @@ export class Replay {
       grounded: s.grounded,
       sprint: s.sprint,
       sliding: s.sliding,
-      climb: s.climb,
       dx: clamp(E.dy * rate, -8, 8),
       dy: clamp(E.dp * rate, -8, 8),
       sun: E.sun,
