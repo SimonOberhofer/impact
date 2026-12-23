@@ -15,9 +15,9 @@ export const SHOTS = {
   mp5: [0.35, 0.65], // Carl Gustaf m/45
   vector: [0.3, 0.55], // Colt 1911
   python: [0.9, 0.68], // .357 Magnum
-  r870: [0.75, 0.82], // Mossberg pump gun
+  r870: [0.75, 0.82], // Mossberg pump gun, with more of its own bass
   lever: [0.85, 0.79], // Model 1894
-  aa12: [0.55, 0.80], // Benelli Nova
+  aa12: [0.55, 0.80], // Benelli Nova, with more of its own bass
   awm: [1.2, 0.84], // Tikka hunting rifle, slower
   m79: [0.5, 0.57], // firecracker, slower
   rpg: [1.1, 0.76] // firecracker, slower
