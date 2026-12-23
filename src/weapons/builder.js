@@ -27,6 +27,27 @@ export function solid(g) {
   r.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
   return r;
 }
+/** box with rounded edges of radius b, turned by r (Euler angles) and moved to x, y, z */
+export function rbox(w, h, d, b, x = 0, y = 0, z = 0, r) {
+  const c = new THREE.BoxGeometry(w, h, d, 4, 4, 4),
+    P = c.attributes.position,
+    v = V(),
+    H = V(w / 2 - b, h / 2 - b, d / 2 - b),
+    nH = H.clone().negate();
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i);
+    const k = v.clone().clamp(nH, H);
+    v.sub(k);
+    const l = v.length();
+    if (l > 0) v.multiplyScalar(b / l);
+    v.add(k);
+    P.setXYZ(i, v.x, v.y, v.z);
+  }
+  c.computeVertexNormals();
+  if (r) c.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...r)));
+  c.translate(x, y, z);
+  return c;
+}
 export class Build {
   constructor(glow) {
     this.parts = {};

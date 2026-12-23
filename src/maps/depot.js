@@ -71,7 +71,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, glow } = kit,
-      { container, barrier, wall, pillar, railing, rock } = parts(kit),
+      { container, barrier, pillar, rock } = parts(kit),
       C = { sym: false },
       deco = { solid: false };
     // yard and boundary walls, too high to climb from any roof

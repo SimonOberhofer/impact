@@ -1,5 +1,7 @@
-import { parts } from './parts.js';
 // Citadel: two bases, a raised sundial in the middle and a gallery over the side lane.
+import * as THREE from 'three';
+import { V } from '../util.js';
+import { parts, spawns } from './parts.js';
 export default {
   id: 'citadel',
   name: 'Citadel',
@@ -57,9 +59,9 @@ export default {
     albedo: { stone: [1.0, 1.0, 1.0], floor: [0.85, 0.86, 0.9], copper: [0.35, 0.5, 0.48], dark: [0.4, 0.42, 0.46] }
   },
   build(kit) {
-    const { THREE, V, launchVel, add, xf, box, ramp, cyl, glow, rockAt, both } = kit,
-      { cover, wall } = parts(kit);
-    const C = { sym: false };
+    const { add, xf, box, ramp, cyl, glow } = kit,
+      { cover, wall, rock } = parts(kit, { seed: 7, facets: true }),
+      C = { sym: false };
     // ---------- floor plates
     box(0, -2, 0, 64, 2, 32, 'floor', { ...C, b: 0.12, seg: 0.8 });
     box(-14, -2, -20.04, 20, 2, 8.1, 'floor', { b: 0.12, seg: 0.8 });
@@ -192,38 +194,21 @@ export default {
     cyl(34.2, -9, -12.5, 1.9, 1.1, 28, 6, 'stone');
     cyl(34.2, 19, -12.5, 1.45, 0.05, 4.2, 6, 'copper');
     // ---------- rock underneath
-    rockAt(0, -7.9, 0, 32, 24, 17);
-    rockAt(-22, -6.2, 15, 15, 17, 10);
-    rockAt(22, -6.2, -15, 12, 17, 10);
-    rockAt(-14, -5.5, -17, 12, 14, 9);
-    rockAt(14, -5.5, 17, 12, 14, 9);
-    rockAt(22, -6.2, 15, 15, 17, 10);
-    rockAt(-22, -6.2, -15, 12, 17, 10);
-    rockAt(-14, -5.5, 17, 12, 14, 9);
-    rockAt(14, -5.5, -17, 12, 14, 9);
-    // yaw 0 looks down -z; team 0 owns x+
-    const spawns = both([
-      [28, 2.4, -6, Math.PI / 2, 0],
-      [28.5, 2.4, 0, Math.PI / 2, 0],
-      [27.5, 2.4, 7.2, Math.PI / 2, 0],
-      [29.5, 0, -14.6 - 0.8, Math.PI / 2 - 0.3, 0],
-      [22.6, 0, -20 + 0.6, Math.PI / 2 + 0.2, 0],
-      [22, 0, 20, Math.PI / 2, 0],
-      [24, 4.5, 20, Math.PI / 2, 0]
-    ]).map(s => ({ p: V(s[0], s[1] + 0.05, s[2]), yaw: s[3], team: s[4] ?? 0 }));
-    const pads = [];
-    for (const s of [1, -1]) {
-      const a = V(18.6 * s, 0, -21 * s + 0 * s),
-        b = V(3.8 * s, 3.2, -1.2 * s);
-      pads.push({ a, b, v: launchVel(a, b, 3.2), r: 1.05 });
-      const c = V(21.8 * s, 0, 12.6 * s),
-        e = V(22 * s, 4.5, 19.8 * s);
-      pads.push({ a: c, b: e, v: launchVel(c, e, 1.8), r: 1.05 });
-    }
+    rock(0, -7.9, 0, 32, 24, 17);
+    rock(-22, -6.2, 15, 15, 17, 10);
+    rock(22, -6.2, -15, 12, 17, 10);
+    rock(-14, -5.5, -17, 12, 14, 9);
+    rock(14, -5.5, 17, 12, 14, 9);
+    rock(22, -6.2, 15, 15, 17, 10);
+    rock(-22, -6.2, -15, 12, 17, 10);
+    rock(-14, -5.5, 17, 12, 14, 9);
+    rock(14, -5.5, -17, 12, 14, 9);
+    const pads = [1, -1].flatMap(s => [
+      kit.pad(V(18.6 * s, 0, -21 * s), V(3.8 * s, 3.2, -1.2 * s), 3.2),
+      kit.pad(V(21.8 * s, 0, 12.6 * s), V(22 * s, 4.5, 19.8 * s), 1.8)
+    ]);
     const banners = [],
-      P = (x, y, z, w, h, ry) => {
-        banners.push([x, y, z, w, h, ry], [-x, y, -z, w, h, ry + Math.PI]);
-      };
+      P = (x, y, z, w, h, ry) => banners.push([x, y, z, w, h, ry], [-x, y, -z, w, h, ry + Math.PI]);
     P(24.6, 7.5, 2.6, 1.2, 2.0, -Math.PI / 2);
     P(24.6, 7.5, -2.6, 1.2, 2.0, -Math.PI / 2);
     P(16.5, 6.1, -8.68, 1.0, 3.6, 0);
@@ -234,7 +219,18 @@ export default {
     P(14, -0.6, -24.42, 2.2, 6, Math.PI);
     P(-14, -0.6, -24.42, 2.2, 6, Math.PI);
     return {
-      spawns,
+      spawns: spawns(
+        [
+          [28, 2.4, -6, Math.PI / 2, 0],
+          [28.5, 2.4, 0, Math.PI / 2, 0],
+          [27.5, 2.4, 7.2, Math.PI / 2, 0],
+          [29.5, 0, -14.6 - 0.8, Math.PI / 2 - 0.3, 0],
+          [22.6, 0, -20 + 0.6, Math.PI / 2 + 0.2, 0],
+          [22, 0, 20, Math.PI / 2, 0],
+          [24, 4.5, 20, Math.PI / 2, 0]
+        ],
+        true
+      ),
       pads,
       heavy: V(0, 3.55, 0),
       ammo: [V(8, 0, -21), V(-8, 0, 21), V(-21.5, 0, 0), V(21.5, 0, 0)],

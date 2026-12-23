@@ -4,8 +4,7 @@ import { DEFAULT_LOADOUT, WEAPON_IDS } from '../weapons/data.js';
 const REC = 25;
 
 export const Replication = {
-  write(dv, o, p, t) {
-    const s = p.s;
+  write(dv, o, p, s, t) {
     dv.setUint8(o, p.id);
     dv.setUint16(o + 1, t & 65535);
     const q = (x, k) => clamp(Math.round(x * k), -32767, 32767);
@@ -52,7 +51,7 @@ export const Replication = {
       const me = this.me;
       if (!me?.alive) return;
       const b = new ArrayBuffer(REC);
-      this.write(new DataView(b), 0, me, t);
+      this.write(new DataView(b), 0, me, me.s, t);
       this.net.allU(b);
       return;
     }
@@ -63,15 +62,9 @@ export const Replication = {
     d.setUint16(1, Math.round(this.left * 10));
     d.setUint8(3, L.length);
     L.forEach((p, i) => {
-      const o = 4 + i * REC;
-      this.write(d, o, p, t);
-      if (p.raw && !p.bot && p.id !== 0) {
-        const r = p.raw,
-          keep = { ...p.s };
-        p.s = { ...r };
-        this.write(d, o, p, r.t);
-        p.s = keep;
-      }
+      // people get passed on exactly as they came in, with their own time
+      const own = p.bot || p.id === 0;
+      this.write(d, 4 + i * REC, p, own ? p.s : p.raw, own ? t : p.raw.t);
     });
     this.net.allU(b);
   },
@@ -105,7 +98,7 @@ export const Replication = {
       last = p.buf[p.buf.length - 1];
     let t = r.t;
     if (p.lastT !== undefined) {
-      let dt = ((t - (p.lastT & 65535) + 65536 + 32768) % 65536) - 32768;
+      const dt = ((t - (p.lastT & 65535) + 65536 + 32768) % 65536) - 32768;
       t = p.lastT + dt;
       if (dt <= 0) return;
     }

@@ -85,8 +85,7 @@ export function make(len, fn, gain = 1) {
 export const ping = (t, f, d, v = 1) => (t < 0 ? 0 : Math.sin(t * f * 6.2832) * Math.exp(-t / d) * v);
 /** mechanical click: noise transient, plate resonances, low knock */
 export function clack(o) {
-  const l = new LP(),
-    h = new LP();
+  const h = new LP();
   return make(
     o.len || 0.16,
     t => {

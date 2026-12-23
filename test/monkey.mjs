@@ -5,6 +5,7 @@ const [, , seed = '1', minutes = '2', mode = 'ffa', maps = 'depot,skyline'] = pr
 /** own dice and own clock from the first line of code on; time stands still until the test moves it */
 const init = seed => {
   let s = seed;
+  window.__reseed = () => (s = seed);
   window.__clock = 1e5;
   Math.random = () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -46,9 +47,11 @@ const r = await p.evaluate(
     };
     let n = 0;
     for (const map of maps) {
+      __reseed(); // before and after loading, which takes a changing number from the dice: every object of three.js gets a random name
       G.cfg = { mode, bots: 5, skill: n % 3, map, rot: 0 };
       G.openLobby({ name: 'Monkey', color: S.color, pri: 'm4', spe: 'r870', ult: 'slam' });
       G.start();
+      __reseed();
       play();
       const N = (minutes * 3600) / maps.length;
       for (let i = 0; i < N; i++, n++) {

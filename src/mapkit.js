@@ -1,7 +1,7 @@
 // Shared toolkit for map modules: pure geometry, no DOM, so the light bake can run in Node.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { V, rng } from './util.js';
+import { V } from './util.js';
 import { launchVel } from './physics.js';
 
 import { MATS } from './theme.js';
@@ -188,8 +188,10 @@ function slab(w, h, d, thick) {
   return g;
 }
 
-/** Building kit handed to every map module: solids go into the collider, the rest is only drawn. `sym` (default) repeats a piece rotated by 180 degrees. */
-/** detail scales the size of the light-bake grid: above 1 means fewer vertices */
+/**
+ * Building kit handed to every map module: solids go into the collider, the rest is only drawn. `sym` (default) repeats a piece rotated by 180 degrees.
+ * detail scales the size of the light-bake grid: above 1 means fewer vertices.
+ */
 export function makeKit(detail = 1) {
   const vis = Object.fromEntries(MATS.map(m => [m, []])),
     col = [];
@@ -273,30 +275,6 @@ export function makeKit(detail = 1) {
   };
   const glow = (x, y, z, w, h, d, o = {}) => box(x, y, z, w, h, d, 'glow', { solid: false, b: 0.008, seg: 3, ...o });
 
-  // ---------- floating rock
-  const rk = rng(7);
-  const rockAt = (x, y, z, sx, sy, sz, solid = false) => {
-    let g = new THREE.IcosahedronGeometry(1, 3);
-    const p = g.attributes.position,
-      o = [rk() * 9, rk() * 9, rk() * 9];
-    for (let i = 0; i < p.count; i++) {
-      const v = V().fromBufferAttribute(p, i);
-      const n =
-        Math.sin(v.x * 5 + o[0]) * Math.sin(v.y * 4 + o[1]) * Math.sin(v.z * 5 + o[2]) * 0.24 +
-        Math.sin(v.x * 11 + o[1]) * Math.sin(v.z * 12 + o[0]) * 0.1;
-      const low = v.y < 0 ? 1 - 0.45 * -v.y : 1;
-      v.multiplyScalar(1 + n);
-      if (v.y > 0.25) v.y = 0.25;
-      p.setXYZ(i, x + v.x * sx * low, y + v.y * sy, z + v.z * sz * low);
-    }
-    g.deleteAttribute('uv');
-    g.deleteAttribute('normal');
-    g.computeVertexNormals();
-    g = mergeVertices(g);
-    g.computeVertexNormals();
-    add(g, 'rock', { sym: false, solid });
-  };
-  const both = a => a.flatMap(p => [p, [-p[0], p[1], -p[2], p[3] + Math.PI, 1 - (p[4] ?? 0)]]);
   /** launch pad from a to b; peak = height above the higher end */
   const pad = (a, b, peak = 2.5) => ({ a, b, v: launchVel(a, b, peak), r: 1.05 });
   const finish = () => {
@@ -321,7 +299,7 @@ export function makeKit(detail = 1) {
       )
     };
   };
-  return { THREE, V, rng, launchVel, mergeGeometries, mergeVertices, add, xf, box, ramp, cyl, glow, rockAt, both, pad, finish };
+  return { add, xf, box, ramp, cyl, glow, pad, finish };
 }
 export function buildMap(def) {
   const kit = makeKit(def.detail),

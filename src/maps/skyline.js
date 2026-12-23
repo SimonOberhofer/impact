@@ -1,6 +1,6 @@
 // Skyline: four rooftops in a checkerboard, a hanging platform in the middle, nothing but air in between.
 import * as THREE from 'three';
-import { V } from '../util.js';
+import { V, rng } from '../util.js';
 import { parts, spawns } from './parts.js';
 export default {
   id: 'skyline',
@@ -84,8 +84,8 @@ export default {
     }
   },
   build(kit) {
-    const { box, ramp, cyl, glow, add, xf, rng } = kit,
-      { cover, wall, railing, pillar } = parts(kit),
+    const { box, ramp, cyl, glow, add, xf } = kit,
+      { cover, wall, railing } = parts(kit),
       C = { sym: false },
       deco = { solid: false };
     const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>

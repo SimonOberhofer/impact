@@ -1,20 +1,61 @@
 // The local player: input to movement, weapon handling, camera and immediate feedback.
-import { V, clamp, lerp, damp, smooth, rnd, dirFrom, angDiff, Spring } from './util.js';
-import { Mover, MOVE } from './physics.js';
+import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
+import { Mover, STEP } from './physics.js';
 import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, ULTS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { Gunplay } from './local/gunplay.js';
 import { Aim } from './local/aim.js';
 import { Ultimate } from './local/ultimate.js';
-const D = Math.PI / 180,
-  H = 1 / 120,
-  IDLE = { x: 0, z: 0, jump: false };
+const D = Math.PI / 180;
+/** hands and weapon while you are dead */
+const UNSEEN = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 1, mag: 1, hidden: true };
+/** sound and camera for what the body does, called with the local player as `this` */
+const FEEL = {
+  jump() {
+    this.sound.play('jump', { vol: 0.5 });
+    this.dip.kick(0.35);
+  },
+  jump2(mv) {
+    this.sound.play('jump2', { vol: 0.75 });
+    this.dip.kick(0.6);
+    for (let i = 0; i < 10; i++)
+      this.fx.spawn({
+        p: mv.pos.clone().add(V(rnd(-0.3, 0.3), 0, rnd(-0.3, 0.3))),
+        v: V(rnd(-1.5, 1.5), rnd(-3, -1), rnd(-1.5, 1.5)),
+        life: 0.35,
+        r: 2,
+        g: 2.2,
+        b: 2.4,
+        s0: 0.05,
+        s1: 0.01
+      });
+  },
+  land(mv) {
+    const q = clamp((mv.landV - 2) / 14, 0, 1.4);
+    if (q <= 0.02) return;
+    this.sound.play('land', { vol: 0.25 + q * 0.7 });
+    this.dip.kick(-1.9 * q - 0.3);
+    this.vm.sPos.kick(0, -0.35 * q, 0);
+    this.vm.sRot.kick(-60 * q, 0, rnd(-20, 20) * q);
+    if (q > 0.5) this.input.rumble(0.4 * q, 0.2, 90);
+  },
+  slide() {
+    this.slideS?.stop();
+    this.slideS = this.sound.play('slide', { vol: 0.8 });
+    this.fovK.kick(9);
+    this.dip.kick(-0.5);
+  },
+  mantle() {
+    this.sound.play('cloth', { vol: 0.8 });
+    this.dip.kick(-0.6);
+    this.vm.sRot.kick(-70, 0, 60);
+  }
+};
 export class Local {
   constructor(ctx) {
     Object.assign(this, ctx);
     this.mv = new Mover(this.world.col);
-    this.prev = V();
-    this.acc = 0;
+    this.t = 0;
     this.yaw = this.pitch = 0;
     this.rec = [0, 0];
     this.recT = [0, 0];
@@ -41,7 +82,7 @@ export class Local {
     this.flash = 0;
     this.sunT = 0;
     this.sun = 1;
-    this.trail = 0;
+    this.recHold = this.heart = this.stepD = this.sprF = this.scoped = 0;
   }
   get w() {
     return WEAPONS[this.id];
@@ -62,7 +103,6 @@ export class Local {
   spawn(p, yaw, pri, spe, ult = 'slam') {
     this.ult = ult;
     this.mv.reset(p, yaw);
-    this.prev.copy(p);
     this.yaw = yaw;
     this.pitch = 0;
     this.dead = null;
@@ -73,7 +113,6 @@ export class Local {
     this.next = this.burst = this.bolts = this.charge = this.trig = 0;
     this.wantR = this.adsOn = this.fell = false;
     this.quickT = 0;
-    this.t = this.t || 0;
     const [mag, res] = WEAPONS[spe].start;
     this.inv = { [pri]: { mag: WEAPONS[pri].mag, res: Infinity }, [spe]: { mag, res } };
     this.heat = 0;
@@ -116,352 +155,277 @@ export class Local {
   }
   // ---------- frame
   update(dt, I) {
-    this.t = (this.t || 0) + dt;
+    this.t += dt;
     const me = this.me,
       G = this.G,
-      cam = this.cam,
-      mv = this.mv,
-      playing = me?.alive && G.phase === 'play';
-    if (!playing)
-      I = {
-        ...I,
-        ...IDLE,
-        x: 0,
-        z: 0,
-        fire: false,
-        fireEdge: false,
-        ads: false,
-        melee: false,
-        grenade: false,
-        super: false,
-        reload: false,
-        swap: 0,
-        slot: -1,
-        sprint: false,
-        crouch: false
-      };
-    this.hurtV = damp(this.hurtV, 0, 3.5, dt);
-    this.killV = damp(this.killV, 0, 5.5, dt);
-    this.R.final.u.kill.value = this.killV;
-    this.flash = damp(this.flash, 0, 9, dt);
-    this.lowV = damp(this.lowV, me?.alive && me.sh <= 0 && me.hp < 60 ? 1 - me.hp / 75 : 0, 5, dt);
-    this.R.final.u.hurt.value = this.hurtV;
-    this.R.final.u.low.value = this.lowV;
-    this.R.final.u.flash.value = this.flash;
-    this.sound.setLow(this.dead ? 0.55 : this.lowV * 0.35);
-    if (this.lowV > 0.2 && (this.hb = (this.hb || 0) - dt) < 0) {
-      this.hb = 0.75;
-      this.sound.play('heart', { vol: this.lowV, wet: 0 });
-    }
-    if (!me || !me.alive) {
+      mv = this.mv;
+    this.pain(dt, me);
+    if (!me?.alive) {
       this.R.final.u.scope.value = 0;
       this.deathCam(dt);
-      this.vm.update(dt, {
-        ads: 0,
-        speed: 0,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        grounded: true,
-        dx: 0,
-        dy: 0,
-        sun: 1,
-        sunDir: this.world.sun,
-        mag: 1,
-        hidden: true
-      });
+      this.vm.update(dt, { ...UNSEEN, sunDir: this.world.sun });
       return;
     }
-    const w = this.w,
-      it = this.it,
-      S = this.set;
+    // after the match you can still look around
+    if (G.phase !== 'play') I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py };
+    const S = this.set,
+      busy = this.vm.busy,
+      act = busy === 'melee' || busy === 'throw' || busy === 'super';
     if (I.adsEdge && S.adsToggle) this.adsOn = !this.adsOn;
-    const wantAds = S.adsToggle && !I.pad ? this.adsOn : I.ads;
-    // look
-    const zoom = lerp(1, w.zoom, smooth(this.ads)),
-      zs = lerp(1, S.adsSens / Math.pow(w.zoom, 0.92), smooth(this.ads));
-    let ly = -I.lx * S.sens * 0.00115 * zs,
-      lp = -I.ly * S.sens * 0.00115 * zs * (S.invert ? -1 : 1);
-    if (I.pad) {
-      const a = this.assist(I, dt);
-      const c = x => Math.sign(x) * Math.pow(Math.abs(x), 1.7),
-        q = (S.padSens ?? 5) * 0.62 * zs * a.slow;
-      ly += -c(I.px) * q * dt + a.yaw;
-      lp += -c(I.py) * q * 0.72 * dt * (S.invert ? -1 : 1) + a.pitch;
+    const wantAds = S.adsToggle && !I.pad ? this.adsOn : I.ads,
+      sprint = (I.sprint || (S.autoSprint && I.z < -0.5)) && !wantAds && !I.fire && this.t > this.sprintLock && !act && !this.charge,
+      turned = this.look(dt, I);
+    this.walk(dt, { ...I, ads: this.ads > 0.4, sprint });
+    this.abilities(G.phase === 'play' ? dt : 0, dt, I, act);
+    if (!act && I.slot >= 0) this.equip(this.slots[I.slot]);
+    else if (!act && I.swap) {
+      const L = this.slots.filter(Boolean);
+      this.equip(L[(L.indexOf(this.id) + (I.swap > 0 ? 1 : -1) + L.length) % L.length]);
     }
-    if (lp < 0 && this.recT[0] > 0) {
-      const c = Math.min(this.recT[0], -lp);
+    const w = this.w,
+      it = this.it;
+    if (I.reload || this.wantR) this.reload();
+    if (it.mag <= 0 && it.res > 0 && this.t > this.next + 0.12 && !I.fireEdge && !busy) this.reload();
+    if (I.inspect && !busy && this.ads < 0.1) this.vm.play('inspect');
+    if (busy === 'inspect' && (I.fire || wantAds || sprint)) this.cancelReload();
+    this.sights(dt, wantAds && !act && (!busy || busy === 'inspect' || busy === 'draw') && this.vm.sprint < 0.6 && !mv.sprinting);
+    this.shootLogic(dt, I, act, busy);
+    this.bloom = Math.max(0, this.bloom - dt * (w.mode === 'semi' ? 5.5 : 4.2) * (this.t > this.next ? 1.4 : 0.4));
+    // recoil: quick rise, eased return
+    for (let i = 0; i < 2; i++) {
+      this.recT[i] = damp(this.recT[i], 0, this.t < this.recHold ? 0 : w.kickRet, dt);
+      this.rec[i] = damp(this.rec[i], this.recT[i], 48, dt);
+    }
+    const sinY = Math.sin(this.yaw),
+      cosY = Math.cos(this.yaw),
+      side = mv.vel.x * cosY - mv.vel.z * sinY;
+    this.camera(dt, side);
+    this.scope(dt, turned);
+    this.glints();
+    const perSec = 1.1 / Math.max(dt, 0.004);
+    this.vm.update(dt, {
+      ads: this.ads,
+      speed: Math.hypot(mv.vel.x, mv.vel.z),
+      vx: side,
+      vy: mv.vel.y,
+      vz: mv.vel.x * sinY + mv.vel.z * cosY,
+      grounded: mv.grounded,
+      sprint: mv.sprinting,
+      sliding: mv.sliding,
+      dx: clamp(turned.yaw * perSec, -8, 8),
+      dy: clamp(turned.pitch * perSec, -8, 8),
+      sun: this.sun,
+      sunDir: this.world.sun,
+      over: Math.max(this.quickT, this.driveT) > this.t ? 1 : 0,
+      mag: it.mag,
+      trigger: I.fire,
+      charge: this.charge / (w.charge || 1),
+      hidden: this.scoped > 0.55
+    });
+    mv.show(me.s);
+    me.s.ads = this.ads > 0.5;
+    me.s.weapon = this.id;
+    this.lockOn();
+    if (this.id === HEAVY && it.mag <= 0 && it.res <= 0 && this.t > this.next && !act) {
+      this.slots[2] = null;
+      this.equip(this.lastId === HEAVY || !this.inv[this.lastId] ? this.slots[0] : this.lastId);
+      delete this.inv[HEAVY];
+    }
+  }
+  /** colour at the edges, muffled sound and heartbeat when hurt; the short flash after a kill */
+  pain(dt, me) {
+    const u = this.R.final.u;
+    this.hurtV = damp(this.hurtV, 0, 3.5, dt);
+    this.killV = damp(this.killV, 0, 5.5, dt);
+    this.flash = damp(this.flash, 0, 9, dt);
+    this.lowV = damp(this.lowV, me?.alive && me.sh <= 0 && me.hp < 60 ? 1 - me.hp / 75 : 0, 5, dt);
+    u.kill.value = this.killV;
+    u.hurt.value = this.hurtV;
+    u.low.value = this.lowV;
+    u.flash.value = this.flash;
+    this.sound.setLow(this.dead ? 0.55 : this.lowV * 0.35);
+    if (this.lowV > 0.2 && (this.heart -= dt) < 0) {
+      this.heart = 0.75;
+      this.sound.play('heart', { vol: this.lowV, wet: 0 });
+    }
+  }
+  /** mouse and stick turn the view, less so through a sight; returns by how much */
+  look(dt, I) {
+    const S = this.set,
+      up = S.invert ? -1 : 1,
+      zs = lerp(1, S.adsSens / Math.pow(this.w.zoom, 0.92), smooth(this.ads));
+    let yaw = -I.lx * S.sens * 0.00115 * zs,
+      pitch = -I.ly * S.sens * 0.00115 * zs * up;
+    if (I.pad) {
+      const a = this.assist(I),
+        curve = x => Math.sign(x) * Math.pow(Math.abs(x), 1.7),
+        q = (S.padSens ?? 5) * 0.62 * zs * a.slow;
+      yaw += -curve(I.px) * q * dt + a.yaw;
+      pitch += -curve(I.py) * q * 0.72 * dt * up + a.pitch;
+    }
+    // pulling down against the recoil uses it up first
+    if (pitch < 0 && this.recT[0] > 0) {
+      const c = Math.min(this.recT[0], -pitch);
       this.recT[0] -= c;
       this.rec[0] -= c;
-      lp += c;
+      pitch += c;
     }
-    this.yaw += ly;
-    this.pitch = clamp(this.pitch + lp, -1.53, 1.53);
-    mv.yaw = this.yaw;
-    mv.pitch = this.pitch;
-    // movement at a fixed step
-    const busy = this.vm.busy,
-      act = busy === 'melee' || busy === 'throw' || busy === 'super';
-    const mi = {
-      ...I,
-      ads: this.ads > 0.4,
-      sprint: (I.sprint || (S.autoSprint && I.z < -0.5)) && !wantAds && !I.fire && this.t > this.sprintLock && !act && !this.charge
-    };
-    mv.speedMul = w.move * (this.driveT > this.t ? ULTS.drive.speed : 1);
-    this.acc += dt;
-    let first = true;
-    while (this.acc >= H) {
-      this.prev.copy(mv.pos);
-      mv.step(first ? mi : { ...mi, jump: false, crouchEdge: false }, H);
-      first = false;
-      this.acc -= H;
-      if (this.superT > 0) {
-        this.superT -= H;
-        if (this.superT < 0.3) mv.vel.set(mv.vel.x * 0.98, -30, mv.vel.z * 0.98);
-        if (this.superT <= 0) this.landSlam();
-      }
+    this.mv.yaw = this.yaw += yaw;
+    this.mv.pitch = this.pitch = clamp(this.pitch + pitch, -1.53, 1.53);
+    return { yaw, pitch };
+  }
+  walk(dt, inp) {
+    const mv = this.mv,
+      map = this.world.map;
+    mv.speedMul = this.w.move * (this.driveT > this.t ? ULTS.drive.speed : 1);
+    const moved = mv.advance(inp, dt, h => {
+      if (this.superT <= 0) return;
+      this.superT -= h;
+      if (this.superT < 0.3) mv.vel.set(mv.vel.x * 0.98, -30, mv.vel.z * 0.98);
+      if (this.superT <= 0) this.landSlam();
+    });
+    // a key press between two steps waits for the next one
+    if (!moved) {
+      if (inp.jump) mv.jumpBuf = 0.13;
+      if (inp.crouchEdge) mv.wantSlide = true;
     }
-    if (first && (mi.jump || mi.crouchEdge)) {
-      if (mi.jump) mv.jumpBuf = 0.13;
-      if (mi.crouchEdge) mv.wantSlide = true;
+    const pad = mv.launch(map.pads);
+    if (pad) {
+      this.sound.play('pad', { vol: 0.9 });
+      this.fovK.kick(14);
+      this.dip.kick(-1);
+      for (let i = 0; i < 18; i++)
+        this.fx.spawn({
+          p: pad.a.clone().add(V(rnd(-0.8, 0.8), 0.2, rnd(-0.8, 0.8))),
+          v: V(pad.v.x * 0.2, rnd(3, 9), pad.v.z * 0.2),
+          life: 0.6,
+          r: 2.4,
+          g: 2.6,
+          b: 2.8,
+          s0: 0.04,
+          s1: 0.01,
+          len: 0.1,
+          k: 1
+        });
     }
-    for (const p of this.world.map.pads)
-      if (!mv.launched && Math.hypot(mv.pos.x - p.a.x, mv.pos.z - p.a.z) < p.r && Math.abs(mv.pos.y - p.a.y) < 0.5) {
-        mv.vel.copy(p.v);
-        mv.pos.y += 0.15;
-        mv.grounded = false;
-        mv.launched = 1;
-        mv.jumps = 1;
-        mv.sliding = false;
-        this.sound.play('pad', { vol: 0.9 });
-        this.fovK.kick(14);
-        this.dip.kick(-1);
-        for (let i = 0; i < 18; i++)
-          this.fx.spawn({
-            p: p.a.clone().add(V(rnd(-0.8, 0.8), 0.2, rnd(-0.8, 0.8))),
-            v: V(p.v.x * 0.2, rnd(3, 9), p.v.z * 0.2),
-            life: 0.6,
-            r: 2.4,
-            g: 2.6,
-            b: 2.8,
-            s0: 0.04,
-            s1: 0.01,
-            len: 0.1,
-            k: 1
-          });
-      }
-    for (const e of mv.ev) {
-      if (e === 'jump') {
-        this.sound.play('jump', { vol: 0.5 });
-        this.dip.kick(0.35);
-      } else if (e === 'jump2') {
-        this.sound.play('jump2', { vol: 0.75 });
-        this.dip.kick(0.6);
-        for (let i = 0; i < 10; i++)
-          this.fx.spawn({
-            p: mv.pos.clone().add(V(rnd(-0.3, 0.3), 0, rnd(-0.3, 0.3))),
-            v: V(rnd(-1.5, 1.5), rnd(-3, -1), rnd(-1.5, 1.5)),
-            life: 0.35,
-            r: 2,
-            g: 2.2,
-            b: 2.4,
-            s0: 0.05,
-            s1: 0.01
-          });
-      } else if (e === 'land') {
-        const q = clamp((mv.landV - 2) / 14, 0, 1.4);
-        if (q > 0.02) {
-          this.sound.play('land', { vol: 0.25 + q * 0.7 });
-          this.dip.kick(-1.9 * q - 0.3);
-          this.vm.sPos.kick(0, -0.35 * q, 0);
-          this.vm.sRot.kick(-60 * q, 0, rnd(-20, 20) * q);
-          if (q > 0.5) this.input.rumble(0.4 * q, 0.2, 90);
-        }
-      } else if (e === 'slide') {
-        this.slideS?.stop();
-        this.slideS = this.sound.play('slide', { vol: 0.8 });
-        this.fovK.kick(9);
-        this.dip.kick(-0.5);
-      } else if (e === 'mantle') {
-        this.sound.play('cloth', { vol: 0.8 });
-        this.dip.kick(-0.6);
-        this.vm.sRot.kick(-70, 0, 60);
-      }
-    }
+    for (const e of mv.ev) FEEL[e].call(this, mv);
     mv.ev.length = 0;
     if (this.slideS && !mv.sliding) {
       this.slideS.stop();
       this.slideS = null;
     }
     if (mv.sliding && Math.random() < dt * 40) this.fx.smoke(mv.pos.clone(), V(0, 1, 0), 1, 0.35, 0.5);
-    const hs = Math.hypot(mv.vel.x, mv.vel.z);
-    if (mv.grounded && !mv.sliding && hs > 2) {
-      this.stepD = (this.stepD || 0) + hs * dt;
+    const speed = Math.hypot(mv.vel.x, mv.vel.z);
+    if (mv.grounded && !mv.sliding && speed > 2) {
+      this.stepD += speed * dt;
       if (this.stepD > (mv.sprinting ? 2.9 : 2.35)) {
         this.stepD = 0;
-        this.sf = !this.sf;
-        this.sound.play(this.sf ? 'step0' : 'step1', { vol: mv.crouch > 0.5 ? 0.12 : mv.sprinting ? 0.5 : 0.32, wet: 0.12 });
+        this.foot = !this.foot;
+        this.sound.play(this.foot ? 'step0' : 'step1', { vol: mv.crouch > 0.5 ? 0.12 : mv.sprinting ? 0.5 : 0.32, wet: 0.12 });
       }
     }
-    if (mv.pos.y < this.world.map.killY) {
+    if (mv.pos.y < map.killY) {
       if (!this.fell) this.req({ k: 'fall' });
       this.fell = true;
       mv.vel.set(0, 0, 0);
-      mv.pos.y = this.world.map.killY + 0.01;
+      mv.pos.y = map.killY + 0.01;
     }
-    // abilities
-    const cd = G.phase === 'play' ? dt : 0;
-    this.gren = Math.min(1, this.gren + cd / ABILITIES.grenade.cd);
-    this.mel = Math.min(1, this.mel + cd / ABILITIES.melee.cd);
-    this.chargeUlt(cd);
+  }
+  /** grenade, melee and ultimate; they charge only while the match runs */
+  abilities(charge, dt, I, act) {
+    this.gren = Math.min(1, this.gren + charge / ABILITIES.grenade.cd);
+    this.mel = Math.min(1, this.mel + charge / ABILITIES.melee.cd);
+    this.chargeUlt(charge);
     this.meleeCd -= dt;
-    if (I.super && this.sup >= 1 && !act) this.castUlt();
-    else if (I.melee && !act && this.meleeCd <= 0) {
-      this.cancelReload();
-      this.charge = 0;
-      this.burst = 0;
+    if (act) return;
+    if (I.super && this.sup >= 1) this.castUlt();
+    else if (I.melee && this.meleeCd <= 0) {
+      this.handsFree();
       this.meleeCd = 0.75;
       const t = this.near(5.8, 22);
       this.vm.play('melee');
       this.req({ k: 'slap' });
-      if (t) {
-        const d = t.s.p.clone().sub(mv.pos),
-          L = d.length();
-        if (L > 1.6) {
-          d.y *= 0.6;
-          d.normalize().multiplyScalar(Math.min(15, 5 + L * 2));
-          mv.vel.copy(d);
-          mv.grounded = false;
-          mv.pos.y += 0.02;
-        }
-        this.fovK.kick(8);
-      }
-    } else if (I.grenade && !act && this.gren >= 1) {
-      this.cancelReload();
-      this.charge = 0;
-      this.burst = 0;
+      if (t) this.lunge(t);
+    } else if (I.grenade && this.gren >= 1) {
+      this.handsFree();
       this.gren = 0;
       this.vm.play('throw');
     }
-    // weapon switching
-    if (!act) {
-      if (I.slot >= 0 && this.slots[I.slot]) this.equip(this.slots[I.slot]);
-      else if (I.swap) {
-        const L = this.slots.filter(Boolean),
-          i = L.indexOf(this.id);
-        this.equip(L[(i + (I.swap > 0 ? 1 : -1) + L.length) % L.length]);
-      }
+  }
+  handsFree() {
+    this.cancelReload();
+    this.charge = this.burst = 0;
+  }
+  lunge(t) {
+    const mv = this.mv,
+      d = t.s.p.clone().sub(mv.pos),
+      L = d.length();
+    if (L > 1.6) {
+      d.y *= 0.6;
+      mv.vel.copy(d.normalize().multiplyScalar(Math.min(15, 5 + L * 2)));
+      mv.grounded = false;
+      mv.pos.y += 0.02;
     }
-    if (I.reload || this.wantR) this.reload();
-    if (it.mag <= 0 && it.res > 0 && this.t > this.next + 0.12 && !I.fireEdge && !busy) this.reload();
-    if (I.inspect && !busy && this.ads < 0.1) this.vm.play('inspect');
-    if (busy === 'inspect' && (I.fire || wantAds || mi.sprint)) this.cancelReload();
-    // aim
-    const rel = busy && busy !== 'inspect' && busy !== 'draw';
-    const tgt = wantAds && !act && !rel && this.vm.sprint < 0.6 && !mv.sprinting ? 1 : 0;
-    this.ads = clamp(this.ads + ((tgt ? 1 : -1.25) * dt) / w.ads, 0, 1);
-    if (tgt && this.ads < 0.15 && !this.adsS) {
-      this.adsS = true;
+    this.fovK.kick(8);
+  }
+  /** raising and lowering the sights */
+  sights(dt, up) {
+    const w = this.w;
+    this.ads = clamp(this.ads + ((up ? 1 : -1.25) * dt) / w.ads, 0, 1);
+    if (up && this.ads < 0.15 && !this.adsS) {
       this.sound.play('cloth', { vol: 0.35, rate: 1.4 });
       if (w.scoped) this.sound.play('scopein', { vol: 0.6, delay: w.ads * 0.5, wet: 0 });
+      this.adsS = true;
     }
-    if (!tgt) this.adsS = false;
-    this.shootLogic(dt, I, act, busy);
-    this.bloom = Math.max(0, this.bloom - dt * (w.mode === 'semi' ? 5.5 : 4.2) * (this.t > this.next ? 1.4 : 0.4));
-    // recoil: quick rise, eased return
-    for (let i = 0; i < 2; i++) {
-      this.recT[i] = damp(this.recT[i], 0, this.t < (this.recHold || 0) ? 0 : w.kickRet, dt);
-      this.rec[i] = damp(this.rec[i], this.recT[i], 48, dt);
-    }
-    // camera
-    const a = this.acc / H,
-      sinY = Math.sin(this.yaw),
-      cosY = Math.cos(this.yaw),
-      lx = mv.vel.x * cosY - mv.vel.z * sinY,
-      lz = mv.vel.x * sinY + mv.vel.z * cosY;
+    this.adsS &&= up;
+  }
+  camera(dt, side) {
+    const { cam, mv, vm, t } = this;
     this.dip.step(dt);
     this.fovK.step(dt);
-    this.camR = damp(this.camR, clamp(this.vm.camRoll || 0, -0.05, 0.05), 12, dt);
+    this.camR = damp(this.camR, clamp(vm.camRoll || 0, -0.05, 0.05), 12, dt);
     this.shake = Math.max(0, this.shake - dt * 2.6);
-    const sh = this.shake * this.shake * (S.shake ?? 1),
-      T = this.t;
-    this.roll = damp(this.roll, clamp(-lx * 0.0022, -0.02, 0.02) + (mv.sliding ? 0.045 : 0), 9, dt);
-    this.sprF = damp(this.sprF || 0, mv.sprinting ? 1 : mv.sliding ? 1.4 : 0, 8, dt);
-    cam.position.lerpVectors(this.prev, mv.pos, a);
+    this.roll = damp(this.roll, clamp(-side * 0.0022, -0.02, 0.02) + (mv.sliding ? 0.045 : 0), 9, dt);
+    this.sprF = damp(this.sprF, mv.sprinting ? 1 : mv.sliding ? 1.4 : 0, 8, dt);
     this.eyeH = damp(this.eyeH || mv.eye, mv.eye, 30, dt);
+    cam.position.lerpVectors(mv.prev, mv.pos, mv.acc / STEP);
     cam.position.y += this.eyeH + this.dip.x * 0.09 * (1 - 0.5 * this.ads);
-    const n = f => Math.sin(T * f) * 0.6 + Math.sin(T * f * 1.7 + 2) * 0.4;
-    const bob = this.vm.bobA * (1 - this.ads) * 0.0035;
+    const sh = this.shake * this.shake * (this.set.shake ?? 1),
+      n = f => Math.sin(t * f) * 0.6 + Math.sin(t * f * 1.7 + 2) * 0.4,
+      bob = vm.bobA * (1 - this.ads) * 0.0035;
     cam.rotation.set(
-      clamp(this.pitch + this.rec[0], -1.55, 1.55) + n(71) * 0.02 * sh + this.dip.v * 0.0016 + Math.cos(this.vm.phase * 2) * bob * 0.5,
+      clamp(this.pitch + this.rec[0], -1.55, 1.55) + n(71) * 0.02 * sh + this.dip.v * 0.0016 + Math.cos(vm.phase * 2) * bob * 0.5,
       this.yaw + this.rec[1] + n(63) * 0.02 * sh,
-      this.roll + this.camR + n(55) * 0.03 * sh + Math.sin(this.vm.phase) * bob,
+      this.roll + this.camR + n(55) * 0.03 * sh + Math.sin(vm.phase) * bob,
       'YXZ'
     );
-    this.R.setFov(zoom / (1 + (this.sprF * 0.07 + this.fovK.x * 0.006) * (1 - this.ads)));
+    this.R.setFov(lerp(1, this.w.zoom, smooth(this.ads)) / (1 + (this.sprF * 0.07 + this.fovK.x * 0.006) * (1 - this.ads)));
     cam.updateMatrixWorld();
-    const f = dirFrom(this.yaw, 0);
-    this.sound.listener(cam.position, f);
+    this.sound.listener(cam.position, dirFrom(this.yaw, 0));
     this.sunT -= dt;
     if (this.sunT < 0) {
       this.sunT = 0.08;
       this.sun = this.world.sunAt(cam.position);
     }
-    const sc = w.scoped ? smooth((this.ads - 0.72) / 0.22) : 0;
-    this.R.final.u.scope.value = sc * (w.fullScope ? 1 : 0.985);
-    this.scoped = sc;
-    const sx = this.sw[0],
-      sy = this.sw[1];
+  }
+  /** the round view through a scope, with its shadow and range finder */
+  scope(dt, turned) {
+    const w = this.w,
+      u = this.R.final.u,
+      [sx, sy] = this.sw;
+    this.scoped = w.scoped ? smooth((this.ads - 0.72) / 0.22) : 0;
+    u.scope.value = this.scoped * (w.fullScope ? 1 : 0.985);
     // the lens shadow follows fast turns a little, never enough to hide what you aim at
-    const turn = v => clamp((v / Math.max(dt, 0.004)) * 0.012, -0.035, 0.035);
-    sx.t = turn(ly) + Math.sin(this.t * 0.9) * 0.003;
-    sy.t = turn(-lp) + Math.sin(this.t * 1.7) * 0.003;
+    const lag = v => clamp((v / Math.max(dt, 0.004)) * 0.012, -0.035, 0.035);
+    sx.t = lag(turned.yaw) + Math.sin(this.t * 0.9) * 0.003;
+    sy.t = lag(-turned.pitch) + Math.sin(this.t * 1.7) * 0.003;
     sx.step(dt);
     sy.step(dt);
-    this.R.final.u.sw.value.set(clamp(sx.x, -0.06, 0.06), clamp(sy.x, -0.06, 0.06));
-    if (sc > 0.5) {
-      const h = this.world.col.ray(cam.position, this.dir(), 400);
-      this.range = h ? h.dist : 999;
-      if (this.aim?.p) this.range = Math.min(this.range, this.aim.p.s.p.distanceTo(cam.position));
-    }
-    this.glints(dt);
-    this.vm.update(dt, {
-      ads: this.ads,
-      speed: hs,
-      vx: lx,
-      vy: mv.vel.y,
-      vz: lz,
-      grounded: mv.grounded,
-      sprint: mv.sprinting,
-      sliding: mv.sliding,
-      dx: clamp((ly / Math.max(dt, 0.004)) * 1.1, -8, 8),
-      dy: clamp((lp / Math.max(dt, 0.004)) * 1.1, -8, 8),
-      sun: this.sun,
-      sunDir: this.world.sun,
-      over: Math.max(this.quickT, this.driveT) > this.t ? 1 : 0,
-      mag: this.it.mag,
-      trigger: I.fire,
-      charge: this.charge / (w.charge || 1),
-      hidden: sc > 0.55
-    });
-    const s = me.s;
-    s.p.copy(mv.pos);
-    s.v.copy(mv.vel);
-    s.yaw = this.yaw;
-    s.pitch = this.pitch;
-    s.grounded = mv.grounded;
-    s.crouch = mv.crouch;
-    s.sliding = mv.sliding;
-    s.sprint = mv.sprinting;
-    s.ads = this.ads > 0.5;
-    s.weapon = this.id;
-    this.lockOn();
-    if (this.id === HEAVY && it.mag <= 0 && it.res <= 0 && this.t > this.next && !act) {
-      this.slots[2] = null;
-      const q = this.lastId === HEAVY || !this.inv[this.lastId] ? this.slots[0] : this.lastId;
-      this.equip(q);
-      delete this.inv[HEAVY];
-    }
+    u.sw.value.set(clamp(sx.x, -0.06, 0.06), clamp(sy.x, -0.06, 0.06));
+    if (this.scoped <= 0.5) return;
+    const p = this.cam.position,
+      h = this.world.col.ray(p, this.dir(), 400);
+    this.range = Math.min(h ? h.dist : 999, this.aim?.p ? this.aim.p.s.p.distanceTo(p) : 999);
   }
   strike() {
     const t = this.near(ABILITIES.melee.range, 42);
@@ -511,7 +475,9 @@ export class Local {
   }
   die(e, b) {
     this.ch?.stop();
-    this.dead = { t: 0, by: b && b.id !== this.G.myId ? b : null, e, p: this.cam.position.clone(), dir: this.dir() };
+    const p = this.cam.position.clone(),
+      dir = this.dir();
+    this.dead = { t: 0, by: b && b.id !== this.G.myId ? b : null, p, dir, look: p.clone().addScaledVector(dir, 6) };
     this.sound.play('critkill', { vol: 0.5, rate: 0.6 });
     this.hud.died(e, b);
     this.bolts = 0;
@@ -547,21 +513,19 @@ export class Local {
       if (h) to.copy(base).addScaledVector(v, Math.max(0, h.dist - 0.25));
     }
     c.position.copy(to);
-    const L2 =
+    const target =
       d.by?.alive && d.t > 0.5
         ? chestOf(d.by.s)
         : base
             .clone()
             .addScaledVector(d.dir, 4)
             .add(V(0, -0.8 * k, 0));
-    this.look = this.look || L2.clone();
-    if (d.t < 0.05) this.look.copy(base).addScaledVector(d.dir, 6);
-    this.look.lerp(L2, 1 - Math.exp(-6 * dt));
+    d.look.lerp(target, 1 - Math.exp(-6 * dt));
     c.up.set(0, 1, 0);
-    c.lookAt(this.look);
+    c.lookAt(d.look);
     this.R.setFov(1.05);
     c.updateMatrixWorld();
-    this.sound.listener(c.position, this.look.clone().sub(c.position).normalize());
+    this.sound.listener(c.position, d.look.clone().sub(c.position).normalize());
   }
   req(m) {
     this.G.req(m);

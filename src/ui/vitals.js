@@ -147,7 +147,7 @@ export class Vitals {
     x.globalAlpha = 1;
   }
   /** also drawn while dying, on top of everything */
-  drawSplinters(x, { W, H, cx, cy }, dt) {
+  drawSplinters(x, { H, cx, cy }, dt) {
     for (const s of this.splinters) {
       s.t += dt;
       if (s.t < 0) continue;

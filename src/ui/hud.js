@@ -139,13 +139,17 @@ export class Hud {
     this.deadAt = this.t;
     this.respawn = e.rs || 3.4;
   }
+  /** no points and medals on top of the final scoreboard */
+  hush() {
+    $('ptl').innerHTML = $('medal').className = $('points').className = '';
+    this.medals = [];
+  }
   /** wipes everything a match leaves behind */
   clear() {
     $('hud').classList.add('off');
     this.last['hud.off'] = true;
-    $('feed').innerHTML = $('ptl').innerHTML = '';
-    $('points').className = '';
-    this.medals = [];
+    $('feed').innerHTML = '';
+    this.hush();
     this.overlay.skulls = [];
     this.overlay.clear();
   }
@@ -187,7 +191,7 @@ export class Hud {
       L = side(me.team, 1);
       R = side(1 - me.team);
     } else {
-      const o = [...G.players.values()].filter(p => p !== me).sort((p, q) => q.score - p.score)[0];
+      const o = G.roster.filter(p => p !== me).sort((p, q) => q.score - p.score)[0];
       L = { n: 'You', v: me.score, c: me.color };
       R = { n: o?.name || '', v: o?.score || 0, c: o?.color || '#888' };
     }

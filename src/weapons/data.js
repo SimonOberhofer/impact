@@ -119,6 +119,8 @@ export const BLAST = {
   s: { r: ULTS.slam.r, dmg: ULTS.slam.dmg, cause: 'slam', gravity: 0, reach: 0 },
   a: { r: 5, dmg: 170, cause: 'strike', gravity: 0, reach: 0.6 }
 };
+/** causes that still count after their owner died */
+export const LATE = Object.values(BLAST).map(b => b.cause);
 /** colour of muzzle flash and tracer per ammunition */
 export const FLASHCOL = {
   rifle: [3.8, 2.5, 1.2],

@@ -291,7 +291,7 @@ class Link {
       if (!this.open && !this.gone && this.r.readyState === 'open' && this.u.readyState === 'open') {
         this.open = true;
         clearTimeout(this.to);
-        this.net._open(this);
+        this.net._open();
       }
     };
     this.r.onmessage = e => {
@@ -480,7 +480,7 @@ export class Net {
     }
     throw new Error('nat');
   }
-  _open(l) {
+  _open() {
     if (this.role === 'client') this._onopen?.();
   }
   _msg(l, m) {

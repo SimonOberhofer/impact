@@ -1,0 +1,209 @@
+// What the host announces. Everybody, the host included, changes the match only through these.
+import { V } from '../util.js';
+import { WEAPONS, HEAVY, LATE, ULTS } from '../weapons/data.js';
+import { Player, chestOf } from './player.js';
+
+/** how hard a body is thrown by things that are not weapons */
+const FORCE = { melee: 13, slam: 9, strike: 9, grenade: 9 };
+
+/** called with the game as `this` */
+export const EVENTS = {
+  init(e) {
+    this.cfg = e.cfg;
+    this.setMap(e.cfg.map);
+    this.phase = e.ph;
+    this.left = e.left;
+    this.teamScore = e.ts;
+    this.myId = e.you;
+    for (const p of e.pl) {
+      const q = new Player(p.id, p);
+      q.s.p.set(...p.p);
+      this.players.set(p.id, q);
+    }
+    for (const k of e.pk) this.mkPick(k);
+    this.ui.onInit();
+  },
+  join(e) {
+    if (!this.players.has(e.p.id)) this.players.set(e.p.id, new Player(e.p.id, e.p));
+    this.ui.lobby();
+    if (!e.p.bot) this.ui.note(`${e.p.name} joined`);
+  },
+  leave(e) {
+    const p = this.players.get(e.id);
+    if (!p) return;
+    p.av?.dispose();
+    this.players.delete(e.id);
+    this.ui.lobby();
+    if (!p.bot) this.ui.note(`${p.name} left`);
+  },
+  cfg(e) {
+    this.cfg = e.cfg;
+    if (!e.cfg.rot) this.setMap(e.cfg.map);
+    this.ui.lobby();
+  },
+  team(e) {
+    const p = this.players.get(e.id);
+    if (p) p.team = e.t;
+    this.recolor();
+    this.ui.lobby();
+  },
+  lobby() {
+    this.phase = 'lobby';
+    this.cfg = { ...this.cfg, limit: 0 };
+    this.clearMatch();
+    for (const p of this.players.values()) {
+      p.alive = false;
+      if (p.av) p.av.g.visible = false;
+    }
+    this.ui.toLobby();
+  },
+  start(e) {
+    this.cfg = e.cfg;
+    this.setMap(e.cfg.map);
+    this.left = e.left;
+    this.phase = 'play';
+    this.teamScore = [0, 0];
+    this.clearMatch();
+    for (const p of this.players.values()) {
+      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, alive: false });
+      if (p.av) p.av.g.visible = false;
+    }
+    this.recolor();
+    this.ui.onStart();
+  },
+  sc(e) {
+    this.teamScore = e.ts;
+    for (const [id, k, d, a, s] of e.pl) {
+      const p = this.players.get(id);
+      if (p) Object.assign(p, { k, d, a, score: s });
+    }
+    this.ui.score();
+  },
+  sp(e) {
+    const p = this.players.get(e.id);
+    if (!p) return;
+    p.alive = true;
+    p.hp = p.sh = 100;
+    p.pend = p.resistAt = p.preK = p.glowT = 0;
+    p.pri = e.pri;
+    p.spe = e.spe;
+    p.s.p.set(...e.p);
+    p.s.v.set(0, 0, 0);
+    p.s.yaw = e.y;
+    p.s.pitch = 0;
+    p.s.crouch = 0;
+    p.s.sliding = false;
+    p.buf = [];
+    p.raw = null;
+    p.s.weapon = e.pri;
+    p.spAt = this.now();
+    if (p.bot && this.isHost) p.brain.spawn(p.s.p, e.y);
+    if (p.id === this.myId) this.local.spawn(p.s.p, e.y, e.pri, e.spe, e.u);
+    else {
+      this.avatar(p).revive();
+      p.av.setGun(e.pri);
+      this.fx.spawnIn(p.s.p, this.rgb(p));
+    }
+  },
+  dmg(e) {
+    const p = this.players.get(e.t),
+      b = this.players.get(e.b);
+    if (!p) return;
+    p.hp = e.hp;
+    p.sh = e.sh;
+    const dir = V(...e.q);
+    if (p.id === this.myId) this.local.hurt(e, b);
+    else if (p.av) {
+      if (e.b !== this.myId || LATE.includes(e.w)) p.av.hit(e.sh > 0 || e.br, e.c, dir, e.d);
+      if (e.b !== this.myId) this.fx.blood(chestOf(p.s), dir, e.c, e.sh > 0);
+    }
+    if (e.br && p.id !== this.myId) {
+      this.sound.play('shieldbreak', { pos: p.s.p, vol: e.b === this.myId ? 0.9 : 0.5 });
+      this.fx.ball(chestOf(p.s), 1.1, [0.5, 1.8, 2.2], 0.3);
+    }
+    if (e.b === this.myId && p.id !== this.myId) this.local.confirm(e, p);
+  },
+  kill(e) {
+    const v = this.players.get(e.v),
+      b = this.players.get(e.b);
+    if (!v) return;
+    v.alive = false;
+    v.hp = 0;
+    const at = chestOf(v.s);
+    if (e.w !== 'fall') this.fx.death(at, this.rgb(v), e.c);
+    if (v.id === this.myId) this.local.die(e, b);
+    else {
+      v.av?.shatter(V(...e.q), WEAPONS[e.w]?.force ?? FORCE[e.w] ?? 4, this.world.col, e.c, this.fx);
+      if (e.b === this.myId) this.local.killed(e, v);
+      else this.sound.play('kill', { pos: at, vol: 0.4 });
+    }
+    if (e.as?.includes(this.myId)) this.ui.points('Assist', v.name);
+    this.ui.feed(e, v, b);
+  },
+  fire(e) {
+    const p = this.players.get(e.id);
+    if (p && p.id !== this.myId) this.remoteFire(p, e);
+  },
+  proj(e) {
+    if (e.id === this.myId) return;
+    const p = this.players.get(e.id);
+    this.addProj(e.ty, e.id, e.n, V(...e.p), V(...e.v), this.isHost && !!p?.bot);
+    if (p && (e.ty === 'r' || e.ty === 'n')) {
+      this.sound.play(e.ty === 'r' ? HEAVY : 'm79', { pos: p.s.p, vol: 1, ref: 9 });
+      p.av?.shoot();
+    }
+  },
+  push(e) {
+    if (e.id === this.myId && this.me?.alive) this.local.mv.impulse(V(...e.v));
+  },
+  boom(e) {
+    const pr = this.projs.find(q => q.id === e.id && q.n === e.n);
+    if (pr) this.rmProj(pr);
+    if (e.id !== this.myId) this.boomFx(V(...e.p), e.ty, e.id);
+  },
+  slap(e) {
+    const p = this.players.get(e.id);
+    if (p?.av) {
+      p.av.slapT = 0.4;
+      this.sound.play('whoosh2', { pos: p.s.p, vol: 0.8 });
+    }
+  },
+  sup(e) {
+    const p = this.players.get(e.id);
+    if (p) {
+      p.resist = ULTS[e.u].resist;
+      p.resistAt = this.now() + ULTS[e.u].dur * 1000;
+    }
+    if (e.u === 'strike' && e.p) this.mark(V(...e.p));
+    if (p && p.id !== this.myId) {
+      this.sound.play('superup', { pos: p.s.p, vol: 1, ref: 10 });
+      p.glowT = Math.max(1, ULTS[e.u].dur);
+    }
+  },
+  pk(e) {
+    this.mkPick(e);
+    if (e.y === 'heavy') {
+      this.sound.play('heavy', { vol: 0.7 });
+      this.ui.note(`${WEAPONS[HEAVY].name} has spawned`);
+    }
+  },
+  'pk-'(e) {
+    const k = this.picks.get(e.i);
+    if (!k) return;
+    this.world.scene.remove(k.m);
+    this.picks.delete(e.i);
+    const b = this.players.get(e.b);
+    if (e.b === this.myId) this.local.pickup(k);
+    else if (b && k.y === 'heavy') this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
+    if (b) this.fx.spawnIn(k.p, k.y === 'brick' ? [0.3, 0.9, 0.4] : [0.8, 0.9, 1]);
+  },
+  end(e) {
+    this.phase = 'end';
+    if (!this.mode.team && this.players.has(e.win)) this.players.get(e.win).w++;
+    this.ui.onEnd(e.win);
+  },
+  chat(e) {
+    const p = this.players.get(e.id);
+    if (p) this.ui.chat(p, e.t);
+  }
+};

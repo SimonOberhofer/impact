@@ -84,22 +84,12 @@ export class Collider {
   }
 }
 
-export const MOVE = {
-  walk: 6.3,
-  sprint: 9.0,
-  crouch: 3.6,
-  ads: 4.3,
-  jump: 7.5,
-  jump2: 7.3,
-  g: 18.5,
-  gFall: 22,
-  radius: 0.4,
-  height: 1.8,
-  crouchH: 1.15
-};
+const MOVE = { walk: 6.3, sprint: 9.0, crouch: 3.6, ads: 4.3, jump: 7.5, jump2: 7.3, g: 18.5, gFall: 22, radius: 0.4, height: 1.8, crouchH: 1.15 };
 const tmp = V(),
   tmp2 = V(),
   fwd = V();
+/** movement always runs in steps of this many seconds, whatever the frame rate */
+export const STEP = 1 / 120;
 /** Character controller shared by the local player and the bots. */
 export class Mover {
   constructor(world) {
@@ -107,12 +97,15 @@ export class Mover {
     this.pos = V();
     this.vel = V();
     this.res = { n: V(), wn: V() };
+    this.acc = 0;
+    this.prev = V(); // before the last step, to draw in between
     this.yaw = 0;
     this.pitch = 0;
     this.reset(V(), 0);
   }
   reset(p, yaw) {
     this.pos.copy(p);
+    this.prev.copy(p);
     this.vel.set(0, 0, 0);
     this.yaw = yaw;
     this.pitch = 0;
@@ -149,6 +142,41 @@ export class Mover {
     }
     const L = this.vel.length();
     if (L > 30) this.vel.multiplyScalar(30 / L);
+  }
+  /** runs the fixed steps that fit into dt; key presses only count for the first one. Returns whether there was a step. */
+  advance(inp, dt, each) {
+    this.acc += dt;
+    let first = true;
+    for (; this.acc >= STEP; this.acc -= STEP) {
+      this.prev.copy(this.pos);
+      this.step(first ? inp : { ...inp, jump: false, crouchEdge: false }, STEP);
+      first = false;
+      each?.(STEP);
+    }
+    return !first;
+  }
+  /** standing on a launch pad throws you; returns that pad */
+  launch(pads) {
+    const p = this.pos;
+    if (this.launched) return null;
+    const pad = pads.find(q => Math.hypot(p.x - q.a.x, p.z - q.a.z) < q.r && Math.abs(p.y - q.a.y) < 0.5);
+    if (!pad) return null;
+    this.vel.copy(pad.v);
+    p.y += 0.15;
+    this.grounded = this.sliding = false;
+    this.launched = this.jumps = 1;
+    return pad;
+  }
+  /** copies the pose into the state that others see */
+  show(s) {
+    s.p.copy(this.pos);
+    s.v.copy(this.vel);
+    s.yaw = this.yaw;
+    s.pitch = this.pitch;
+    s.grounded = this.grounded;
+    s.crouch = this.crouch;
+    s.sliding = this.sliding;
+    s.sprint = this.sprinting;
   }
   /** inp: {x,z (local wish), jump (edge), sprint, crouch, crouchEdge, ads} */
   step(inp, dt) {
@@ -313,8 +341,6 @@ export class Mover {
       fallV = v.y,
       h = this.height,
       r = this.res;
-    const px = p.x,
-      pz = p.z;
     w.resolve(p, h, MOVE.radius, r);
     if (r.wall) {
       const q = v.x * r.wn.x + v.z * r.wn.z;
@@ -343,9 +369,7 @@ export class Mover {
       this.coyote -= dt;
       if (this.coyote <= 0 && this.jumps === 0) this.jumps = 1;
     }
-    if (this.grounded && !this._land) this.airT = 0;
-    else if (!this.grounded) this.airT += dt;
-    this._land = false;
+    this.airT = this.grounded ? 0 : this.airT + dt;
   }
 }
 /** Launch velocity that carries a body from a to b, peaking `up` metres above the higher end. */

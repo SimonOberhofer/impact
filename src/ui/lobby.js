@@ -49,7 +49,7 @@ export class Lobby {
   draw() {
     const { game, net } = this;
     if (game.phase !== 'lobby') return;
-    const L = [...game.players.values()],
+    const L = game.roster,
       team = game.mode.team;
     $('codeB').innerHTML = `<span>${esc(net.code || '------')}</span>${icon('copy')}`;
     const line = p =>

@@ -68,7 +68,6 @@ export class Menu {
     $('tag').hidden = s !== 'home';
     $('show').hidden = s !== 'loadout';
     document.body.classList.toggle('m', !!s);
-    this.input.unlockable = !s;
     if (s) {
       this.title.set(TITLES[s]);
       if (s === 'home') this.refresh();

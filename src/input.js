@@ -81,7 +81,7 @@ export class Input {
   unlock() {
     if (document.pointerLockElement) document.exitPointerLock();
   }
-  poll(dt) {
+  poll() {
     const K = this.k,
       E = this.edge,
       d = (...c) => c.some(x => K.has(x)),

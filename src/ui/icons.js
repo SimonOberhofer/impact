@@ -37,7 +37,6 @@ const D = {
 export const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${D[n]}"/></svg>`;
 const paths = {};
 export const iconPath = n => (paths[n] ||= new Path2D(D[n]));
-export const hasIcon = n => n in D;
 /** cause of death as an image for the kill feed */
 export const iconUrl = n =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#fff" fill-rule="evenodd" d="${D[n]}"/></svg>`)}`;

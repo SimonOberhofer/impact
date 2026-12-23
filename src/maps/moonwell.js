@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { V } from '../util.js';
 import { launchVel } from '../physics.js';
-import { parts, spawns, face } from './parts.js';
+import { parts, spawns } from './parts.js';
 export default {
   id: 'moonwell',
   name: 'Moonwell',

@@ -1,0 +1,186 @@
+// Everything beyond the map: sky, sea of clouds, far islands and drifting embers. Colours come from the theme of the map.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { NOISE } from './surfaces.js';
+import { V, rng } from './util.js';
+
+const SKYFRAG = `precision highp float; varying vec3 vD; uniform float time; uniform vec3 sun; uniform float env,planet,stars; uniform vec3 kH,kM,kZ,kG,kS,kA,kL,kU; ${NOISE}
+float cl(vec2 p){return fbm(p,256.);}
+void main(){ vec3 d=normalize(vD); float y=d.y,t=max(y,0.); float s=max(dot(d,sun),0.);
+ vec3 c=mix(mix(kH,kM,smoothstep(0.,.3,t)),kZ,smoothstep(.15,.95,t));
+ c=mix(c,kS,.55*exp(-t*9.)*(0.4+.6*pow(s,2.)));
+ if(y<0.) c=mix(kH,kG,smoothstep(0.,.45,-y));
+ // stars
+ if(env<.5&&y>.15){vec3 a=abs(d);vec2 q=(a.x>a.z?d.zy/a.x:d.xy/a.z)*90.;vec2 i=floor(q),f=fract(q)-.5;float r=h21(i+17.);if(r>.93){vec2 o=vec2(h21(i+3.),h21(i+5.))-.5;float b=smoothstep(.09,.0,length(f-o*.7));c+=b*(r-.93)*9.*smoothstep(.25,.9,y)*vec3(.9,.95,1.)*stars;}}
+ // ringed giant
+ vec3 P=normalize(vec3(-.74,.36,-.57));vec3 R=normalize(cross(vec3(0,1,0),P)),U=cross(P,R);float dz=dot(d,P);
+ if(dz>0.&&planet>0.){vec3 c0=c;vec2 q=vec2(dot(d,R),dot(d,U))/dz/.33;float r=length(q);float ca=cos(.42),sa=sin(.42);vec2 k=vec2(q.x*ca+q.y*sa,-q.x*sa+q.y*ca);
+  float body=smoothstep(1.,.985,r);vec3 pc=vec3(0.);
+  if(r<1.){vec3 n=vec3(q,sqrt(max(0.,1.-r*r)));vec3 L=normalize(vec3(dot(sun,R),dot(sun,U),-dot(sun,P)+.55));float nl=smoothstep(-.12,.9,dot(n,L));
+   float b=vn(vec2(k.y*9.+.35*fbm(k*3.,64.),1.),64.)*.6+vn(vec2(k.y*27.+fbm(k*5.,64.),4.),64.)*.4;pc=mix(vec3(.80,.47,.33),vec3(.96,.80,.62),b)*nl*1.1;pc+=vec3(.9,.45,.28)*pow(1.-n.z,3.)*.35*(nl+.15);}
+  float haze=smoothstep(-.02,.42,y);float w=body*mix(.42,.94,haze);c=mix(c,pc+c*.22,w);
+  vec2 e=vec2(k.x,k.y/.24);float rr=length(e);float ring=smoothstep(1.28,1.32,rr)*smoothstep(2.15,2.05,rr);ring*=.35+.65*vn(vec2(rr*34.,2.),256.);ring*=1.-.8*smoothstep(.03,.0,abs(rr-1.72));
+  if(k.y>0.)ring*=1.-body;c=mix(c,vec3(1.,.80,.60)*(.5+.5*haze),ring*.62*mix(.35,1.,haze));c=mix(c0,c,planet); }
+ // high cloud streaks
+ if(y>.01){vec2 u=d.xz/(y+.16);float n=cl(u*vec2(1.3,4.2)+vec2(time*.004,40.)+cl(u*1.6+20.)*1.4);float m=smoothstep(.5,.78,n)*smoothstep(.01,.16,y)*smoothstep(1.,.3,y);vec3 cc=mix(kL,kU,pow(s,1.5)*.85+.18);c=mix(c,cc,m*.72);}
+ // sun
+ c+=kA*1.12*pow(s,40.)*.55+kA*pow(s,7.)*.32; if(env<.5)c+=kA*6.5*smoothstep(.99935,.9997,s); else c+=kA*7.*smoothstep(.985,.995,s);
+ gl_FragColor=vec4(c,1.); }`;
+const SKYVERT = 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}';
+
+const colour = () => ({ value: new THREE.Color() });
+/** uniform of the sky shader for each colour of a theme's sky */
+const SKY = { kH: 'horizon', kM: 'mid', kZ: 'zenith', kG: 'ground', kS: 'glow', kA: 'halo', kL: 'cloudLo', kU: 'cloudHi' };
+
+export class Backdrop {
+  /** time and sun are shared with the rest of the world */
+  constructor(scene, time, sun) {
+    this.time = time;
+    this.sun = { value: sun };
+    this.skyU = { time, sun: this.sun, planet: { value: 1 }, stars: { value: 1 } };
+    for (const k in SKY) this.skyU[k] = colour();
+    this.seaU = { time, sun: this.sun, lo: colour(), hi: colour(), hz: colour(), glow: colour() };
+    this.embers = colour();
+    this.addSky(scene);
+    this.addSea(scene);
+    this.addIslands(scene);
+    this.addEmbers(scene);
+  }
+  apply(T) {
+    const K = T.sky,
+      set = (u, c) => u.value.setRGB(...c);
+    for (const [k, name] of Object.entries(SKY)) set(this.skyU[k], K[name]);
+    this.skyU.planet.value = K.planet;
+    this.skyU.stars.value = K.stars;
+    set(this.seaU.lo, T.sea.lo);
+    set(this.seaU.hi, T.sea.hi);
+    set(this.seaU.hz, K.horizon);
+    set(this.seaU.glow, K.halo);
+    set(this.embers, T.ember);
+    this.far.material.color.setRGB(...T.far);
+    this.far.visible = T.islands;
+  }
+  /** the visible sky, and a scene with only the sky in it for reflections */
+  addSky(scene) {
+    const geo = new THREE.SphereGeometry(1, 48, 32),
+      sky = (env, vertexShader, o) =>
+        new THREE.Mesh(
+          geo,
+          new THREE.ShaderMaterial({
+            uniforms: { ...this.skyU, env: { value: env } },
+            vertexShader,
+            fragmentShader: SKYFRAG,
+            side: THREE.BackSide,
+            ...o
+          })
+        ),
+      m = sky(0, SKYVERT, { depthWrite: false, fog: false });
+    m.frustumCulled = false;
+    m.renderOrder = -10;
+    scene.add(m);
+    this.env = new THREE.Scene();
+    this.env.add(sky(1, 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position*50.,1.);}'));
+  }
+  addSea(scene) {
+    const g = new THREE.RingGeometry(1, 900, 96, 40);
+    g.rotateX(-Math.PI / 2);
+    const m = new THREE.ShaderMaterial({
+      uniforms: this.seaU,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: 'varying vec3 vP;void main(){vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',
+      fragmentShader: `precision highp float;varying vec3 vP;uniform float time;uniform vec3 sun,lo,hi,hz,glow;${NOISE}
+      float H(vec2 p){return fbm(p*.013+vec2(time*.003,0.)+fbm(p*.006,512.)*.8,512.);}
+      void main(){vec2 p=vP.xz;float n=H(p);float n2=H(p+normalize(sun.xz)*9.);float l=clamp((n-n2)*4.5+.5,0.,1.);vec3 v=normalize(vP-cameraPosition);float s=pow(max(dot(v,sun),0.),3.);
+      vec3 c=mix(lo,hi,l);c=mix(c,hi*1.25,s*.5);float d=length(vP-cameraPosition);c=mix(c,hz+glow*.35*s,smoothstep(60.,520.,d));
+      float a=smoothstep(.28,.5,n)*.95;a=mix(a,1.,smoothstep(90.,300.,d));gl_FragColor=vec4(c,a);}`
+    });
+    for (const [y, o] of [
+      [-46, 0],
+      [-34, 1]
+    ]) {
+      const c = new THREE.Mesh(g, m);
+      c.position.y = y;
+      c.rotation.y = o;
+      c.renderOrder = -5 + o;
+      c.frustumCulled = false;
+      scene.add(c);
+    }
+  }
+  addIslands(scene) {
+    const r = rng(21),
+      geos = [];
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * 6.28 + r() * 0.2,
+        R = 95 + r() * 190,
+        s = 6 + r() * 17,
+        y = -22 + r() * 40 - s * 0.2,
+        cx = Math.cos(a) * R,
+        cz = Math.sin(a) * R;
+      const k = new THREE.IcosahedronGeometry(1, 3);
+      const p = k.attributes.position,
+        o = r() * 9;
+      for (let j = 0; j < p.count; j++) {
+        const v = V().fromBufferAttribute(p, j);
+        const n = Math.sin(v.x * 6 + o) * Math.sin(v.y * 5) * Math.sin(v.z * 6 + o) * 0.28;
+        v.multiplyScalar(1 + n);
+        if (v.y > 0.18) v.y = 0.18 + (v.y - 0.18) * 0.12;
+        const w = v.y < 0 ? 1 + v.y * 0.55 : 1;
+        p.setXYZ(j, cx + v.x * s * w, y + v.y * s * 1.7, cz + v.z * s * w);
+      }
+      k.computeVertexNormals();
+      k.deleteAttribute('uv');
+      geos.push(k);
+      const nT = 1 + Math.floor(r() * 4);
+      for (let q = 0; q < nT; q++) {
+        const h = s * (0.5 + r() * 1.6),
+          w = s * (0.06 + r() * 0.12),
+          c = new THREE.CylinderGeometry(w * 0.62, w, h, 6).toNonIndexed();
+        c.computeVertexNormals();
+        c.translate(cx + (r() - 0.5) * s, y + s * 0.2 + h / 2, cz + (r() - 0.5) * s);
+        c.deleteAttribute('uv');
+        geos.push(c);
+      }
+      if (r() > 0.55) {
+        const c = new THREE.TorusGeometry(s * 0.5, s * 0.05, 5, 20, Math.PI * (1 + r())).toNonIndexed();
+        c.rotateY(r() * 6);
+        c.translate(cx, y + s * 0.35, cz);
+        c.deleteAttribute('uv');
+        geos.push(c);
+      }
+    }
+    this.far = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.8 }));
+    scene.add(this.far);
+  }
+  addEmbers(scene) {
+    const r = rng(8),
+      n = 420,
+      pos = new Float32Array(n * 3),
+      sd = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = (r() - 0.5) * 90;
+      pos[i * 3 + 1] = r() * 22 - 4;
+      pos[i * 3 + 2] = (r() - 0.5) * 70;
+      sd[i] = r();
+    }
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    pg.setAttribute('s', new THREE.BufferAttribute(sd, 1));
+    const pts = new THREE.Points(
+      pg,
+      new THREE.ShaderMaterial({
+        uniforms: { time: this.time, ec: this.embers },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader:
+          'attribute float s;uniform float time;varying float a;void main(){vec3 p=position;p.y=mod(p.y+4.+time*(.2+s*.5),22.)-4.;p.x+=sin(time*.4+s*40.)*1.5;p.z+=cos(time*.3+s*60.)*1.5;vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=min((14.+20.*s)/-m.z,7.);a=(.5+.5*sin(time*(1.+s*3.)+s*90.))*smoothstep(.6,2.5,-m.z);}',
+        fragmentShader:
+          'varying float a;uniform vec3 ec;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(ec*smoothstep(.5,.0,d)*a*.7,1.);}'
+      })
+    );
+    pts.frustumCulled = false;
+    scene.add(pts);
+  }
+}

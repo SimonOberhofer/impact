@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { V } from '../util.js';
-import { MAT, wearMat } from './materials.js';
+import { rbox } from './builder.js';
+import { MAT } from './materials.js';
 
 /** Glove in a posed grip around a vertical post at the origin. Right hand; mirror for left. curl: 0 open .. 1 closed. */
 export function buildHand(left, pose = 'grip') {
@@ -26,40 +27,21 @@ export function buildHand(left, pose = 'grip') {
     c.translate(M.x, M.y, M.z);
     add(m, c);
   };
-  const rb = (m, x, y, z, w, h, d, b, r = [0, 0, 0]) => {
-    const c = new THREE.BoxGeometry(w, h, d, 4, 4, 4),
-      P = c.attributes.position,
-      v = V(),
-      H = V(w / 2 - b, h / 2 - b, d / 2 - b);
-    for (let i = 0; i < P.count; i++) {
-      v.fromBufferAttribute(P, i);
-      const k = v.clone().clamp(H.clone().negate(), H);
-      v.sub(k);
-      const l = v.length();
-      if (l > 0) v.multiplyScalar(b / l);
-      v.add(k);
-      P.setXYZ(i, v.x, v.y, v.z);
-    }
-    c.computeVertexNormals();
-    c.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0], r[1] * s, r[2] * s)));
-    c.translate(x * s, y, z);
-    add(m, c);
-  };
+  const rb = (m, x, y, z, w, h, d, b, r) => add(m, rbox(w, h, d, b, x * s, y, z, [r[0], r[1] * s, r[2] * s]));
   rb('glove', 0.03, -0.006, 0.03, 0.032, 0.086, 0.074, 0.014, [0, 0.28, 0]);
   rb('glove', 0.024, 0.008, 0.052, 0.038, 0.062, 0.05, 0.016, [0, 0.2, 0]);
   rb('plate', 0.0465, -0.004, 0.026, 0.008, 0.06, 0.046, 0.0038, [0, 0.28, 0]);
-  const Y = [0.03, 0.0085, -0.013, -0.034],
+  const trigger = !left && pose === 'grip', // the index finger is a part of its own
+    Y = [0.03, 0.0085, -0.013, -0.034],
     R = [0.0108, 0.0112, 0.0106, 0.0094],
     c = pose === 'pinch' ? 0.55 : pose === 'open' ? 0.25 : 1;
   for (let i = 0; i < 4; i++) {
     const y = Y[i],
-      r = R[i],
-      idx = i === 0 && !left && pose === 'grip';
-    if (idx) continue;
+      r = R[i];
+    if (i === 0 && trigger) continue;
     const k0 = [0.037, y, -0.004],
-      a1 = Math.PI / 2 + 0.25 * c,
       l = 0.034 - Math.abs(i - 1.2) * 0.002,
-      k1 = [k0[0] - Math.cos(a1 - Math.PI / 2 + 0.1) * 0 - 0.012 * c, y, k0[2] - l * (1 - 0.1 * c)],
+      k1 = [k0[0] - 0.012 * c, y, k0[2] - l * (1 - 0.1 * c)],
       ang = 1.5 * c,
       k2 = [k1[0] - Math.sin(ang) * l * 0.95, y, k1[2] - Math.cos(ang) * l * 0.95 + 0.001],
       ang2 = 2.75 * c,
@@ -106,43 +88,37 @@ export function buildHand(left, pose = 'grip') {
     [0.056, 0.42],
     [0.0, 0.42]
   ]);
-  for (const [a, w] of [[0, 1.5]]) {
-    const q = new THREE.CylinderGeometry(0.056, 0.043, 0.2, 18, 1, false, -w / 2, w);
-    const pr = q.index ? q.toNonIndexed() : q;
-    pr.rotateX(Math.PI / 2);
-    pr.rotateZ(Math.PI + a);
-    pr.scale(1, 1, 1);
-    pr.translate(0, 0.001, 0.17);
-    pr.deleteAttribute('uv');
-    aa('plate', pr);
-    const t = new THREE.TorusGeometry(0.0445, 0.004, 6, 22);
-    t.translate(0, 0, 0.075);
-    t.deleteAttribute('uv');
-    aa('dark', t);
-  }
-  for (const [m, L] of Object.entries(ag)) arm.add(new THREE.Mesh(mergeGeometries(L), m === 'plate' ? HANDPLATE : MAT[m]));
-  for (const [m, L] of Object.entries(g)) grp.add(new THREE.Mesh(mergeGeometries(L), m === 'plate' ? HANDPLATE : MAT[m]));
-  grp.add(arm);
-  grp.userData.arm = arm;
-  if (!left && pose === 'grip') {
+  const plate = new THREE.CylinderGeometry(0.056, 0.043, 0.2, 18, 1, false, -0.75, 1.5).toNonIndexed();
+  plate.rotateX(Math.PI / 2);
+  plate.rotateZ(Math.PI);
+  plate.translate(0, 0.001, 0.17);
+  plate.deleteAttribute('uv');
+  aa('plate', plate);
+  const strap = new THREE.TorusGeometry(0.0445, 0.004, 6, 22);
+  strap.translate(0, 0, 0.075);
+  strap.deleteAttribute('uv');
+  aa('dark', strap);
+  const put = (to, lists) => {
+    for (const [m, L] of Object.entries(lists)) to.add(new THREE.Mesh(mergeGeometries(L), MAT[m]));
+    return to;
+  };
+  grp.userData.arm = put(arm, ag);
+  put(grp, g).add(arm);
+  if (trigger) {
     const ix = new THREE.Group();
     ix.position.set(0.037, 0.03, -0.004);
-    const f = {},
-      t = g;
-    for (const k in g) delete g[k];
+    delete g.plate;
+    g.glove = [];
     bone('glove', [0, 0, 0], [-0.004, 0.002, -0.034], 0.0112, 0.0108);
     bone('glove', [-0.004, 0.002, -0.034], [-0.017, -0.002, -0.056], 0.0106, 0.01);
     bone('glove', [-0.017, -0.002, -0.056], [-0.034, -0.006, -0.058], 0.0098, 0.009);
-    for (const [m, L] of Object.entries(g)) ix.add(new THREE.Mesh(mergeGeometries(L), MAT[m]));
-    grp.add(ix);
-    grp.userData.index = ix;
+    grp.add((grp.userData.index = put(ix, g)));
   }
   return grp;
 }
-export const HANDPLATE = wearMat({ color: 0x3a3d42, metalness: 0.1, roughness: 0.5 }, 0.7);
 const B = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(...x), V(...y), V(...z)));
 /** Hand bases: how the grip post (local y) and wrist direction (local z) sit in gun space. */
-export const BASIS = {
+const BASIS = {
   R: B([1, 0, 0], [0, 1, 0], [0, 0, 1]),
   U: B([0, 1, 0], [0, 0, -1], [-1, 0, 0]), // left palm below, fingers up the right side
   M: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.7, 0)), // left hand around a magazine, wrist to the left/back

@@ -81,7 +81,7 @@ const HIP = {
     p.dot(1.8);
   },
   /** drop marks for lobbed grenades */
-  arc(p, s) {
+  arc(p) {
     p.arc(20, PI * 1.15, PI * 1.85);
     p.lines([
       [-7, 14, 7, 14],

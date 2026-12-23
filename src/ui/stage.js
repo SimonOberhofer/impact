@@ -4,7 +4,8 @@ import { V, clamp, damp, smooth } from '../util.js';
 import { Avatar } from '../avatar.js';
 import { bare, weaponModel } from '../weapons/models.js';
 import { font } from './dom.js';
-const UP = V(0, 1, 0);
+const UP = V(0, 1, 0),
+  STILL = V();
 /** places in the line-up: [to the side, back], best ones first */
 const PLACES = [
   [0, 0],
@@ -97,7 +98,7 @@ export class Stage {
   cast(screen) {
     if (screen === 'lobby') {
       const G = this.game,
-        L = [...G.players.values()].sort((a, b) => (b === G.me) - (a === G.me) || a.bot - b.bot || a.id - b.id);
+        L = G.roster.sort((a, b) => (b === G.me) - (a === G.me) || a.bot - b.bot || a.id - b.id);
       return L.slice(0, 8).map(p => ({ key: p.id, color: G.colorOf(p), weapon: p.pri, name: p.name }));
     }
     return [{ key: 'me', color: this.set.color, weapon: this.set.pri }];
@@ -164,9 +165,7 @@ export class Stage {
         p,
         yaw,
         pitch: -0.05,
-        vx: 0,
-        vy: 0,
-        vz: 0,
+        v: STILL,
         grounded: true,
         crouch: a.in < 0.5 ? smooth(1 - Math.abs(a.in - 0.3) / 0.2) * 0.4 : 0,
         sliding: 0,

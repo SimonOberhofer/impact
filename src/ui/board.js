@@ -8,7 +8,7 @@ const row = (G, p) =>
 
 /** result: { text, sub } once the match is over */
 export function boardHtml(G, net, hud, result) {
-  const L = [...G.players.values()].sort((a, b) => (G.mode.team ? a.team - b.team : 0) || b.score - a.score || b.k - a.k || a.d - b.d),
+  const L = G.roster.sort((a, b) => (G.mode.team ? a.team - b.team : 0) || b.score - a.score || b.k - a.k || a.d - b.d),
     room = net.role ? `Room ${net.code}${G.isHost ? '' : `, ping ${net.rtt()} ms`}` : '';
   const body = G.mode.team
     ? [0, 1]

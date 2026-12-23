@@ -14,26 +14,22 @@ const fx = new FX(R.scene, W);
 const vm = new ViewModel(R, { play() {} });
 window.vm = vm;
 const cols = ['#e5484d', '#3e8bff', '#2fb67c', '#f2c230'];
-const st = [{ vz: 0 }, { vz: -6 }, { vz: -9, sprint: 1 }, { vz: -9, sliding: 1, crouch: 1 }];
+const st = [{ go: 0 }, { go: 6 }, { go: 9, sprint: 1 }, { go: 9, sliding: 1, crouch: 1 }];
 const avs = cols.map((q, i) => new Avatar(R.scene, q));
 window.av = () => {
   R.vmVisible = false;
   avs.forEach((a, i) => {
     const s = {
-      p: V(-2.4 + i * 1.6, 3.2 + (i == 3 ? 0 : 0), -1.9),
+      p: V(-2.4 + i * 1.6, 3.2, -1.9),
       yaw: Math.PI + 0.5,
       pitch: 0,
-      vx: 0,
-      vy: 0,
-      vz: 0,
+      v: V(),
       grounded: true,
       crouch: 0,
       weapon: ['m4', 'mp5', 'r870', 'awm'][i],
       ...st[i]
     };
-    const z = st[i].vz;
-    s.vx = -Math.sin(s.yaw) * -z;
-    s.vz = -Math.cos(s.yaw) * -z;
+    s.v.set(-Math.sin(s.yaw) * s.go, 0, -Math.cos(s.yaw) * s.go);
     for (let k = 0; k < 40 + i * 3; k++) a.update(0.016, s);
   });
   R.hfov = 60;

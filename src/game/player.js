@@ -60,6 +60,7 @@ export class Player {
     this.resistT = 0;
     this.heal = null; // steps still to come after a kill
     this.spotT = -9;
+    this.stepD = this.glowT = 0;
   }
   pub() {
     const { id, name, color, team, bot, alive, k, d, a, score, w, pri, spe, ult } = this;
@@ -76,8 +77,7 @@ export function headOf(s, out = V()) {
   return out.set(s.p.x + z * Math.sin(s.yaw), s.p.y + y + 0.58 * Math.cos(th), s.p.z + z * Math.cos(s.yaw));
 }
 export const chestOf = (s, out = V()) => out.set(s.p.x, s.p.y + 1.22 - 0.47 * s.crouch - 0.1 * (s.sliding ? 1 : 0), s.p.z);
-const a1 = V(),
-  b1 = V(),
+const b1 = V(),
   c1 = V(),
   w0 = V();
 /** closest approach between a ray and a segment: {t along ray, dist, point on segment} */

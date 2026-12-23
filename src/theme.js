@@ -4,7 +4,7 @@
 export const MATS = ['stone', 'floor', 'copper', 'dark', 'rock', 'glow', 'cloth', 'trim', 'paint', 'paint2', 'wood', 'leaf', 'water', 'facade'];
 
 /** Bounce colour per slot for the light bake. Values above 1 brighten interiors. */
-export const ALBEDO = {
+const ALBEDO = {
   stone: [0.62, 0.62, 0.62],
   floor: [0.5, 0.5, 0.5],
   copper: [0.35, 0.36, 0.38],
@@ -22,7 +22,7 @@ export const ALBEDO = {
 };
 
 /** Two colours per slot, mixed by the texture. */
-export const PAL = {
+const PAL = {
   stone: [
     [0.62, 0.62, 0.62],
     [0.46, 0.46, 0.47]
@@ -77,7 +77,7 @@ export const PAL = {
   ]
 };
 /** Texture (see surfaces.js) and metalness per slot. */
-export const TEX = {
+const TEX = {
   stone: 'brick',
   floor: 'tile',
   copper: 'copper',
@@ -92,7 +92,7 @@ export const TEX = {
   water: 'water',
   facade: 'facade'
 };
-export const METAL = {
+const METAL = {
   stone: 0,
   floor: 0,
   copper: 0.75,
@@ -108,7 +108,7 @@ export const METAL = {
   facade: 0.3
 };
 
-export const THEME = {
+const THEME = {
   sun: [0.62, 0.4, 0.36],
   sunCol: [2.6, 2.5, 2.4],
   sky: {

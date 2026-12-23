@@ -3,8 +3,7 @@ import { V } from './util.js';
 export class Nav {
   constructor(col, map) {
     this.col = col;
-    const S = (this.S = 1),
-      X = map.bounds.x,
+    const X = map.bounds.x,
       Z = map.bounds.z,
       dn = V(0, -1, 0),
       up = V(0, 1, 0);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V, rnd, clamp, lerp } from './util.js';
+import { V, rnd, lerp } from './util.js';
 import { FLASHCOL } from './weapons/data.js';
 const MAX = 2600,
   UP = V(0, 1, 0);

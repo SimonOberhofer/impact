@@ -33,7 +33,7 @@ export const Aim = {
     this.aim = r.hit ? { p: r.hit.p, crit: r.hit.crit && !r.hit.near, inR: r.hit.t < w.r1 * 0.92 } : null;
   },
   /** controller aim assist: friction near a target plus a share of its angular motion */
-  assist(I, dt) {
+  assist(I) {
     const o = this.cam.position,
       d = this.dir();
     let b = null,

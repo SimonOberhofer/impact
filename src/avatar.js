@@ -4,42 +4,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { bare, weaponModel } from './weapons/models.js';
 import { wearMat } from './weapons/materials.js';
 import { anchor } from './weapons/hands.js';
-import { solid } from './weapons/builder.js';
-import { V, clamp, damp, lerp, rnd, Spring } from './util.js';
+import { rbox, solid } from './weapons/builder.js';
+import { V, clamp, damp, rnd, Spring } from './util.js';
 
-const rbox = (w, h, d, b, x = 0, y = 0, z = 0, r) => {
-  const c = new THREE.BoxGeometry(w, h, d, 4, 4, 4),
-    P = c.attributes.position,
-    v = V(),
-    H = V(w / 2 - b, h / 2 - b, d / 2 - b),
-    nH = H.clone().negate();
-  for (let i = 0; i < P.count; i++) {
-    v.fromBufferAttribute(P, i);
-    const k = v.clone().clamp(nH, H);
-    v.sub(k);
-    const l = v.length();
-    if (l > 0) v.multiplyScalar(b / l);
-    v.add(k);
-    P.setXYZ(i, v.x, v.y, v.z);
-  }
-  c.computeVertexNormals();
-  if (r) c.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...r)));
-  c.translate(x, y, z);
-  return c;
-};
-const cap = (r, l, x = 0, y = 0, z = 0) => {
-  const c = new THREE.CapsuleGeometry(r, l, 4, 12);
-  c.translate(x, y, z);
-  return c;
-};
-const lat = (p, x = 0, y = 0, z = 0, n = 16) => {
-  const c = new THREE.LatheGeometry(
-    p.map(q => new THREE.Vector2(q[0], q[1])),
-    n
-  );
-  c.translate(x, y, z);
-  return c;
-};
 /** a limb or torso from [radius, height] rings, squashed front to back */
 const tube = (rings, depth = 1, x = 0, y = 0, z = 0, n = 18, arc = 0) => {
   const c = new THREE.LatheGeometry(
@@ -404,7 +371,6 @@ const THIGH = 0.43,
   UA = 0.28,
   FA = 0.29,
   q1 = new THREE.Quaternion(),
-  q2 = new THREE.Quaternion(),
   mm = new THREE.Matrix4();
 function ik(root, tgt, pole, a, b, A, B) {
   // bones hang along -y
@@ -560,7 +526,7 @@ export class Avatar {
     for (const n in this.b) this.b[n].scale.setScalar(1);
     this.g.visible = true;
   }
-  /** s: {p, yaw, pitch, vx, vy, vz, grounded, crouch, sliding, sprint, weapon} */
+  /** s: {p, v, yaw, pitch, grounded, crouch, sliding, sprint, weapon} */
   update(dt, s, visible = true) {
     this.flash = Math.max(0, this.flash - dt * 7);
     const f = this.flash;
@@ -612,8 +578,8 @@ export class Avatar {
       D = (k, v, r) => (S[k] = damp(S[k], v, r, dt)),
       sin = Math.sin(s.yaw),
       cos = Math.cos(s.yaw),
-      lx = s.vx * cos - s.vz * sin,
-      lz = s.vx * sin + s.vz * cos,
+      lx = s.v.x * cos - s.v.z * sin,
+      lz = s.v.x * sin + s.v.z * cos,
       spd = Math.hypot(lx, lz);
     D('spd', s.grounded && !s.sliding ? spd : 0, 14);
     D('crouch', s.crouch, 16);
@@ -659,7 +625,7 @@ export class Avatar {
         c = Math.cos(a),
         l = Math.max(0, Math.sin(a));
       const t = V(s2 * (0.12 + 0.03 * S.crouch) + dx * c * st, 0.075 + l * 0.2 * k, dz * c * st + (s2 > 0 ? 0.1 : -0.1) * (1 - k) * (1 + S.crouch));
-      t.lerp(V(s2 * 0.13, 0.27 + (s2 > 0 ? 0.13 : 0) + clamp(s.vy * 0.015, -0.12, 0.12), s2 > 0 ? 0.22 : -0.12), S.air * 0.9);
+      t.lerp(V(s2 * 0.13, 0.27 + (s2 > 0 ? 0.13 : 0) + clamp(s.v.y * 0.015, -0.12, 0.12), s2 > 0 ? 0.22 : -0.12), S.air * 0.9);
       t.lerp(V(s2 * 0.12, 0.1, s2 > 0 ? -0.72 : -0.22), S.slide);
       ik(hp, t, V(s2 * 0.12, 0.15, -1), THIGH, SHIN, this.b['th' + n], this.b['sh' + n]);
     }

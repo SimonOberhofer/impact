@@ -262,11 +262,12 @@ async function boot() {
             : { text: 'DEFEAT', sub: team ? 'Your team loses' : `${winner} wins` };
       sound.play(won ? 'win' : 'lose', { vol: 0.9 });
       $('dead').hidden = true;
+      hud.hush();
       menu.announce(result.text);
     },
     score() {
       if (game.mode.team || game.phase !== 'play' || matchPoint) return;
-      const t = [...game.players.values()].sort((a, b) => b.score - a.score)[0];
+      const t = game.roster.sort((a, b) => b.score - a.score)[0];
       if (t?.score !== game.mode.limit - 1) return;
       matchPoint = true;
       hud.toast('Match point', t.id === game.myId ? 'One more!' : `${t.name} needs one more`);
@@ -351,7 +352,7 @@ async function boot() {
   let last = performance.now(),
     simLast = last;
   const step = (dt, vis) => {
-    let I = input.poll(dt);
+    let I = input.poll();
     if (menu.screen !== null || chatOpen || !$('click').hidden) I = input.idle(I);
     game.update(dt, vis);
     if (inMatch()) local.update(dt, I);

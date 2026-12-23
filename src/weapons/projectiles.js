@@ -1,5 +1,4 @@
-// Meshes for everything that flies or lies around: grenades, rockets, ammo boxes and tags.
-import * as THREE from 'three';
+// Meshes for everything that flies or lies around: grenades, rockets and ammo boxes.
 import { Build } from './builder.js';
 import { glowMat } from './materials.js';
 
@@ -53,26 +52,4 @@ export function ammoMesh() {
   );
   for (const s of [-1, 1]) b.box('glow', s * 0.086, 0.0, 0, 0.003, 0.018, 0.2, 0.001);
   return b.done({}).group;
-}
-/** a pair of dog tags on a chain, tinted in the colour of the fallen team */
-export function tagMesh(color) {
-  const g = new THREE.Group(),
-    m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.6, metalness: 0.6, roughness: 0.35 }),
-    s = new THREE.Shape();
-  s.absarc(0, 0.13, 0.09, 0, Math.PI, false);
-  s.absarc(0, -0.13, 0.09, Math.PI, Math.PI * 2, false);
-  const hole = new THREE.Path();
-  hole.absarc(0, 0.16, 0.02, 0, Math.PI * 2, true);
-  s.holes.push(hole);
-  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2, curveSegments: 14 });
-  for (const [x, r] of [
-    [-0.03, 0.18],
-    [0.04, -0.22]
-  ]) {
-    const t = new THREE.Mesh(geo, m);
-    t.position.set(x, 0, x * 0.6);
-    t.rotation.z = r;
-    g.add(t);
-  }
-  return g;
 }

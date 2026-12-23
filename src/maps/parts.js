@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { V, rng } from '../util.js';
-export const parts = kit => {
-  const { box, cyl, glow, add, xf } = kit,
+/** seed and facets only change the shape of rocks and leaves */
+export const parts = (kit, { seed = 11, facets = false } = {}) => {
+  const { box, cyl, add, xf } = kit,
     deco = { solid: false };
   /** waist-high cover with a metal cap, h is the total height */
   const cover = (x, z, w, d, h = 1.15, y = 0, o = {}) => {
@@ -60,8 +61,8 @@ export const parts = kit => {
     cyl(x, y + r - 0.1, z, 0.09, 0.03, r * 0.55, 12, 'trim', { ...o, ...deco });
   };
   /** irregular floating rock with a flat top */
-  const rk = rng(11);
-  const rock = (x, y, z, sx, sy, sz, solid = false, top = 0.25) => {
+  const rk = rng(seed);
+  const rock = (x, y, z, sx, sy, sz) => {
     let g = new THREE.IcosahedronGeometry(1, 3);
     const p = g.attributes.position,
       o = [rk() * 9, rk() * 9, rk() * 9];
@@ -72,14 +73,15 @@ export const parts = kit => {
           Math.sin(v.x * 11 + o[1]) * Math.sin(v.z * 12 + o[0]) * 0.1,
         low = v.y < 0 ? 1 + 0.45 * v.y : 1;
       v.multiplyScalar(1 + n);
-      if (v.y > top) v.y = top;
+      if (v.y > 0.25) v.y = 0.25;
       p.setXYZ(i, x + v.x * sx * low, y + v.y * sy, z + v.z * sz * low);
     }
     g.deleteAttribute('uv');
     g.deleteAttribute('normal');
+    if (facets) g.computeVertexNormals();
     g = mergeVertices(g);
     g.computeVertexNormals();
-    add(g, 'rock', { sym: false, solid });
+    add(g, 'rock', { sym: false, solid: false });
   };
   /** shipping container, 7 x 3 x 2.9 m. open: hollow with both ends open, so it works as a tunnel */
   const container = (x, z, axis, { y = 0, mat = 'paint', open = false, len = 7, ...o } = {}) => {
