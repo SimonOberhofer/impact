@@ -1,13 +1,14 @@
 import { clamp } from './util.js';
+import { Keys, SLOTS, VOTE_PAD } from './keys.js';
 /** Keyboard, mouse and gamepad folded into one per-frame state. */
 export class Input {
   constructor(canvas, set) {
     this.set = set;
+    this.keys = new Keys(set);
     this.k = new Set();
     this.edge = new Set();
     this.dx = this.dy = 0;
     this.mb = [0, 0, 0];
-    this.wheel = 0;
     this.locked = false;
     this.typing = false;
     this.pad = null;
@@ -24,7 +25,10 @@ export class Input {
       this.usingPad = false;
       this.onKey?.(e);
     });
-    addEventListener('keyup', e => this.k.delete(e.code));
+    addEventListener('keyup', e => {
+      this.k.delete(e.code);
+      if (this.locked && e.key === 'Alt') e.preventDefault(); // or the menu bar of the browser opens
+    });
     addEventListener('blur', () => {
       this.k.clear();
       this.mb = [0, 0, 0];
@@ -49,7 +53,7 @@ export class Input {
     addEventListener(
       'wheel',
       e => {
-        if (this.locked) this.wheel += Math.sign(e.deltaY);
+        if (this.locked && e.deltaY) this.edge.add(e.deltaY > 0 ? 'WD' : 'WU');
       },
       { passive: true }
     );
@@ -81,31 +85,58 @@ export class Input {
   unlock() {
     if (document.pointerLockElement) document.exitPointerLock();
   }
+  /** a key of this action is down; the wheel counts for one frame */
+  held(action) {
+    const [a, b] = this.keys.map[action];
+    return this.down(a) || this.down(b);
+  }
+  down(c) {
+    if (!c) return false;
+    if (c === 'WU' || c === 'WD') return this.edge.has(c);
+    return /^M\d$/.test(c) ? !!this.mb[c[1]] : this.k.has(c);
+  }
+  /** a key of this action went down since the last frame */
+  hit(action) {
+    const [a, b] = this.keys.map[action];
+    return this.edge.has(a) || this.edge.has(b);
+  }
+  /** the key of an action as a small plate, for the device in use; empty when there is none */
+  hint(action, short) {
+    return this.keys.kbd(this.keys.of(action, this.usingPad), short);
+  }
+  /** the same as plain text */
+  press(action) {
+    const c = this.keys.of(action, this.usingPad);
+    return c ? 'Press ' + this.keys.name(c) : 'No key set';
+  }
+  voteHint(i) {
+    return this.usingPad ? this.keys.kbd(VOTE_PAD[i]) : this.hint(SLOTS[i]);
+  }
   poll() {
-    const K = this.k,
-      E = this.edge,
-      d = (...c) => c.some(x => K.has(x)),
-      e = (...c) => c.some(x => E.has(x)),
+    const d = a => this.held(a),
+      e = a => this.hit(a),
+      slot = SLOTS.findIndex(e),
       o = {
-        x: (d('KeyD', 'ArrowRight') ? 1 : 0) - (d('KeyA', 'ArrowLeft') ? 1 : 0),
-        z: (d('KeyS', 'ArrowDown') ? 1 : 0) - (d('KeyW', 'ArrowUp') ? 1 : 0),
-        jump: e('Space'),
-        sprint: d('ShiftLeft', 'ShiftRight'),
-        crouch: d('KeyC', 'ControlLeft'),
-        crouchEdge: e('KeyC', 'ControlLeft'),
-        fire: !!this.mb[0],
-        fireEdge: e('M0'),
-        ads: !!this.mb[2],
-        adsEdge: e('M2'),
-        reload: e('KeyR'),
-        melee: e('KeyV', 'KeyE', 'M3', 'M4'),
-        grenade: e('KeyQ', 'KeyG'),
-        super: e('KeyF'),
-        inspect: e('KeyX'),
-        slot: e('Digit1') ? 0 : e('Digit2') ? 1 : e('Digit3') ? 2 : -1,
-        vote: e('Digit1') ? 0 : e('Digit2') ? 1 : e('Digit3') ? 2 : -1,
-        swap: this.wheel,
-        score: d('Tab'),
+        x: d('right') - d('left'),
+        z: d('back') - d('forward'),
+        jump: e('jump'),
+        sprint: d('sprint'),
+        crouch: d('crouch'),
+        crouchEdge: e('crouch'),
+        fire: d('fire'),
+        fireEdge: e('fire'),
+        ads: d('ads'),
+        adsEdge: e('ads'),
+        reload: e('reload'),
+        melee: e('melee'),
+        grenade: e('grenade'),
+        super: e('super'),
+        inspect: e('inspect'),
+        chat: e('chat'),
+        slot,
+        vote: slot < 3 ? slot : -1,
+        swap: e('next') - e('prev'),
+        score: d('score'),
         lx: this.dx,
         ly: this.dy,
         pad: false,
@@ -113,8 +144,7 @@ export class Input {
         py: 0
       };
     this.dx = this.dy = 0;
-    this.wheel = 0;
-    E.clear();
+    this.edge.clear();
     let g = null;
     try {
       for (const q of navigator.getGamepads?.() || [])
@@ -126,7 +156,9 @@ export class Input {
     if (g) {
       const P = this.padPrev,
         b = i => g.buttons[i]?.pressed || g.buttons[i]?.value > 0.3,
-        be = i => b(i) && !P[i],
+        all = (c, f) => !!c && c.split('+').every(q => f(+q.slice(1))),
+        down = a => all(this.keys.map[a][2], b),
+        hit = a => down(a) && !all(this.keys.map[a][2], i => P[i]),
         dz = (x, y, z) => {
           const l = Math.hypot(x, y);
           if (l < z) return [0, 0];
@@ -144,26 +176,20 @@ export class Input {
         }
         o.px = rx;
         o.py = ry;
-        if (be(10)) this.ps = true;
+        if (hit('sprint')) this.ps = true;
         if (Math.hypot(mx, my) < 0.4 || my > -0.2) this.ps = false;
         o.sprint ||= !!this.ps;
-        o.jump ||= be(0);
-        o.crouch ||= b(1);
-        o.crouchEdge ||= be(1);
-        o.reload ||= be(2);
-        if (be(3)) o.swap = 1;
-        o.grenade ||= be(4);
-        o.melee ||= be(5) || be(11);
-        o.ads ||= b(6);
-        o.adsEdge ||= be(6);
-        o.fire ||= b(7);
-        o.fireEdge ||= be(7);
-        o.score ||= b(8);
-        if (b(4) && b(5)) o.super = true;
-        if (be(12)) o.inspect = true;
-        if (be(9)) this.onPadStart?.();
-        if (be(15)) o.slot = 2;
-        [14, 12, 15].forEach((b, i) => be(b) && (o.vote = i));
+        for (const a of ['jump', 'reload', 'grenade', 'melee', 'inspect']) o[a] ||= hit(a);
+        for (const a of ['crouch', 'ads', 'fire']) {
+          o[a] ||= down(a);
+          o[a + 'Edge'] ||= hit(a);
+        }
+        for (const a of ['score', 'super']) o[a] ||= down(a);
+        if (hit('next')) o.swap = 1;
+        if (hit('prev')) o.swap = -1;
+        SLOTS.forEach((a, i) => hit(a) && (o.slot = i));
+        VOTE_PAD.forEach((c, i) => all(c, b) && !all(c, j => P[j]) && (o.vote = i));
+        if (b(9) && !P[9]) this.onPadStart?.();
       }
       this.padPrev = g.buttons.map((_, i) => b(i));
       this.pad = g;

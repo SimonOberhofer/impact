@@ -2,6 +2,7 @@
 import { COLORS, MODES } from './game/player.js';
 import { DEFAULT_LOADOUT, ULTS, WEAPONS } from './weapons/data.js';
 import { MAPS } from './maps/index.js';
+import { ACTIONS, RESERVED } from './keys.js';
 import { pick } from './util.js';
 const KEY = 'impact',
   OLD = 'nachglut';
@@ -29,7 +30,9 @@ const DEFAULTS = {
   roomBots: 0, // in a room with friends
   skill: 1,
   vote: false, // in a room: everybody chooses the next map
-  map: '' // empty: a different one every round
+  map: '', // empty: a different one every round
+  keys: {}, // see keys.js
+  labels: {}
 };
 
 function read(key) {
@@ -49,6 +52,11 @@ export function loadSettings() {
   if (!COLORS.includes(S.color)) S.color = DEFAULTS.color;
   if (!MAPS.some(m => m.id === S.map)) S.map = '';
   if (!Object.hasOwn(MODES, S.mode)) S.mode = DEFAULTS.mode;
+  const fits = c => typeof c === 'string' && c.length < 24 && !RESERVED.test(c);
+  S.keys = Object.fromEntries(
+    Object.entries(S.keys || {}).filter(([a, L]) => Object.hasOwn(ACTIONS, a) && Array.isArray(L) && L.length === 3 && L.every(fits))
+  );
+  S.labels = Object.fromEntries(Object.entries(S.labels || {}).filter(([, c]) => typeof c === 'string' && [...c].length === 1));
   S.named = !!S.name.trim(); // chosen by the player, not by us
   S.name = S.name.trim().slice(0, 16) || pick(['Ace', 'Viper', 'Echo', 'Nova', 'Ghost', 'Maverick']);
   return S;

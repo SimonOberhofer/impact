@@ -10,7 +10,7 @@ export const Ultimate = {
     this.sup = Math.min(1, this.sup + dt / U.cd);
     if (was >= 1 || this.sup < 1) return;
     this.sound.play('heavy', { vol: 0.5, rate: 1.5 });
-    this.hud.toast(`${U.name} ready`, 'Press F');
+    this.hud.toast(`${U.name} ready`, this.input.press('super'));
   },
   castUlt() {
     const u = this.ult;

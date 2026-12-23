@@ -1,4 +1,4 @@
-// Settings and the table of controls.
+// The settings. The page for the keys lives in controls.js.
 import { $ } from './dom.js';
 
 const pct = v => Math.round(v * 100) + ' %',
@@ -57,29 +57,4 @@ export function buildSettings({ set: S, save, sound, R }) {
     R.setQuality(S.quality);
     save();
   };
-}
-
-const k = (...L) => L.map(n => `<kbd>${n}</kbd>`).join(' ');
-const CONTROLS = [
-  ['Move', k('W', 'A', 'S', 'D'), 'Left stick'],
-  ['Sprint', k('Shift'), 'Press left stick'],
-  ['Jump, again in the air', k('Space'), k('A')],
-  ['Crouch, slide while sprinting', k('C', 'Ctrl'), k('B')],
-  ['Shoot', 'Left mouse', k('RT')],
-  ['Aim', 'Right mouse', k('LT')],
-  ['Reload', k('R'), k('X')],
-  ['Switch weapon', k('1', '2', '3') + ' or wheel', k('Y')],
-  ['Frag grenade', k('Q'), k('LB')],
-  ['Melee, pulls you in', k('E', 'V'), k('RB')],
-  ['Ultimate when charged', k('F'), k('LB') + ' + ' + k('RB')],
-  ['Inspect weapon', k('X'), 'D-pad up'],
-  ['Scoreboard', k('Tab'), 'View'],
-  ['Skip a replay', k('Space') + ' or left mouse', k('A')],
-  ['Chat', k('T'), '']
-];
-export function buildControls() {
-  $('keys').innerHTML = [['', '<em>Keyboard</em>', '<em>Controller</em>'], ...CONTROLS]
-    .flat()
-    .map(t => `<span>${t}</span>`)
-    .join('');
 }

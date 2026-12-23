@@ -179,7 +179,7 @@ export class Local {
     } else if (k.y === 'heavy') {
       this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: WEAPONS[HEAVY].reserve };
       this.slots[2] = HEAVY;
-      this.hud.toast(WEAPONS[HEAVY].name, 'Press 3 or scroll');
+      this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
       this.sup = Math.min(1, this.sup + 0.05);
     }
   }
