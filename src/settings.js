@@ -28,6 +28,7 @@ const DEFAULTS = {
   bots: 5, // against the computer
   roomBots: 0, // in a room with friends
   skill: 1,
+  vote: false, // in a room: everybody chooses the next map
   map: '' // empty: a different one every round
 };
 
@@ -48,6 +49,7 @@ export function loadSettings() {
   if (!COLORS.includes(S.color)) S.color = DEFAULTS.color;
   if (!MAPS.some(m => m.id === S.map)) S.map = '';
   if (S.mode !== 'tdm') S.mode = 'ffa';
+  S.named = !!S.name.trim(); // chosen by the player, not by us
   S.name = S.name.trim().slice(0, 16) || pick(['Ace', 'Viper', 'Echo', 'Nova', 'Ghost', 'Maverick']);
   return S;
 }

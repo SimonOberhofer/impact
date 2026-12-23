@@ -2,7 +2,6 @@
 import { V, clamp, rnd, pick } from '../util.js';
 import { WEAPONS, PRIMARY, SPECIAL, BLAST, DEFAULT_LOADOUT, KILL_HEAL, LATE, ULTS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
-import { MAPS } from '../maps/index.js';
 import { CAM_TIME } from '../replay.js';
 import { COLORS, Player, chestOf, limitFor, r2, r3 } from './player.js';
 
@@ -13,7 +12,9 @@ const loadout = m => ({
   ult: Object.hasOwn(ULTS, m.ult) ? m.ult : DEFAULT_LOADOUT.ult
 });
 /** seconds the scoreboard stays up after a match */
-const BOARD_TIME = 8;
+const BOARD_TIME = 8,
+  /** and longer still when the next map is put to the vote */
+  VOTE_TIME = 4;
 const num = x => Number.isFinite(x),
   vec = a => Array.isArray(a) && a.length >= 3 && a.slice(0, 3).every(num);
 
@@ -61,6 +62,9 @@ const REQUESTS = {
   team(p, m) {
     if (this.phase !== 'play' && this.mode.team) this.setTeam(p.id, m.t ? 1 : 0);
   },
+  vote(p, m) {
+    if (this.phase !== 'play') this.castVote(p, m.i);
+  },
   chat(p, m) {
     const t = String(m.t || '')
       .slice(0, 120)
@@ -70,21 +74,17 @@ const REQUESTS = {
 };
 
 export const Host = {
-  /** a map that suits the head count, avoiding the one just played */
-  pickMap(not) {
-    const n = this.players.size,
-      fit = MAPS.filter(m => n >= m.players[0] && n <= m.players[1]),
-      L = (fit.length > 1 ? fit : fit.length && fit[0].id !== not ? fit : MAPS).filter(m => m.id !== not);
-    return (L.length ? pick(L) : MAPS[0]).id;
-  },
   // ---------- lobby and roster (host)
   openLobby(me) {
     this.isHost = true;
-    this.myId = 0;
+    this.myId = this.hostId = 0;
+    this.hold = false;
+    this.gone.clear();
     this.clear();
     this.phase = 'lobby';
     this.addPlayer(0, me);
     this.fillBots();
+    if (this.cfg.rot === 2) this.openVote();
   },
   addPlayer(id, o) {
     const p = new Player(id, o);
@@ -151,15 +151,22 @@ export const Host = {
     }
   },
   drop(id) {
-    if (this.players.has(id)) this.emit({ k: 'leave', id });
+    const p = this.players.get(id);
+    if (!p) return;
+    if (!p.bot) this.gone.set(id, p); // may come back
+    this.emit({ k: 'leave', id });
   },
   init() {
     return {
       k: 'init',
       cfg: this.cfg,
+      host: this.myId,
+      hold: this.hold,
+      vote: this.vote,
       ph: this.phase,
       left: this.left,
       wait: this.wait,
+      next: this.nextIn,
       ts: this.teamScore,
       pl: this.roster.map(p => p.pub()),
       pk: [...this.picks.values()].map(k => ({ i: k.i, y: k.y, p: r3(k.p) }))
@@ -168,7 +175,7 @@ export const Host = {
   start() {
     this.cfg = { ...this.cfg, limit: 0 };
     this.fillBots();
-    if (this.cfg.rot) this.cfg.map = this.pickMap(this.played);
+    if (this.cfg.rot) this.cfg.map = this.cfg.rot === 2 && this.vote ? this.countVotes() : pick(this.fitting(this.played));
     this.played = this.cfg.map;
     if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);
     for (const p of this.players.values()) {
@@ -178,6 +185,7 @@ export const Host = {
     this.teamScore = [0, 0];
     this.left = this.mode.team ? 480 : 360;
     this.phase = 'play';
+    this.gone.clear();
     this.heavyAt = 30;
     this.matchT = 0;
     this.emit({ k: 'start', cfg: this.cfg, left: this.left });
@@ -197,6 +205,10 @@ export const Host = {
       if (Object.hasOwn(REQUESTS, m.k)) REQUESTS[m.k].call(this, p, m);
     } else if (m.k === 'hello') this.welcome(id, m);
   },
+  evictBot() {
+    const b = this.roster.filter(q => q.bot).pop();
+    if (b) this.drop(b.id);
+  },
   /** somebody new: takes the place of a bot if the room is full */
   welcome(id, m) {
     const name =
@@ -204,8 +216,13 @@ export const Host = {
         .replace(/[^\p{L}\p{N} _.\-!?]/gu, '')
         .trim()
         .slice(0, 16) || 'Guest';
-    const bots = this.roster.filter(q => q.bot);
-    if (this.players.size >= 8 && bots.length) this.drop(bots[bots.length - 1].id);
+    const seat = this.seatOf(m, name);
+    if (this.players.size >= 8 && !this.players.has(seat?.id)) this.evictBot();
+    if (seat) {
+      Object.assign(seat, loadout(m));
+      this.resume(seat, id, m);
+      return this.fillBots();
+    }
     const p = this.addPlayer(id, { name, color: COLORS.includes(m.color) ? m.color : COLORS[id % 10], ...loadout(m) });
     this.net.send(id, { ...this.init(), you: id });
     this.net.ready(id);
@@ -320,9 +337,10 @@ export const Host = {
       top = team ? Math.max(a, b) : Math.max(...this.roster.map(p => p.score));
     if (this.phase !== 'play' || (top < limit && this.left > 0)) return;
     this.phase = 'end';
-    const s = this.replay.finaleTime + BOARD_TIME;
+    const s = this.replay.finaleTime + BOARD_TIME + (this.cfg.rot === 2 ? VOTE_TIME : 0);
     this.endAt = this.time + s;
     this.emit({ k: 'end', s, win: team ? (a === b ? -1 : a > b ? 0 : 1) : this.roster.sort((p, q) => q.score - p.score || p.d - q.d)[0].id });
+    if (this.cfg.rot === 2) this.openVote();
   },
   spawnPoint(p) {
     let best = null,

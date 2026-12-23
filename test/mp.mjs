@@ -181,6 +181,6 @@ await H.evaluate(() => NG.game.emit({ k: 'lobby' }));
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 4000 });
 ok(1, 'back to lobby');
 await H.click('#bLeave');
-await C.waitForFunction(() => /host/.test(document.getElementById('stat').textContent) && NG.game.phase === 'menu', null, { timeout: 9000 });
-ok(1, 'host leaving is explained');
+await C.waitForFunction(() => NG.game.isHost && NG.game.phase === 'lobby' && !NG.game.hold, null, { timeout: 15000 });
+ok(1, 'the guest takes over when the host leaves');
 await closeAll();

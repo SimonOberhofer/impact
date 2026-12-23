@@ -8,11 +8,16 @@ the players' browsers connect to each other directly.
 Open `impact.html` in a current Chrome, Edge or Firefox.
 
 - **Play** starts a match against bots right away.
-- **Create room** shows a six-character code. Friends open the same file, choose **Join room** and type it in.
+- **Create room** shows a six-character code. A click on it copies an invite link, which leads friends straight into the room.
+  They can also open the website or the file, choose **Join room** and type the code in.
 
-Both sides need the same version of the file. The connection is WebRTC. Public relays only pass on the
+The website is https://simonoberhofer.github.io/impact/. Every push to `main` updates it (`.github/workflows/pages.yml`).
+The file works without it. People on the website and with the file can share a room as long as both show the same version.
+
+The connection is WebRTC. Public relays only pass on the
 handshake (encrypted with a key derived from the room code); the match itself runs between the players,
-and whoever opened the room is the host. As with any direct connection, players can see each other's IP address.
+and whoever opened the room is the host. When the host leaves, the player with the best connection takes over and the match
+goes on; after a crash that takes about ten seconds. As with any direct connection, players can see each other's IP address.
 Very strict routers can refuse it, there is no fallback server.
 
 ## Building
@@ -38,6 +43,7 @@ After changing a map, bake its light again: `node bake.mjs <map id> 64`.
 | `src/maps/`, `src/mapkit.js`, `src/surfaces.js`, `src/theme.js` | maps, their building blocks and materials                                                            |
 | `src/world.js`, `src/backdrop.js`                               | the loaded map with its light, and the sky and sea around it                                         |
 | `src/net.js`                                                    | signalling and WebRTC links                                                                          |
+| `src/room.js`, `src/game/handover.js`                           | opening, joining, coming back, and the change of host                                                |
 | `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                                                           |
 
 Balance lives in `src/weapons/data.js`: weapons, abilities, ultimates (`ULTS`) and healing after a kill (`KILL_HEAL`).
@@ -57,5 +63,5 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
 that must not change the game can be checked against the version before it.
 
-`test/mp.mjs` and `test/mpmaps.mjs` connect real browser pages and need a local MQTT broker (9001),
+`test/mp.mjs`, `test/mpmaps.mjs`, `test/invite.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
 a PeerServer (9002) and `dist/dev.html` served on port 9003.

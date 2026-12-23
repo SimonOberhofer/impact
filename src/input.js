@@ -103,6 +103,7 @@ export class Input {
         super: e('KeyF'),
         inspect: e('KeyX'),
         slot: e('Digit1') ? 0 : e('Digit2') ? 1 : e('Digit3') ? 2 : -1,
+        vote: e('Digit1') ? 0 : e('Digit2') ? 1 : e('Digit3') ? 2 : -1,
         swap: this.wheel,
         score: d('Tab'),
         lx: this.dx,
@@ -162,6 +163,7 @@ export class Input {
         if (be(12)) o.inspect = true;
         if (be(9)) this.onPadStart?.();
         if (be(15)) o.slot = 2;
+        [14, 12, 15].forEach((b, i) => be(b) && (o.vote = i));
       }
       this.padPrev = g.buttons.map((_, i) => b(i));
       this.pad = g;
@@ -170,7 +172,7 @@ export class Input {
   }
   /** the same state with everything released, for menus and chat; the scoreboard key stays */
   idle(o) {
-    const n = { slot: -1, swap: 0, score: o.score, pad: o.pad };
+    const n = { slot: -1, vote: -1, swap: 0, score: o.score, pad: o.pad };
     for (const k in o) if (!(k in n)) n[k] = typeof o[k] === 'number' ? 0 : false;
     return n;
   }

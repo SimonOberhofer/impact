@@ -11,6 +11,22 @@ export const MODES = {
 };
 /** kills needed in a free-for-all, by head count */
 export const limitFor = n => (n <= 2 ? 10 : n <= 4 ? 15 : 20);
+/** what only the host knows about a player. Whoever takes over the room gets it; plain values only, times in game.time */
+export const CARRY = [
+  'streak',
+  'multi',
+  'lastKill',
+  'lastHit',
+  'diedAt',
+  'respawnAt',
+  'readyAt',
+  'safe',
+  'resist',
+  'resistT',
+  'driveT',
+  'heal',
+  'nem'
+];
 export const r2 = x => Math.round(x * 100) / 100,
   r3 = p => [r2(p.x), r2(p.y), r2(p.z)];
 const zero = () => ({
@@ -66,6 +82,14 @@ export class Player {
     this.heal = null; // steps still to come after a kill
     this.spotT = -9;
     this.stepD = this.glowT = 0;
+  }
+  /** forgets how the others were seen so far: their positions now come over another way, with other clocks */
+  resync() {
+    this.buf = [];
+    this.raw = this.off = null;
+    this.lastT = undefined;
+    this.jit = 20;
+    this.iv = this.dl = this.pend = 0;
   }
   /** k: kills on that player, run: how many of them since that player last struck back */
   against(id) {

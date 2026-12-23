@@ -3,6 +3,8 @@
 import esbuild from 'esbuild';
 import fs from 'fs';
 import zlib from 'zlib';
+import { createHash } from 'crypto';
+import { execSync } from 'child_process';
 const dev = process.argv.includes('--dev');
 
 const blobs = [];
@@ -29,6 +31,27 @@ const packLight = {
     });
   }
 };
+// players can only meet when their games follow the same rules: a fingerprint of all code decides that
+const print = createHash('sha256');
+for (const f of fs.readdirSync('src', { recursive: true }).sort()) if (f.endsWith('.js')) print.update(fs.readFileSync('src/' + f));
+const BUILD = print.digest('hex').slice(0, 10);
+// shown in the menu: number and day of the last commit, so the file and the website say the same
+const git = s =>
+  execSync('git ' + s, { stdio: ['ignore', 'pipe', 'ignore'] })
+    .toString()
+    .trim();
+let RELEASE = 'Test version';
+try {
+  const day = new Date(git('log -1 --format=%cI')).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Europe/Berlin'
+  });
+  RELEASE = `Version ${git('rev-list --count HEAD')}, ${day}`;
+} catch {
+  // not a git checkout
+}
 const r = await esbuild.build({
   entryPoints: ['src/main.js'],
   bundle: true,
@@ -36,7 +59,7 @@ const r = await esbuild.build({
   format: 'iife',
   target: 'es2022',
   write: false,
-  define: { DEV: String(dev) },
+  define: { DEV: String(dev), BUILD: JSON.stringify(BUILD), RELEASE: JSON.stringify(RELEASE) },
   legalComments: 'none',
   plugins: dev ? [] : [packLight]
 });

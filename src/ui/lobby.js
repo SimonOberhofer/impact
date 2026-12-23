@@ -5,6 +5,8 @@ import { MAPS } from '../maps/index.js';
 import { $ } from './dom.js';
 import { icon } from './icons.js';
 import { SKILLS, swatch } from './menu.js';
+import { castFrom, voteHtml } from './vote.js';
+import { inviteLink } from '../room.js';
 
 export class Lobby {
   constructor({ game, net, set, save }) {
@@ -13,11 +15,10 @@ export class Lobby {
     $('bTeam').onclick = () => game.req({ k: 'team', t: 1 - game.me.team });
   }
   async copy() {
-    const { code } = this.net,
-      link = /^https?:/.test(location.protocol) ? location.href.split('#')[0] + '#' + code : null;
-    let t = link ? 'Invite link copied' : 'Code copied';
+    if (!this.net.code) return;
+    let t = 'Invite link copied. Send it to your friends.';
     try {
-      await navigator.clipboard.writeText(link || code);
+      await navigator.clipboard.writeText(inviteLink(this.net.code));
     } catch {
       t = 'Copying is blocked here, please type the code';
     }
@@ -36,12 +37,13 @@ export class Lobby {
     const { game, net } = this;
     $('lstat').textContent =
       this.flash ||
+      this.hold ||
       (!game.isHost
         ? 'Waiting for the host to start.'
         : !net.role
           ? ''
           : net.sig?.up
-            ? 'Room is open. Your friends enter this code under Join room.'
+            ? 'Room is open. Click the code to copy an invite link, or let your friends type it in.'
             : this.offline
               ? 'No connection to the matchmaking service. Check your internet or ad blocker.'
               : 'Opening the room');
@@ -53,7 +55,7 @@ export class Lobby {
       team = game.mode.team;
     $('codeB').innerHTML = `<span>${esc(net.code || '------')}</span>${icon('copy')}`;
     const line = p =>
-      `<div class="pl">${swatch(game.colorOf(p))}<b>${esc(p.name)}</b>${p.id === game.myId ? icon('you') : ''}${p.id === 0 ? icon('host') : p.bot ? icon('bot') : ''}</div>`;
+      `<div class="pl">${swatch(game.colorOf(p))}<b>${esc(p.name)}</b>${p.id === game.myId ? icon('you') : ''}${p.id === game.hostId ? icon('host') : p.bot ? icon('bot') : ''}</div>`;
     $('roster').innerHTML = team
       ? [0, 1]
           .map(
@@ -67,7 +69,7 @@ export class Lobby {
       : L.map(line).join('');
     this.rules(L);
     $('bStart').hidden = !game.isHost;
-    $('bStart').disabled = L.length < 2;
+    $('bStart').disabled = L.length < 2 || game.hold;
     $('bStart').textContent = L.length < 2 ? 'Waiting for players' : 'Start match';
     $('bTeam').hidden = !team;
     this.status();
@@ -87,7 +89,12 @@ export class Lobby {
         ['ffa', MODES.ffa.name],
         ['tdm', 'Teams']
       ]) +
-      seg('Map', 'msel', C.rot ? '' : C.map, [['', 'Random'], ...MAPS.map(m => [m.id, m.name])]) +
+      seg('Map', 'msel', C.rot === 2 ? 'vote' : C.rot ? '' : C.map, [
+        ['', 'Random'],
+        ['vote', 'Vote'],
+        ...(game.vote ? [['pick', 'Choose one']] : MAPS.map(m => [m.id, m.name])) // the pictures need the room of the list
+      ]) +
+      (game.vote ? `<div class="vote">${voteHtml(game)}</div>` : '') +
       seg(
         'Bots',
         'bots',
@@ -101,13 +108,15 @@ export class Lobby {
         SKILLS.map((n, i) => [i, n])
       ) +
       `<p>${L.length < 2 ? 'With two players it is a duel.' : esc(game.mode.desc)}</p>`;
+    castFrom($('cfg'), game);
     if (host)
-      for (const b of $('cfg').querySelectorAll('button'))
+      for (const b of $('cfg').querySelectorAll('.seg button'))
         b.onclick = () => {
           const { k, v } = b.dataset;
           if (k === 'msel') {
-            set.map = v;
-            game.cfg = { ...C, rot: v ? 0 : 1, map: v || C.map };
+            set.vote = v === 'vote';
+            set.map = set.vote ? '' : v === 'pick' ? C.map : v;
+            game.cfg = { ...C, rot: set.vote ? 2 : set.map ? 0 : 1, map: set.map || C.map };
           } else {
             const val = k === 'mode' ? v : +v;
             game.cfg = { ...C, [k]: val };

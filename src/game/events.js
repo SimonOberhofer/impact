@@ -6,20 +6,45 @@ import { Player, chestOf } from './player.js';
 /** called with the game as `this` */
 export const EVENTS = {
   init(e) {
+    // the same seat in the same match: a change of host or a lost connection, so what is on screen may stay
+    const same = this.hold && e.you === this.myId && e.ph === this.phase && e.cfg.map === this.world.id;
+    if (same) for (const p of this.roster) e.pl.some(q => q.id === p.id) || EVENTS.leave.call(this, { id: p.id });
+    else this.clear();
     this.cfg = e.cfg;
     this.setMap(e.cfg.map);
     this.phase = e.ph;
     this.left = e.left;
     this.wait = e.wait;
+    this.nextIn = e.next;
     this.teamScore = e.ts;
     this.myId = e.you;
-    for (const p of e.pl) {
-      const q = new Player(p.id, p);
-      q.s.p.set(...p.p);
-      this.players.set(p.id, q);
+    this.hostId = e.host;
+    this.hold = e.hold;
+    this.vote = e.vote;
+    for (const { p: at, ...o } of e.pl) {
+      const q = this.players.get(o.id) || new Player(o.id, o);
+      Object.assign(q, o, { brain: null });
+      q.resync();
+      if (o.id !== this.myId || !same) q.s.p.set(...at);
+      if (!q.alive && q.av) q.av.g.visible = false;
+      this.players.set(o.id, q);
     }
+    for (const k of this.picks.values()) this.world.scene.remove(k.m);
+    this.picks.clear();
     for (const k of e.pk) this.mkPick(k);
-    this.ui.onInit();
+    this.recolor();
+    if (same) this.ui.onResume();
+    else this.ui.onInit();
+  },
+  /** goes to guests only, see handover.js */
+  keep(e) {
+    this.kept = { ...e, at: this.now() };
+  },
+  /** the match goes on under its new host */
+  moved(e) {
+    this.hold = false;
+    this.hostId = e.host;
+    this.ui.onResume();
   },
   join(e) {
     if (!this.players.has(e.p.id)) this.players.set(e.p.id, new Player(e.p.id, e.p));
@@ -38,12 +63,19 @@ export const EVENTS = {
   cfg(e) {
     this.cfg = e.cfg;
     if (!e.cfg.rot) this.setMap(e.cfg.map);
+    if (e.cfg.rot !== 2) this.vote = null;
+    else if (this.isHost && !this.vote) this.openVote();
     this.ui.lobby();
   },
   team(e) {
     const p = this.players.get(e.id);
     if (p) p.team = e.t;
     this.recolor();
+    this.ui.lobby();
+  },
+  /** m: maps to choose from, by: who wants which */
+  vote(e) {
+    this.vote = { m: e.m, by: e.by };
     this.ui.lobby();
   },
   lobby() {
@@ -54,12 +86,14 @@ export const EVENTS = {
       p.alive = false;
       if (p.av) p.av.g.visible = false;
     }
+    if (this.isHost && this.cfg.rot === 2) this.openVote();
     this.ui.toLobby();
   },
   start(e) {
     this.cfg = e.cfg;
     this.setMap(e.cfg.map);
     this.left = e.left;
+    this.vote = null;
     this.phase = 'play';
     this.teamScore = [0, 0];
     this.clearMatch();
