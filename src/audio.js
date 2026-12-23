@@ -1,12 +1,13 @@
-// Playback: 3D voices, reverb, the muffled low-health mix and the menu music. Shots and the handling of the weapons are recorded, everything else is synthesised at start-up.
+// Playback: 3D voices, reverb, the muffled low-health mix and the menu music. Shots, footsteps and the handling of the weapons are recorded, everything else is synthesised at start-up.
 import { rnd, clamp } from './util.js';
 import { SR, room, seed } from './audio/synth.js';
 import { GUNS } from './audio/guns.js';
 import { EFFECTS } from './audio/effects.js';
 import { HANDLING } from './audio/handling.js';
-const BANK = { ...GUNS, ...EFFECTS, ...HANDLING };
+import { MOVEMENT, MOVES } from './audio/movement.js';
+const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
-const TAKES = { step0: 3, step1: 3, cloth: 2, whoosh: 2, slash: 2, onstone: 3, onmetal: 2, onwood: 2, onsoft: 2, flyby: 2 };
+const TAKES = { cloth: 2, whoosh: 2, slash: 2, onstone: 3, onmetal: 2, onwood: 2, onsoft: 2, flyby: 2 };
 
 export class Sound {
   constructor() {
@@ -23,7 +24,7 @@ export class Sound {
     for (const n in BANK) {
       const takes = (this.buf[n] = []);
       seed(n);
-      while (takes.length < (TAKES[n] || 1)) {
+      while (takes.length < (MOVES[n]?.[0] || TAKES[n] || 1)) {
         const d = BANK[n](),
           b = new AudioBuffer({ length: d.length, sampleRate: SR * (d.speed || 1) });
         b.copyToChannel(d, 0);
@@ -93,6 +94,10 @@ export class Sound {
   handle(weapon, name, o) {
     const own = `${weapon}.${name}`;
     return this.play(this.buf[own] ? own : this.buf['all.' + name] ? 'all.' + name : name, o);
+  }
+  /** a foot on the ground; every ground without its own sound is as hard as stone */
+  step(ground, o) {
+    return this.play(this.buf['step' + ground] ? 'step' + ground : 'stepstone', o);
   }
   play(name, o = {}) {
     if (!this.ctx || this.ctx.state !== 'running' || this.voices > 54) return null;

@@ -1,14 +1,15 @@
-// node recordings.mjs <folder>   packs the recordings into src/audio/*.bake.js (needs ffmpeg): the cuts listed in src/audio/handling.js
-//                                and the shots listed in src/audio/guns.js, which lie finished in <folder>/shots/<weapon>.wav
+// node recordings.mjs <folder>   packs the recordings into src/audio/*.bake.js (needs ffmpeg): the cuts listed in src/audio/handling.js,
+//                                and what lies finished in <folder>: the shots of src/audio/guns.js and the steps of src/audio/movement.js
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import { SR, Filter } from './src/audio/synth.js';
 import { pack } from './src/audio/recorded.js';
 const OUT = n => `src/audio/${n}.bake.js`;
-// handling.js and guns.js read the files that are made here
-for (const n of ['recordings', 'shots']) if (!fs.existsSync(OUT(n))) fs.writeFileSync(OUT(n), "export default '';\n");
+// the code reads the files that are made here
+for (const n of ['recordings', 'shots', 'movement']) if (!fs.existsSync(OUT(n))) fs.writeFileSync(OUT(n), "export default '';\n");
 const { CUTS, lengthOf } = await import('./src/audio/handling.js'),
-  { SHOTS, samplesOf } = await import('./src/audio/guns.js');
+  { SHOTS, samplesOf } = await import('./src/audio/guns.js'),
+  { MOVES, lengthOfMove } = await import('./src/audio/movement.js');
 
 const files = {},
   read = f => {
@@ -42,11 +43,15 @@ save(
     return pack(x);
   })
 );
-save(
-  'shots',
-  Object.keys(SHOTS).map(id => {
-    const x = read(`shots/${id}.wav`);
-    if (Math.abs(x.length - samplesOf(id)) > 1) throw Error(`${id} has ${x.length} samples instead of ${samplesOf(id)}`);
-    return pack(Float32Array.from({ length: samplesOf(id) }, (_, i) => x[i] || 0));
-  })
-);
+for (const [folder, list, length] of [
+  ['shots', SHOTS, samplesOf],
+  ['movement', MOVES, lengthOfMove]
+])
+  save(
+    folder,
+    Object.keys(list).map(n => {
+      const x = read(`${folder}/${n}.wav`);
+      if (Math.abs(x.length - length(n)) > 1) throw Error(`${n} has ${x.length} samples instead of ${length(n)}`);
+      return pack(Float32Array.from({ length: length(n) }, (_, i) => x[i] || 0));
+    })
+  );
