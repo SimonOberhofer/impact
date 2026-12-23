@@ -29,7 +29,7 @@ export const WEAPONS = {
   vector: {
     name: 'KRISS Vector', type: 'Submachine Gun', slot: 0, desc: 'Empties itself in two seconds. Get close and stay there.',
     mode: 'auto', rpm: 1100, mag: 33, reload: 1.2, reloadE: 1.65,
-    body: 12, crit: 15, r0: 9, r1: 21, min: 0.4, zoom: 1.3, ads: 0.11, spread: 0.95, adsSpread: 0.3, bloom: 0.09, bloomMax: 1.3, magnet: 1.15,
+    body: 12, crit: 15, r0: 9, r1: 21, min: 0.55, zoom: 1.3, ads: 0.11, spread: 0.95, adsSpread: 0.3, bloom: 0.09, bloomMax: 1.3, magnet: 1.15,
     kick: [0.13, 0.2], kickRet: 12, vm: { z: 0.012, up: 0.8, roll: 1, y: 0.001 }, move: 1.06, shake: 0.2, equip: 0.26,
     tracer: 'pistol', flash: 0.55, eject: 0.85, reticle: 'cross', bot: [6, 0], force: 3.5, bars: [0.28, 0.2, 1, 0.95]
   },

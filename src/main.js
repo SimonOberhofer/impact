@@ -14,7 +14,7 @@ import { Local } from './local.js';
 import { MAPS } from './maps/index.js';
 import { LETTERS } from './game/zones.js';
 import { cleanLoadout, kitOf } from './game/loadout.js';
-import { POINTS } from './game/points.js';
+import { POINTS, ranking } from './game/points.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
 import { Lobby } from './ui/lobby.js';
@@ -244,7 +244,7 @@ async function boot() {
     },
     score() {
       if (game.mode.team || game.phase !== 'play' || matchPoint) return;
-      const t = game.roster.sort((a, b) => b.score - a.score)[0];
+      const [t] = ranking(game);
       if (t?.score !== game.mode.limit - 1) return;
       matchPoint = true;
       hud.toast('Match point', t.id === game.myId ? 'One more!' : `${t.name} needs one more`);

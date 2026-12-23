@@ -4,6 +4,7 @@ import { WEAPONS, BLADE_CLIPS, BLAST, KILL_HEAL, LATE, ULTS } from '../weapons/d
 import { Bot, botName } from '../bots.js';
 import { CAM_TIME } from '../replay.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
+import { ranking } from './points.js';
 import { COLORS, Player, chestOf, limitFor, r2, r3 } from './player.js';
 
 /** seconds the scoreboard stays up after a match */
@@ -339,7 +340,7 @@ export const Host = {
     this.phase = 'end';
     const s = this.replay.finaleTime + BOARD_TIME + (this.cfg.rot === 2 ? VOTE_TIME : 0);
     this.endAt = this.time + s;
-    this.emit({ k: 'end', s, win: team ? (a === b ? -1 : a > b ? 0 : 1) : this.roster.sort((p, q) => q.score - p.score || p.d - q.d)[0].id });
+    this.emit({ k: 'end', s, win: team ? (a === b ? -1 : a > b ? 0 : 1) : ranking(this)[0].id });
     if (this.cfg.rot === 2) this.openVote();
   },
   /** what a player carries into a new life */

@@ -15,21 +15,25 @@ ok((await gun()) === 'ak,awm', 'the match starts with it');
 await press('Digit7');
 ok((await js(() => NG.menu.screen)) === 'loadout', '7 opens the loadouts');
 await press('Digit2');
-ok((await js(() => NG.menu.screen)) === null && (await gun()) === 'mp5,fusion', 'before the start a loadout arrives at once: ' + (await gun()));
-ok((await js(() => NG.local.id)) === 'mp5', 'and the 2 does not draw the second weapon');
+const [pri, spe] = await js(() => [NG.S.kits[1].pri, NG.S.kits[1].spe]);
+ok((await js(() => NG.menu.screen)) === null && (await gun()) === `${pri},${spe}`, 'before the start a loadout arrives at once: ' + (await gun()));
+ok((await js(() => NG.local.id)) === pri, 'and the 2 does not draw the second weapon');
 await js(() => (NG.game.wait = 0));
 await run(p, 0.2, '', false);
 await press('Digit7');
 await js(() => document.querySelector('[data-id=r870]').click());
 await press('Digit7');
-ok((await gun()) === 'mp5,fusion' && /next life/.test(await p.textContent('#toast')), 'during a life it waits: ' + (await p.textContent('#toast')));
+ok(
+  (await gun()) === `${pri},${spe}` && /next life/.test(await p.textContent('#toast')),
+  'during a life it waits: ' + (await p.textContent('#toast'))
+);
 await js(() => NG.game.kill(NG.game.me, NG.game.roster[1], 'ak', false));
 await run(p, 0.2, '', false);
 await press('Digit7');
 ok((await js(() => NG.menu.screen)) === 'loadout', 'the key also works while you are dead');
 await press('Digit7');
 await run(p, 5, 'if (i === 60) NG.input.edge.add("Space")', false);
-ok((await gun()) === 'mp5,r870', 'and it is there in the next life');
+ok((await gun()) === `${pri},r870`, 'and it is there in the next life');
 const kept = await js(() => JSON.parse(localStorage.getItem('impact')));
 ok(kept.kit === 1 && kept.kits[1].spe === 'r870', 'the choice is stored');
 
