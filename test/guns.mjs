@@ -5,8 +5,8 @@ import fs from 'fs';
 const [, , out, yaw = 1.2, pitch = 0.15, hands = 0, ...ids] = process.argv;
 const r = await esbuild.build({
   stdin: {
-    contents: `import * as THREE from 'three';import {Renderer} from './src/render.js';import {World} from './src/world.js';import {MODELS,buildHand,anchor} from './src/models.js';
-const c=document.createElement('canvas');document.body.append(c);const R=new Renderer(c),S=R.scene,w=new World(R.gl,new THREE.Scene());S.environment=w.env;S.background=new THREE.Color(.2,.2,.21);
+    contents: `import * as THREE from 'three';import {Renderer} from './src/render.js';import {World} from './src/world.js';import {MODELS} from './src/weapons/models.js';import {buildHand,anchor} from './src/weapons/hands.js';
+const c=document.createElement('canvas');document.body.append(c);const R=new Renderer(c),S=R.scene,w=new World(R.gl,new THREE.Scene(),'depot');S.environment=w.env;S.background=new THREE.Color(.2,.2,.21);
 const L=new THREE.DirectionalLight(0xfff4e6,5);L.position.set(-.5,1,.6);S.add(L);R.vmVisible=false;const G=new THREE.Group();S.add(G);
 window.show=(names,yaw,pitch,hands)=>{const rows=Math.ceil(names.length/2);names.forEach((n,i)=>{const m=MODELS[n](),g=m.group;for(const k of ['loader','shell'])if(m.parts[k])m.parts[k].visible=false;
 if(hands){const h=buildHand(false),a=anchor(m.R),l=buildHand(true),b=anchor(m.L);h.position.copy(a.p);h.quaternion.copy(a.q);l.position.copy(b.p);l.quaternion.copy(b.q);g.add(h,l);}
