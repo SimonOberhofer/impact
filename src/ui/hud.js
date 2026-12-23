@@ -3,7 +3,7 @@ import { clamp, damp, esc } from '../util.js';
 import { CAUSE, ULTS, WEAPONS } from '../weapons/data.js';
 import { TEAMCOL, TEAMNAME } from '../game/player.js';
 import { NEMESIS, medals } from '../game/medals.js';
-import { worth } from '../game/points.js';
+import { ranking, worth } from '../game/points.js';
 import { $, replay } from './dom.js';
 import { icon, iconUrl } from './icons.js';
 import { Overlay } from './overlay.js';
@@ -225,7 +225,7 @@ export class Hud {
       L = side(me.team, 1);
       R = side(1 - me.team);
     } else {
-      const o = G.roster.filter(p => p !== me).sort((p, q) => q.score - p.score)[0];
+      const o = ranking(G).find(p => p !== me);
       L = { n: 'You', v: me.score, c: me.color };
       R = { n: o?.name || '', v: o?.score || 0, c: o?.color || '#888' };
     }

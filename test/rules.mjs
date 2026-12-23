@@ -253,6 +253,23 @@ const out = await p.evaluate(() => {
   NG.hud.hit = hud;
   G.damage(A, me, 50, false, 'm4', [0, 0, 0]);
   ok(shown === 10 && full(A) === 190, `right after the countdown a hit does what it shows: ${shown}, ${200 - full(A)}`);
+  // somebody on the network is seen again after any silence, for example after a while in the lobby
+  const real = G.now(),
+    says = (sec, x) => {
+      const packet = { ...A.s, p: new V(x, 0, 0), t: Math.round(real + sec * 1000) & 65535 };
+      G.now = () => real + sec * 1000 + 30;
+      G.push(A, packet);
+      return A.buf.includes(packet);
+    };
+  A.resync();
+  A.spAt = -1e9;
+  ok(says(0, 1) && says(0.02, 1.1) && !says(0.01, 1.05), 'packets count in the order in which they were sent');
+  ok(
+    [5, 40, 90, 160].every(s => says(s, s)),
+    'a player is seen again after a long silence'
+  );
+  delete G.now;
+  A.resync();
   G.strike(me, home);
   G.emit({ k: 'lobby' });
   ok(!G.strikes.length && !G.beacons.length && !G.projs.length, 'no shells left when the match is over');

@@ -9,7 +9,7 @@ export const worth = e => POINTS.kill + extra(e);
 /** what the points of a player came from, in the order of the scoreboard */
 export const SOURCES = { kill: 'Kills', medal: 'Medals', assist: 'Assists', capture: 'Zones' };
 
-/** best players first: by the goal of the match where everybody plays alone, by points in a team */
+/** best players first, for the scoreboard and for who wins: by the goal of the match where everybody plays alone, by points in a team */
 export const ranking = G => G.roster.sort((a, b) => (G.mode.team ? 0 : b.score - a.score) || b.pts - a.pts || b.k - a.k || a.d - b.d);
 /** most points of a match; nobody as long as there are none */
 export const bestPlayer = G => G.roster.reduce((best, p) => (p.pts > (best?.pts || 0) ? p : best), null);

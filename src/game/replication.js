@@ -100,8 +100,11 @@ export const Replication = {
     }
   },
   push(p, r) {
-    const now = this.now(),
-      last = p.buf[p.buf.length - 1];
+    const now = this.now();
+    // the time on the wire starts over every 65 seconds; after a long silence, as in the lobby, nobody knows how often it did
+    if (now - p.heard > 10000) p.resync();
+    p.heard = now;
+    const last = p.buf[p.buf.length - 1];
     let t = r.t;
     if (p.lastT !== undefined) {
       const dt = ((t - (p.lastT & 65535) + 65536 + 32768) % 65536) - 32768;

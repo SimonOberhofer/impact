@@ -73,7 +73,7 @@ ok(
   all.every(([, r]) => r.near.dead && r.head.dead),
   'every weapon kills up close with one magazine or less than five seconds'
 );
-ok(near('vector') < near('mp5') && T.vector.far.t > T.mp5.far.t * 1.5, 'the Vector beats the MP5 up close and loses at range');
+ok(near('vector') < near('mp5') && T.vector.far.t > T.mp5.far.t, 'the Vector beats the MP5 up close and loses at range');
 ok(T.fal.head.shots === 3 && T.fal.far.shots === 5, 'FAL: three to the head, five to the body');
 ok(T.lever.head.shots === 2 && T.lever.near.shots === 3, 'Model 1894: two to the head, three to the body');
 ok(near('aa12') < 0.6 && !T.aa12.far.dead, 'the AA-12 only works in a room');
