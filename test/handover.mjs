@@ -50,6 +50,8 @@ await N.waitForFunction(() => NG.game.isHost, null, { timeout: 40000 });
 console.log('  new host after', Date.now() - t0, 'ms');
 await Promise.all([playing(N), playing(O)]);
 console.log('  match goes on after', Date.now() - t0, 'ms');
+// the round goes on with a short countdown, and only then the clock
+await N.waitForFunction(t => NG.game.left < t, before.left, { timeout: 5000 }).catch(() => 0);
 const state = p =>
   p.evaluate(() => {
     const G = NG.game;
