@@ -53,9 +53,9 @@ const FEEL = {
     this.vm.lean();
     this.vm.sRot.kick(-25, 0, 30);
   },
-  climb() {
+  climb(mv) {
     this.sound.play('cloth', { vol: 0.8 });
-    this.sound.play('step1', { vol: 0.5, rate: 0.8, wet: 0.12 });
+    this.sound.step(this.world.ground(mv.pos), { vol: 0.5, rate: 0.8, wet: 0.12 });
     this.dip.kick(-0.8);
   }
 };
@@ -375,8 +375,7 @@ export class Local {
       this.stepD += speed * dt;
       if (this.stepD > (mv.sprinting ? 2.9 : 2.35)) {
         this.stepD = 0;
-        this.foot = !this.foot;
-        this.sound.play(this.foot ? 'step0' : 'step1', { vol: mv.crouch > 0.5 ? 0.12 : mv.sprinting ? 0.5 : 0.32, wet: 0.12 });
+        this.sound.step(this.world.ground(mv.pos), { vol: mv.crouch > 0.5 ? 0.12 : mv.sprinting ? 0.5 : 0.32, wet: 0.12 });
       }
     }
     if (mv.pos.y < map.killY) {
