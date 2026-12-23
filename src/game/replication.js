@@ -60,7 +60,7 @@ export const Replication = {
       this.net.allU(b);
       return;
     }
-    const L = [...this.players.values()].filter(p => p.alive && (p.bot || p.id === 0 || p.raw)),
+    const L = [...this.players.values()].filter(p => p.alive && (p.bot || p.id === this.myId || p.raw)),
       b = new ArrayBuffer(4 + L.length * REC),
       d = new DataView(b);
     d.setUint8(0, clamp(Math.round(this.wait * 50), 0, 255));
@@ -68,7 +68,7 @@ export const Replication = {
     d.setUint8(3, L.length);
     L.forEach((p, i) => {
       // people get passed on exactly as they came in, with their own time
-      const own = p.bot || p.id === 0;
+      const own = p.bot || p.id === this.myId;
       this.write(d, 4 + i * REC, p, own ? p.s : p.raw, own ? t : p.raw.t);
     });
     this.net.allU(b);

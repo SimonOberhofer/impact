@@ -717,6 +717,89 @@ body:has(#dead:not([hidden])) #points {
     font-stretch: 50%;
   }
 }
+/* the room changes hands: a band across the frozen picture */
+#hold {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 38%;
+  padding: calc(20 * var(--u)) 0;
+  text-align: center;
+  background: var(--panel);
+  pointer-events: none;
+  font-size: calc(18 * var(--u));
+  animation: land 0.34s var(--slam);
+}
+#hold b {
+  font-size: calc(38 * var(--u));
+  line-height: 1.2;
+  font-weight: 900;
+  font-stretch: 100%;
+}
+/* map vote: pictures in the usual cut, the own choice turns white */
+.vote,
+#vote {
+  display: flex;
+  gap: 8px;
+}
+.vote {
+  margin-top: 8px;
+}
+#vote {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+}
+#vote button {
+  width: min(216px, 28vw);
+}
+.vote button {
+  flex: 0 1 200px;
+}
+[data-vote] {
+  position: relative;
+  text-align: left;
+  background: var(--panel);
+  font-size: 15px;
+  font-weight: 700;
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+[data-vote] img {
+  display: block;
+  width: 100%;
+  height: 112px;
+  object-fit: cover;
+  filter: brightness(0.72);
+  transition: filter 0.15s;
+}
+.vote img {
+  height: min(80px, 8.6vh);
+}
+[data-vote]:hover img,
+[data-vote].on img {
+  filter: none;
+}
+[data-vote] span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 16px 7px 12px;
+}
+[data-vote].on span {
+  background: var(--white);
+  color: var(--black);
+}
+[data-vote] em {
+  position: absolute;
+  top: 8px;
+  left: 20px;
+  display: flex;
+  gap: 5px;
+}
+[data-vote] em .sw {
+  outline: 1.5px solid var(--black);
+}
 #click {
   position: fixed;
   inset: 0;
@@ -1191,6 +1274,13 @@ input:not([type='range'], [type='checkbox']):focus {
   opacity: 0.55;
 }
 
+#menu #ver {
+  position: fixed;
+  right: 4vw;
+  bottom: 1.3vh;
+  font-size: 13px;
+  color: var(--dim);
+}
 /* name and colour, under the soldier */
 #tag {
   position: fixed;

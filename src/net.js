@@ -1,5 +1,5 @@
 // Peer-to-peer transport. Public relays are used only to swap the WebRTC handshake (encrypted on MQTT, plain PeerJS format on the PeerJS broker); all game traffic is direct.
-const VERSION = 3,
+const VERSION = BUILD, // a fingerprint of the source, see build.mjs: only equal versions play together
   ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
 const BROKERS = [
   ['mqtt', 'wss://broker.emqx.io:8084/mqtt'],
@@ -342,17 +342,25 @@ export class Net {
     this.role = null;
     this.max = 8;
   }
-  async host() {
+  /** opens a room, or carries on with an existing one: gen counts how often it has changed hands */
+  async host(code = rid(6), gen = 1, nextId = 1) {
     this.role = 'host';
-    const code = (this.code = rid(6)),
+    this.code = code;
+    this.links.clear();
+    this.sig?.close();
+    this.sig = null;
+    this.gen = gen;
+    this.nextId = nextId;
+    const uid = (this.uid = rid(8)),
       k = await keys(code);
-    if (this.code !== code) return;
-    this.nextId = 1;
+    if (this.uid !== uid || this.role !== 'host') return;
     const byC = new Map();
     this.byC = byC;
     const early = new Map();
     this.sig = new Signal(k, 'h', async m => {
-      if (this.role !== 'host' || typeof m.c !== 'string') return;
+      if (this.uid !== uid) return;
+      if (m.t === 'host') return this.rival(m);
+      if (typeof m.c !== 'string') return;
       const e = byC.get(m.c);
       if (m.t === 'ice') {
         // candidates may overtake the offer or arrive while it is being applied
@@ -367,7 +375,7 @@ export class Net {
         return;
       }
       if (this.count >= this.max) return this.sig.send('c' + m.c, { t: 'no', r: 'full' });
-      const l = new Link(this, this.nextId++);
+      const l = new Link(this, this.freshId());
       byC.set(m.c, l);
       l.c = m.c;
       l.to = setTimeout(() => l.end(), 25000);
@@ -387,20 +395,51 @@ export class Net {
         l.end();
       }
     });
-    this.sig.onUp = () => this.onSignal?.(this.sig.up);
+    this.sig.onUp = () => {
+      this.claim();
+      this.onSignal?.(this.sig.up);
+    };
     return code;
+  }
+  /** people have the numbers 1 to 99, bots the ones above */
+  freshId() {
+    while (this.links.has(this.nextId) || this.taken?.(this.nextId)) this.nextId = (this.nextId % 99) + 1;
+    const id = this.nextId;
+    this.nextId = (id % 99) + 1;
+    return id;
+  }
+  /** says who runs this room. Somebody whose connection was gone for a while may still believe to be the host */
+  claim() {
+    this.sig?.send('h', { t: 'host', g: this.gen, u: this.uid });
+  }
+  rival({ g, u }) {
+    if (u === this.uid || !Number.isFinite(g) || typeof u !== 'string') return;
+    if (g > this.gen || (g === this.gen && u > this.uid)) this.onDeposed?.();
+    else this.claim();
+  }
+  /** a player who comes back sits down on the old seat; whoever still holds it is sent away */
+  reseat(from, to) {
+    const l = this.links.get(from),
+      old = this.links.get(to);
+    if (!l || from === to) return;
+    this.links.delete(from);
+    l.id = to;
+    this.links.set(to, l);
+    old?.send({ k: '_bye', r: 'seat' });
+    if (old) setTimeout(() => old.end(), 200);
   }
   get count() {
     return 1 + this.links.size;
   }
-  async join(code) {
+  /** patience: how long to wait for an answer, tries: how many connections to attempt, every: pause between two knocks */
+  async join(code, { patience = 15000, tries = 3, every = 2200 } = {}) {
     this.role = 'client';
     this.code = code;
     const k = await keys(code),
       tok = (this.jt = {});
     this.links.clear();
     const say = s => this.jt === tok && this.onStatus?.(s);
-    for (let tr = 0; tr < 3; tr++) {
+    for (let tr = 0; tr < tries; tr++) {
       const c = rid(12);
       let answered = false,
         no = null,
@@ -457,10 +496,10 @@ export class Net {
       offer();
       sentOffer = true;
       sig.onUp = offer;
-      const iv = setInterval(offer, 2200);
+      const iv = setInterval(offer, every);
       const to = setTimeout(() => {
           if (!answered) opened(false);
-        }, 15000),
+        }, patience),
         to2 = setTimeout(() => opened(false), 25000),
         to3 = setTimeout(() => {
           if (!answered) say('Still looking. Is the room still open?');
@@ -494,7 +533,10 @@ export class Net {
       l.rtt = l.rtt ? l.rtt * 0.7 + (performance.now() - m.t) * 0.3 : performance.now() - m.t;
       return;
     }
-    if (m.k === '_bye') return l.end();
+    if (m.k === '_bye') {
+      l.bye = m;
+      return l.end();
+    }
     this.onMsg?.(l.id, m);
   }
   _gone(l) {
@@ -502,7 +544,9 @@ export class Net {
     if (had) this.links.delete(l.id);
     if (l.c) this.byC?.delete(l.c);
     if (l.onEnd) return l.onEnd();
-    if (had && l.open) this.onLeave?.(l.id);
+    if (!had || !l.open) return;
+    if (this.role === 'host' && !l.bye) this.claim();
+    this.onLeave?.(l.id, l.bye);
   }
   send(id, m) {
     this.links.get(id)?.send(m);
@@ -524,7 +568,7 @@ export class Net {
     this.lastPing = n;
     for (const l of [...this.links.values()]) {
       if (!l.open) continue;
-      if (gap < 4000 && l.seen && n - l.seen > 9000) {
+      if (gap < 4000 && l.seen && n - l.seen > (this.role === 'host' ? 9000 : 8000)) {
         l.end();
         continue;
       }
@@ -534,17 +578,19 @@ export class Net {
   rtt(id = 0) {
     return Math.round(this.links.get(id)?.rtt || 0);
   }
-  close() {
+  /** moved: the room goes on without this machine */
+  close(moved) {
     this.jt = null;
     const L = [...this.links.values()];
     this.links.clear();
     for (const l of L) {
-      l.send({ k: '_bye' });
-      setTimeout(() => l.end(), 60);
+      l.send({ k: '_bye', moved });
+      setTimeout(() => l.end(), 250);
     }
     this.sig?.close();
     this.sig = null;
     this.role = null;
+    this.uid = null;
     this.code = '';
   }
 }
