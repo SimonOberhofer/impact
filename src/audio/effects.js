@@ -110,56 +110,46 @@ export const EFFECTS = {
       burst(b, 0, 200, 1900, 0.01, 1);
       tone(b, 0, 130, 85, 25, 0.03, 0.7);
     }),
-  hit: () => {
-    const l = new Soft();
-    return make(
-      0.12,
-      t =>
-        Math.tanh(
-          (noise() * Math.exp(-t / 0.002) * 0.9 +
-            ping(t, 1480, 0.013, 0.85) +
-            ping(t, 2260, 0.008, 0.45) +
-            l.go(noise(), 1900) * Math.exp(-t / 0.014) * 1.7 +
-            ping(t, 230 - 500 * t, 0.018, 0.7)) *
-            1.2
-        ),
-      0.5
-    );
-  },
+  hit: () =>
+    sound(0.1, -18.5, b => {
+      burst(b, 0, 1500, 11000, 0.002, 1.3);
+      burst(b, 0, 400, 3200, 0.009, 0.8);
+      knock(b, 0, [
+        [1150, 0.012, 0.5],
+        [230, 0.016, 0.7]
+      ]);
+    }),
   shieldhit: () =>
     make(
       0.14,
       t => noise() * Math.exp(-t / 0.0018) * 0.6 + ping(t, 1950, 0.016, 0.6) + ping(t, 3120, 0.022, 0.45) + ping(t - 0.006, 4350, 0.028, 0.3),
       0.5
     ),
+  // steel that rings for a moment; quieter than a kill, which has to stay the best thing to hear
   crit: () =>
-    make(
-      0.22,
-      t =>
-        noise() * Math.exp(-t / 0.002) * 0.8 +
-        ping(t, 2650, 0.035, 0.75) +
-        ping(t, 3975, 0.028, 0.5) +
-        ping(t, 5300, 0.02, 0.25) +
-        ping(t, 900, 0.01, 0.6) +
-        ping(t, 6900, 0.05, 0.12) +
-        ping(t, 330 - 900 * t, 0.02, 0.8),
-      0.5
-    ),
+    sound(0.22, -15.5, b => {
+      burst(b, 0, 1800, 14000, 0.002, 1.4);
+      knock(b, 0, [
+        [1240, 0.014, 0.5],
+        [2480, 0.032, 0.55],
+        [3710, 0.024, 0.3]
+      ]);
+      tone(b, 0, 260, 120, 25, 0.018, 0.7);
+    }),
   kill: () =>
     sound(
       0.5,
-      -14,
+      -14.5,
       b => {
         burst(b, 0, 1500, 14000, 0.003, 1.6);
-        burst(b, 0, 350, 5000, 0.022, 1.1, 0.7);
-        tone(b, 0, 210, 95, 14, 0.08, 1.2);
+        burst(b, 0, 280, 4600, 0.024, 1.3, 0.5);
+        tone(b, 0, 200, 68, 13, 0.1, 1.4);
         knock(b, 0, [
-          [880, 0.06, 0.4],
-          [1430, 0.014, 0.3]
+          [660, 0.05, 0.55],
+          [1430, 0.02, 0.6]
         ]);
-        tone(b, 0.05, 1320, 1320, 0, 0.11, 0.5);
       },
-      1.4
+      1.5
     ),
   critkill: () => {
     const l = new Soft();
@@ -199,17 +189,12 @@ export const EFFECTS = {
       0.6
     );
   },
+  /** the note behind a kill, higher with every kill of a run */
   confirm: () =>
-    make(
-      0.7,
-      t =>
-        ping(t, 1046, 0.1, 0.4) +
-        ping(t, 2092, 0.05, 0.16) +
-        ping(t - 0.065, 1568, 0.2, 0.5) +
-        ping(t - 0.065, 3136, 0.09, 0.2) +
-        ping(t - 0.065, 4710, 0.04, 0.08),
-      0.42
-    ),
+    sound(0.45, -18, b => {
+      tone(b, 0, 1320, 1320, 0, 0.12, 0.5);
+      tone(b, 0, 2640, 2640, 0, 0.05, 0.1);
+    }),
   confirmc: () =>
     make(
       1.1,
@@ -345,7 +330,15 @@ export const EFFECTS = {
       1.3
     ),
   throw: () => sound(0.24, -18.5, b => swish(b, 0.02, 0.2, [380, 1350, 700], 1, { peak: 0.6 })),
-  bounce: () => make(0.12, t => ping(t, 720, 0.02, 0.8) + ping(t, 1300, 0.015, 0.5) + noise() * Math.exp(-t / 0.004) * 0.4, 0.5),
+  bounce: () =>
+    sound(0.14, -20, b => {
+      burst(b, 0, 700, 8000, 0.003, 1);
+      knock(b, 0, [
+        [1180, 0.016, 0.45],
+        [2050, 0.012, 0.25],
+        [310, 0.018, 0.6]
+      ]);
+    }),
   fuse: () => make(0.12, t => ping(t, 1760, 0.03, 0.7), 0.35),
   punch: () =>
     sound(
@@ -403,19 +396,17 @@ export const EFFECTS = {
       },
       0.5
     ),
+  /** a weapon charging: the pitch stays put, strength and pulse grow */
   charge: () =>
     make(
       0.72,
       t => {
-        const k = t / 0.7;
-        return (
-          (Math.sin(6.2832 * (120 * t + 330 * t * t)) * 0.7 + Math.sin(6.2832 * (243 * t + 660 * t * t)) * 0.35) *
-          k *
-          k *
-          (1 + 0.3 * Math.sin(t * 120))
-        );
+        const w = 6.2832 * t,
+          k = t / 0.7,
+          pulse = 0.775 - 0.225 * Math.cos(w * (14 + 26 * t));
+        return (Math.sin(w * 110) * 0.6 + Math.sin(w * 220 + 1.6 * k * Math.sin(w * 110)) * 0.5 + Math.sin(w * 1100) * 0.14 * k) * k * pulse;
       },
-      0.5
+      0.8
     ),
   pickup: () => make(0.35, t => ping(t, 660, 0.06, 0.6) + ping(t - 0.06, 990, 0.12, 0.6), 0.4),
   heavy: () =>
