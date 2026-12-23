@@ -68,6 +68,9 @@ vec4 S(vec2 uv){ // height, tone, roughness, second colour
 void main(){vec4 s=S(vUv);if(outp==1){float e=1./1024.;float hx=S(vUv+vec2(e,0)).x-s.x,hy=S(vUv+vec2(0,e)).x-s.x;vec3 n=normalize(vec3(-hx*strength*22.,-hy*strength*22.,1.));gl_FragColor=vec4(n*.5+.5,1.);return;}
  gl_FragColor=vec4(clamp(s.y,0.,1.),clamp(s.z,0.,1.),clamp(s.w,0.,1.),1.);}`;
 
+/** Slots with rounded shapes. They blend three projections, because flat texture coordinates smear where a surface curves. */
+const ROUND = new Set(['rock', 'leaf']);
+
 /** Owns the texture cache and one material per slot. */
 export class Surfaces {
   constructor(renderer) {
@@ -176,6 +179,24 @@ export class Surfaces {
           #endif
           irradiance+=vGi*PI;`
         );
+      if (ROUND.has(name)) {
+        s.vertexShader = s.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vWn;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWn=normal;');
+        s.fragmentShader = s.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vWn; vec3 tw;')
+          .replace(
+            'tx=texture2D(map,vMapUv).rgb;',
+            `tw=pow(abs(normalize(vWn)),vec3(5.)); tw/=tw.x+tw.y+tw.z; vec3 q=vWp*.25;
+          tx=texture2D(map,q.zy).rgb*tw.x+texture2D(map,q.xz).rgb*tw.y+texture2D(map,q.xy).rgb*tw.z;`
+          )
+          .replace(
+            '#include <normal_fragment_maps>',
+            `vec2 nx=texture2D(normalMap,q.zy).xy*2.-1.,ny=texture2D(normalMap,q.xz).xy*2.-1.,nz=texture2D(normalMap,q.xy).xy*2.-1.;
+          vec3 bend=vec3(0.,nx.y,nx.x)*tw.x+vec3(ny.x,0.,ny.y)*tw.y+vec3(nz.xy,0.)*tw.z;
+          normal=normalize((viewMatrix*vec4(normalize(vWn)+bend*normalScale.x,0.)).xyz);`
+          );
+      }
       if (name === 'facade')
         s.fragmentShader = s.fragmentShader.replace(
           '#include <emissivemap_fragment>',
@@ -183,7 +204,7 @@ export class Surfaces {
           vec2 wc=floor(vMapUv*vec2(2.,1.)); float on=h21(mod(wc,97.)+3.); float fl=h21(vec2(mod(wc.y,89.),5.)); totalEmissiveRadiance+=lamp*smoothstep(.5,.9,tx.b)*(step(.70-.25*step(.8,fl),on)*(.25+.75*h21(mod(wc,83.)+9.)));`
         );
     };
-    m.customProgramCacheKey = () => (name === 'facade' ? 'surf_facade' : 'surf');
+    m.customProgramCacheKey = () => (name === 'facade' ? 'surf_facade' : ROUND.has(name) ? 'surf_round' : 'surf');
     return m;
   }
 }
