@@ -1,7 +1,7 @@
 // The local player: input to movement, weapon handling, camera and immediate feedback.
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
 import { Mover, STEP } from './physics.js';
-import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, UNMANNED } from './weapons/data.js';
+import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, UNMANNED, punch } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
 import { CAM_DELAY } from './replay.js';
@@ -496,25 +496,19 @@ export class Local {
       return;
     }
     const ch = this.mel >= 1,
+      { dmg, base } = ABILITIES.melee,
+      hit = ch ? dmg : base,
       d = this.dir();
     if (ch) this.mel = 0;
     const c = chestOf(t.s);
     this.sound.play('punch', { vol: 1 });
     this.vm.impact();
-    this.predict(t, ch ? ABILITIES.melee.dmg : ABILITIES.melee.base, false, c);
+    this.predict(t, t.gadget ? hit : punch(hit, t.hp + t.sh - (this.awaits(t) ? t.pend : 0)), false, c);
     this.shake = Math.min(1, this.shake + 0.45);
     this.input.rumble(0.8, 0.6, 120);
     this.fx.ball(c, 0.9, ch ? [2.6, 2.8, 3.2] : [1.2, 1.2, 1.3], 0.22);
     const f = V(d.x, 0, d.z).normalize();
-    this.req({
-      k: 'hit',
-      t: t.id,
-      d: ch ? ABILITIES.melee.dmg : ABILITIES.melee.base,
-      c: 0,
-      w: 'melee',
-      q: [f.x, 0.35, f.z],
-      ...this.G.style(this.me)
-    });
+    this.req({ k: 'hit', t: t.id, d: hit, c: 0, w: 'melee', q: [f.x, 0.35, f.z], ...this.G.style(this.me) });
     if (ch) this.req({ k: 'push', t: t.id, v: [f.x * 12, 5.5, f.z * 12] });
     this.mv.vel.multiplyScalar(0.35);
   }

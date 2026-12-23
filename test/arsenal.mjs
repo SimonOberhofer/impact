@@ -63,7 +63,7 @@ await p.evaluate(
 );
 const T = {};
 for (const id of [...PRIMARY, ...SPECIAL.filter(k => WEAPONS[k].mode !== 'launch')]) {
-  T[id] = { near: await fight(id, 5, false), far: await fight(id, 20, false), head: await fight(id, 5, true) };
+  T[id] = { near: await fight(id, 5, false), mid: await fight(id, 10, false), far: await fight(id, 20, false), head: await fight(id, 5, true) };
   const c = r => (r ? `${r.t.toFixed(2)} s/${String(r.shots).padStart(2)}${r.dead ? '' : ' alive'}` : '-');
   console.log(id.padEnd(8), 'body 5 m', c(T[id].near), ' body 20 m', c(T[id].far), ' head 5 m', c(T[id].head));
 }
@@ -76,7 +76,7 @@ ok(
 ok(near('vector') < near('mp5') && T.vector.far.t > T.mp5.far.t, 'the Vector beats the MP5 up close and loses at range');
 ok(T.fal.head.shots === 3 && T.fal.far.shots === 5, 'FAL: three to the head, five to the body');
 ok(T.lever.head.shots === 2 && T.lever.near.shots === 3, 'Model 1894: two to the head, three to the body');
-ok(T.r870.near.shots === 2 && !T.r870.far.dead, 'the 870 needs two to the body and only works up close');
+ok(T.r870.near.shots === 2 && T.r870.mid.shots === 2 && T.r870.head.shots === 2 && !T.r870.far.dead, 'the 870 needs two, up to ten metres');
 ok(near('aa12') < 0.8 && !T.aa12.far.dead, 'the AA-12 only works in a room');
 
 const r = await p.evaluate(() => {
