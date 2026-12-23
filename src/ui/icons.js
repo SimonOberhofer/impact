@@ -28,7 +28,8 @@ const D = {
   fall: 'M10 1h4v9h4l-6 7-6-7h4zM2 19h5v2.5H2zM17 19h5v2.5h-5z',
   headshot:
     'M11 1h2v3.1A8 8 0 0 1 19.9 11H23v2h-3.1A8 8 0 0 1 13 19.9V23h-2v-3.1A8 8 0 0 1 4.1 13H1v-2h3.1A8 8 0 0 1 11 4.1zM12 6.5A5.5 5.5 0 1 0 12 17.5 5.5 5.5 0 1 0 12 6.5zM12 9.5l2.5 2.5-2.5 2.5L9.5 12z',
-  skull: 'M5 1H19L23 6V14L19 17.5V23H5V17.5L1 14V6ZM4 9L9.5 10.5 9 14 5 13.5ZM20 9L14.5 10.5 15 14 19 13.5ZM12 14.5L10.3 17.5H13.7Z',
+  skull:
+    'M12 0.4L16.7 0.9L20.3 3.9L21.5 8.5L20.8 12.6L19.4 14.5L19.1 16.8L16.8 18.1L16.6 21.1L14.6 23.6L9.4 23.6L7.4 21.1L7.2 18.1L4.9 16.8L4.6 14.5L3.2 12.6L2.5 8.5L3.7 3.9L7.3 0.9ZM13.7 12.1L18.9 9.5L19.1 12.6L17.2 14.7L14.6 14.5ZM10.3 12.1L5.1 9.5L4.9 12.6L6.8 14.7L9.4 14.5ZM12 14.5L13.5 17.4L12 16.8L10.5 17.4ZM9.1 19.5L9.7 19.5L9.7 23.6L9.1 23.6ZM10.7 19.5L11.3 19.5L11.3 23.6L10.7 23.6ZM12.7 19.5L13.3 19.5L13.3 23.6L12.7 23.6ZM14.3 19.5L14.9 19.5L14.9 23.6L14.3 23.6Z',
   chat: 'M2 3h20v13H11l-6 5v-5H2zM6 7v2h12V7zM6 11v2h8v-2z'
 };
 export const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${D[n]}"/></svg>`;
@@ -38,9 +39,11 @@ export const iconPath = n => (paths[n] ||= new Path2D(D[n]));
 export const iconUrl = n =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#fff" fill-rule="evenodd" d="${D[n]}"/></svg>`)}`;
 
-/** skull for the kill badge, centred on 0/0, about 22 px high: outline and outline with face */
-export const SKULL_BACK = new Path2D('M-7-11H7L11-6V2L7 5.5V11H-7V5.5L-11 2V-6Z');
-export const SKULL = new Path2D(SKULL_BACK);
-SKULL.addPath(
-  new Path2D('M-8-3L-2.5-1.5-3 2-7 1.5ZM8-3L2.5-1.5 3 2 7 1.5ZM0 2.5L1.7 5.5H-1.7ZM-4 7.5H-2.8V11H-4ZM-.6 7.5H.6V11H-.6ZM2.8 7.5H4V11H2.8Z')
+/** skull for the kill badge, centred on 0/0, 27 high: outline, the side in the shade, and what is dark in it */
+export const SKULL = new Path2D(
+  'M0 -13L5.5 -12.4L9.6 -9L11 -3.6L10.2 1.2L8.6 3.4L8.2 6L5.6 7.6L5.4 11L3 14L-3 14L-5.4 11L-5.6 7.6L-8.2 6L-8.6 3.4L-10.2 1.2L-11 -3.6L-9.6 -9L-5.5 -12.4Z'
+);
+export const SKULL_SHADE = new Path2D('M0 -13L5.5 -12.4L9.6 -9L11 -3.6L10.2 1.2L8.6 3.4L8.2 6L5.6 7.6L5.4 11L3 14L0 14L2.4 5L1.5 -1L4 -6Z');
+export const SKULL_FACE = new Path2D(
+  'M2 0.6L8 -2.4L8.2 1.2L6 3.6L3 3.4ZM-2 0.6L-8 -2.4L-8.2 1.2L-6 3.6L-3 3.4ZM0 3.4L1.7 6.8L0 6.1L-1.7 6.8ZM-3.4 9.2L-2.7 9.2L-2.7 13.6L-3.4 13.6ZM-1.5 9.2L-0.8 9.2L-0.8 14L-1.5 14ZM0.8 9.2L1.5 9.2L1.5 14L0.8 14ZM2.7 9.2L3.4 9.2L3.4 13.6L2.7 13.6ZM-5.4 11.2L5.4 11.2L5.4 11.9L-5.4 11.9Z'
 );
