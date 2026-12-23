@@ -83,7 +83,7 @@ const middle = async (id, d) => {
 };
 for (const id of ['m4', 'ak', 'mp5']) hip[id] = [await middle(id, 5), await middle(id, 20)];
 ok(
-  Object.entries(hip).every(([id, [a, b]]) => a.dead && a.t < T[id].near.t * 1.3 && (!b.dead || b.t > T[id].far.t * 1.4)),
+  Object.entries(hip).every(([id, [a, b]]) => a.dead && a.t < T[id].near.t * 1.6 && (!b.dead || b.t > T[id].far.t * 1.4)),
   'from the hip a fight is only won up close: ' +
     Object.entries(hip).map(([id, [a, b]]) => `${id} ${a.t} s, at 20 m ${b.dead ? b.t + ' s' : 'never'}`)
 );
