@@ -1,0 +1,82 @@
+// The first-person weapon on its own in front of a plain wall, for looking at its animations. See hands.mjs.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { ViewModel } from '../src/weapons/viewmodel.js';
+import { V } from '../src/util.js';
+
+const c = document.createElement('canvas');
+document.body.append(c);
+const gl = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
+gl.toneMapping = THREE.ACESFilmicToneMapping;
+const env = new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(), 0.04).texture,
+  R_ = {
+    vmScene: new THREE.Scene(),
+    vmCamera: new THREE.PerspectiveCamera(56, 16 / 9, 0.01, 10),
+    scene: { environment: env },
+    camera: new THREE.PerspectiveCamera(65, 16 / 9, 0.1, 100)
+  },
+  STILL = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 0.8, sunDir: V(-0.5, 0.8, 0.3), mag: 5 };
+R_.vmScene.background = new THREE.Color(0x8d959e);
+const vm = (window.vm = new ViewModel(R_, { play() {} }));
+/** rows: [{gun, s: state, at: [seconds of the pictures], go(t, vm, s): called before every step}], drawn from left to right */
+window.film = (rows, w, h) => {
+  const cols = Math.max(...rows.map(r => r.at.length));
+  gl.setSize(w * cols, h * rows.length, false);
+  c.style.width = w * cols + 'px';
+  gl.setScissorTest(true);
+  rows.forEach((r, j) => {
+    vm.set(r.gun, true);
+    vm.stop();
+    const s = { ...STILL, ...r.s };
+    for (let i = 0; i < 90; i++) vm.update(1 / 60, s);
+    let n = 0;
+    r.at.forEach((at, i) => {
+      for (; n <= Math.round(at * 120); n++) {
+        r.go?.(n / 120, vm, s, n);
+        vm.update(1 / 120, s);
+      }
+      const x = i * w,
+        y = (rows.length - 1 - j) * h;
+      gl.setViewport(x, y, w, h);
+      gl.setScissor(x, y, w, h);
+      gl.render(R_.vmScene, R_.vmCamera);
+    });
+  });
+};
+/** numbers instead of pictures: broken clips, hands that do not find back to the weapon, magazines changed out of sight */
+window.check = plays => {
+  const bad = [];
+  for (const [gun, name, dur] of plays) {
+    vm.set(gun, true);
+    vm.stop();
+    const s = { ...STILL };
+    for (let i = 0; i < 60; i++) vm.update(1 / 60, s);
+    const L = vm.hl.position.clone(),
+      R = vm.hr.position.clone();
+    vm.play(name, dur);
+    const T = vm.main.dur,
+      c = vm.main.c,
+      into = c.ev?.find(e => e[1] === 'ammo')?.[0];
+    let seen = !into;
+    for (let t = 0; t < T + 0.25; t += 1 / 60) {
+      vm.update(1 / 60, s);
+      if (!isFinite(vm.gun.position.length() + vm.gun.quaternion.length() + vm.hl.position.length() + vm.ho.position.length())) {
+        bad.push(`${gun} ${name}: not a number at ${t.toFixed(2)} s`);
+        break;
+      }
+      if (into && Math.abs(t / T - into) < 0.08) {
+        vm.root.updateMatrixWorld(true);
+        const p = V(0, -0.06, 0)
+          .applyMatrix4((vm.m.parts.loader || vm.m.parts.mag).matrixWorld)
+          .project(R_.vmCamera);
+        seen ||= Math.abs(p.x) < 1 && Math.abs(p.y) < 1;
+      }
+    }
+    if (!seen) bad.push(`${gun} ${name}: the magazine goes in outside the picture`);
+    if (vm.busy) bad.push(`${gun} ${name}: does not end`);
+    if (vm.hl.position.distanceTo(L) > 0.012 || !vm.hl.visible) bad.push(`${gun} ${name}: left hand does not come back`);
+    if (vm.hr.position.distanceTo(R) > 0.012) bad.push(`${gun} ${name}: right hand does not come back`);
+  }
+  return bad;
+};
+window.ok = 1;

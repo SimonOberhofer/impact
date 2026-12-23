@@ -1,0 +1,2 @@
+    node test/scope.mjs              # shooting through a scope, also from behind low cover
+    node test/sights.mjs out.jpg ads 
