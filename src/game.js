@@ -10,6 +10,8 @@ import { Host } from './game/host.js';
 import { Combat } from './game/combat.js';
 import { Projectiles } from './game/projectiles.js';
 import { Pickups } from './game/pickups.js';
+import { GunGame } from './game/gungame.js';
+import { Zones } from './game/zones.js';
 import { Replication } from './game/replication.js';
 
 export class Game {
@@ -25,6 +27,7 @@ export class Game {
     this.teamScore = [0, 0];
     this.projs = [];
     this.picks = new Map();
+    this.zones = [];
     this.pid = 1; // running numbers for projectiles and pickups
     this.pkid = 1;
     this.nav = new Nav(this.world.col, this.world.map);
@@ -40,7 +43,7 @@ export class Game {
   /** free-for-all scales with the head count: two players get a short duel */
   get mode() {
     const m = MODES[this.cfg.mode];
-    if (m.team) return m;
+    if (this.cfg.mode !== 'ffa') return m;
     const n = this.players.size,
       limit = this.cfg.limit || limitFor(n),
       duel = limit === 10;
@@ -95,6 +98,7 @@ export class Game {
     this.beacons = [];
     for (const k of this.picks.values()) this.world.scene.remove(k.m);
     this.picks.clear();
+    this.dropZones();
   }
   on(e) {
     if (Object.hasOwn(EVENTS, e.k)) EVENTS[e.k].call(this, e);
@@ -128,6 +132,7 @@ export class Game {
       }
       this.stepProj(dt);
       this.stepPicks(dt);
+      if (visual) this.showZones(dt);
     }
     this.sync(dt);
     if (visual && active) for (const p of this.players.values()) if (p.id !== this.myId) this.show(p, dt);
@@ -178,4 +183,5 @@ export class Game {
     }
   }
 }
-Object.assign(Game.prototype, Host, Combat, Projectiles, Pickups, Replication);
+for (const part of [Host, Combat, Projectiles, Pickups, GunGame, Zones, Replication])
+  Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));

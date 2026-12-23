@@ -21,6 +21,8 @@ export const EVENTS = {
       this.players.set(p.id, q);
     }
     for (const k of e.pk) this.mkPick(k);
+    this.setZones();
+    this.setModeState(e.md);
     this.ui.onInit();
   },
   join(e) {
@@ -64,6 +66,7 @@ export const EVENTS = {
     this.phase = 'play';
     this.teamScore = [0, 0];
     this.clearMatch();
+    this.setZones();
     for (const p of this.players.values()) {
       Object.assign(p, { k: 0, d: 0, a: 0, score: 0, alive: false });
       if (p.av) p.av.g.visible = false;
@@ -85,8 +88,7 @@ export const EVENTS = {
     p.alive = true;
     p.hp = p.sh = 100;
     p.pend = p.resistAt = p.preK = p.glowT = 0;
-    p.pri = e.pri;
-    p.spe = e.spe;
+    if (e.spe) Object.assign(p, { pri: e.pri, spe: e.spe }); // in Gun Game the own loadout waits
     p.s.p.set(...e.p);
     p.s.v.set(0, 0, 0);
     p.s.yaw = e.y;
@@ -97,13 +99,25 @@ export const EVENTS = {
     p.raw = null;
     p.s.weapon = e.pri;
     p.spAt = this.now();
-    if (p.bot && this.isHost) p.brain.spawn(p.s.p, e.y);
+    if (p.bot && this.isHost) p.brain.spawn(p.s.p, e.y, e.pri);
     if (p.id === this.myId) this.local.spawn(p.s.p, e.y, e.pri, e.spe, e.u);
     else {
       this.avatar(p).revive();
       p.av.setGun(e.pri);
       this.fx.spawnIn(p.s.p, this.rgb(p));
     }
+  },
+  gun(e) {
+    const p = this.players.get(e.id);
+    if (e.id === this.myId) this.local.give(e.w);
+    else if (this.isHost) p?.brain?.give(e.w);
+  },
+  zn(e) {
+    this.setModeState({ z: e.z, t: this.zoneT });
+    this.teamScore = e.ts;
+  },
+  cap(e) {
+    this.ui.captured(e);
   },
   dmg(e) {
     const p = this.players.get(e.t),

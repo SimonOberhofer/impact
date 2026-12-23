@@ -1,13 +1,24 @@
 // Players, their colours, the match rules and the shape of a body for hit tests.
 import { V, clamp } from '../util.js';
 import { DEFAULT_LOADOUT } from '../weapons/data.js';
+import { LADDER } from './gungame.js';
 
 export const COLORS = ['#e5484d', '#3e8bff', '#2fb67c', '#f2c230', '#a66bff', '#2cc4c9', '#ff7ab8', '#a3c43a', '#e8eaed', '#6c7583'];
 export const TEAMCOL = ['#3e8bff', '#e5484d'],
   TEAMNAME = ['Blue', 'Red'];
+/** unit is what the score counts, time the length of a match in seconds */
 export const MODES = {
-  ffa: { name: 'Free for All', limit: 20, team: false, desc: '' },
-  tdm: { name: 'Team Deathmatch', limit: 40, team: true, desc: 'First team to 40 kills wins.' }
+  ffa: { name: 'Free for All', limit: 20, team: false, time: 360, unit: 'Kills', desc: '' },
+  gun: {
+    name: 'Gun Game',
+    limit: LADDER.length,
+    team: false,
+    time: 420,
+    unit: 'Weapon',
+    desc: 'Every kill brings the next weapon. Melee sends your victim one back.'
+  },
+  tdm: { name: 'Team Deathmatch', limit: 40, team: true, time: 480, unit: 'Kills', desc: 'First team to 40 kills wins.' },
+  zones: { name: 'Zones', limit: 250, team: true, time: 480, unit: 'Points', desc: 'Hold the zones A, B and C. First team to 250 points wins.' }
 };
 /** kills needed in a free-for-all, by head count */
 export const limitFor = n => (n <= 2 ? 10 : n <= 4 ? 15 : 20);

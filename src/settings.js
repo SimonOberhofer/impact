@@ -1,5 +1,5 @@
 // Player settings, kept in localStorage. Unknown or outdated values fall back to the defaults.
-import { COLORS } from './game/player.js';
+import { COLORS, MODES } from './game/player.js';
 import { DEFAULT_LOADOUT, ULTS, WEAPONS } from './weapons/data.js';
 import { MAPS } from './maps/index.js';
 import { pick } from './util.js';
@@ -46,7 +46,7 @@ export function loadSettings() {
   if (!Object.hasOwn(ULTS, S.ult)) S.ult = DEFAULT_LOADOUT.ult;
   if (!COLORS.includes(S.color)) S.color = DEFAULTS.color;
   if (!MAPS.some(m => m.id === S.map)) S.map = '';
-  if (S.mode !== 'tdm') S.mode = 'ffa';
+  if (!Object.hasOwn(MODES, S.mode)) S.mode = DEFAULTS.mode;
   S.name = S.name.trim().slice(0, 16) || pick(['Ace', 'Viper', 'Echo', 'Nova', 'Ghost', 'Maverick']);
   return S;
 }

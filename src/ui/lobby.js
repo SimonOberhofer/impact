@@ -1,10 +1,10 @@
 // The room before a match: invite code, who is in, and the rules (host only).
 import { esc } from '../util.js';
-import { MODES, TEAMCOL, TEAMNAME } from '../game/player.js';
+import { TEAMCOL, TEAMNAME } from '../game/player.js';
 import { MAPS } from '../maps/index.js';
 import { $ } from './dom.js';
 import { icon } from './icons.js';
-import { SKILLS, swatch } from './menu.js';
+import { MODE_LIST, SKILLS, swatch } from './menu.js';
 
 export class Lobby {
   constructor({ game, net, set, save }) {
@@ -83,10 +83,7 @@ export class Lobby {
         )
         .join('')}</div>`;
     $('cfg').innerHTML =
-      seg('Mode', 'mode', C.mode, [
-        ['ffa', MODES.ffa.name],
-        ['tdm', 'Teams']
-      ]) +
+      seg('Mode', 'mode', C.mode, MODE_LIST) +
       seg('Map', 'msel', C.rot ? '' : C.map, [['', 'Random'], ...MAPS.map(m => [m.id, m.name])]) +
       seg(
         'Bots',
@@ -100,7 +97,7 @@ export class Lobby {
         C.skill,
         SKILLS.map((n, i) => [i, n])
       ) +
-      `<p>${L.length < 2 ? 'With two players it is a duel.' : esc(game.mode.desc)}</p>`;
+      `<p>${L.length < 2 && C.mode === 'ffa' ? 'With two players it is a duel.' : esc(game.mode.desc)}</p>`;
     if (host)
       for (const b of $('cfg').querySelectorAll('button'))
         b.onclick = () => {

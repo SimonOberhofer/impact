@@ -1,6 +1,7 @@
 // Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers, kill badges, radar.
 import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
+import { zoneView } from '../game/zones.js';
 import { BLUE, GREY, RED, WHITE, font } from './dom.js';
 import { SKULL, SKULL_BACK, iconPath } from './icons.js';
 import { Reticle } from './reticle.js';
@@ -91,6 +92,7 @@ export class Overlay {
     if (me) {
       this.plates(me);
       this.heavy();
+      this.objective.draw(this.x, this.view, this);
       if (me.alive) this.reticle.draw(this.x, this.view, this.local, this.cam, dt);
     }
     this.vitals.drawSplinters(this.x, this.view, dt);
@@ -375,6 +377,8 @@ export class Overlay {
         a = Math.atan2(dx, -dz) + yaw;
       const px = cx + Math.sin(a) * k,
         py = cy - Math.cos(a) * k;
+      pt.x = px;
+      pt.y = py;
       x.fillStyle = c;
       x.beginPath();
       if (dy > 2) {
@@ -389,6 +393,14 @@ export class Overlay {
       x.fill();
     };
     for (const k of G.picks.values()) if (k.y !== 'brick' && k.p.distanceTo(me.s.p) < R * 1.6) pt(k.p, WHITE, 3 * u, 0);
+    for (const q of zoneView(G)) {
+      pt(q.z.p, q.own, 7.5 * u, 0);
+      const { x: zx, y: zy } = pt;
+      x.font = font(900, 11 * u);
+      x.textAlign = 'center';
+      x.fillStyle = '#0b0b0c';
+      x.fillText(q.l, zx, zy + 4 * u);
+    }
     const n = performance.now();
     if (me.alive)
       for (const p of G.players.values()) {

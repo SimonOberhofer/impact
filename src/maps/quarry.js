@@ -195,6 +195,7 @@ export default {
       pads,
       zips: [kit.zip(V(0, T2, -15), V(0, T2, 15))],
       heavy: V(0, T1 + 0.02, 0),
+      zones: [V(10, T1, -16), V(0, T1, 0), V(-10, T1, 16)],
       ammo: [V(16, 0, 0), V(-16, 0, 0), V(6, T1, -17), V(-6, T1, 17)],
       bounds: { x: 25, z: 19 },
       killY: -14,

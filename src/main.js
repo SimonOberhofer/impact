@@ -10,6 +10,7 @@ import { Net, cleanCode } from './net.js';
 import { Game } from './game.js';
 import { Local } from './local.js';
 import { MAPS } from './maps/index.js';
+import { LETTERS } from './game/zones.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
 import { Lobby } from './ui/lobby.js';
@@ -132,7 +133,7 @@ async function boot() {
   $('bSolo').onclick = () => {
     if (joining) return;
     net.close();
-    game.cfg = { ...config(S.bots), mode: 'ffa' };
+    game.cfg = config(S.bots);
     game.openLobby(me());
     begin();
   };
@@ -278,6 +279,14 @@ async function boot() {
       d.textContent = t;
       $('notes').append(d);
       setTimeout(() => d.remove(), 4500);
+    },
+    captured({ z, t, by }) {
+      const ours = t === game.me?.team;
+      if (by.includes(game.myId)) {
+        hud.award([[`Zone ${LETTERS[z]} taken`, 100]]);
+        local.sup = Math.min(1, local.sup + 0.06);
+      } else hud.toast(`${ours ? 'We have' : 'They have'} ${LETTERS[z]}`, '');
+      sound.play(ours ? 'medal' : 'heavy', { vol: 0.45, wet: 0.2, vary: 0 });
     },
     feed: (e, v, b) => hud.feed(e, v, b),
     points(a, b) {

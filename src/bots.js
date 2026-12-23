@@ -52,7 +52,7 @@ export class Bot {
   reset() {
     this.sup = rnd(80, 150);
   }
-  spawn(pos, yaw) {
+  spawn(pos, yaw, w) {
     this.mv.reset(pos, yaw);
     Object.assign(this, {
       path: null,
@@ -64,7 +64,7 @@ export class Bot {
       repath: 0,
       strafe: 1,
       strT: 0,
-      w: this.p.pri,
+      w,
       ammo: Object.fromEntries(WEAPON_IDS.map(k => [k, WEAPONS[k].mag])),
       res: 3,
       heavy: 0,
@@ -83,9 +83,19 @@ export class Bot {
       hop: rnd(3),
       crouchT: 0,
       aimHead: false,
+      zone: undefined,
       last: pos.clone()
     });
+    if (this.G.gunGame) this.give(w);
     this.safe.copy(pos);
+  }
+  /** Gun Game: one weapon and as many rounds as it takes */
+  give(w) {
+    this.w = w;
+    this.ammo[w] = WEAPONS[w].mag;
+    this.res = this.heavy = Infinity;
+    this.cd = 0.5;
+    this.rel = this.burst = this.charge = 0;
   }
   got(y) {
     if (y === 'heavy') this.heavy = 2;
@@ -96,6 +106,7 @@ export class Bot {
     const G = this.G,
       p = this.p,
       me = this.mv.pos;
+    if (G.zones.length && !(this.mem && this.mem.p.distanceTo(me) < 12)) return this.zoneGoal();
     let best = null,
       bs = -1;
     const c = (pos, s) => {
@@ -111,6 +122,28 @@ export class Bot {
     if (this.mem) c(this.mem.p, 40);
     for (const q of G.players.values()) if (q.alive && G.enemy(p, q)) c(q.s.p, G.time - (q.lastKill || -99) < 5 ? 26 : 16);
     return Math.random() < 0.25 || !best ? this.somewhere() : best;
+  }
+  /** stays on one zone until it is taken, then heads for the next that needs somebody */
+  zoneGoal() {
+    const { zones, time, players } = this.G,
+      t = this.p.team,
+      safe = z => z.o === t && !z.x && Math.abs(z.c) > 0.95;
+    if (this.zone === undefined || safe(zones[this.zone]) || time > this.zoneTill) {
+      let bs = -1;
+      zones.forEach((z, i) => {
+        let s = (safe(z) ? 0.35 : z.o === t ? 1.4 : 1) * rnd(0.7, 1.3);
+        for (const q of players.values()) if (q !== this.p && q.team === t && q.alive && q.brain?.zone === i) s *= 0.55;
+        s /= 14 + z.p.distanceTo(this.mv.pos);
+        if (s > bs) {
+          bs = s;
+          this.zone = i;
+        }
+      });
+      this.zoneTill = time + rnd(14, 22);
+    }
+    const a = rnd(6.283),
+      r = rnd(0.4, 2);
+    return zones[this.zone].p.clone().add(V(Math.cos(a) * r, 0, Math.sin(a) * r));
   }
   update(dt) {
     const mv = this.mv,
@@ -266,8 +299,8 @@ export class Bot {
     if (this.seen > sk.react && off < Math.max(2.2, 22 / d)) this.attack(dt, d, eye);
     else this.charge = 0;
     if (d < 3.4 && this.slap < 0 && this.seen > sk.react) this.punch(T, fx, fz);
-    if (this.nade < 0 && d > 7 && d < 26 && this.seen > 0.5) this.throwNade(T, eye);
-    if (this.sup < 0) this.useUlt(T, d, fx, fz);
+    if (this.nade < 0 && !this.G.gunGame && d > 7 && d < 26 && this.seen > 0.5) this.throwNade(T, eye);
+    if (this.sup < 0 && !this.G.gunGame) this.useUlt(T, d, fx, fz);
     return aim;
   }
   /** footwork in a fight: closer or away (ap), sideways, now and then a jump; never over an edge */
@@ -431,6 +464,7 @@ export class Bot {
     return this.G.world.col.ray(V(me.x + dx, me.y + 0.5, me.z + dz), V(0, -1, 0), depth);
   }
   choose() {
+    if (this.G.gunGame) return;
     const d = this.tgt ? this.tgt.s.p.distanceTo(this.mv.pos) : 15,
       S = this.p.spe;
     let w = this.p.pri;
