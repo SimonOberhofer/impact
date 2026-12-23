@@ -6,7 +6,10 @@ p.on('console', m => /ReadPixels|GPU stall|non-indexed/.test(m.text()) || consol
 p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 700)));
 await p.addInitScript(() => {
   window.Worker = undefined;
-  localStorage.setItem('impact', JSON.stringify({ quality: 'medium', full: false, name: 'Simon', mode: 'ffa', bots: 3, spe: 'awm' }));
+  localStorage.setItem(
+    'impact',
+    JSON.stringify({ quality: 'medium', full: false, name: 'Simon', mode: 'ffa', bots: 3, pri: 'python', spe: 'awm', map: 'citadel' })
+  );
   const o = window.requestAnimationFrame.bind(window);
   window.__raf = true;
   window.requestAnimationFrame = f =>

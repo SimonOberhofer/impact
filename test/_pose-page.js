@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { Renderer } from './src/render.js';
-import { World } from './src/world.js';
-import { Avatar } from './src/avatar.js';
-import { ViewModel } from './src/weapons/viewmodel.js';
-import { FX } from './src/fx.js';
-import { V } from './src/util.js';
+import { Renderer } from '../src/render.js';
+import { World } from '../src/world.js';
+import { Avatar } from '../src/avatar.js';
+import { ViewModel } from '../src/weapons/viewmodel.js';
+import { FX } from '../src/fx.js';
+import { V } from '../src/util.js';
 const c = document.createElement('canvas');
 document.body.append(c);
 const R = new Renderer(c);

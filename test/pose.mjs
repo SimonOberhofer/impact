@@ -3,7 +3,7 @@ import esbuild from 'esbuild';
 import { chromium } from 'playwright';
 import fs from 'fs';
 import { execFileSync } from 'child_process';
-const r = await esbuild.build({ entryPoints: ['_av.js'], bundle: true, write: false, format: 'iife' });
+const r = await esbuild.build({ entryPoints: ['test/_pose-page.js'], bundle: true, write: false, format: 'iife' });
 const h = `/tmp/p${process.pid}.html`;
 fs.writeFileSync(
   h,

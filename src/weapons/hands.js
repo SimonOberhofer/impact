@@ -78,7 +78,7 @@ export function buildHand(left, pose = 'grip') {
   const arm = new THREE.Group();
   arm.position.copy(wrist);
   const ag = {},
-    aa = (m, q) => (ag[m] ||= []).push(q.toNonIndexed());
+    aa = (m, q) => (ag[m] ||= []).push(q.index ? q.toNonIndexed() : q);
   const lathe = (m, pts) => {
     const q = new THREE.LatheGeometry(
       pts.map(p => new THREE.Vector2(p[0], p[1])),
@@ -108,7 +108,7 @@ export function buildHand(left, pose = 'grip') {
   ]);
   for (const [a, w] of [[0, 1.5]]) {
     const q = new THREE.CylinderGeometry(0.056, 0.043, 0.2, 18, 1, false, -w / 2, w);
-    const pr = q.toNonIndexed();
+    const pr = q.index ? q.toNonIndexed() : q;
     pr.rotateX(Math.PI / 2);
     pr.rotateZ(Math.PI + a);
     pr.scale(1, 1, 1);

@@ -1,11 +1,13 @@
 {
   "name": "impact",
   "version": "1.0.0",
-  "description": "",
+  "description": "Fast browser arena shooter",
   "type": "module",
-  "main": "index.js",
+  "main": "src/main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node build.mjs --dev && node test/geometry.mjs && node test/rules.mjs && node test/stairs.mjs",
+    "build": "node build.mjs",
+    "dev": "node build.mjs --dev"
   },
   "keywords": [],
   "author": "",

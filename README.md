@@ -1,0 +1,51 @@
+# IMPACT
+
+A fast arena shooter in a single HTML file. Up to eight players, bots for empty seats, no game server:
+the players' browsers connect to each other directly.
+
+## Playing
+
+Open `impact.html` in a current Chrome, Edge or Firefox.
+
+- **Play** starts a match against bots right away.
+- **Create room** shows a six-character code. Friends open the same file, choose **Join room** and type it in.
+
+Both sides need the same version of the file. The connection is WebRTC. Public relays only pass on the
+handshake (encrypted with a key derived from the room code); the match itself runs between the players,
+and whoever opened the room is the host. As with any direct connection, players can see each other's IP address.
+Very strict routers can refuse it, there is no fallback server.
+
+## Building
+
+    npm install
+    npm run build    # dist/impact.html
+    npm run dev      # dist/dev.html, readable, with window.NG for the tests
+
+After changing a map, bake its light again: `node bake.mjs <map id> 64`.
+
+## Where things are
+
+| Path                                                            | Content                                                                 |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `src/main.js`                                                   | start-up, frame loop, glue between menu, network and match              |
+| `src/game.js`, `src/game/`                                      | rules and roles; combat, projectiles, pickups, replication              |
+| `src/local.js`, `src/local/`                                    | the player at this machine: movement, gunplay, aim, ultimates           |
+| `src/weapons/`                                                  | balance (`data.js`), models, animations (`clips.js`), first-person view |
+| `src/ui/`                                                       | menus, HUD, crosshairs, health bar, icons, 3D stage                     |
+| `src/audio.js`, `src/audio/`                                    | playback and all sounds, synthesised at start-up                        |
+| `src/maps/`, `src/mapkit.js`, `src/surfaces.js`, `src/theme.js` | maps, their building blocks and materials                               |
+| `src/net.js`                                                    | signalling and WebRTC links                                             |
+| `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                              |
+
+Balance lives in `src/weapons/data.js`: weapons, abilities, ultimates (`ULTS`) and healing after a kill (`KILL_HEAL`).
+
+## Tests
+
+Build with `npm run dev` first. Every test is a script in `test/` and explains itself in its first line, for example:
+
+    node test/rules.mjs              # healing, ultimates, explosives
+    node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
+    node test/screens.mjs            # pictures of every menu
+
+`test/mp.mjs` and `test/mpmaps.mjs` connect real browser pages and need a local MQTT broker (9001),
+a PeerServer (9002) and `dist/dev.html` served on port 9003.
