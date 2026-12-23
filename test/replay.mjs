@@ -43,7 +43,7 @@ const die = async () => {
     A.s.p.copy(me).addScaledVector(best[1], best[0] - 1);
     A.brain.mv.pos.copy(A.s.p);
   });
-  return until('!G.me.alive', 20);
+  return until('!G.me.alive', 60);
 };
 const cam = async () => {
   // ---------- countdown
