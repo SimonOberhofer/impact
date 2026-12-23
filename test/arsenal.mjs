@@ -75,7 +75,13 @@ ok(
 );
 ok(near('vector') < near('mp5') && T.vector.far.t > T.mp5.far.t, 'the Vector beats the MP5 up close and loses at range');
 const hip = {};
-for (const id of ['m4', 'ak', 'mp5']) hip[id] = [await fight(id, 5, false, false), await fight(id, 20, false, false)];
+// luck decides a single fight, so the middle one of three counts
+const middle = async (id, d) => {
+  const L = [];
+  for (let i = 0; i < 3; i++) L.push(await fight(id, d, false, false));
+  return L.sort((a, b) => a.t - b.t)[1];
+};
+for (const id of ['m4', 'ak', 'mp5']) hip[id] = [await middle(id, 5), await middle(id, 20)];
 ok(
   Object.entries(hip).every(([id, [a, b]]) => a.dead && a.t < T[id].near.t * 1.3 && (!b.dead || b.t > T[id].far.t * 1.4)),
   'from the hip a fight is only won up close: ' +
