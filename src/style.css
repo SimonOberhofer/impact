@@ -148,39 +148,81 @@ body.m #notes {
   background: rgba(0, 0, 0, 0.5);
   isolation: isolate;
 }
-/* the three streaks stand a little apart, the one on the key is taller */
+/* streaks: a rung per kill at the right edge, the plates hang at the rung that earns them */
 #sts {
-  display: flex;
-  gap: calc(4 * var(--u));
-  align-items: flex-end;
-  margin-left: calc(8 * var(--u));
+  --rung: calc(24 * var(--u));
+  position: absolute;
+  right: calc(44 * var(--u));
+  bottom: calc(300 * var(--u));
 }
-#sts .ab {
-  color: rgba(255, 255, 255, 0.7);
-}
-#sts .ab.rdy {
-  color: var(--white);
-}
-#sts .key {
-  height: calc(68 * var(--u));
-}
-#sts .none {
+#sts.none,
+.st.none {
   display: none;
 }
-#sts small {
-  color: var(--white);
-  font-size: calc(12 * var(--u));
-  line-height: calc(13 * var(--u));
-  font-weight: 700;
+#lad {
+  display: flex;
+  flex-direction: column-reverse;
+}
+#lad i {
+  width: calc(9 * var(--u));
+  height: calc(var(--rung) - 3 * var(--u));
+  margin-top: calc(3 * var(--u));
+  background: rgba(0, 0, 0, 0.5);
+  transform: skewY(-14deg);
+}
+#lad .on {
+  background: var(--white);
+}
+.st {
+  position: absolute;
+  right: calc(17 * var(--u));
+  bottom: calc(var(--n) * var(--rung) - 44 * var(--u));
+  height: calc(41 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
   white-space: nowrap;
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+}
+.st b {
+  font-weight: 800;
+}
+.st kbd {
+  border: 0;
+  padding: calc(3 * var(--u)) calc(7 * var(--u));
+  font-size: calc(14 * var(--u));
+  line-height: 1;
+  background: rgba(0, 0, 0, 0.5);
+}
+.st .plate {
+  width: calc(52 * var(--u));
+  height: 100%;
+  display: grid;
+  place-items: center;
+  clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
+  background: rgba(0, 0, 0, 0.5);
+  color: rgba(255, 255, 255, 0.7);
+}
+.st .ic {
+  width: calc(27 * var(--u));
+  height: calc(27 * var(--u));
+}
+.st.used {
+  opacity: 0.45;
+}
+.st.rdy .plate {
+  color: var(--white);
+}
+.st.key .plate,
+.st.key kbd {
+  background: var(--white);
+  color: var(--black);
+  text-shadow: none;
 }
 .ab .ic {
   width: calc(26 * var(--u));
   height: calc(26 * var(--u));
-}
-#sts .key .ic {
-  width: calc(32 * var(--u));
-  height: calc(32 * var(--u));
 }
 .ab kbd {
   border: 0;
@@ -200,14 +242,8 @@ body.m #notes {
 .ab.rdy {
   color: var(--white);
 }
-#sts .ab.key {
-  color: var(--black);
-  text-shadow: none;
-}
-#sts .key::before {
-  background: var(--white);
-}
-.ab.rdy .ic {
+.ab.rdy .ic,
+.st.rdy .ic {
   animation: ready 0.35s var(--slam);
 }
 @keyframes ready {

@@ -1,6 +1,6 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines with their medals, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { clamp, damp, esc } from '../util.js';
-import { CAUSE, STREAKS, WEAPONS } from '../weapons/data.js';
+import { CAUSE, STREAKS, TIERS, WEAPONS } from '../weapons/data.js';
 import { TEAMCOL, TEAMNAME } from '../game/player.js';
 import { NEMESIS, medals } from '../game/medals.js';
 import { ranking, worth } from '../game/points.js';
@@ -287,21 +287,29 @@ export class Hud {
       .join('');
     this.txt('oth', other, true);
   }
-  /** one plate per tier: kills on the way there, then the key on the one it would use */
+  /** the ladder on the right: a rung per kill in this life, each streak at the height where it is earned, with its key once it is ready */
   streaks(me) {
-    const now = this.local.readyTier();
+    const { need, got, str, run } = me,
+      now = this.local.readyTier(),
+      other = this.local.otherTier(),
+      next = need.findIndex(n => run < n);
+    this.cls('sts', 'none', !need.length && now < 0);
+    this.txt('lad', need.length ? Array.from({ length: need.at(-1) }, (_, i) => (i < run ? '<i class="on"></i>' : '<i></i>')).join('') : '', true);
     for (let i = 0; i < 3; i++) {
       const id = 'st' + i,
-        need = me.need[i],
-        got = me.got[i],
-        used = !got && me.run >= need;
-      this.cls(id, 'none', !need && !got);
-      if (!need && !got) continue;
-      const text = i === now ? this.input.hint('super', true) : got ? 'Ready' : used ? 'Used' : `${me.run} / ${need}`;
-      this.txt(id, icon(got || me.str[i]) + (i === now ? text : `<small>${text}</small>`), true);
-      this.sty(id, '--p', got ? 1 : used ? 0 : (me.run / need).toFixed(2));
-      this.cls(id, 'rdy', !!got);
+        u = got[i] || str[i];
+      this.cls(id, 'none', !u);
+      if (!u) continue;
+      const key = i === now ? 'super' : i === other ? 'streak' : '',
+        left = need[i] - run;
+      let text = '';
+      if (got[i]) text = `<b>${STREAKS[u].name}</b>${key && this.input.hint(key, true)}`;
+      else if (i === next) text = `<span>${left} more kill${left > 1 ? 's' : ''}</span>`;
+      this.txt(id, `${text}<div class="plate">${icon(u)}</div>`, true);
+      this.sty(id, '--n', need[i] ?? TIERS[i]);
+      this.cls(id, 'rdy', !!got[i]);
       this.cls(id, 'key', i === now);
+      this.cls(id, 'used', !got[i] && left <= 0);
     }
   }
   ability(id, v, picture, action) {

@@ -62,18 +62,19 @@ export const LocalStreaks = {
     this.sound.play('heavy', { vol: 0.5, rate: 1.5 });
     this.hud.toast(`${S.name} ready`, this.input.press('super'));
   },
-  /** another one of those that are ready */
-  nextStreak() {
+  /** the one the other key goes to, -1 unless several are ready */
+  otherTier() {
     const { got } = this.me,
       now = this.readyTier();
-    if (now < 0) return;
-    for (let i = 1; i < got.length; i++) {
-      const j = (now + i) % got.length;
-      if (!got[j]) continue;
-      this.pick = j;
-      this.sound.play('cloth', { vol: 0.5 });
-      return;
-    }
+    for (let i = 1; i < got.length; i++) if (got[(now + i) % got.length]) return now < 0 ? -1 : (now + i) % got.length;
+    return -1;
+  },
+  /** the key of another one of those that are ready */
+  nextStreak() {
+    const i = this.otherTier();
+    if (i < 0) return;
+    this.pick = i;
+    this.sound.play('cloth', { vol: 0.5 });
   },
   castStreak() {
     this.cancelReload();
