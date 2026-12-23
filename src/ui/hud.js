@@ -9,7 +9,6 @@ import { Overlay } from './overlay.js';
 import { Frame } from './frame.js';
 import { Objective } from './objective.js';
 
-const SKIP = '<kbd>Space</kbd> or click: ';
 const chip = (text, big) => `<span class="chip${big ? ' big' : ''}">${esc(text)}</span>`;
 
 export class Hud {
@@ -22,11 +21,6 @@ export class Hud {
     this.last = {};
     this.shots = this.hits = 0;
     this.t = 0;
-    for (const [id, key, name] of [
-      ['ag', 'Q', 'grenade'],
-      ['am', 'E', 'melee']
-    ])
-      $(id).innerHTML = icon(name) + `<kbd>${key}</kbd>`;
     this.resize();
   }
   resize() {
@@ -138,6 +132,12 @@ export class Hud {
     this.deadAt = this.t;
     this.respawn = e.rs || 3.4;
   }
+  /** the keys that skip a replay */
+  skip() {
+    const I = this.input,
+      click = I.keys.of('fire') === 'M0' ? 'click' : I.hint('fire');
+    return (I.usingPad ? I.hint('jump') : [I.hint('jump'), click].filter(Boolean).join(' or ')) + ': ';
+  }
   /** title of a replay, or null when it is over: { best, name, weapon, medals } */
   replay(r) {
     this.hush();
@@ -149,7 +149,7 @@ export class Hud {
     if (!r) return;
     $('cam').className = r.best ? 'best' : '';
     $('cam').innerHTML = r.best
-      ? `${chip('Play of the Game', 1)}<div><b>${esc(r.name)}</b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 2)].join(', '))}</p><p>${SKIP}Skip</p></div>`
+      ? `${chip('Play of the Game', 1)}<div><b>${esc(r.name)}</b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 2)].join(', '))}</p><p>${this.skip()}Skip</p></div>`
       : chip('Killcam', 1);
   }
   /** 3, 2, 1, go in the middle of the screen */
@@ -211,10 +211,9 @@ export class Hud {
     if (!on || !this.local.it) return;
     this.ammo();
     const L = this.local;
-    if (L.ult) this.txt('sup', icon(L.ult) + '<kbd>F</kbd>', true);
-    this.ability('ag', L.gren);
-    this.ability('am', L.mel);
-    this.ability('sup', L.sup);
+    this.ability('ag', L.gren, 'grenade', 'grenade');
+    this.ability('am', L.mel, 'melee', 'melee');
+    if (L.ult) this.ability('sup', L.sup, L.ult, 'super');
   }
   score(me) {
     const G = this.game,
@@ -248,7 +247,7 @@ export class Hud {
     if ($('dead').hidden || !me) return;
     const s = Math.max(0, this.respawn - (this.t - this.deadAt)),
       ready = s <= 0.05;
-    const cam = this.game.replay.busy ? SKIP : '',
+    const cam = this.game.replay.busy ? this.skip() : '',
       text = me.alive ? '' : !ready ? `${cam && cam + 'Skip. '}Respawn in ${s.toFixed(1)}` : cam ? cam + 'Respawn' : 'Respawning';
     this.txt('deadC', text, true);
     this.sty('dead', '--p', clamp(1 - s / this.respawn, 0, 1).toFixed(3));
@@ -280,7 +279,8 @@ export class Hud {
       .join('');
     this.txt('oth', other, true);
   }
-  ability(id, v) {
+  ability(id, v, picture, action) {
+    this.txt(id, icon(picture) + this.input.hint(action, true), true);
     this.sty(id, '--p', v.toFixed(2));
     this.cls(id, 'rdy', v >= 1);
   }

@@ -78,14 +78,13 @@ async function boot() {
     sound.init();
     menu.show(null);
     $('click').hidden = true;
-    if (S.full && !document.fullscreenElement)
+    // in full screen even Ctrl+W can belong to the game
+    const keep = () => navigator.keyboard?.lock?.(input.keys.codes()).catch(() => {});
+    if (document.fullscreenElement) keep();
+    else if (S.full)
       document.documentElement
         .requestFullscreen?.({ navigationUI: 'hide' })
-        .then(() =>
-          navigator.keyboard?.lock?.(
-            ['W', 'A', 'S', 'D', 'Q', 'E', 'R', 'F'].map(k => 'Key' + k).concat('Tab', 'ControlLeft', 'Space', 'Digit1', 'Digit2', 'Digit3')
-          )
-        )
+        .then(keep)
         .catch(() => {});
     capture();
   };
@@ -281,15 +280,14 @@ async function boot() {
     chatOpen = input.typing = false;
   };
   input.onKey = e => {
-    if (e.code === 'Escape' && menu.screen === 'pause') return resume();
-    if ((e.code === 'Enter' || e.code === 'KeyT') && inMatch() && !menu.screen && net.role) {
-      e.preventDefault();
-      chatOpen = input.typing = true;
-      input.k.clear();
-      $('chi').hidden = false;
-      $('chi').value = '';
-      $('chi').focus();
-    }
+    if (e.code === 'Escape' && menu.screen === 'pause') resume();
+  };
+  const openChat = () => {
+    chatOpen = input.typing = true;
+    input.k.clear();
+    $('chi').hidden = false;
+    $('chi').value = '';
+    $('chi').focus();
   };
   $('chi').onkeydown = e => {
     e.stopPropagation();
@@ -329,6 +327,7 @@ async function boot() {
     simLast = last;
   const step = (dt, vis) => {
     let I = input.poll();
+    if (I.chat && !chatOpen && inMatch() && !menu.screen && net.role) openChat();
     if (menu.screen !== null || chatOpen || !$('click').hidden) I = input.idle(I);
     game.update(dt, vis);
     if (I.vote >= 0 && result && game.vote) game.req({ k: 'vote', i: I.vote });
@@ -366,7 +365,7 @@ async function boot() {
     if (board) hud.txt('board', boardHtml(game, net, hud, result), true);
     $('board').hidden = !board;
     const vote = board && result && game.vote;
-    if (vote) hud.txt('vote', voteHtml(game, true), true);
+    if (vote) hud.txt('vote', voteHtml(game, input), true);
     $('vote').hidden = !vote;
     menu.frame(dt);
     sound.setPad(!play);

@@ -1,0 +1,183 @@
+// Which key does what: the defaults, the player's own choice, and what a key is called on screen.
+// Keys go by their place on the keyboard (KeyboardEvent.code). M0 to M4 are mouse buttons, WU and WD the wheel,
+// P0 to P15 controller buttons, P4+P5 two of them together.
+import { esc } from './util.js';
+
+/** action: [name, key, second key, controller button] */
+export const ACTIONS = {
+  forward: ['Forward', 'KeyW', 'ArrowUp', ''],
+  back: ['Back', 'KeyS', 'ArrowDown', ''],
+  left: ['Left', 'KeyA', 'ArrowLeft', ''],
+  right: ['Right', 'KeyD', 'ArrowRight', ''],
+  sprint: ['Sprint', 'ShiftLeft', 'ShiftRight', 'P10'],
+  jump: ['Jump, again in the air', 'Space', '', 'P0'],
+  crouch: ['Crouch, slide while sprinting', 'KeyC', 'ControlLeft', 'P1'],
+  fire: ['Shoot', 'M0', '', 'P7'],
+  ads: ['Aim', 'M2', '', 'P6'],
+  reload: ['Reload', 'KeyR', '', 'P2'],
+  melee: ['Melee, pulls you in', 'KeyV', '', 'P5'],
+  grenade: ['Frag grenade', 'KeyQ', 'KeyG', 'P4'],
+  super: ['Ultimate when charged', 'KeyF', '', 'P4+P5'],
+  primary: ['Primary weapon', 'Digit1', '', ''],
+  special: ['Special weapon', 'Digit2', '', ''],
+  heavy: ['Heavy weapon', 'Digit3', '', 'P15'],
+  next: ['Next weapon', 'WD', '', 'P3'],
+  prev: ['Previous weapon', 'WU', '', ''],
+  inspect: ['Inspect weapon', 'KeyX', '', 'P12'],
+  score: ['Scoreboard', 'Tab', '', 'P8'],
+  chat: ['Chat', 'KeyT', 'Enter', '']
+};
+/** the actions that draw a weapon, in the order of Local.slots; the first three also vote for the next map */
+export const SLOTS = ['primary', 'special', 'heavy'];
+/** the controller votes with the D-pad: left, up, right */
+export const VOTE_PAD = ['P14', 'P12', 'P15'];
+/** these belong to the browser or the system */
+export const RESERVED = /^(Escape|F5|F11|F12|Meta\w*|OS\w*|ContextMenu|PrintScreen)$/;
+
+const NAMES = {
+  M0: 'Left mouse',
+  M1: 'Middle mouse',
+  M2: 'Right mouse',
+  M3: 'Mouse 4',
+  M4: 'Mouse 5',
+  WU: 'Wheel up',
+  WD: 'Wheel down',
+  ShiftLeft: 'Shift',
+  ShiftRight: 'Right Shift',
+  ControlLeft: 'Ctrl',
+  ControlRight: 'Right Ctrl',
+  AltLeft: 'Alt',
+  AltRight: 'Right Alt',
+  CapsLock: 'Caps',
+  ArrowUp: 'Up',
+  ArrowDown: 'Down',
+  ArrowLeft: 'Left',
+  ArrowRight: 'Right',
+  PageUp: 'Page up',
+  PageDown: 'Page down',
+  Backquote: '`',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  IntlBackslash: '<',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  NumpadAdd: 'Num +',
+  NumpadSubtract: 'Num -',
+  NumpadMultiply: 'Num *',
+  NumpadDivide: 'Num /',
+  NumpadDecimal: 'Num .'
+};
+['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right'].forEach(
+  (n, i) => (NAMES['P' + i] = n)
+);
+/** for the small plates of the HUD */
+const SHORT = {
+  M0: 'LMB',
+  M1: 'MMB',
+  M2: 'RMB',
+  M3: 'M4',
+  M4: 'M5',
+  WU: 'Wheel',
+  WD: 'Wheel',
+  ShiftRight: 'RShift',
+  ControlRight: 'RCtrl',
+  AltRight: 'RAlt',
+  PageUp: 'PgUp',
+  PageDown: 'PgDn',
+  Backspace: 'Bksp',
+  P12: 'Pad up',
+  P13: 'Pad dn',
+  P14: 'Pad lt',
+  P15: 'Pad rt'
+};
+const CHARACTER = /^(Key[A-Z]|Backquote|Minus|Equal|Bracket\w+|(Intl)?Backslash|Semicolon|Quote|Comma|Period|Slash)$/;
+const DEVICE = /^(M\d|W[UD]|P\d.*)$/;
+
+export class Keys {
+  constructor(set) {
+    this.set = set; // set.keys: { action: [key, second key, controller] }, only what differs from the defaults
+    this.layout = null;
+    this.resolve();
+    // what is printed on the key, for example on a German keyboard where Y and Z trade places
+    try {
+      navigator.keyboard?.getLayoutMap?.().then(
+        m => (this.layout = m),
+        () => {}
+      );
+    } catch {
+      // not in this browser; learn() steps in
+    }
+  }
+  /** the choice of the player comes first, a default only gets what is still free */
+  resolve() {
+    const own = this.set.keys,
+      taken = new Set(),
+      free = c => (!c || taken.has(c) ? '' : (taken.add(c), c)),
+      map = {};
+    for (const a in ACTIONS) if (Object.hasOwn(own, a)) map[a] = own[a].map(free);
+    for (const a in ACTIONS) map[a] ||= ACTIONS[a].slice(1).map(free);
+    this.map = map;
+  }
+  /** puts a key on an action. Whoever had that key gets the old one in return: { action, code }, or null */
+  bind(action, i, code) {
+    const L = this.map[action],
+      old = L[i];
+    let hit = null;
+    if (code && code !== old)
+      for (const a in this.map) {
+        const j = this.map[a].indexOf(code);
+        if (j < 0) continue;
+        this.map[a][j] = old;
+        if (a !== action) hit = { action: a, code: old };
+      }
+    L[i] = code;
+    const own = {};
+    for (const a in this.map) if (this.map[a].some((c, i) => c !== ACTIONS[a][i + 1])) own[a] = this.map[a];
+    this.set.keys = own;
+    return hit;
+  }
+  reset() {
+    this.set.keys = {};
+    this.resolve();
+  }
+  /** remembers what is printed on a key, for browsers that do not tell */
+  learn(e) {
+    if (this.layout || !CHARACTER.test(e.code) || [...e.key].length !== 1 || e.shiftKey || e.altKey || e.ctrlKey) return;
+    this.set.labels = { ...this.set.labels, [e.code]: e.key };
+  }
+  name(code, short) {
+    if (!code) return '';
+    if (code.includes('+'))
+      return code
+        .split('+')
+        .map(c => this.name(c, short))
+        .join(short ? '+' : ' + ');
+    if (short && SHORT[code]) return SHORT[code];
+    if (CHARACTER.test(code)) {
+      const c = this.layout?.get(code) || this.set.labels[code],
+        up = c?.toUpperCase();
+      if (c) return up.length === c.length ? up : c;
+    }
+    return NAMES[code] || code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
+  }
+  /** the key to show for an action */
+  of(action, pad) {
+    const [a, b, c] = this.map[action];
+    return (pad && c) || a || b;
+  }
+  kbd(code, short) {
+    return code ? `<kbd>${esc(this.name(code, short))}</kbd>` : '';
+  }
+  /** all bound keys of the keyboard */
+  codes() {
+    return Object.values(this.map)
+      .flat()
+      .filter(c => c && !DEVICE.test(c));
+  }
+}

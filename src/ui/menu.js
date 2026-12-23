@@ -6,7 +6,8 @@ import { PRIMARY, SPECIAL, ULTS, WEAPONS } from '../weapons/data.js';
 import { $, replay } from './dom.js';
 import { icon } from './icons.js';
 import { Shards } from './shards.js';
-import { buildControls, buildSettings, drawPace } from './options.js';
+import { Controls } from './controls.js';
+import { buildSettings, drawPace } from './options.js';
 
 const TITLES = { home: 'IMPACT', lobby: 'LOBBY', loadout: 'LOADOUT', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
 /** [id, name] of every mode, for the pickers */
@@ -30,22 +31,22 @@ const ROWS = [
   ],
   ['loadout', 'Loadout', 'loadout', '<div id="kit"></div><button class="btn" data-go="loadout">Change</button>'],
   ['sett', 'Settings', 'settings', '<p>Mouse, sound, graphics.</p><button class="btn" data-go="sett">Open</button>'],
-  ['help', 'Controls', 'controls', '<p>Keyboard and controller.</p><button class="btn" data-go="help">Open</button>']
+  ['help', 'Controls', 'controls', '<p>Every key and button, yours to change.</p><button class="btn" data-go="help">Open</button>']
 ];
 
 export class Menu {
   constructor(ctx) {
     Object.assign(this, ctx); // set, save, sound, game, hud, stage, input, R, act
     this.screen = 'home';
-    this.back = 'home';
+    this.from = {}; // screen: the one it was opened from
     this.title = new Shards($('title'));
     this.home();
     this.tag();
     $('ver').textContent = RELEASE;
     buildSettings(this);
-    buildControls();
+    this.controls = new Controls(this);
     for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => this.go(b.dataset.go);
-    for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => this.show(this.back);
+    for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => this.show(this.from[this.screen] || 'home');
     document.body.addEventListener('click', e => {
       this.sound.init();
       if (e.target.closest('button')) this.sound.play('uiok', { vol: 0.6 });
@@ -60,13 +61,14 @@ export class Menu {
   }
   /** settings and the like remember where they were opened from */
   go(s) {
-    this.back = this.screen;
+    this.from[s] = this.screen;
     this.show(s);
   }
   /** null hides the menu */
   show(s) {
     const was = this.screen;
     this.screen = s;
+    this.controls.show(s === 'help');
     for (const q in TITLES) $(q).hidden = q !== s;
     $('tag').hidden = s !== 'home';
     $('ver').hidden = s !== 'home' && s !== 'lobby';

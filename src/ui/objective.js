@@ -21,7 +21,7 @@ export class Objective {
   }
   /** DOM part, every frame */
   dom() {
-    const { game: G, local: L } = this.hud,
+    const { game: G, local: L, input: I } = this.hud,
       me = G.me,
       next = G.gunGame && me ? nextGun(me) : null;
     this.hud.cls('hud', 'gun', G.gunGame);
@@ -35,7 +35,7 @@ export class Objective {
         : '',
       true
     );
-    this.hud.txt('hint', me?.alive && G.phase === 'play' && L.mv.grounded && L.mv.ropeNear() ? '<kbd>Space</kbd> Ride' : '', true);
+    this.hud.txt('hint', me?.alive && G.phase === 'play' && L.mv.grounded && L.mv.ropeNear() ? I.hint('jump') + ' Ride' : '', true);
   }
   /** canvas part: x context, view from the overlay */
   draw(x, view, o) {
