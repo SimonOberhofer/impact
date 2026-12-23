@@ -64,6 +64,13 @@ export class Stage {
             return h && Math.abs(h.point.y - feet.y) < 0.12 && free(o, to.normalize(), far) > far - 0.1;
           }).length;
         if (free(feet.clone().add(V(0, 0.45, 0)), f, 5) < 4.9) continue;
+        // nor may the post of a rope stand between the soldiers and the camera
+        const post = ({ x, y, z }) => {
+          const o = V(x, y, z).sub(eye),
+            ahead = o.dot(f);
+          return Math.abs(o.y) < 4 && ahead > -2 && ahead < 6 && Math.abs(o.dot(r)) < 2;
+        };
+        if (map.zips.some(z => post(z.a) || post(z.b))) continue;
         const side = Math.min(free(eye, r, 3), free(eye, r.clone().negate(), 3)),
           back = free(eye, f.clone().negate(), 40),
           lit = f.dot(sun.clone().setY(0).normalize());

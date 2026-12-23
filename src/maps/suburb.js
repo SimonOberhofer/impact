@@ -286,8 +286,8 @@ export default {
     // back garden
     box(22.8, 0, 3.4, 1, 0.75, 2.4, 'wood', { b: 0.04, seg: 1.2 });
     box(21, 0, 9.4, 1, 1.5, 3.6, 'leaf', { b: 0.16, seg: 0.8 });
-    tree(22.4, -8, 6.4, 0.42, 2.7);
-    tree(14.8, 13.6, 6, 0.4, 2.5);
+    tree(22.4, -8, 6.4, 0.42, 2.7, { trunk: 'facade' });
+    tree(14.8, 13.6, 6, 0.4, 2.5, { trunk: 'facade' });
     // ---------- the neighbours: a closed row of houses around the block
     const row = (axis, at, a, b, h, m) => {
       const w = b - a,
