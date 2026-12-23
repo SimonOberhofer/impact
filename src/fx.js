@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { V, rnd, clamp, lerp } from './util.js';
 import { FLASHCOL } from './weapons/data.js';
+import { isMetal } from './theme.js';
 const MAX = 2600,
   UP = V(0, 1, 0);
 export class FX {
@@ -185,7 +186,7 @@ export class FX {
       });
   }
   impact(p, n, mat, w = 1) {
-    const metal = mat === 2 || mat === 7,
+    const metal = isMetal(mat),
       k = this.near(p);
     this.sparks(p, n, Math.round((metal ? 12 : 6) * w), metal ? [6, 3, 1] : [4, 2.2, 0.9], metal ? 8 : 5, 0.05, k);
     this.spawn({ p: p.clone().addScaledVector(n, 0.02), life: 0.07, r: 4 * k, g: 2 * k, b: 0.8 * k, s0: 0.16 * w * k, s1: 0.05 * k });

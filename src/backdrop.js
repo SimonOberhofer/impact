@@ -76,7 +76,7 @@ export class Backdrop {
         ),
       m = sky(0, SKYVERT, { depthWrite: false, fog: false });
     m.frustumCulled = false;
-    m.renderOrder = -10;
+    m.renderOrder = 10; // after everything solid, so that only the visible part of this costly shader is worked out
     scene.add(m);
     this.env = new THREE.Scene();
     this.env.add(sky(1, 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position*50.,1.);}'));

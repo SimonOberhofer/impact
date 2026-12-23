@@ -610,6 +610,16 @@ body.e #goal,
   gap: 4px;
   font-size: calc(16 * var(--u));
 }
+#fps {
+  position: fixed;
+  left: 8px;
+  top: 5px;
+  z-index: 5;
+  pointer-events: none;
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 1px 3px #000;
+}
 #notes div {
   animation: tst 4.5s both;
 }
@@ -1523,6 +1533,11 @@ input:not([type='range'], [type='checkbox']):focus {
   display: grid;
   gap: 10px;
   max-width: 620px;
+}
+@media (max-height: 820px) {
+  #setl {
+    gap: 4px;
+  }
 }
 #setl label {
   display: grid;

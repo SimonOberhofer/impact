@@ -20,6 +20,7 @@ import { boardHtml } from './ui/board.js';
 import { castFrom, voteHtml } from './ui/vote.js';
 import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
+import { Pace } from './pace.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { V, esc, pick } from './util.js';
 
@@ -51,7 +52,8 @@ async function boot() {
     net = new Net(),
     input = new Input(canvas, S),
     cam = R.camera,
-    ctx = { R, world, fx, sound, vm, net, input, cam, set: S, save },
+    pace = new Pace(S),
+    ctx = { R, world, fx, sound, vm, net, input, cam, pace, set: S, save },
     ui = {},
     game = new Game({ ...ctx, ui }),
     local = new Local({ ...ctx, game, hud: null }),
@@ -344,6 +346,7 @@ async function boot() {
   };
   const frame = now => {
     requestAnimationFrame(frame);
+    if (!pace.tick(now)) return;
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
     if (dt <= 0) return;
@@ -366,6 +369,7 @@ async function boot() {
     menu.frame(dt);
     sound.setPad(!play);
     R.render(dt);
+    hud.txt('fps', S.showFps ? `${pace.fps} FPS` : '');
     watch(dt, play);
   };
   // lowers resolution, then quality, when the machine cannot keep up
@@ -378,7 +382,7 @@ async function boot() {
     if (span <= 3) return;
     const fps = frames / span;
     span = frames = 0;
-    if (!play || !document.hasFocus() || fps >= 48) slow = 0;
+    if (!play || !document.hasFocus() || fps >= pace.slow) slow = 0;
     else if (++slow >= 2) {
       slow = 0;
       if (R.scale > 0.7) {
@@ -424,6 +428,7 @@ async function boot() {
       ui,
       menu,
       stage,
+      pace,
       step,
       resume,
       show: s => menu.show(s),
