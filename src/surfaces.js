@@ -27,7 +27,8 @@ const KIND = {
   snow: [14, 2.6],
   water: [15, 1.1],
   facade: [16, 2.4],
-  pavers: [17, 3]
+  pavers: [17, 3],
+  matte: [18, 0.6]
 };
 const TEXFRAG = `precision highp float; varying vec2 vUv; uniform int kind; uniform int outp; uniform float strength; ${NOISE}
 vec2 brick(vec2 uv,vec2 n,out vec2 id){vec2 p=uv*n;float r=floor(p.y);p.x+=mod(r,2.)*.5+floor(h21(vec2(r,7.))*2.)*.25;id=vec2(mod(floor(p.x),n.x),r);return fract(p);}
@@ -61,6 +62,7 @@ vec4 S(vec2 uv){ // height, tone, roughness, second colour
  if(kind==15){float a=fbm(uv*10.+n*1.,10.);return vec4(a*.5,.8+.3*(a-.5),.06,l);}
  if(kind==16){vec2 p=uv*vec2(2.,1.);vec2 f=fract(p);vec2 g=min(f,1.-f)*vec2(2.,4.);float win=smoothstep(.16,.19,g.x)*smoothstep(.55,.60,g.y);return vec4(.5-win*.4,mix(.85+.2*(n-.5),.16,win),mix(.8,.08,win),win);}
  if(kind==17){vec2 id;vec2 f=brick(uv,vec2(4.,6.),id);float e=edge(f,vec2(1.,.67),.03+.03*n);float t=h21(id+5.);return vec4(e*.5+n*.2+t*.10,.74+.28*t+.3*(n-.5)-.28*(1.-e),.80+.15*n-.15*e*t,l*.7+t*.3);}
+ if(kind==18)return vec4(m*.12,.92+.05*(m-.5),.82+.1*m,.4);
  return vec4(n*.15,.85+.4*(n-.5),.3+.3*m,l);
 }
 void main(){vec4 s=S(vUv);if(outp==1){float e=1./1024.;float hx=S(vUv+vec2(e,0)).x-s.x,hy=S(vUv+vec2(0,e)).x-s.x;vec3 n=normalize(vec3(-hx*strength*22.,-hy*strength*22.,1.));gl_FragColor=vec4(n*.5+.5,1.);return;}
