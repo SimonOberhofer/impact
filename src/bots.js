@@ -297,7 +297,14 @@ export class Bot {
     this.dance(inp, go, fx, fz, blade ? +(d > w.bot[0]) : clamp((d - w.bot[0]) / 5, -1, 1), blade ? null : node);
     if (blade) inp.sprint = d > 5 && mv.grounded;
     inp.crouch = this.crouchT > 0;
-    inp.ads = d > 9 && !w.pump && !blade;
+    // nothing to shoot with: off to the side at full speed, now and then in a slide
+    const dodge = this.rel > 0.3 && !blade && mv.grounded;
+    if (dodge) {
+      inp.sprint = true;
+      if (Math.random() < dt * 0.9 * sk.str) this.crouchT = 0.6;
+      inp.crouch = inp.crouchEdge = this.crouchT > 0;
+    }
+    inp.ads = d > 9 && !w.pump && !blade && !dodge;
     const aim = this.aimAt(dt, T, c, eye, d, fx, fz),
       off = Math.hypot(angDiff(mv.yaw, aim.yaw), mv.pitch - aim.pitch) / DEG;
     if (this.charge || (this.seen > sk.react && off < (blade ? 40 : Math.max(2.2, 22 / d)))) this.attack(dt, d, eye);
@@ -464,7 +471,6 @@ export class Bot {
       cs = Math.cos(mv.yaw);
     inp.x = go.x * cs - go.z * sn;
     inp.z = go.x * sn + go.z * cs;
-    inp.sprint &&= inp.z <= -0.5;
     mv.speedMul = WEAPONS[this.w].move * (p.driveT > G.time ? ULTS.drive.speed : 1);
     const moved = mv.advance(inp, dt);
     mv.ev.length = 0;
