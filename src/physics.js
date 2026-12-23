@@ -9,11 +9,13 @@ const ray = new THREE.Ray(),
   cp = V(),
   d = V();
 export class Collider {
-  constructor(geometry) {
-    this.set(geometry);
+  constructor(geometry, ropes) {
+    this.set(geometry, ropes);
   }
-  set(geometry) {
+  /** ropes: zip lines of the level, see `zipLine` */
+  set(geometry, ropes = []) {
     this.geo = geometry;
+    this.ropes = ropes;
     this.bvh = new MeshBVH(geometry, { maxLeafSize: 6 });
   }
   ray(o, dir, max = 200) {
@@ -85,6 +87,10 @@ export class Collider {
 }
 
 const MOVE = { walk: 6.3, sprint: 9.0, crouch: 3.6, ads: 4.3, jump: 7.5, jump2: 7.3, g: 18.5, gFall: 22, radius: 0.4, height: 1.8, crouchH: 1.15 };
+/** climbing a ledge: heights that can be reached above the feet, speed upwards, and from where on the hands are needed */
+const LEDGE = { min: 0.25, max: 1.75, speed: 5.6, high: 0.9 };
+/** riding a rope: feet below it, how far the hands reach, speed, and the shortest ride worth taking */
+const ROPE = { hang: 2.15, reach: 1.5, speed: 14, accel: 34, rest: 4 };
 const tmp = V(),
   tmp2 = V(),
   fwd = V();
@@ -119,7 +125,10 @@ export class Mover {
     this.slideCd = 0;
     this.sprinting = false;
     this.launched = 0;
-    this.mantleCd = 0;
+    this.climb = null; // the ledge being climbed
+    this.climbCd = 0;
+    this.zip = null; // the rope being ridden
+    this.zipCd = 0;
     this.airT = 0;
     this.ev = [];
     this.wishX = this.wishZ = 0;
@@ -132,6 +141,8 @@ export class Mover {
     return 1.64 - 0.66 * this.crouch;
   }
   impulse(v) {
+    this.climb = null;
+    if (this.zip) this.letGo();
     this.vel.add(v);
     if (v.y > 2) {
       this.grounded = false;
@@ -158,7 +169,7 @@ export class Mover {
   /** standing on a launch pad throws you; returns that pad */
   launch(pads) {
     const p = this.pos;
-    if (this.launched) return null;
+    if (this.launched || this.zip) return null;
     const pad = pads.find(q => Math.hypot(p.x - q.a.x, p.z - q.a.z) < q.r && Math.abs(p.y - q.a.y) < 0.5);
     if (!pad) return null;
     this.vel.copy(pad.v);
@@ -177,6 +188,107 @@ export class Mover {
     s.crouch = this.crouch;
     s.sliding = this.sliding;
     s.sprint = this.sprinting;
+    s.zip = !!this.zip;
+  }
+  /** true while both hands are on a ledge */
+  get climbing() {
+    return !!this.climb?.high;
+  }
+  // ---------- ropes
+  /** the rope within reach of the hands that leads the way you look, unless its end is right ahead */
+  ropeNear(lx = -Math.sin(this.yaw), lz = -Math.cos(this.yaw)) {
+    const p = this.pos;
+    let best = null,
+      bd = ROPE.reach;
+    for (const r of this.world.ropes) {
+      tmp.set(p.x, p.y + ROPE.hang, p.z);
+      const s = clamp(tmp2.subVectors(tmp, r.a).dot(r.d), 0, r.len),
+        d = tmp2.copy(r.a).addScaledVector(r.d, s).distanceTo(tmp),
+        dir = lx * r.d.x + lz * r.d.z > 0 ? 1 : -1;
+      if (d >= bd || (dir > 0 ? r.len - s : s) < ROPE.rest) continue;
+      bd = d;
+      best = { r, s, dir };
+    }
+    return best;
+  }
+  grab({ r, s, dir }) {
+    const v = this.vel,
+      off = this.pos.clone().sub(r.a).addScaledVector(r.d, -s);
+    off.y += ROPE.hang;
+    this.zip = { r, s, dir, v: clamp(v.dot(r.d) * dir, 4, ROPE.speed), off };
+    this.grounded = this.sliding = this.sprinting = false;
+    this.launched = this.jumpBuf = this.coyote = 0;
+    this.climb = null;
+    this.ev.push('zip');
+  }
+  letGo() {
+    this.zip = null;
+    this.zipCd = 0.35;
+    this.jumps = 1; // the second jump is still there
+    this.airT = 0.1;
+  }
+  /** one step along the rope; jump leaps off, crouch drops */
+  ride(inp, dt) {
+    const z = this.zip,
+      p = this.pos,
+      v = this.vel,
+      d = z.r.d;
+    z.v = Math.min(ROPE.speed, z.v + ROPE.accel * dt);
+    z.s += z.v * z.dir * dt;
+    z.off.multiplyScalar(Math.exp(-12 * dt)); // the body swings under the hands
+    p.copy(z.r.a).addScaledVector(d, z.s).add(z.off);
+    p.y -= ROPE.hang;
+    v.copy(d).multiplyScalar(z.v * z.dir);
+    this.crouch = Math.max(0, this.crouch - dt * 7);
+    this.airT += dt;
+    if (inp.jump) this.jumpBuf = 0.13;
+    const left = z.dir > 0 ? z.r.len - z.s : z.s;
+    tmp.copy(p);
+    this.world.resolve(p, MOVE.height, MOVE.radius, this.res);
+    if (this.jumpBuf > 0 && this.airT > 0.12) {
+      this.letGo();
+      this.jumpBuf = 0;
+      v.y = MOVE.jump;
+      this.ev.push('jump');
+    } else if (left < 0.5) {
+      this.letGo();
+      v.multiplyScalar(0.45);
+      v.y = 1;
+    } else if (inp.crouchEdge || p.distanceToSquared(tmp) > 0.02) this.letGo();
+  }
+  // ---------- ledges
+  /** running at a ledge in the air: takes hold of it if the hands can reach the top */
+  findLedge(wx, wz) {
+    const p = this.pos,
+      w = this.world;
+    fwd.set(wx, 0, wz).normalize();
+    tmp.set(p.x, p.y + 0.55, p.z);
+    const wall = w.ray(tmp, fwd, 0.75);
+    if (!wall || Math.abs(wall.normal.y) >= 0.3) return;
+    const to = wall.dist + 0.25;
+    tmp.set(p.x + fwd.x * to, p.y + 1.95, p.z + fwd.z * to);
+    const top = w.ray(tmp, tmp2.set(0, -1, 0), 1.7);
+    if (!top || top.normal.y <= 0.7) return;
+    const h = top.point.y - p.y;
+    tmp.y = top.point.y + 0.05;
+    if (h <= LEDGE.min || h >= LEDGE.max || w.ray(tmp, tmp2.set(0, 1, 0), 1.2)) return;
+    this.climb = { y: top.point.y, x: fwd.x, z: fwd.z, v: clamp(Math.hypot(this.vel.x, this.vel.z), 4.5, MOVE.sprint), high: h > LEDGE.high, t: 0 };
+    this.climbCd = 0.35;
+    this.launched = 0;
+    this.ev.push(this.climb.high ? 'climb' : 'vault');
+  }
+  /** straight up at an even pace, then over the edge with the speed from before */
+  climbOn(wx, wz, dt) {
+    const c = this.climb,
+      v = this.vel,
+      over = this.pos.y >= c.y + 0.03;
+    c.t += dt;
+    if (over) c.over = (c.over || 0) + dt;
+    if (c.t > 0.8 || c.over > 0.14 || wx * c.x + wz * c.z < 0) {
+      this.climb = null;
+      return;
+    }
+    v.set(c.x * (over ? c.v : 2), over ? 0 : LEDGE.speed, c.z * (over ? c.v : 2));
   }
   /** inp: {x,z (local wish), jump (edge), sprint, crouch, crouchEdge, ads} */
   step(inp, dt) {
@@ -197,8 +309,10 @@ export class Mover {
     const moving = wl > 0.1,
       hs = Math.hypot(v.x, v.z);
     this.slideCd -= dt;
-    this.mantleCd -= dt;
+    this.climbCd -= dt;
+    this.zipCd -= dt;
     this.jumpBuf -= dt;
+    if (this.zip) return this.ride(inp, dt);
     if (inp.jump) this.jumpBuf = 0.13;
     this.sprinting = inp.sprint && inp.z < -0.3 && moving && !inp.ads && !this.sliding && this.crouch < 0.5;
 
@@ -285,7 +399,9 @@ export class Mover {
       v.y -= (v.y > 0 || this.launched ? MOVE.g : MOVE.gFall) * dt;
       if (v.y < -38) v.y = -38;
     }
-    // jump / double jump
+    // jump: onto a rope within reach, from the ground, or a second time in the air
+    const rope = this.jumpBuf > 0 && this.zipCd <= 0 && this.ropeNear();
+    if (rope) return this.grab(rope);
     if (this.jumpBuf > 0 && (this.grounded || this.coyote > 0)) {
       v.y = MOVE.jump;
       this.grounded = false;
@@ -297,6 +413,7 @@ export class Mover {
       this.ev.push('jump');
       if (this.slideT > 0) this.slideCd = Math.max(this.slideCd, 0.3);
     } else if (this.jumpBuf > 0 && this.jumps < 2 && this.airT > 0.08) {
+      this.climb = null;
       v.y = Math.max(v.y * 0.3, 0) + MOVE.jump2;
       this.jumps = 2;
       this.jumpBuf = 0;
@@ -308,33 +425,8 @@ export class Mover {
       }
       this.ev.push('jump2');
     }
-    // ledge assist: just enough upward speed to clear a reachable ledge
-    if (!this.grounded && moving && this.mantleCd <= 0 && v.y < 5 && inp.z < 0) {
-      fwd.set(wx, 0, wz).normalize();
-      tmp.set(p.x, p.y + 0.55, p.z);
-      const wallHit = w.ray(tmp, fwd, 0.75);
-      if (wallHit && Math.abs(wallHit.normal.y) < 0.3) {
-        tmp.set(p.x + fwd.x * (wallHit.dist + 0.25), p.y + 1.95, p.z + fwd.z * (wallHit.dist + 0.25));
-        const top = w.ray(tmp, tmp2.set(0, -1, 0), 1.7);
-        if (top && top.normal.y > 0.7) {
-          const dh = top.point.y - p.y;
-          tmp.y = top.point.y + 0.05;
-          if (dh > 0.25 && dh < 1.75 && !w.ray(tmp, tmp2.set(0, 1, 0), 1.2)) {
-            v.y = Math.max(v.y, Math.sqrt(2 * MOVE.g * (dh + 0.22)));
-            this.mantleCd = 0.5;
-            this.mantling = 0.4;
-            this.ev.push('mantle');
-          }
-        }
-      }
-    }
-    if (this.mantling > 0) {
-      this.mantling -= dt;
-      if (moving) {
-        v.x = v.x * 0.9 + wx * 0.42;
-        v.z = v.z * 0.9 + wz * 0.42;
-      }
-    }
+    if (this.climb) this.climbOn(wx, wz, dt);
+    else if (!this.grounded && moving && this.climbCd <= 0 && v.y < 5 && inp.z < 0) this.findLedge(wx, wz);
 
     p.addScaledVector(v, dt);
     const was = this.grounded,
@@ -379,4 +471,10 @@ export function launchVel(a, b, up) {
     vy = Math.sqrt(2 * g * (top - a.y)),
     T = vy / g + Math.sqrt((2 * (top - b.y)) / g);
   return V((b.x - a.x) / T, vy, (b.z - a.z) / T);
+}
+/** A rope between two points for the hands. */
+export function zipLine(a, b) {
+  const d = b.clone().sub(a),
+    len = d.length();
+  return { a, b, d: d.multiplyScalar(1 / len), len };
 }

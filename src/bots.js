@@ -188,13 +188,27 @@ export class Bot {
     const n = pick(this.G.nav.good);
     return V(n.x, n.y, n.z);
   }
+  /** now and then a ride for its own sake: walk to one end of a rope and take it to the other */
+  toRope() {
+    const { zips } = this.G.world.map;
+    if (!zips.length || Math.random() > 0.2) return false;
+    const r = pick(zips),
+      [a, b] = Math.random() < 0.5 ? [r.a, r.b] : [r.b, r.a];
+    this.route(V(a.x, a.y - 2.5, a.z));
+    this.path?.push({ x: b.x, y: b.y - 2.5, z: b.z, k: 4 });
+    this.repath = 9;
+    return !!this.path;
+  }
   /** follows the path to the current goal; returns the next node */
   travel(inp, go) {
     const mv = this.mv,
       me = mv.pos;
+    if (mv.zip) return null;
     if (!this.path || this.pi >= this.path.length || this.repath <= 0) {
-      this.route(this.goal());
-      this.repath = rnd(2.5, 5);
+      if (this.mem || !this.toRope()) {
+        this.route(this.goal());
+        this.repath = rnd(2.5, 5);
+      }
     }
     let node = this.path?.[this.pi];
     while (node && Math.hypot(node.x - me.x, node.z - me.z) < 0.62 && Math.abs(node.y - me.y) < 1.1) node = this.path[++this.pi];
@@ -202,7 +216,12 @@ export class Bot {
     const dx = node.x - me.x,
       dz = node.z - me.z,
       L = Math.hypot(dx, dz) || 1,
-      steer = mv.launched ? 0.1 : 1;
+      steer = mv.launched ? 0.1 : 1,
+      rope = node.k === 4 && mv.ropeNear(dx / L, dz / L);
+    if (rope) {
+      mv.grab(rope);
+      return null;
+    }
     go.x = (dx / L) * steer;
     go.z = (dz / L) * steer;
     if (mv.grounded) inp.jump = node.k === 2 && ((L < 2.6 && node.y > me.y + 0.5) || (L > 1.5 && L < 3.4));
@@ -379,7 +398,7 @@ export class Bot {
       this.safe.copy(me);
       return;
     }
-    if (mv.launched || this.floor(0, 0, 9) || this.floor(mv.vel.x * 0.5, mv.vel.z * 0.5, 9)) return;
+    if (mv.launched || mv.zip || this.floor(0, 0, 9) || this.floor(mv.vel.x * 0.5, mv.vel.z * 0.5, 9)) return;
     const bx = this.safe.x - me.x,
       bz = this.safe.z - me.z,
       L = Math.hypot(bx, bz) || 1;

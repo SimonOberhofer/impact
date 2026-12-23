@@ -586,6 +586,7 @@ export class Avatar {
     D('air', s.grounded ? 0 : 1, 12);
     D('slide', s.sliding ? 1 : 0, 12);
     D('sprint', s.sprint ? 1 : 0, 10);
+    D('zip', s.zip ? 1 : 0, 14);
     S.pitch = s.pitch;
     this.lx = damp(this.lx || 0, lx, 12, dt);
     this.lz = damp(this.lz || 0, lz, 12, dt);
@@ -656,6 +657,7 @@ export class Avatar {
           const u = 1 - this.slapT / 0.4;
           t.lerp(V(-0.5 + u * 0.95, 1.35 - 0.42 * S.crouch, -0.5), Math.sin(Math.PI * Math.min(1, u * 1.1)));
         }
+        if (s2 < 0 && S.zip > 0.01) t.lerp(V(0, 2.12, -0.02), S.zip); // one hand on the rope
         ik(sh, t, V(s2 * 0.6, -1, 0.35), UA, FA, this.b['ua' + n], this.b['fa' + n]);
       }
     this.g.updateMatrixWorld();

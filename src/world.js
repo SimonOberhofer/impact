@@ -81,7 +81,7 @@ export class World {
     const T = (this.theme = themeOf(def)),
       scene = this.scene,
       map = (this.map = buildMap(def));
-    this.col.set(map.collide);
+    this.col.set(map.collide, map.zips);
     this.sun.set(...T.sun).normalize();
     if (this.group) {
       scene.remove(this.group);
@@ -104,6 +104,7 @@ export class World {
     this.build(map.visual);
     this.banners(map.banners);
     this.pads();
+    this.zips();
     return true;
   }
   /** sunlight, with a shadow area that just covers the map */
@@ -236,6 +237,34 @@ export class World {
           'varying vec2 u;uniform float time;void main(){float b=fract(u.y*2.5-time*1.6);float a=pow(1.-u.y,2.)*(.25+.75*smoothstep(.75,1.,b));gl_FragColor=vec4(vec3(1.1,1.25,1.4)*a*.8,1.);}'
       })
     };
+  }
+  /** ropes between masts; the bright grips show where to jump on */
+  zips() {
+    const P = this.padParts,
+      up = V(0, 1, 0),
+      bar = (mat, w, h, x, y, z) => {
+        const m = new THREE.Mesh((P.bar ||= new THREE.BoxGeometry(1, 1, 1)), mat);
+        m.scale.set(w, h, w);
+        m.position.set(x, y, z);
+        m.castShadow = mat === P.metal;
+        this.group.add(m);
+        return m;
+      };
+    for (const r of this.map.zips) {
+      const mid = r.a.clone().lerp(r.b, 0.5);
+      bar(P.metal, 0.035, r.len, mid.x, mid.y, mid.z).quaternion.setFromUnitVectors(up, r.d);
+      const side = V(r.d.z, 0, -r.d.x).normalize().multiplyScalar(0.6);
+      for (const [p, s] of [
+        [r.a, 1],
+        [r.b, -1]
+      ]) {
+        // the mast stands beside the rope, so nobody starts or lands inside it
+        bar(P.metal, 0.13, 2.75, p.x + side.x, p.y - 1.12, p.z + side.z);
+        bar(P.metal, 0.5, 0.06, p.x + side.x, p.y - 2.46, p.z + side.z);
+        bar(P.metal, 0.09, 0.66, p.x + side.x / 2, p.y + 0.06, p.z + side.z / 2).quaternion.setFromUnitVectors(up, side.clone().normalize());
+        bar(P.white, 0.06, 0.5, p.x + r.d.x * s * 0.35, p.y + r.d.y * s * 0.35, p.z + r.d.z * s * 0.35).quaternion.setFromUnitVectors(up, r.d);
+      }
+    }
   }
   sunAt(p) {
     return this.col.ray(p, this.sun, 90) ? 0 : 1;

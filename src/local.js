@@ -45,10 +45,22 @@ const FEEL = {
     this.fovK.kick(9);
     this.dip.kick(-0.5);
   },
-  mantle() {
+  vault() {
+    this.sound.play('cloth', { vol: 0.6 });
+    this.dip.kick(-0.35);
+    this.vm.sRot.kick(-40, 0, 40);
+  },
+  climb() {
     this.sound.play('cloth', { vol: 0.8 });
-    this.dip.kick(-0.6);
-    this.vm.sRot.kick(-70, 0, 60);
+    this.sound.play('step1', { vol: 0.5, rate: 0.8, wet: 0.12 });
+    this.dip.kick(-0.8);
+  },
+  zip() {
+    this.zipS?.stop();
+    this.zipS = this.sound.play('zip', { vol: 0.6, vary: 0.02 });
+    this.dip.kick(-1.1);
+    this.fovK.kick(8);
+    this.input.rumble(0.3, 0.3, 90);
   }
 };
 export class Local {
@@ -170,7 +182,7 @@ export class Local {
     if (G.phase !== 'play') I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py };
     const S = this.set,
       busy = this.vm.busy,
-      act = busy === 'melee' || busy === 'throw' || busy === 'super';
+      act = busy === 'melee' || busy === 'throw' || busy === 'super' || mv.climbing;
     if (I.adsEdge && S.adsToggle) this.adsOn = !this.adsOn;
     const wantAds = S.adsToggle && !I.pad ? this.adsOn : I.ads,
       sprint = (I.sprint || (S.autoSprint && I.z < -0.5)) && !wantAds && !I.fire && this.t > this.sprintLock && !act && !this.charge,
@@ -212,6 +224,7 @@ export class Local {
       grounded: mv.grounded,
       sprint: mv.sprinting,
       sliding: mv.sliding,
+      climb: mv.climbing,
       dx: clamp(turned.yaw * perSec, -8, 8),
       dy: clamp(turned.pitch * perSec, -8, 8),
       sun: this.sun,
@@ -314,6 +327,10 @@ export class Local {
       this.slideS.stop();
       this.slideS = null;
     }
+    if (this.zipS && !mv.zip) {
+      this.zipS.stop();
+      this.zipS = null;
+    }
     if (mv.sliding && Math.random() < dt * 40) this.fx.smoke(mv.pos.clone(), V(0, 1, 0), 1, 0.35, 0.5);
     const speed = Math.hypot(mv.vel.x, mv.vel.z);
     if (mv.grounded && !mv.sliding && speed > 2) {
@@ -362,6 +379,8 @@ export class Local {
       L = d.length();
     if (L > 1.6) {
       d.y *= 0.6;
+      if (mv.zip) mv.letGo();
+      mv.climb = null;
       mv.vel.copy(d.normalize().multiplyScalar(Math.min(15, 5 + L * 2)));
       mv.grounded = false;
       mv.pos.y += 0.02;
@@ -385,7 +404,7 @@ export class Local {
     this.fovK.step(dt);
     this.camR = damp(this.camR, clamp(vm.camRoll || 0, -0.05, 0.05), 12, dt);
     this.shake = Math.max(0, this.shake - dt * 2.6);
-    this.roll = damp(this.roll, clamp(-side * 0.0022, -0.02, 0.02) + (mv.sliding ? 0.045 : 0), 9, dt);
+    this.roll = damp(this.roll, clamp(-side * 0.0022, -0.02, 0.02) + (mv.sliding ? 0.045 : mv.zip ? Math.sin(t * 3.1) * 0.022 : 0), 9, dt);
     this.sprF = damp(this.sprF, mv.sprinting ? 1 : mv.sliding ? 1.4 : 0, 8, dt);
     this.eyeH = damp(this.eyeH || mv.eye, mv.eye, 30, dt);
     cam.position.lerpVectors(mv.prev, mv.pos, mv.acc / STEP);

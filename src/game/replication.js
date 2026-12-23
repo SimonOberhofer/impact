@@ -17,7 +17,7 @@ export const Replication = {
     const y = (((s.yaw / (Math.PI * 2)) % 1) + 1) % 1;
     dv.setUint16(o + 15, Math.round(y * 65535));
     dv.setInt16(o + 17, q(s.pitch, 20000));
-    dv.setUint8(o + 19, (s.grounded ? 1 : 0) | (s.sliding ? 2 : 0) | (s.sprint ? 4 : 0) | (s.ads ? 8 : 0) | (p.alive ? 16 : 0));
+    dv.setUint8(o + 19, (s.grounded ? 1 : 0) | (s.sliding ? 2 : 0) | (s.sprint ? 4 : 0) | (s.ads ? 8 : 0) | (p.alive ? 16 : 0) | (s.zip ? 32 : 0));
     dv.setUint8(o + 20, Math.round(s.crouch * 255));
     dv.setUint8(o + 21, WEAPON_IDS.indexOf(s.weapon));
     dv.setUint8(o + 22, Math.round(p.hp));
@@ -38,6 +38,7 @@ export const Replication = {
       sprint: !!(f & 4),
       ads: !!(f & 8),
       alive: !!(f & 16),
+      zip: !!(f & 32),
       crouch: dv.getUint8(o + 20) / 255,
       weapon: WEAPON_IDS[dv.getUint8(o + 21)] || DEFAULT_LOADOUT.pri,
       hp: dv.getUint8(o + 22),
@@ -134,6 +135,7 @@ export const Replication = {
       s.sliding = n.sliding;
       s.sprint = n.sprint;
       s.ads = n.ads;
+      s.zip = n.zip;
       s.weapon = n.weapon;
       s.v.lerpVectors(x.v, y.v, k);
     };

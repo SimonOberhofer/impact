@@ -357,6 +357,7 @@ export class ViewModel {
     for (const q of [this.sway, this.mv, this.sPos, this.sRot]) q.step(dt);
     this.sprint = damp(this.sprint, s.sprint && !this.main ? 1 : 0, s.sprint ? 11 : 22, dt);
     this.slide = damp(this.slide, s.sliding ? 1 : 0, 11, dt);
+    this.climb = damp(this.climb || 0, s.climb ? 1 : 0, s.climb ? 26 : 12, dt);
     const S = smooth(this.sprint),
       sl = this.slide * A,
       moving = s.grounded && !s.sliding ? sp : 0;
@@ -384,6 +385,10 @@ export class ViewModel {
     rx += -9 * S + 3 * sl;
     ry += 40 * S + 4 * sl;
     rz += 16 * S - 17 * sl;
+    // out of the way while the hands are on a ledge
+    y -= 0.17 * this.climb;
+    rx -= 34 * this.climb;
+    rz += 14 * this.climb;
     // layers
     x += add[0] + bobX + this.mv.x.x + this.sPos.x.x + drift * 0.0009 * A;
     y += add[1] + bobY + this.mv.y.x + this.sPos.y.x + breathe * 0.0016 * (A * 0.85 + 0.03);

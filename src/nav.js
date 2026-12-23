@@ -1,5 +1,5 @@
 import { V } from './util.js';
-/** Walkable grid sampled from the level, with jump, drop and launch-pad links. */
+/** Walkable grid sampled from the level, with jump, drop, launch-pad and rope links. */
 export class Nav {
   constructor(col, map) {
     this.col = col;
@@ -68,6 +68,15 @@ export class Nav {
       const a = this.near(p.a),
         b = this.near(p.b);
       if (a && b) a.e.push([b, 6, 3]);
+    }
+    for (const r of map.zips) {
+      const a = this.near(r.a.clone().setY(r.a.y - 2.5)),
+        b = this.near(r.b.clone().setY(r.b.y - 2.5)),
+        cost = 2 + r.len * 0.2; // cheaper than it is, so that bots like to ride
+      if (a && b) {
+        a.e.push([b, cost, 4]);
+        b.e.push([a, cost, 4]);
+      }
     }
     // one-metre gaps next to walls can hide low covers: allow hops over them
     for (const n of this.N)

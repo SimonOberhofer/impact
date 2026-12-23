@@ -1,11 +1,11 @@
-// node test/nav.mjs <map id>   checks bot navigation, spawns, pickups and launch pads without a browser
+// node test/nav.mjs <map id>   checks bot navigation, spawns, pickups, launch pads and ropes without a browser
 import { buildMap } from '../src/mapkit.js';
 import { Collider, Mover } from '../src/physics.js';
 import { Nav } from '../src/nav.js';
 import { V } from '../src/util.js';
 const def = (await import(`../src/maps/${process.argv[2] || 'citadel'}.js`)).default,
   m = buildMap(def),
-  c = new Collider(m.collide),
+  c = new Collider(m.collide, m.zips),
   n = new Nav(c, m);
 let bad = 0;
 const fail = (...a) => {
@@ -45,6 +45,20 @@ for (const p of m.pads) {
   while (!v.grounded && ++i < 600);
   if (v.pos.distanceTo(p.b) > 1.6) fail('pad misses', f(p.b), 'lands at', f(v.pos));
 }
+for (const r of m.zips)
+  for (const [a, b] of [
+    [r.a, r.b],
+    [r.b, r.a]
+  ]) {
+    const v = new Mover(c);
+    v.reset(V(a.x, a.y - 2.45, a.z), Math.atan2(a.x - b.x, a.z - b.z));
+    for (let i = 0; i < 30; i++) v.step({ x: 0, z: 0 }, 1 / 120);
+    if (!v.grounded || v.pos.distanceTo(V(a.x, a.y - 2.5, a.z)) > 0.3) fail('rope does not start on free ground', f(a), 'stands at', f(v.pos));
+    v.step({ x: 0, z: 0, jump: true }, 1 / 120);
+    if (!v.zip) fail('rope out of reach', f(a));
+    for (let i = 0; i < 600 && !v.grounded; i++) v.step({ x: 0, z: 0 }, 1 / 120);
+    if (v.pos.distanceTo(V(b.x, b.y - 2.5, b.z)) > 2.6) fail('rope misses', f(b), 'lands at', f(v.pos));
+  }
 // every node the bots may choose is a place a player can leave again, not the inside of a block
 const leaves = q => {
   for (let k = 0; k < 8; k++) {

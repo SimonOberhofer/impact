@@ -340,6 +340,24 @@ export const EFFECTS = {
       0.5
     );
   },
+  // wheels on a steel rope: a rising whirr with a rattle
+  zip: () => {
+    const l = new LP();
+    return make(
+      2.4,
+      t => {
+        const f = Math.min(1, t * 2.5),
+          rattle = 0.7 + 0.3 * Math.sin(6.2832 * 38 * t * (0.6 + 0.4 * f));
+        return (
+          (l.go(noise(), 900 + 2300 * f) * 1.5 * rattle + Math.sin(6.2832 * (190 + 60 * f) * t) * 0.16) *
+          Math.min(1, t * 25) *
+          Math.min(1, (2.4 - t) * 4) *
+          (0.5 + 0.5 * f)
+        );
+      },
+      0.4
+    );
+  },
   pad: () =>
     make(0.7, t => Math.tanh(Math.sin(6.2832 * (90 * t + 420 * t * t)) * Math.exp(-t / 0.28) * 1.2 + noise() * Math.exp(-t / 0.06) * 0.4), 0.55),
   throw: () => scrape(0.24, 400, 2200, 0.75),
