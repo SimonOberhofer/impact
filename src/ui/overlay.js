@@ -6,6 +6,7 @@ import { zoneView } from '../game/zones.js';
 import { BLUE, GREY, RED, SHIELD, WHITE, font } from './dom.js';
 import { SKULL, SKULL_CRACK, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
 import { Reticle } from './reticle.js';
+import { BOTTOM } from './frame.js';
 import { Vitals, angleTo } from './vitals.js';
 
 const BONE = [WHITE, '#b4bac3'], // a skull in the light and in the shade
@@ -23,6 +24,7 @@ export class Overlay {
     this.skulls = [];
     this.reticle = new Reticle();
     this.vitals = new Vitals(sound);
+    this.theirs = new Vitals(sound); // of whoever a replay is about
   }
   resize(W, H, u) {
     this.d = Math.min(2, devicePixelRatio || 1);
@@ -37,6 +39,7 @@ export class Overlay {
     this.dirs = [];
     this.skulls = [];
     this.vitals.splinters.length = 0;
+    this.theirs.reset();
   }
   clear() {
     this.x.setTransform(this.d, 0, 0, this.d, 0, 0);
@@ -108,6 +111,7 @@ export class Overlay {
       if (G.replay.clip.e.v === G.myId && me?.av.g.visible && !me.av.debris)
         this.label(headOf(me.s).add(V(0, 0.42, 0)), 'You', font(700, 16 * this.view.u));
       this.hitMarks(dt);
+      if (eye.w) this.theirs.draw(this.x, this.view, eye, dt, this.view.H * (1 - BOTTOM) - 16 * this.view.u);
       return this.frame.draw(this.x, this.view);
     }
     if (me) {

@@ -103,11 +103,12 @@ export class Vitals {
       });
     }
   }
-  draw(x, view, me, dt) {
-    const { cx, H, u } = view,
+  /** foot: the lower edge of the bar, as in the match unless given */
+  draw(x, view, me, dt, foot = view.H - 44 * view.u) {
+    const { cx, u } = view,
       box = { w: 340 * u, u };
     box.x = cx - box.w / 2 + (Math.random() - 0.5) * 9 * this.jolt * u;
-    box.y = H - 44 * u + (Math.random() - 0.5) * 7 * this.jolt * u;
+    box.y = foot + (Math.random() - 0.5) * 7 * this.jolt * u;
     this.step(me, dt, box);
     const slab = (X, Y, w, h, c) => {
       const s = h * SLANT;

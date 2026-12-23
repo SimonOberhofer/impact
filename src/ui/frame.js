@@ -3,8 +3,8 @@
 import { clamp, damp, lerp, smooth } from '../util.js';
 
 /** height of the open bars, in parts of the screen */
-const TOP = 0.095,
-  BOTTOM = 0.18;
+const TOP = 0.095;
+export const BOTTOM = 0.18;
 /** seconds the lid takes to fall shut and to open */
 export const CLOSE = 0.24;
 const OPEN = 0.45,
