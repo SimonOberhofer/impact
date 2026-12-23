@@ -1,0 +1,96 @@
+// Players, their colours, the match rules and the shape of a body for hit tests.
+import { V, clamp } from '../util.js';
+import { DEFAULT_LOADOUT } from '../weapons/data.js';
+
+export const COLORS = ['#e5484d', '#3e8bff', '#2fb67c', '#f2c230', '#a66bff', '#2cc4c9', '#ff7ab8', '#a3c43a', '#e8eaed', '#6c7583'];
+export const TEAMCOL = ['#3e8bff', '#e5484d'],
+  TEAMNAME = ['Blue', 'Red'];
+export const MODES = {
+  ffa: { name: 'Free for All', limit: 20, team: false, desc: '' },
+  tdm: { name: 'Team Deathmatch', limit: 40, team: true, desc: 'First team to 40 kills wins.' }
+};
+/** kills needed in a free-for-all, by head count */
+export const limitFor = n => (n <= 2 ? 10 : n <= 4 ? 15 : 20);
+export const r2 = x => Math.round(x * 100) / 100,
+  r3 = p => [r2(p.x), r2(p.y), r2(p.z)];
+const zero = () => ({
+  p: V(),
+  v: V(),
+  yaw: 0,
+  pitch: 0,
+  grounded: true,
+  sliding: false,
+  sprint: false,
+  ads: false,
+  crouch: 0,
+  weapon: DEFAULT_LOADOUT.pri
+});
+export class Player {
+  constructor(id, o) {
+    this.id = id;
+    Object.assign(
+      this,
+      {
+        name: 'Player',
+        color: COLORS[id % 10],
+        team: 0,
+        bot: false,
+        alive: false,
+        hp: 100,
+        sh: 100,
+        k: 0,
+        d: 0,
+        a: 0,
+        score: 0,
+        w: 0,
+        streak: 0,
+        ...DEFAULT_LOADOUT
+      },
+      o
+    );
+    this.s = zero();
+    this.buf = [];
+    this.off = null;
+    this.jit = 20;
+    this.dmgBy = new Map();
+    this.lastHit = -99;
+    this.multi = 0;
+    this.lastKill = -99;
+    this.superT = 0;
+    this.spotT = -9;
+  }
+  pub() {
+    const { id, name, color, team, bot, alive, k, d, a, score, w, pri, spe } = this;
+    return { id, name, color, team, bot, alive, k, d, a, score, w, pri, spe, p: r3(this.s.p) };
+  }
+}
+export function headOf(s, out = V()) {
+  const cr = s.crouch,
+    sl = s.sliding ? 1 : 0,
+    lean = 0.06 + 0.16 * (s.sprint ? 1 : 0) + 0.1 * cr - 0.5 * sl,
+    th = -lean + s.pitch * 0.35,
+    y = 0.92 - 0.42 * cr - 0.1 * sl + 0.09,
+    z = 0.02 + 0.1 * cr + 0.58 * Math.sin(th);
+  return out.set(s.p.x + z * Math.sin(s.yaw), s.p.y + y + 0.58 * Math.cos(th), s.p.z + z * Math.cos(s.yaw));
+}
+export const chestOf = (s, out = V()) => out.set(s.p.x, s.p.y + 1.22 - 0.47 * s.crouch - 0.1 * (s.sliding ? 1 : 0), s.p.z);
+const a1 = V(),
+  b1 = V(),
+  c1 = V(),
+  w0 = V();
+/** closest approach between a ray and a segment: {t along ray, dist, point on segment} */
+export function raySeg(o, d, a, b) {
+  const u = b1.subVectors(b, a),
+    w = w0.subVectors(o, a),
+    B = d.dot(u),
+    C = u.dot(u),
+    D = d.dot(w),
+    E = u.dot(w),
+    den = C - B * B;
+  let s = den > 1e-6 ? clamp((E - B * D) / den, 0, 1) : 0,
+    t = Math.max(0, s * B - D);
+  s = C > 0 ? clamp((t * B + E) / C, 0, 1) : 0;
+  const p = a.clone().addScaledVector(u, s);
+  t = Math.max(0, c1.subVectors(p, o).dot(d));
+  return { t, dist: c1.copy(o).addScaledVector(d, t).distanceTo(p), p };
+}

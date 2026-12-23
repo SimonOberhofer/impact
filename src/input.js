@@ -16,7 +16,7 @@ export class Input {
     this.canvas = canvas;
     addEventListener('keydown', e => {
       if (this.typing) return;
-      if (e.target.tagName === 'INPUT') return;
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       if (this.locked && e.code !== 'F5' && e.code !== 'F11' && e.code !== 'F12' && e.code !== 'Escape') e.preventDefault();
       if (e.repeat) return;
       this.k.add(e.code);
@@ -167,6 +167,12 @@ export class Input {
       this.pad = g;
     } else this.pad = null;
     return o;
+  }
+  /** the same state with everything released, for menus and chat; the scoreboard key stays */
+  idle(o) {
+    const n = { slot: -1, swap: 0, score: o.score, pad: o.pad };
+    for (const k in o) if (!(k in n)) n[k] = typeof o[k] === 'number' ? 0 : false;
+    return n;
   }
   rumble(s, w, ms) {
     if (this.usingPad && this.set.rumble !== false)

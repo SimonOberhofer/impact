@@ -1,0 +1,324 @@
+// Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
+import { V, clamp, lerp, smooth, rnd } from '../util.js';
+import { WEAPONS, FLASHCOL } from '../weapons/data.js';
+import { chestOf } from '../game/player.js';
+const D = Math.PI / 180;
+
+export const Gunplay = {
+  equip(id) {
+    if (!id || id === this.id || !this.inv[id] || this.vm.busy === 'super') return;
+    this.lastId = this.id;
+    this.id = id;
+    this.vm.set(id);
+    this.charge = 0;
+    this.burst = 0;
+    this.ch?.stop();
+    this.next = Math.max(this.next, this.t + this.w.equip * 0.82);
+    this.sound.play('cloth', { vol: 0.5 });
+  },
+  cancelReload() {
+    if (['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect'].includes(this.vm.busy)) {
+      this.vm.stop();
+      this.vm.rest();
+      return true;
+    }
+  },
+  reload() {
+    const w = this.w,
+      i = this.it;
+    if ((this.vm.busy && this.vm.busy !== 'inspect') || i.mag >= w.mag || i.res <= 0 || this.burst) return;
+    if (this.vm.fireC && (w.bolt || w.pump) && this.vm.fireC.t < this.vm.fireC.dur * 0.8) return void (this.wantR = true);
+    this.wantR = false;
+    this.charge = 0;
+    if (w.shell) {
+      this.empty = i.mag === 0;
+      this.vm.play('rin', w.reloadIn * this.quick, () => this.shellIn());
+    } else {
+      const e = i.mag === 0 && WEAPONS[this.id].reloadE !== w.reload;
+      this.vm.play(e ? 'reloadE' : 'reload', (e ? w.reloadE : w.reload) * this.quick);
+    }
+  },
+  shellIn() {
+    const w = this.w,
+      i = this.it;
+    if (i.mag >= w.mag || i.res <= 0 || this.stopShell) {
+      this.stopShell = false;
+      this.vm.play(this.empty ? 'routp' : 'rout', this.empty ? 0.55 : w.reloadOut);
+      this.empty = false;
+    } else this.vm.play('rshell', w.shell * this.quick, () => this.shellIn());
+  },
+  vmEvent(e) {
+    const i = this.it,
+      w = this.w;
+    if (!i) return;
+    if (e === 'ammo') {
+      const n = Math.min(w.mag - i.mag, i.res);
+      i.mag += n;
+      i.res -= n;
+    } else if (e === 'ammo1') {
+      i.mag++;
+      i.res--;
+    } else if (e === 'steam') {
+      const m = this.vm.muzzleWorld(this.cam),
+        d = this.dir();
+      m.addScaledVector(d, -0.35);
+      this.fx.smoke(m, V(0, 1, 0), 5, 0.09, 0.9, [0.5, 0.52, 0.55], 0.22);
+    } else if (e === 'strike') this.strike();
+    else if (e === 'release') {
+      const o = this.cam.position.clone(),
+        d = this.dir();
+      const v = d
+        .clone()
+        .multiplyScalar(20)
+        .add(V(0, 3.2, 0))
+        .addScaledVector(this.mv.vel, 0.5);
+      o.addScaledVector(d, 0.35).add(V(0, -0.06, 0));
+      this.G.launch(this.me, 'g', o, v);
+      this.hud.shots++;
+    }
+  },
+  shootLogic(dt, I, act, busy) {
+    const w = this.w,
+      it = this.it;
+    if (I.fireEdge) this.trig = this.t + 0.14;
+    const held = I.fire,
+      press = this.trig > this.t;
+    if (act) return;
+    if (it.mag > 0 && press && busy && busy !== 'draw') {
+      if (w.shell && ['rin', 'rshell'].includes(busy)) {
+        if (!this.empty) {
+          this.cancelReload();
+        } else this.stopShell = true;
+      } else if (busy !== 'routp') this.cancelReload();
+    }
+    const free = !this.vm.busy || (this.vm.busy === 'draw' && this.t >= this.next) || this.vm.busy === 'rout';
+    const ready = free && this.t >= this.next && this.vm.sprint < 0.4;
+    if (held || press) this.sprintLock = this.t + 0.18;
+    if (press && it.mag <= 0 && ready && !this.burst) {
+      this.trig = 0;
+      this.sound.play('dry');
+      this.vm.sRot.kick(20, 0, 10);
+      if (it.res > 0) this.reload();
+      return;
+    }
+    if (w.mode === 'charge') {
+      if (held && it.mag > 0 && ready) {
+        if (!this.charge) {
+          this.ch = this.sound.play('charge', { vol: 0.8, vary: 0, rate: 0.72 / w.charge });
+        }
+        this.charge += dt;
+        this.shake = Math.max(this.shake, (0.22 * this.charge) / w.charge);
+        if (this.charge >= w.charge) {
+          this.charge = 0;
+          this.next = this.t + 60 / w.rpm;
+          it.mag--;
+          this.bolts = w.pellets;
+          this.boltT = 0;
+          this.kick(1);
+          this.sound.play(this.id, { vol: 1 });
+          this.vm.fire();
+        }
+      } else if (this.charge > 0) {
+        this.charge = 0;
+        this.ch?.stop();
+      }
+      if (this.bolts > 0) {
+        this.boltT -= dt;
+        while (this.bolts > 0 && this.boltT <= 0) {
+          this.boltT += w.boltGap;
+          this.bolts--;
+          this.ray(1, w.pellets - this.bolts);
+        }
+      }
+      return;
+    }
+    if (w.mode === 'beam') return this.beam(dt, held && ready && it.mag > 0);
+    if (this.burst > 0) {
+      while (this.burst > 0 && this.t >= this.bNext) {
+        this.bNext = Math.max(this.bNext + 60 / w.burstRpm, this.t - dt);
+        this.burst--;
+        if (it.mag > 0) {
+          it.mag--;
+          this.fire();
+        } else this.burst = 0;
+      }
+      return;
+    }
+    const go = w.mode === 'auto' ? held || press : press || (w.mode === 'burst' && held);
+    if (!go || !ready || it.mag <= 0) return;
+    if (w.mode === 'auto') {
+      let n = 0;
+      while (this.t >= this.next && it.mag > 0 && n++ < 3) {
+        this.next = Math.max(this.next, this.t - dt) + 60 / w.rpm;
+        it.mag--;
+        this.fire();
+      }
+      this.trig = 0;
+      return;
+    }
+    this.trig = 0;
+    this.next = this.t + 60 / w.rpm;
+    if (w.mode === 'burst') {
+      this.burst = w.burst;
+      this.bNext = this.t;
+      return this.shootLogic(0, { fire: held }, act, null);
+    }
+    it.mag--;
+    this.fire();
+  },
+  /** steady beam: damage climbs while it stays on somebody and drops off quickly when it slips */
+  beam(dt, on) {
+    const w = this.w,
+      it = this.it;
+    if (!on) {
+      this.heat = Math.max(0, this.heat - dt * 2.5);
+      return;
+    }
+    while (this.t >= this.next && it.mag > 0) {
+      this.next = Math.max(this.next, this.t - dt) + 60 / w.rpm;
+      it.mag--;
+      this.fire();
+      this.heat = clamp(this.heat + (this.onTarget ? 1 : -1.6) * (60 / w.rpm / w.rampTime), 0, 1);
+    }
+  },
+  kick(k) {
+    const w = this.w,
+      a = lerp(1, 0.82, this.ads) * k;
+    this.recT[0] += w.kick[0] * D * a * rnd(0.92, 1.08);
+    this.recT[1] += w.kick[1] * D * a * rnd(-1, 1);
+    this.recHold = this.t + 0.045;
+    this.shake = Math.min(1, this.shake + 0.24 * w.shake);
+    this.fovK.kick(w.shake * -5);
+    if (this.scoped > 0.3) {
+      this.sw[1].kick(-1.5 * w.shake);
+      this.sw[0].kick(rnd(-0.6, 0.6) * w.shake);
+    }
+    this.input.rumble(0.35 * w.shake, 0.5 * w.shake, 50 + 40 * w.shake);
+  },
+  fire() {
+    const w = this.w,
+      id = this.id;
+    this.hud.shots++;
+    if (w.mode === 'launch') {
+      const d = this.dir(),
+        o = this.cam.position
+          .clone()
+          .addScaledVector(d, 0.7)
+          .add(V(0, -0.1, 0));
+      this.G.launch(this.me, w.shot, o, d.clone().multiplyScalar(w.speed));
+      this.sound.play(id);
+      this.vm.fire();
+      this.kick(1);
+      this.fx.smoke(o, d.clone().negate(), 6, 0.5, 0.9);
+      return;
+    }
+    this.ray(0);
+    this.sound.play(id, { vol: 0.95, wet: 0.45, vary: 0.025 });
+    if (this.it.mag <= 2 && w.mag > 5) this.sound.play('boltback', { vol: 0.5, rate: 1.5 });
+    this.vm.fire();
+    this.kick(1);
+    this.bloom = Math.min(w.bloomMax, this.bloom + w.bloom);
+  },
+  ray(single) {
+    const w = this.w,
+      a = smooth(this.ads),
+      o = this.cam.position.clone(),
+      d = this.dir(),
+      mv = this.mv,
+      air = mv.grounded ? 0 : 0.7,
+      spread = lerp(w.spread + this.bloom + Math.hypot(mv.vel.x, mv.vel.z) * 0.04 + air, w.adsSpread + this.bloom * 0.16 + air * 0.25, a) * 0.55,
+      cone = w.cone ? lerp(w.cone, w.adsCone, a) : 0;
+    const r = this.G.shoot(this.me, o, d, this.id, {
+      spread,
+      cone,
+      magnet: w.magnet * lerp(0.62, 1, a) * (this.input.usingPad ? 1.6 : 1) * (w.aimOnly && a < 0.9 ? 0 : 1),
+      n: single ? 1 : 0,
+      mult: w.ramp ? 1 + w.ramp * Math.min(1, this.heat) : 1
+    });
+    const m =
+      this.scoped > 0.5
+        ? o
+            .clone()
+            .add(V(0, -0.12, 0))
+            .addScaledVector(d, 0.8)
+        : this.vm.muzzleWorld(this.cam);
+    const [r1, g1, b1] = FLASHCOL[w.tracer];
+    this.fx.light(m, r1 / 4, g1 / 4, b1 / 4, 9 * w.shake + 5, 24, 9);
+    if (w.shake > 0.8) this.fx.smoke(m, d, 3, 0.12, 0.6, [0.45, 0.45, 0.46], 0.16);
+    else if (Math.random() < 0.5) this.fx.smoke(m, d, 1, 0.07, 0.4, [0.45, 0.45, 0.46], 0.12);
+    for (const e of r.ends) {
+      const s = e.s;
+      if (s.end.distanceTo(o) > 2.5) this.fx.tracer(m, s.end, w.tracer);
+      if (!s.hit && s.wall) {
+        this.fx.impact(s.wall.point, s.wall.normal, s.wall.mat, w.pellets ? 0.6 : w.fullScope ? 1.6 : 1);
+      }
+    }
+    if (r.ends[0].s.wall && !r.ends[0].s.hit) this.sound.play('step1', { pos: r.ends[0].s.wall.point, vol: 0.5, rate: 1.8, quiet: 30 });
+    this.onTarget = r.hits.length > 0;
+    for (const h of r.hits) this.predict(h.p, h.d, h.crit, h.pt, h.dir);
+    this.G.sendShot(this.me, this.id, r);
+  },
+  /** instant feedback on the shooter's side; the hit tone climbs as the target gets closer to going down */
+  predict(p, d, crit, pt, dir) {
+    const G = this.G,
+      n = G.now();
+    if (n - (p.spAt || 0) < 1200) d *= 0.2;
+    if (n - (p.supAt || -1e9) < 1400) d *= 0.4;
+    d = Math.round(d);
+    if (n - (p.pendT || 0) > 600) p.pend = 0;
+    const hp = p.hp + p.sh - (p.pend || 0) - d;
+    if (!G.isHost) {
+      p.pend = (p.pend || 0) + d;
+      p.pendT = n;
+    }
+    const sh = p.sh > (G.isHost ? 0 : p.pend - d),
+      left = clamp(hp / 200, 0, 1),
+      at = pt || chestOf(p.s),
+      v = dir || this.dir();
+    this.hud.hit(p, Math.round(d), crit, at, sh);
+    this.hud.hits++;
+    this.sound.play(crit ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: crit ? 0.9 : 0.62, rate: 1 + 0.3 * (1 - left), wet: 0, vary: 0.015 });
+    p.av?.hit(sh, crit, v, d);
+    this.fx.blood(at, v, crit, sh);
+    this.sup = Math.min(1, this.sup + Math.min(d, 200) * 0.00018);
+    this.input.rumble(0, crit ? 0.5 : 0.25, 40);
+    // on a client the kill is certain once the damage adds up, so react now instead of one round trip later
+    if (hp <= 0 && !G.isHost && !(n - (p.preK || 0) < 900)) {
+      p.preK = n;
+      this.killFeel(crit, this.G.time - (this.lastK ?? -9) < 4.2 ? (this.runK || 0) + 1 : 0);
+    }
+  },
+  confirm(e, p) {
+    p.pend = Math.max(0, (p.pend || 0) - e.d);
+    if (e.br) {
+      this.hud.mark('break');
+      this.input.rumble(0.2, 0.4, 60);
+    }
+  },
+  killFeel(c, run) {
+    const S = this.sound;
+    S.play(c ? 'critkill' : 'kill', { vol: 0.9, wet: 0.1, vary: 0.01 });
+    S.play('crunch', { vol: c ? 0.85 : 0.6, wet: 0.04, vary: 0.05 });
+    S.play(c ? 'confirmc' : 'confirm', { vol: 0.75, rate: Math.pow(2, [0, 2, 4, 5, 7, 9][clamp(run, 0, 5)] / 12), wet: 0.12, vary: 0, delay: 0.05 });
+    this.hud.mark(c ? 'killc' : 'kill');
+    this.shake = Math.min(1, this.shake + (c ? 0.2 : 0.12));
+    this.fovK.kick(c ? -9 : -5);
+    this.killV = c ? 1 : 0.6;
+    this.input.rumble(0.6, c ? 0.8 : 0.4, 110);
+  },
+  killed(e, v) {
+    this.runK = (e.m || 1) - 1;
+    this.lastK = this.G.time;
+    const S = this.sound;
+    if (!(this.G.now() - (v.preK || 0) < 900)) this.killFeel(e.c, this.runK);
+    v.preK = 0;
+    const pts = this.hud.kill(e, v);
+    this.sup = Math.min(1, this.sup + pts / 1250);
+    this.gren = Math.min(1, this.gren + 0.12);
+    if (e.w === 'melee') this.mel = Math.min(1, this.mel + 0.5);
+    if (e.c && WEAPONS[e.w]) {
+      if (!(this.quickT > this.t)) S.play('fuse', { vol: 0.5, rate: 0.8, delay: 0.22 });
+      this.quickT = this.t + 5;
+    }
+  }
+};

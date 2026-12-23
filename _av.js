@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Renderer } from './src/render.js';
 import { World } from './src/world.js';
 import { Avatar } from './src/avatar.js';
-import { ViewModel } from './src/viewmodel.js';
+import { ViewModel } from './src/weapons/viewmodel.js';
 import { FX } from './src/fx.js';
 import { V } from './src/util.js';
 const c = document.createElement('canvas');
@@ -13,7 +13,7 @@ const W = new World(R.gl, R.scene);
 const fx = new FX(R.scene, W);
 const vm = new ViewModel(R, { play() {} });
 window.vm = vm;
-const cols = ['#e8622c', '#2aa39a', '#d9b23a', '#b8324a'];
+const cols = ['#e5484d', '#3e8bff', '#2fb67c', '#f2c230'];
 const st = [{ vz: 0 }, { vz: -6 }, { vz: -9, sprint: 1 }, { vz: -9, sliding: 1, crouch: 1 }];
 const avs = cols.map((q, i) => new Avatar(R.scene, q));
 window.av = () => {
@@ -28,7 +28,7 @@ window.av = () => {
       vz: 0,
       grounded: true,
       crouch: 0,
-      weapon: ['sonntag', 'dauer', 'tuer', 'fern'][i],
+      weapon: ['m4', 'mp5', 'r870', 'awm'][i],
       ...st[i]
     };
     const z = st[i].vz;
@@ -67,3 +67,10 @@ window.gun = (id, clip, t, o = {}, cam) => {
   R.render(0.01);
 };
 window.ok = 1;
+window.zoom = (x, back) => {
+  av();
+  if (back) avs.forEach(a => (a.g.rotation.y += Math.PI));
+  R.camera.position.set(x + 0.3, 4.6, 0.6);
+  R.camera.lookAt(x, 4.05, -2);
+  R.render(0.01);
+};

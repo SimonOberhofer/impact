@@ -1,0 +1,201 @@
+// Crosshairs, one drawing per reticle type in the weapon data, and the two scope views.
+import { clamp, damp, lerp, smooth } from '../util.js';
+import { RED, WHITE, font } from './dom.js';
+const PI = Math.PI,
+  SHADE = 'rgba(0,0,0,.5)';
+
+/** drawing helpers around the centre of the screen, every stroke with a dark edge */
+function pen(x, cx, cy, u, col) {
+  const twice = (W, fn) => {
+    for (const [w, c] of [
+      [W + 2, SHADE],
+      [W, col]
+    ]) {
+      x.strokeStyle = c;
+      x.lineWidth = w * u;
+      x.beginPath();
+      fn();
+      x.stroke();
+    }
+  };
+  return {
+    lines: (pts, W = 2) =>
+      twice(W, () => {
+        for (const [x0, y0, x1, y1] of pts) {
+          x.moveTo(cx + x0 * u, cy + y0 * u);
+          x.lineTo(cx + x1 * u, cy + y1 * u);
+        }
+      }),
+    arc: (r, a0, a1, W = 2) => twice(W, () => x.arc(cx, cy, r * u, a0, a1)),
+    dot: r => {
+      for (const [q, c] of [
+        [r + 1, SHADE],
+        [r, col]
+      ]) {
+        x.fillStyle = c;
+        x.beginPath();
+        x.arc(cx, cy, q * u, 0, 7);
+        x.fill();
+      }
+    }
+  };
+}
+
+/** s: hip factor 1..0, spread in px, cone radius in px, charge 0..1, heat 0..1 */
+const HIP = {
+  cross(p, s) {
+    s.fade(s.hip);
+    const g = 7 + s.spread;
+    p.lines([
+      [-g - 8, 0, -g, 0],
+      [g, 0, g + 8, 0],
+      [0, g, 0, g + 8],
+      [0, -g - 8, 0, -g]
+    ]);
+    if (s.hip > 0.4) p.dot(1.3);
+  },
+  chevron(p, s) {
+    s.fade(s.hip);
+    const g = 8 + s.spread;
+    p.lines([
+      [-g - 9, g * 0.3, -g, 0],
+      [g, 0, g + 9, g * 0.3],
+      [0, g, 0, g + 8]
+    ]);
+    p.dot(1.4);
+  },
+  ring(p, s) {
+    if (s.hip > 0.05) {
+      s.fade(s.hip);
+      p.arc(13 + s.spread, 0, 7);
+    }
+    s.fade(1);
+    p.dot(1.7);
+  },
+  spread(p, s) {
+    for (let i = 0; i < 4; i++) p.arc(s.cone, (i * PI) / 2 + 0.35, ((i + 1) * PI) / 2 - 0.35, 2.2);
+    p.dot(1.3);
+  },
+  dot(p, s) {
+    s.fade(s.hip * 0.8);
+    p.dot(1.8);
+  },
+  /** drop marks for lobbed grenades */
+  arc(p, s) {
+    p.arc(20, PI * 1.15, PI * 1.85);
+    p.lines([
+      [-7, 14, 7, 14],
+      [-5, 24, 5, 24],
+      [-3, 34, 3, 34]
+    ]);
+    p.dot(1.6);
+  },
+  charge(p, s) {
+    const r = Math.max(9, s.cone);
+    p.arc(r + 3, PI * 0.72, PI * 1.28, 2.2);
+    p.arc(r + 3, -PI * 0.28, PI * 0.28, 2.2);
+    if (s.hip > 0.5) p.dot(1.4);
+    if (s.charge > 0) p.arc(r + 9, PI / 2 - PI * s.charge, PI / 2 + PI * s.charge, 3);
+  },
+  /** the brackets close in while the beam heats up */
+  beam(p, s) {
+    const g = lerp(17, 8, s.heat) + s.spread * 0.4;
+    for (const k of [-1, 1])
+      p.lines(
+        [
+          [k * g, -6, k * (g + 5), 0],
+          [k * g, 6, k * (g + 5), 0]
+        ],
+        2 + s.heat
+      );
+    p.dot(1.4 + s.heat);
+  },
+  corners(p) {
+    const g = 20;
+    for (const s of [-1, 1])
+      p.lines([
+        [s * g, -g, s * g, -g * 0.45],
+        [s * g, g, s * g, g * 0.45],
+        [s * g, -g, s * g * 0.5, -g],
+        [s * g, g, s * g * 0.5, g]
+      ]);
+    p.dot(1.6);
+  }
+};
+
+function sniperScope(p, x, cx, cy, u, col, L, H) {
+  const R = (H * 0.41) / u;
+  p.lines(
+    [
+      [-R, 0, -26, 0],
+      [26, 0, R, 0],
+      [0, 26, 0, R]
+    ],
+    1.6
+  );
+  for (let i = 1; i < 5; i++) p.lines([[-6, 26 + i * 26, 6, 26 + i * 26]], 1.4);
+  p.dot(1.7);
+  p.arc(26, 0.2, PI - 0.2, 1.4);
+  x.font = font(600, 14 * u);
+  x.textAlign = 'left';
+  x.fillStyle = col;
+  x.fillText(`${Math.round(Math.min(999, L.range || 0))} m`, cx + 36 * u, cy + 34 * u);
+  for (let i = 0; i < L.it.mag; i++) x.fillRect(cx - (36 + i * 8 + 4) * u, cy + 23 * u, 4 * u, 11 * u);
+}
+function combatScope(p) {
+  p.lines(
+    [
+      [-9, 13, 0, 0],
+      [9, 13, 0, 0]
+    ],
+    2.4
+  );
+  p.lines(
+    [
+      [-60, 0, -24, 0],
+      [24, 0, 60, 0]
+    ],
+    1.6
+  );
+  p.arc(92, PI * 0.8, PI * 1.2, 1.4);
+  p.arc(92, -PI * 0.2, PI * 0.2, 1.4);
+}
+
+export class Reticle {
+  spread = 0;
+  draw(x, view, L, cam, dt) {
+    const { cx, cy, u, H } = view,
+      w = L.w,
+      a = smooth(L.ads),
+      col = L.aim && L.aim.inR ? RED : WHITE,
+      p = pen(x, cx, cy, u, col),
+      v = L.mv.vel,
+      moving = Math.min(1, Math.hypot(v.x, v.z) / 9) * 5 + (L.mv.grounded ? 0 : 6);
+    this.spread = damp(this.spread, L.bloom * 7 + moving, 26, dt);
+    x.lineCap = 'butt';
+    if (L.scoped > 0.5) {
+      x.globalAlpha = L.scoped;
+      if (w.fullScope) sniperScope(p, x, cx, cy, u, col, L, H);
+      else combatScope(p);
+      x.globalAlpha = 1;
+      return;
+    }
+    if (L.vm.sprint > 0.5) return;
+    const toPx = deg => ((Math.tan((deg * PI) / 180) / Math.tan((cam.fov * PI) / 360)) * H) / 2 / u;
+    HIP[w.reticle](p, {
+      hip: 1 - a,
+      spread: this.spread,
+      cone: w.cone ? toPx(lerp(w.cone, w.adsCone, a)) : 0,
+      charge: w.charge ? clamp(L.charge / w.charge, 0, 1) : 0,
+      heat: L.heat || 0,
+      fade: k => (x.globalAlpha = k)
+    });
+    x.globalAlpha = 1;
+    if (L.it && L.it.mag === 0 && L.it.res <= 0) {
+      x.font = font(700, 14 * u);
+      x.fillStyle = RED;
+      x.textAlign = 'center';
+      x.fillText('Empty', cx, cy + 46 * u);
+    }
+  }
+}

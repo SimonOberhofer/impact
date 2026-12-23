@@ -11,13 +11,14 @@ const r = await esbuild.build({
   define: { DEV: String(dev) },
   legalComments: 'none'
 });
-const font = (f, w, s = 'normal') =>
-  `@font-face{font-family:"Barlow Condensed";font-weight:${w};font-style:${s};src:url(data:font/woff2;base64,${fs.readFileSync(`node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-${w}-${s}.woff2`).toString('base64')}) format("woff2")}`;
-const css = [font(0, 500), font(0, 600), font(0, 700), font(0, 800), font(0, 800, 'italic')].join('\n') + fs.readFileSync('src/style.css', 'utf8');
+const face = fs.readFileSync('node_modules/@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2').toString('base64');
+const css =
+  `@font-face{font-family:Anybody;font-weight:100 900;font-stretch:50% 150%;src:url(data:font/woff2;base64,${face}) format("woff2")}\n` +
+  fs.readFileSync('src/style.css', 'utf8');
 const html = fs
   .readFileSync('src/index.html', 'utf8')
   .replace('/*CSS*/', () => css)
   .replace('/*JS*/', () => r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'));
 fs.mkdirSync('dist', { recursive: true });
-fs.writeFileSync(dev ? 'dist/dev.html' : 'dist/nachglut.html', html);
+fs.writeFileSync(dev ? 'dist/dev.html' : 'dist/impact.html', html);
 console.log(((html.length / 1024) | 0) + ' KB');

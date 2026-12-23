@@ -1,0 +1,17 @@
+export const $ = id => document.getElementById(id);
+
+/** palette of the canvas overlay; the style sheet uses the same values */
+export const WHITE = '#f5f6f7',
+  GREY = '#aeb2b8',
+  RED = '#ff3d3d',
+  BLUE = '#5aa2ff';
+export const FONT = 'Anybody';
+/** canvas font string: weight, size in px, width in percent */
+export const font = (w, s) => `${w} ${s}px ${FONT}`;
+
+/** restarts a CSS animation by taking its class off and putting it back */
+export function replay(el, cls = 'on') {
+  el.className = '';
+  void el.offsetWidth;
+  el.className = cls;
+}

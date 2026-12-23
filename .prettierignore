@@ -1,3 +1,7 @@
 src/maps/*.bake.js
 node_modules
 dist
+src/weapons/clips.js
+src/weapons/models.js
+src/weapons/data.js
+src/audio/guns.js

@@ -1,30 +1,39 @@
 import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
 import { Mover } from './physics.js';
-import { WEAPONS } from './weapons.js';
-import { headOf, chestOf } from './game.js';
-export const BOTNAMES = [
-  'Opa Horst',
-  'Kevin (IT)',
-  'Frau Müller',
-  'Der Praktikant',
-  'Onkel Detlef',
-  'Sabine B.',
-  'Hausmeister',
-  'Dr. Knall',
-  'Tante Gerda',
-  'Finanzamt',
-  'Uwe',
-  'Brezelmann',
-  'Lord Lachs',
-  'Der Vermieter',
-  'Schwester Inge',
-  'Gurkenhans'
+import { WEAPONS, WEAPON_IDS, HEAVY, BLAST } from './weapons/data.js';
+import { headOf, chestOf } from './game/player.js';
+const NAMES = [
+  'Tom',
+  'Jack',
+  'Max',
+  'Sam',
+  'Leo',
+  'Ben',
+  'Alex',
+  'Kate',
+  'Nick',
+  'Emma',
+  'Luke',
+  'Mia',
+  'Ryan',
+  'Zoe',
+  'Owen',
+  'Finn',
+  'Ruby',
+  'Cole',
+  'Nora',
+  'Jake'
 ];
+/** "Bot Tom": a name nobody in the match has yet */
+export const botName = used => pick(NAMES.map(n => 'Bot ' + n).filter(n => !used.has(n)));
 const SK = [
   { react: 0.55, turn: 5, err: 5.2, settle: 1.5, head: 0.08, fire: 1.35, str: 0.5 },
   { react: 0.34, turn: 8, err: 3.2, settle: 2.3, head: 0.24, fire: 1.12, str: 0.8 },
   { react: 0.2, turn: 12, err: 1.7, settle: 3.6, head: 0.48, fire: 1, str: 1 }
 ];
+/** distances at which a bot reaches for its special weapon */
+const SPECIAL_RANGE = { r870: [0, 8], fusion: [4, 17], awm: [24, 99], m79: [8, 24], beam: [4, 24] };
+
 export class Bot {
   constructor(G, p) {
     this.G = G;
@@ -45,7 +54,7 @@ export class Bot {
       strafe: 1,
       strT: 0,
       w: this.p.pri,
-      ammo: Object.fromEntries(Object.keys(WEAPONS).map(k => [k, WEAPONS[k].mag])),
+      ammo: Object.fromEntries(WEAPON_IDS.map(k => [k, WEAPONS[k].mag])),
       res: 3,
       heavy: 0,
       cd: 0.4,
@@ -85,7 +94,7 @@ export class Bot {
         best = pos;
       }
     };
-    for (const k of G.picks.values()) c(k.p, k.y === 'heavy' ? 60 : k.y === 'spark' ? (k.tm === p.team ? 34 : 55) : this.res < 3 ? 14 : 4);
+    for (const k of G.picks.values()) c(k.p, k.y === 'heavy' ? 60 : this.res < 3 ? 14 : 4);
     if (this.mem && G.time - this.mem.t < 7) c(this.mem.p, 40);
     for (const q of G.players.values()) if (q.alive && G.enemy(p, q)) c(q.s.p, G.time - (q.lastKill || -99) < 5 ? 26 : 16);
     if (Math.random() < 0.25 || !best) {
@@ -202,12 +211,12 @@ export class Bot {
       const c = this.aimHead ? headOf(T.s) : chestOf(T.s),
         d = c.distanceTo(eye);
       this.seen += dt;
-      if (this.w === 'polter') {
-        const lead = d / 44;
+      if (w.mode === 'launch') {
+        const lead = d / w.speed;
         c.copy(T.s.p).addScaledVector(T.s.v, lead);
         c.y += 0.4;
       }
-      const want = { tuer: 5, gluh: 12, fern: 34, sonntag: 17, dauer: 13, amts: 24, polter: 16 }[this.w];
+      const want = w.bot[0];
       if (this.strT <= 0) {
         this.strT = rnd(0.35, 1.1);
         this.strafe = Math.random() < 0.5 ? -1 : 1;
@@ -242,7 +251,7 @@ export class Bot {
         inp.jump = true;
       }
       inp.crouch = this.crouchT > 0;
-      inp.ads = d > 9 && this.w !== 'tuer';
+      inp.ads = d > 9 && !w.pump;
       yaw = Math.atan2(-(c.x - eye.x), -(c.z - eye.z));
       pit = Math.atan2(c.y - eye.y, Math.hypot(c.x - eye.x, c.z - eye.z));
       const vt = T.s.v.clone().sub(mv.vel),
@@ -264,7 +273,7 @@ export class Bot {
         G.emit({ k: 'slap', id: p.id }, null);
         const ch = !c2;
         if (ch) this.slapC = G.time + 10;
-        G.handle(p.id, { k: 'hit', t: T.id, d: ch ? 110 : 70, c: 0, w: 'faust', q: [fx, 0.35, fz] });
+        G.handle(p.id, { k: 'hit', t: T.id, d: ch ? 110 : 70, c: 0, w: 'melee', q: [fx, 0.35, fz] });
         if (ch) G.pushPlayer?.(T, V(fx * 11, 5, fz * 11));
       }
       if (this.nade < 0 && d > 7 && d < 26 && this.seen > 0.5) {
@@ -305,13 +314,13 @@ export class Bot {
         const at = me.clone().add(V(0, 0.2, 0));
         G.boomFx(at, 's', p.id);
         if (G.net.role === 'host') G.net.all({ k: 'boom', id: p.id, ty: 's', n: -1, p: [at.x, at.y, at.z] });
-        G.area(p, at, 9.5, 400, 'super');
+        G.area(p, at, BLAST.s);
       }
     }
     if (this.rel > 0) {
       this.rel -= dt;
       if (this.rel <= 0) this.ammo[this.w] = w.mag;
-    } else if (this.ammo[this.w] <= 0 && this.w !== 'polter') this.rel = w.shell ? 1.6 : w.reloadE;
+    } else if (this.ammo[this.w] <= 0 && this.w !== HEAVY) this.rel = w.shell ? 1.6 : w.reloadE;
     else if (!T && this.ammo[this.w] < w.mag * 0.6) this.rel = w.shell ? 1.2 : w.reload;
     if (yaw !== undefined) {
       const k = 1 - Math.exp(-sk.turn * dt),
@@ -359,11 +368,10 @@ export class Bot {
     const d = this.tgt ? this.tgt.s.p.distanceTo(this.mv.pos) : 15;
     let w = this.p.pri;
     const S = this.p.spe;
-    if (this.heavy > 0 && this.tgt && d > 6) w = 'polter';
+    if (this.heavy > 0 && this.tgt && d > 6) w = HEAVY;
     else if (this.res > 0 && this.ammo[S] > 0) {
-      if (S === 'tuer' && d < 8) w = S;
-      if (S === 'gluh' && d < 17 && d > 4) w = S;
-      if (S === 'fern' && d > 24) w = S;
+      const [from, to] = SPECIAL_RANGE[S];
+      if (d > from && d < to) w = S;
     }
     if (w !== this.w && this.rel <= 0 && this.cd < 0.1) {
       this.w = w;
@@ -383,16 +391,22 @@ export class Bot {
       if (this.charge < w.charge) return;
       this.charge = 0;
     }
-    if (w.mode === 'rocket') {
-      this.heavy--;
-      this.cd = 1.8;
+    if (w.mode === 'launch') {
       if (d < 5) return;
-      G.launch(this.p, 'r', eye.clone().addScaledVector(dir, 0.6), dir.clone().multiplyScalar(44));
+      const v = dir.clone().multiplyScalar(w.speed);
+      v.y += (BLAST[w.shot].gravity * d) / w.speed / 2; // aim above the target by the drop
+      G.launch(this.p, w.shot, eye.clone().addScaledVector(dir, 0.6), v);
+      this.cd = 1.8;
+      if (w.slot === 2) this.heavy--;
+      else {
+        this.ammo[this.w]--;
+        this.res--;
+      }
       return;
     }
     this.ammo[this.w]--;
-    if (w.slot === 1 && this.ammo[this.w] % 2 === 0) this.res--;
-    const r = G.shoot(this.p, eye, dir, this.w, { spread: this.w === 'fern' ? 0.1 : 0.35, cone: w.cone || 0, magnet: w.magnet * 0.4 });
+    if (w.slot === 1 && this.ammo[this.w] % (w.mode === 'beam' ? 25 : 2) === 0) this.res--;
+    const r = G.shoot(this.p, eye, dir, this.w, { spread: w.bolt ? 0.1 : 0.35, cone: w.cone || 0, magnet: w.magnet * 0.4 });
     G.sendShot(this.p, this.w, r);
     if (w.mode === 'burst') {
       this.burst++;
@@ -401,9 +415,9 @@ export class Bot {
         this.burst = 0;
         this.cd = (60 / w.rpm) * sk.fire;
       }
-    } else this.cd = (60 / w.rpm) * sk.fire * (w.mode === 'semi' ? 1.15 : 1);
-    if (w.mode === 'auto' && Math.random() < 0.07) this.cd += 0.25;
-    if (this.w === 'fern') {
+    } else this.cd = (60 / w.rpm) * sk.fire + w.bot[1];
+    if ((w.mode === 'auto' || w.mode === 'beam') && Math.random() < 0.07) this.cd += 0.25;
+    if (w.bolt) {
       this.ex += rnd(-1, 1) * sk.err;
       this.ey += sk.err * 0.5;
     }

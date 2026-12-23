@@ -13,7 +13,12 @@ export function solid(g) {
     p = [],
     n = [];
   for (let i = 0; i < P.length; i += 9) {
-    const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], vx = P[i + 6] - P[i], vy = P[i + 7] - P[i + 1], vz = P[i + 8] - P[i + 2];
+    const ux = P[i + 3] - P[i],
+      uy = P[i + 4] - P[i + 1],
+      uz = P[i + 5] - P[i + 2],
+      vx = P[i + 6] - P[i],
+      vy = P[i + 7] - P[i + 1],
+      vz = P[i + 8] - P[i + 2];
     if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-10) continue;
     for (let k = i; k < i + 9; k++) (p.push(P[k]), n.push(N[k]));
   }
@@ -147,9 +152,34 @@ export class Build {
   }
   /** trigger guard and trigger; `dy` shifts both */
   trigger(dy = 0, mat = 'dark') {
-    this.prof(mat, [[0.024, 0.002 + dy], [0.068, 0.0 + dy], [0.064, -0.03 + dy, 0.071, -0.024 + dy], [0.012, -0.036 + dy, 0.044, -0.037 + dy], [0.012, -0.031 + dy], [0.058, -0.025 + dy, 0.044, -0.031 + dy], [0.061, -0.002 + dy]], 0.009, 0.0018);
+    this.prof(
+      mat,
+      [
+        [0.024, 0.002 + dy],
+        [0.068, 0.0 + dy],
+        [0.064, -0.03 + dy, 0.071, -0.024 + dy],
+        [0.012, -0.036 + dy, 0.044, -0.037 + dy],
+        [0.012, -0.031 + dy],
+        [0.058, -0.025 + dy, 0.044, -0.031 + dy],
+        [0.061, -0.002 + dy]
+      ],
+      0.009,
+      0.0018
+    );
     const keep = this.cur;
-    this.part('trigger', [0, dy, 0.036]).prof('dark', [[0.031, 0.002 + dy], [0.04, 0.002 + dy], [0.036, -0.012 + dy, 0.036, -0.004 + dy], [0.042, -0.024 + dy, 0.037, -0.019 + dy], [0.036, -0.024 + dy], [0.029, -0.008 + dy, 0.03, -0.018 + dy]], 0.006, 0.0014);
+    this.part('trigger', [0, dy, 0.036]).prof(
+      'dark',
+      [
+        [0.031, 0.002 + dy],
+        [0.04, 0.002 + dy],
+        [0.036, -0.012 + dy, 0.036, -0.004 + dy],
+        [0.042, -0.024 + dy, 0.037, -0.019 + dy],
+        [0.036, -0.024 + dy],
+        [0.029, -0.008 + dy, 0.03, -0.018 + dy]
+      ],
+      0.006,
+      0.0014
+    );
     this.cur = keep;
     return this;
   }

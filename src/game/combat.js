@@ -1,0 +1,110 @@
+// Hit detection and shooting. The shooter decides what was hit, the host decides what it does.
+import { V, rnd } from '../util.js';
+import { WEAPONS, FLASHCOL, falloff } from '../weapons/data.js';
+import { chestOf, headOf, raySeg, r3 } from './player.js';
+const a1 = V();
+
+export const Combat = {
+  remoteFire(p, e) {
+    const w = WEAPONS[e.w];
+    p.spotT = this.now();
+    if (!p.av) return;
+    p.av.shoot();
+    const m = p.av.g.visible && !p.av.debris ? p.av.muzzle() : chestOf(p.s);
+    this.sound.play(e.w, { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: 0.5 });
+    const [r, g, b] = FLASHCOL[w.tracer];
+    this.fx.light(m, r / 4, g / 4, b / 4, 16 * w.flash, 22, 8);
+    this.fx.spawn({ p: m, life: 0.05, r, g, b, s0: 0.34 * w.flash, s1: 0.12 });
+    const cam = this.R.camera.position;
+    e.h.forEach((h, i) => {
+      const q = V(h[0], h[1], h[2]);
+      if (i < 8) this.fx.tracer(m, q, w.tracer);
+      if (h[3] >= 0) {
+        const d = q.clone().sub(m).normalize(),
+          hit = this.world.col.ray(q.clone().addScaledVector(d, -0.4), d, 0.8);
+        if (hit && i < 8) this.fx.impact(hit.point, hit.normal, hit.mat, 0.7);
+      }
+      const c = raySeg(m, q.clone().sub(m).normalize(), cam, cam.clone().add(V(0, -0.3, 0)));
+      if (i === 0 && c.dist < 1.6 && c.t > 3 && c.t < m.distanceTo(q)) this.sound.play('whoosh', { vol: 0.5, rate: 1.9, pos: c.p });
+    });
+  },
+  /** first player or wall along a ray; magnet = degrees of bullet bend */
+  scan(from, o, d, w, magnet = 0, max = 200) {
+    const wall = this.world.col.ray(o, d, max),
+      L = wall ? wall.dist : max;
+    let best = null;
+    for (const p of this.players.values()) {
+      if (!p.alive || p === from || !this.enemy(from, p)) continue;
+      const h = headOf(p.s, a1.clone()),
+        hh = raySeg(o, d, h, h.clone().add(V(0, 0.02, 0)));
+      if (hh.t > 0 && hh.dist < 0.19 && hh.t - 0.19 < L && (!best || hh.t < best.t || best.near)) {
+        best = { p, t: hh.t - 0.12, crit: true, pt: o.clone().addScaledVector(d, hh.t - 0.12) };
+        continue;
+      }
+      const lo = p.s.p.clone().add(V(0, 0.22, 0)),
+        hi = h.clone().add(V(0, -0.26, 0)),
+        b = raySeg(o, d, lo, hi);
+      if (b.t > 0 && b.dist < 0.29 && b.t - 0.29 < L) {
+        if (!best || b.t < best.t || best.near) best = { p, t: b.t - 0.2, crit: false, pt: o.clone().addScaledVector(d, b.t - 0.2) };
+        continue;
+      }
+      if (magnet && (!best || best.near)) {
+        const lim = Math.tan((magnet * Math.PI) / 180) * b.t + 0.29,
+          hl = Math.tan((magnet * 0.42 * Math.PI) / 180) * hh.t + 0.19;
+        let c = null;
+        if (hh.dist < hl && this.world.col.los(o, h)) c = { crit: true, q: h, over: hh.dist / hl };
+        else if (b.dist < lim && b.t > 1 && this.world.col.los(o, b.p)) c = { crit: false, q: b.p, over: b.dist / lim };
+        if (c && (!best || c.over < best.over)) best = { p, t: c.q.distanceTo(o), crit: c.crit, near: true, over: c.over, pt: c.q.clone() };
+      }
+    }
+    return { hit: best, wall, end: best ? best.pt : wall ? wall.point : o.clone().addScaledVector(d, max) };
+  },
+  /** Fires one trigger pull worth of rays for a player; returns the hits so the shooter can react instantly. */
+  shoot(p, o, dir, id, { spread = 0, cone = 0, magnet = 0, n = 0, mult = 1 } = {}) {
+    const w = WEAPONS[id],
+      count = n || w.pellets || 1,
+      h = [],
+      hits = new Map(),
+      right = V(0, 1, 0).cross(dir).normalize().negate(),
+      up = right.clone().cross(dir);
+    for (let i = 0; i < count; i++) {
+      const d = dir.clone();
+      let a = rnd(6.283),
+        r = spread * Math.sqrt(Math.random());
+      if (cone) {
+        const ring = i === 0 ? 0 : i <= 4 ? 0.45 : 0.92;
+        a = i * 2.4 + rnd(0.35);
+        r = cone * (ring + rnd(-0.08, 0.08));
+        if (n === 1) r = cone * Math.sqrt(Math.random()) * 0.8;
+      }
+      const t = Math.tan((r * Math.PI) / 180);
+      d.addScaledVector(right, Math.cos(a) * t)
+        .addScaledVector(up, Math.sin(a) * t)
+        .normalize();
+      const s = this.scan(p, o, d, w, count > 1 && i > 0 ? 0 : magnet);
+      h.push([...r3(s.end), s.hit ? -1 : s.wall ? s.wall.mat : -1]);
+      if (s.hit) {
+        const q = s.hit,
+          dist = q.t,
+          dm = (q.crit ? w.crit : w.body) * falloff(w, dist) * mult,
+          e = hits.get(q.p) || { p: q.p, d: 0, crit: false, pt: q.pt, dir: d };
+        e.d += dm;
+        e.crit ||= q.crit;
+        hits.set(q.p, e);
+      }
+      s.dir = d;
+      h[h.length - 1].s = s;
+    }
+    return { ends: h, hits: [...hits.values()] };
+  },
+  sendShot(p, id, res) {
+    const h = res.ends.map(e => e.slice(0, 4));
+    if (p.id === this.myId) this.req({ k: 'fire', w: id, h });
+    else this.emit({ k: 'fire', id: p.id, w: id, h });
+    for (const x of res.hits) {
+      const m = { k: 'hit', t: x.p.id, d: x.d, c: x.crit ? 1 : 0, w: id, q: r3(x.dir) };
+      if (p.id === this.myId) this.req(m);
+      else this.handle(p.id, m);
+    }
+  }
+};

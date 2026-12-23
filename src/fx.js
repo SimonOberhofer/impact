@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { V, rnd, clamp, lerp } from './util.js';
-import { FLASHCOL } from './viewmodel.js';
+import { FLASHCOL } from './weapons/data.js';
 const MAX = 2600,
   UP = V(0, 1, 0);
 export class FX {
@@ -141,7 +141,7 @@ export class FX {
       this.spawn({ p, v, life: rnd(0.12, 0.5), r: col[0], g: col[1], b: col[2], s0: 0.009, s1: 0.003, len, k: 1, gr: 12, drag: 1.5, col: 1 });
     }
   }
-  smoke(p, n, count, s, life = 0.8, tint = [0.45, 0.36, 0.3], a = 0.35) {
+  smoke(p, n, count, s, life = 0.8, tint = [0.42, 0.41, 0.4], a = 0.35) {
     for (let i = 0; i < count; i++)
       this.spawn({
         p: p.clone().add(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(s * 0.2)),
@@ -192,15 +192,15 @@ export class FX {
     this.dt.needsUpdate = true;
     this.di = (this.di + 1) % this.DM;
   }
-  blood(p, dir, crit, shield, col = [3.4, 1.1, 0.3]) {
-    // sparks and embers, no gore
+  blood(p, dir, crit, shield, col = [3, 2.6, 2.2]) {
+    // sparks, no gore
     if (shield) {
       this.spawn({ p, life: 0.16, r: 0.7, g: 2.0, b: 2.4, s0: 0.12, s1: 0.4, k: 3 });
       this.sparks(p, dir.clone().negate(), 6, [1, 3.4, 4], 4);
       this.spawn({ p, life: 0.09, r: 0.8, g: 2.4, b: 3, s0: 0.24, s1: 0.1 });
     } else {
-      this.sparks(p, dir.clone().multiplyScalar(-0.6), crit ? 14 : 7, crit ? [6, 4, 1.2] : col, crit ? 7 : 4.5);
-      this.spawn({ p, life: 0.1, r: 4, g: crit ? 3 : 1.4, b: 0.6, s0: crit ? 0.3 : 0.18, s1: 0.06 });
+      this.sparks(p, dir.clone().multiplyScalar(-0.6), crit ? 14 : 7, crit ? [6, 6, 6.4] : col, crit ? 7 : 4.5);
+      this.spawn({ p, life: 0.1, r: 3.4, g: 3.2, b: 3, s0: crit ? 0.3 : 0.18, s1: 0.06 });
     }
   }
   tracer(a, b, kind) {
@@ -208,7 +208,14 @@ export class FX {
       L = d.length();
     if (L < 0.5) return;
     d.multiplyScalar(1 / L);
-    const c = FLASHCOL[kind] || FLASHCOL.warm;
+    const c = FLASHCOL[kind] || FLASHCOL[''];
+    if (kind === 'beam') {
+      const m = a.clone().lerp(b, 0.5);
+      this.spawn({ p: m, d, life: 0.11, r: c[0], g: c[1], b: c[2], s0: 0.02, s1: 0.012, len: L / 2, k: 1 });
+      this.spawn({ p: m, d, life: 0.13, r: c[0] * 0.18, g: c[1] * 0.18, b: c[2] * 0.18, s0: 0.075, s1: 0.05, len: L / 2, k: 1 });
+      this.spawn({ p: b, life: 0.09, r: c[0], g: c[1], b: c[2], s0: 0.14, s1: 0.05 });
+      return;
+    }
     if (kind === 'sniper') {
       const m = a.clone().lerp(b, 0.5);
       this.spawn({ p: m, d, life: 0.38, r: c[0] * 0.8, g: c[1] * 0.8, b: c[2] * 0.8, s0: 0.022, s1: 0.002, len: L / 2, k: 1 });
@@ -244,16 +251,16 @@ export class FX {
   }
   explosion(p, r, big) {
     this.light(p, 1, 0.5, 0.2, 130 * (big ? 2 : 1), 7, r * 4);
-    this.ball(p, r, [4, 1.6, 0.5], 0.4);
+    this.ball(p, r, [2.2, 1.9, 1.6], 0.4);
     const k = r / 6;
     this.spawn({ p, life: 0.14, r: 9, g: 5, b: 2, s0: r * 0.75, s1: r * 0.4 });
     for (let i = 0; i < 16; i++) {
       const v = V(rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1))
         .normalize()
         .multiplyScalar(rnd(2, 9) * k);
-      this.spawn({ p, v, life: rnd(0.25, 0.6), r: 3.2, g: rnd(0.7, 1.3), b: 0.2, a: 0.15, s0: 0.5 * k, s1: 1.5 * k, k: 2, drag: 4 });
+      this.spawn({ p, v, life: rnd(0.25, 0.6), r: 3.2, g: rnd(1.3, 2), b: 0.6, a: 0.15, s0: 0.5 * k, s1: 1.5 * k, k: 2, drag: 4 });
     }
-    this.smoke(p.clone().add(V(0, 0.3, 0)), UP, 14, 1.5 * k, 1.7, [0.26, 0.2, 0.19], 0.55);
+    this.smoke(p.clone().add(V(0, 0.3, 0)), UP, 14, 1.5 * k, 1.7, [0.22, 0.22, 0.23], 0.55);
     this.sparks(p, UP, 46, [7, 3, 0.8], 16, 0.12);
     const g = this.col.ray(p.clone().add(V(0, 0.3, 0)), V(0, -1, 0), 3);
     if (g) {
@@ -265,8 +272,8 @@ export class FX {
           v: V(Math.cos(a), 0.06, Math.sin(a)).multiplyScalar(13 * k),
           life: 0.55,
           r: 0.2,
-          g: 0.15,
-          b: 0.12,
+          g: 0.19,
+          b: 0.18,
           a: 0.42,
           s0: 0.3,
           s1: 1.3 * k,
@@ -301,16 +308,16 @@ export class FX {
           p: h,
           v: V(rnd(-0.7, 0.7), rnd(3, 9.5), rnd(-0.7, 0.7)),
           life: rnd(0.25, 0.75),
-          r: 7,
-          g: 3.6,
-          b: 1,
+          r: 5,
+          g: 5,
+          b: 5.4,
           s0: 0.1,
           s1: 0.01,
           drag: 3,
           gr: 5
         });
-      this.spawn({ p: h, life: 0.18, r: 7, g: 4, b: 1.6, s0: 0.9, s1: 0.2 });
-      this.spawn({ p: h, life: 0.35, r: 4, g: 2.2, b: 0.8, s0: 0.15, s1: 1.2, k: 3 });
+      this.spawn({ p: h, life: 0.18, r: 6, g: 6, b: 6.4, s0: 0.9, s1: 0.2 });
+      this.spawn({ p: h, life: 0.35, r: 3, g: 3, b: 3.2, s0: 0.15, s1: 1.2, k: 3 });
     }
   }
   spawnIn(p, c) {

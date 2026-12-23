@@ -1,7 +1,10 @@
 // Third-person character: rigid armour pieces on a small IK skeleton.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { MODELS, MAT, wearMat, anchor } from './models.js';
+import { MODELS } from './weapons/models.js';
+import { wearMat } from './weapons/materials.js';
+import { anchor } from './weapons/hands.js';
+import { solid } from './weapons/builder.js';
 import { V, clamp, damp, lerp, rnd, Spring } from './util.js';
 
 const rbox = (w, h, d, b, x = 0, y = 0, z = 0, r) => {
@@ -37,98 +40,341 @@ const lat = (p, x = 0, y = 0, z = 0, n = 16) => {
   c.translate(x, y, z);
   return c;
 };
+/** a limb or torso from [radius, height] rings, squashed front to back */
+const tube = (rings, depth = 1, x = 0, y = 0, z = 0, n = 18, arc = 0) => {
+  const c = new THREE.LatheGeometry(
+    rings.map(q => new THREE.Vector2(q[0], q[1])),
+    n,
+    arc ? Math.PI + arc : 0,
+    arc ? -2 * arc : Math.PI * 2
+  );
+  c.scale(1, 1, depth);
+  c.computeVertexNormals();
+  c.translate(x, y, z);
+  return c;
+};
+
+/** All pieces of the soldier, merged per bone and material. Front is -z, limbs hang along -y. */
 let GEO;
 function geos() {
   if (GEO) return GEO;
   const B = {},
-    add = (bone, mat, ...g) => {
-      ((B[bone] ||= {})[mat] ||= []).push(
-        ...g.map(q => {
-          const k = q.index ? q.toNonIndexed() : q;
-          k.deleteAttribute('uv');
-          return k;
-        })
-      );
-    };
-  add('pelvis', 'under', rbox(0.3, 0.2, 0.2, 0.07));
-  add('pelvis', 'armor', rbox(0.34, 0.07, 0.24, 0.03, 0, 0.07, 0));
-  add('pelvis', 'plate', rbox(0.1, 0.09, 0.03, 0.012, 0, 0.06, -0.125));
-  for (const s of [-1, 1]) add('pelvis', 'armor', rbox(0.05, 0.2, 0.19, 0.02, s * 0.185, -0.06, 0.0, [0, 0, s * 0.16]));
-  add('pelvis', 'cloth', rbox(0.17, 0.34, 0.018, 0.008, 0, -0.17, -0.118, [-0.08, 0, 0]));
-  add('chest', 'under', rbox(0.32, 0.4, 0.22, 0.09, 0, 0.16, 0));
-  add('chest', 'armor', rbox(0.4, 0.25, 0.27, 0.07, 0, 0.27, -0.005), rbox(0.3, 0.1, 0.235, 0.04, 0, 0.1, -0.003));
+    add = (bone, mat, ...g) => ((B[bone] ||= {})[mat] ||= []).push(...g.map(solid));
+  // hips: trousers, belt, pouches
+  add(
+    'pelvis',
+    'cloth',
+    tube(
+      [
+        [0, -0.085],
+        [0.08, -0.08],
+        [0.128, -0.045],
+        [0.152, 0.02],
+        [0.152, 0.08],
+        [0.14, 0.14],
+        [0, 0.15]
+      ],
+      0.76
+    )
+  );
+  add(
+    'pelvis',
+    'gear',
+    tube(
+      [
+        [0.15, 0.05],
+        [0.172, 0.052],
+        [0.172, 0.098],
+        [0.15, 0.1]
+      ],
+      0.78
+    ),
+    rbox(0.075, 0.1, 0.05, 0.016, -0.155, 0.03, 0.03, [0, 0.3, 0]),
+    rbox(0.07, 0.09, 0.05, 0.016, 0.1, 0.03, 0.115),
+    rbox(0.09, 0.085, 0.05, 0.018, -0.03, 0.035, 0.128)
+  );
+  add('pelvis', 'metal', rbox(0.05, 0.034, 0.014, 0.005, 0, 0.075, -0.136));
+  // torso: shirt, plate carrier with magazines in front and a pack on the back
   add(
     'chest',
-    'plate',
-    rbox(0.15, 0.2, 0.04, 0.018, -0.085, 0.27, -0.135, [0.1, 0.16, 0]),
-    rbox(0.15, 0.2, 0.04, 0.018, 0.085, 0.27, -0.135, [0.1, -0.16, 0]),
-    rbox(0.24, 0.26, 0.1, 0.035, 0, 0.25, 0.15)
+    'cloth',
+    tube(
+      [
+        [0, -0.04],
+        [0.135, -0.03],
+        [0.142, 0.06],
+        [0.17, 0.2],
+        [0.182, 0.3],
+        [0.165, 0.37],
+        [0.1, 0.42],
+        [0.066, 0.44],
+        [0.062, 0.5],
+        [0, 0.5]
+      ],
+      0.66,
+      0,
+      0,
+      0,
+      24
+    )
   );
-  add('chest', 'glow', rbox(0.026, 0.085, 0.02, 0.008, 0, 0.285, -0.155), rbox(0.1, 0.015, 0.02, 0.006, 0, 0.33, 0.2));
   add(
     'chest',
-    'under',
-    lat([
-      [0.075, 0.36],
-      [0.085, 0.42],
-      [0.1, 0.46]
-    ])
+    'armor',
+    rbox(0.28, 0.3, 0.075, 0.03, 0, 0.235, -0.112, [0.05, 0, 0]),
+    rbox(0.3, 0.33, 0.07, 0.03, 0, 0.225, 0.108),
+    rbox(0.33, 0.13, 0.19, 0.045, 0, 0.12, 0)
   );
-  add('chest', 'plate', new THREE.TorusGeometry(0.115, 0.024, 8, 22).rotateX(Math.PI / 2 - 0.2).translate(0, 0.4, 0.01));
+  add(
+    'chest',
+    'gear',
+    ...[-0.083, 0, 0.083].flatMap(x => [rbox(0.072, 0.125, 0.05, 0.012, x, 0.115, -0.148), rbox(0.076, 0.042, 0.056, 0.012, x, 0.17, -0.15)])
+  );
+  add(
+    'chest',
+    'gear',
+    rbox(0.23, 0.3, 0.12, 0.04, 0, 0.23, 0.19),
+    rbox(0.18, 0.1, 0.05, 0.02, 0, 0.16, 0.26),
+    rbox(0.05, 0.13, 0.05, 0.014, 0.115, 0.3, 0.175)
+  );
+  for (const s of [-1, 1]) add('chest', 'gear', rbox(0.055, 0.045, 0.24, 0.016, s * 0.105, 0.392, -0.005, [0, 0, s * -0.18]));
+  add('chest', 'metal', new THREE.CylinderGeometry(0.0035, 0.0045, 0.26, 6).translate(0.12, 0.49, 0.185)); // antenna
+  add('chest', 'team', rbox(0.12, 0.034, 0.012, 0.004, 0, 0.33, -0.153, [0.05, 0, 0]), rbox(0.16, 0.04, 0.02, 0.006, 0, 0.345, 0.246));
+  // head: balaclava, helmet with rails, ear cups and a wide visor
+  add(
+    'head',
+    'gear',
+    tube(
+      [
+        [0, -0.15],
+        [0.055, -0.145],
+        [0.066, -0.1],
+        [0.094, -0.07],
+        [0.108, 0],
+        [0.106, 0.06],
+        [0, 0.14]
+      ],
+      1.08,
+      0,
+      0,
+      0.004,
+      22
+    )
+  );
   add(
     'head',
     'armor',
-    lat(
+    tube(
       [
-        [0.0, 0.175],
-        [0.06, 0.168],
-        [0.11, 0.13],
-        [0.132, 0.06],
-        [0.133, 0],
-        [0.118, -0.07],
-        [0.09, -0.115],
-        [0.0, -0.12]
+        [0.123, -0.012],
+        [0.134, -0.006],
+        [0.137, 0.03],
+        [0.13, 0.085],
+        [0.104, 0.13],
+        [0.06, 0.156],
+        [0, 0.163]
       ],
+      1.14,
       0,
-      0,
-      0,
-      22
-    ).scale(0.95, 1, 1.08)
+      0.012,
+      0.012,
+      28
+    ),
+    rbox(0.2, 0.075, 0.06, 0.026, 0, -0.012, 0.115),
+    rbox(0.215, 0.024, 0.06, 0.01, 0, 0.034, -0.142, [0.16, 0, 0])
   );
+  add('head', 'armor', rbox(0.13, 0.075, 0.05, 0.02, 0, -0.078, -0.088, [-0.1, 0, 0])); // jaw guard
+  for (const s of [-1, 1])
+    add('head', 'gear', rbox(0.034, 0.088, 0.078, 0.014, s * 0.125, -0.018, 0.02), rbox(0.02, 0.022, 0.13, 0.006, s * 0.136, 0.05, 0.006));
+  add('head', 'gear', rbox(0.05, 0.05, 0.026, 0.008, 0, 0.082, -0.142, [-0.35, 0, 0]), rbox(0.09, 0.05, 0.03, 0.01, 0, 0.03, 0.16));
   add(
     'head',
-    'plate',
-    rbox(0.034, 0.1, 0.27, 0.015, 0, 0.125, 0.012),
-    rbox(0.17, 0.055, 0.07, 0.022, 0, -0.085, -0.095),
-    rbox(0.045, 0.13, 0.13, 0.018, -0.125, -0.01, 0.015),
-    rbox(0.045, 0.13, 0.13, 0.018, 0.125, -0.01, 0.015)
+    'glow',
+    tube(
+      [
+        [0.111, -0.034],
+        [0.119, -0.026],
+        [0.119, 0.014],
+        [0.111, 0.022]
+      ],
+      1.12,
+      0,
+      0,
+      -0.004,
+      40,
+      -0.95
+    )
   );
-  add('head', 'under', rbox(0.2, 0.085, 0.1, 0.035, 0, 0.015, -0.098));
-  add('head', 'glow', rbox(0.17, 0.024, 0.035, 0.011, 0, 0.022, -0.14));
+  add('head', 'team', rbox(0.04, 0.02, 0.24, 0.008, 0, 0.17, 0.02));
   for (const [n, s] of [
     ['L', -1],
     ['R', 1]
   ]) {
-    add('ua' + n, 'under', cap(0.052, 0.2, 0, -0.13, 0));
-    add('ua' + n, 'armor', rbox(0.15, 0.13, 0.18, 0.055, s * 0.025, -0.01, 0, [0, 0, s * -0.12]));
-    add('ua' + n, 'plate', rbox(0.155, 0.035, 0.19, 0.016, s * 0.03, -0.075, 0, [0, 0, s * -0.12]));
-    add('fa' + n, 'under', cap(0.044, 0.18, 0, -0.12, 0), rbox(0.075, 0.1, 0.06, 0.026, 0, -0.3, 0));
+    // arms: sleeve, shoulder pad, elbow pad, glove
+    add(
+      'ua' + n,
+      'cloth',
+      tube(
+        [
+          [0, 0.06],
+          [0.05, 0.045],
+          [0.072, -0.02],
+          [0.067, -0.12],
+          [0.052, -0.24],
+          [0.05, -0.29],
+          [0, -0.3]
+        ],
+        1,
+        0,
+        0,
+        0,
+        16
+      )
+    );
+    add(
+      'ua' + n,
+      'team',
+      tube(
+        [
+          [0.0, 0.07],
+          [0.05, 0.062],
+          [0.077, 0.03],
+          [0.083, -0.03],
+          [0.079, -0.07],
+          [0.073, -0.072]
+        ],
+        1.05,
+        s * 0.012,
+        0,
+        0,
+        18
+      )
+    );
+    add('ua' + n, 'gear', rbox(0.105, 0.018, 0.12, 0.007, s * 0.008, -0.082, 0));
     add(
       'fa' + n,
-      'armor',
-      lat([
-        [0.05, -0.05],
-        [0.064, -0.07],
-        [0.056, -0.22],
-        [0.045, -0.23]
-      ])
+      'cloth',
+      tube(
+        [
+          [0, 0.03],
+          [0.05, 0.02],
+          [0.053, -0.05],
+          [0.044, -0.15],
+          [0.036, -0.22],
+          [0, -0.23]
+        ],
+        1,
+        0,
+        0,
+        0,
+        16
+      )
     );
-    add('th' + n, 'under', cap(0.078, 0.28, 0, -0.2, 0));
-    add('th' + n, 'armor', rbox(0.13, 0.23, 0.11, 0.04, s * 0.015, -0.2, -0.035));
-    add('sh' + n, 'under', cap(0.056, 0.3, 0, -0.2, 0), rbox(0.105, 0.075, 0.25, 0.03, 0, -0.425, -0.045));
-    add('sh' + n, 'armor', rbox(0.12, 0.28, 0.1, 0.035, 0, -0.2, -0.032), rbox(0.112, 0.05, 0.14, 0.02, 0, -0.405, -0.1));
-    add('sh' + n, 'plate', rbox(0.11, 0.1, 0.06, 0.026, 0, -0.02, -0.062));
+    add('fa' + n, 'armor', rbox(0.075, 0.1, 0.05, 0.02, 0, 0.0, 0.034), rbox(0.066, 0.12, 0.03, 0.012, 0, -0.12, 0.034));
+    add(
+      'fa' + n,
+      'gear',
+      tube(
+        [
+          [0.034, -0.2],
+          [0.044, -0.21],
+          [0.042, -0.245],
+          [0.032, -0.25]
+        ],
+        1,
+        0,
+        0,
+        0,
+        14
+      ),
+      rbox(0.05, 0.095, 0.082, 0.02, 0, -0.29, -0.006),
+      rbox(0.056, 0.05, 0.07, 0.02, 0, -0.335, -0.02),
+      rbox(0.026, 0.07, 0.028, 0.012, s * -0.02, -0.285, -0.05)
+    );
+    // legs: trousers, knee pad, thigh rig, boots
+    add(
+      'th' + n,
+      'cloth',
+      tube(
+        [
+          [0, 0.1],
+          [0.055, 0.085],
+          [0.088, 0.04],
+          [0.1, -0.03],
+          [0.094, -0.16],
+          [0.074, -0.32],
+          [0.066, -0.43],
+          [0, -0.46]
+        ],
+        1.04,
+        0,
+        0,
+        0,
+        18
+      )
+    );
+    add(
+      'sh' + n,
+      'cloth',
+      tube(
+        [
+          [0, 0.06],
+          [0.064, 0.04],
+          [0.07, -0.06],
+          [0.066, -0.16],
+          [0.056, -0.25],
+          [0.058, -0.28],
+          [0, -0.29]
+        ],
+        1.06,
+        0,
+        0,
+        0.008,
+        18
+      )
+    );
+    add('sh' + n, 'armor', rbox(0.112, 0.135, 0.055, 0.026, 0, 0.0, -0.062), rbox(0.09, 0.05, 0.04, 0.016, 0, -0.085, -0.056));
+    add(
+      'sh' + n,
+      'boot',
+      tube(
+        [
+          [0.05, -0.24],
+          [0.066, -0.25],
+          [0.06, -0.33],
+          [0.06, -0.41],
+          [0, -0.42]
+        ],
+        1.08,
+        0,
+        0,
+        0.006,
+        16
+      ),
+      rbox(0.1, 0.085, 0.235, 0.036, 0, -0.405, -0.052),
+      rbox(0.108, 0.028, 0.262, 0.012, 0, -0.446, -0.05)
+    );
   }
+  add(
+    'thR',
+    'gear',
+    rbox(0.045, 0.17, 0.085, 0.016, 0.1, -0.14, -0.005),
+    rbox(0.03, 0.07, 0.05, 0.012, 0.112, -0.05, 0.03),
+    tube(
+      [
+        [0.08, -0.13],
+        [0.1, -0.132],
+        [0.1, -0.152],
+        [0.08, -0.154]
+      ],
+      1.04,
+      0,
+      0,
+      0,
+      18
+    )
+  );
+  add('thL', 'gear', rbox(0.04, 0.13, 0.11, 0.018, -0.094, -0.17, 0));
   GEO = {};
   for (const b in B) {
     GEO[b] = {};
@@ -193,10 +439,12 @@ export class Avatar {
     scene.add(this.g);
     this.u = { rim: { value: new THREE.Color() }, fl: { value: new THREE.Color(0, 0, 0) } };
     this.mats = {
-      armor: rimMat({ color: 0xffffff, metalness: 0.3, roughness: 0.42 }, this.u),
-      plate: rimMat({ color: 0xded4c2, metalness: 0.15, roughness: 0.42 }, this.u),
-      under: rimMat({ color: 0x24242a, metalness: 0.1, roughness: 0.8 }, this.u),
-      cloth: rimMat({ color: 0xffffff, metalness: 0, roughness: 0.9, side: THREE.DoubleSide }, this.u),
+      cloth: rimMat({ color: 0x4b5058, metalness: 0, roughness: 0.92 }, this.u),
+      armor: rimMat({ color: 0x2c2f34, metalness: 0.15, roughness: 0.52 }, this.u),
+      gear: rimMat({ color: 0x1e2023, metalness: 0.05, roughness: 0.75 }, this.u),
+      boot: rimMat({ color: 0x141517, metalness: 0.05, roughness: 0.6 }, this.u),
+      metal: rimMat({ color: 0x9a9fa6, metalness: 0.9, roughness: 0.35 }, this.u),
+      team: rimMat({ color: 0xffffff, metalness: 0.1, roughness: 0.45 }, this.u),
       glow: new THREE.MeshBasicMaterial()
     };
     this.b = {};
@@ -210,30 +458,10 @@ export class Avatar {
       }
       this.g.add(o);
     }
-    this.cape = [];
-    let par = this.b.chest;
-    for (let i = 0; i < 4; i++) {
-      const c = new THREE.Group();
-      c.position.set(0, i ? -0.24 : 0.36, i ? 0 : 0.2);
-      const w0 = 0.34 + i * 0.035,
-        w1 = w0 + 0.035,
-        s = new THREE.Shape();
-      s.moveTo(-w0 / 2, 0);
-      s.lineTo(w0 / 2, 0);
-      s.lineTo(w1 / 2, -0.245);
-      if (i === 3) s.lineTo(0, -0.18);
-      s.lineTo(-w1 / 2, -0.245);
-      const m = new THREE.Mesh(new THREE.ShapeGeometry(s), this.mats.cloth);
-      m.castShadow = true;
-      c.add(m);
-      par.add(c);
-      par = c;
-      this.cape.push({ g: c, a: 0, v: 0 });
-    }
     this.gunH = new THREE.Group();
     this.g.add(this.gunH);
     this.guns = {};
-    this.setGun('sonntag');
+    this.setGun('m4');
     this.setColor(color);
     this.phase = rnd(6);
     this.kick = 0;
@@ -251,11 +479,11 @@ export class Avatar {
   setColor(c, rim) {
     const k = new THREE.Color(c);
     this.color = k;
-    this.mats.armor.color.copy(k);
-    this.mats.cloth.color.copy(k).multiplyScalar(0.75);
+    this.mats.team.color.copy(k);
+    this.mats.team.emissive.copy(k).multiplyScalar(0.25);
     const h = k.clone().multiplyScalar(4.2 / Math.max(k.r, k.g, k.b, 0.2));
     this.mats.glow.color.copy(h);
-    this.u.rim.value.copy(rim ? new THREE.Color(rim) : k).multiplyScalar(0.85);
+    this.u.rim.value.copy(rim ? new THREE.Color(rim) : k).multiplyScalar(0.5);
   }
   setGun(id) {
     if (this.gid === id) return;
@@ -468,16 +696,6 @@ export class Avatar {
         }
         ik(sh, t, V(s2 * 0.6, -1, 0.35), UA, FA, this.b['ua' + n], this.b['fa' + n]);
       }
-    // cape follows with a lag
-    const tgt = clamp(-this.lz * 0.11 + 0.06 + clamp(-s.vy, 0, 14) * 0.1 + S.crouch * 0.25 + S.slide * 0.7, 0.02, 1.5) + Math.sin(ph * 2) * 0.04 * k;
-    this.cape.forEach((c, i) => {
-      const w = 90 - i * 14,
-        g = (i ? tgt * 0.24 : tgt) + Math.sin(this.phase * 0.7 + performance.now() * 0.002 - i) * 0.035;
-      c.v += ((g - c.a) * w - c.v * (9 - i)) * Math.min(dt, 0.033);
-      c.a += c.v * Math.min(dt, 0.033);
-      c.g.rotation.x = -clamp(c.a, i ? -0.4 : 0, 1.6);
-      if (i === 0) c.g.rotation.x += lean;
-    });
     this.g.updateMatrixWorld();
   }
   dispose() {

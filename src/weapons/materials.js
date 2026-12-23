@@ -48,4 +48,3 @@ export const glowMat = (r, g, b) => {
   m.userData.base = m.color.clone();
   return m;
 };
-

@@ -1,31 +1,37 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>NACHGLUT</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Schneller Arena-Shooter für bis zu acht Leute. Läuft im Browser, verbindet direkt.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23231512'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23ff7a3c' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23ffd9a0'/%3E%3C/svg%3E">
+<html lang="en"><head><meta charset="utf-8"><title>IMPACT</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Fast arena shooter for up to eight players. Runs in the browser and connects directly.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0c'/%3E%3Cpath d='M9 5h14l-3 8 3 14H9l4-13z' fill='%23f5f6f7'/%3E%3Cpath d='M8 13l16 5-16 1z' fill='%230b0b0c'/%3E%3C/svg%3E">
 <style>/*CSS*/</style></head><body>
-<canvas id="gl"></canvas><canvas id="ov"></canvas>
+<canvas id="gl"></canvas><div id="shade"></div><canvas id="ov"></canvas>
+
 <div id="hud" class="off">
-  <div id="vit"><div id="shb"><i id="sh"></i></div><div id="hpb"><i id="hp"></i></div></div>
-  <div id="abil"><div class="ab" id="ag"><kbd>Q</kbd><span>Glutball</span></div><div class="ab" id="am"><kbd>E</kbd><span>Backpfeife</span></div><div id="sup"><kbd>F</kbd><span id="supn"></span></div></div>
-  <div id="ammo"><div id="oth"></div><div id="wn"></div><div id="glb"><span>Nachglut</span><i></i></div><div id="wr"><img id="wi" alt=""><div id="mag"></div><div id="res"></div></div></div>
+  <div id="vit"><div id="shb"><i></i></div><div id="hpb"><i></i></div></div>
+  <div id="abil"><div class="ab" id="ag"></div><div class="ab" id="am"></div><div class="ab" id="sup"></div></div>
+  <div id="ammo"><div id="oth"></div><div id="wn"></div><div id="ovr"><span>Overcharge</span><i></i></div><div id="wr"><img id="wi" alt=""><div id="mag"></div><div id="res"></div></div></div>
 </div>
 <div id="top" hidden><div class="side"><span id="na"></span><div class="bar"><i id="ba"></i></div><b id="sa"></b></div><div id="time"></div><div class="side r"><b id="sb"></b><div class="bar"><i id="bb"></i></div><span id="nb"></span></div></div>
-<div id="feed"></div><div id="points"><div id="ptn"></div><div id="ptl"></div></div><div id="medal"></div><div id="toast"></div><div id="notes"></div><div id="chat"><div id="chl"></div><input id="chi" maxlength="120" hidden placeholder="Nachricht, Enter schickt ab"></div>
-<div id="dead" hidden><p id="deadT"></p><p id="deadW"></p><p id="deadJ"></p><p id="deadC"></p></div>
-<div id="board" hidden></div><div id="big"></div><div id="click" hidden><b>Klicken zum Spielen</b></div>
+<div id="feed"></div><div id="points"><div id="ptn"></div><div id="ptl"></div></div><div id="medal"></div><div id="toast"></div><div id="notes"></div>
+<div id="chat"><div id="chl"></div><input id="chi" maxlength="120" hidden placeholder="Message, Enter to send" aria-label="Chat message"></div>
+<div id="dead" hidden><p id="deadT"></p><p id="deadW"></p><i></i><p id="deadC"></p></div>
+<div id="big"></div>
+
 <main id="menu">
-  <section id="home">
-    <h1>NACHGLUT</h1>
-    <div class="row"><label class="f">Dein Name<input id="name" maxlength="16" autocomplete="off" spellcheck="false"></label><div class="f">Farbe<div id="cols"></div></div></div>
-    <div class="acts"><button id="bSolo" class="pri">Sofort spielen</button><button id="bHost">Raum erstellen</button><form id="fJoin"><input id="code" maxlength="7" placeholder="Raumcode" aria-label="Raumcode" autocomplete="off" spellcheck="false"><button>Beitreten</button></form></div>
-    <p id="stat" role="status"></p>
-    <h2>Ausrüstung</h2><div id="load"></div>
-    <div class="foot"><button class="ln" data-go="sett">Einstellungen</button><button class="ln" data-go="help">Steuerung</button></div>
+  <section id="home"><div id="rows"></div></section>
+  <aside id="tag"><label for="name">Your name</label><input id="name" maxlength="16" autocomplete="off" spellcheck="false"><div id="cols"></div></aside>
+  <section id="lobby" hidden>
+    <button id="codeB" title="Copy invite code"></button><p id="lstat" role="status"></p>
+    <div class="two"><div><h2>Players</h2><div id="roster"></div></div><div id="cfg"></div></div>
+    <div class="acts"><button id="bStart" class="btn pri"></button><button id="bTeam" class="btn">Switch team</button><button class="btn" data-go="loadout">Loadout</button><button id="bLeave" class="btn">Leave</button></div>
   </section>
-  <section id="lobby" hidden><div class="lh"><div><p class="lab" id="codeL">Raumcode</p><button id="codeB" title="Kopieren"></button><p id="copyS"></p></div></div><div id="roster"></div><div id="cfg"></div><div class="acts"><button id="bStart" class="pri">Los geht’s</button><button id="bTeam">Team wechseln</button><button id="bLeave">Verlassen</button></div><p id="lstat"></p></section>
-  <section id="pause" hidden><h2 class="xl">Pause</h2><p id="pcode"></p><div class="acts col"><button id="bRes" class="pri">Weiterspielen</button><button data-go="sett">Einstellungen</button><button data-go="help">Steuerung</button><button id="bToLobby">Zurück zur Lobby</button><button id="bQuit">Spiel verlassen</button></div><h2>Ausrüstung <small>gilt ab dem nächsten Leben</small></h2><div id="load2"></div></section>
-  <section id="sett" hidden><h2 class="xl">Einstellungen</h2><div id="setl"></div><div class="acts"><button class="pri" data-back>Fertig</button></div></section>
-  <section id="help" hidden><h2 class="xl">Steuerung</h2><div id="keys"></div><div class="acts"><button class="pri" data-back>Alles klar</button></div></section>
+  <section id="loadout" hidden><div id="load"></div><div class="acts"><button class="btn pri" data-back>Done</button></div></section>
+  <section id="pause" hidden><p id="pcode"></p><div class="acts col"><button id="bRes" class="btn pri">Resume</button><button class="btn" data-go="loadout">Loadout</button><button class="btn" data-go="sett">Settings</button><button class="btn" data-go="help">Controls</button><button id="bToLobby" class="btn">Back to lobby</button><button id="bQuit" class="btn">Leave match</button></div></section>
+  <section id="sett" hidden><div id="setl"></div><div class="acts"><button class="btn pri" data-back>Done</button></div></section>
+  <section id="help" hidden><div id="keys"></div><div class="acts"><button class="btn pri" data-back>Got it</button></div></section>
+  <aside id="show" hidden><p id="shT"></p><h3 id="shN"></h3><p id="shD"></p><div id="shB"></div></aside>
 </main>
-<aside id="show"><p id="shT"></p><h3 id="shN"></h3><p id="shD"></p><div id="shB"></div></aside>
-<div id="loadS"><b>NACHGLUT</b><span>Sonne wird tiefergelegt …</span></div>
+<div id="board" hidden></div>
+<canvas id="title" role="img" aria-label="IMPACT"></canvas>
+<div id="click" hidden><b>Click to play</b></div>
+<div id="wipe"><i></i><i></i><i></i><i></i><i></i></div>
+<div id="loadS"><b>IMPACT</b><span>Loading</span></div>
 <script>/*JS*/</script></body></html>

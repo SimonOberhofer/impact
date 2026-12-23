@@ -1,0 +1,124 @@
+// Balance and feel data. Damage is measured against 200 effective health (100 shield + 100 health).
+//
+// slot       0 primary, 1 special, 2 heavy
+// mode       auto | semi | burst | charge | beam | launch
+// r0, r1     full damage up to r0 metres, falling to `min` at r1
+// ads        seconds to aim down the sight, `zoom` its magnification
+// spread     hip-fire cone in degrees, `adsSpread` while aiming; bloom adds up while firing
+// magnet     degrees of bullet bend towards a target
+// kick       camera recoil [up, side], kickRet how fast it settles
+// vm         recoil of the weapon itself
+// bot        [preferred distance, seconds between shots on top of the fire rate]
+// force      how hard a kill throws the pieces
+// bars       menu bars: damage, range, fire rate, handling
+export const WEAPONS = {
+  m4: {
+    name: 'M4A1', type: 'Assault Rifle', slot: 0, desc: 'Steady, accurate, good at everything.',
+    mode: 'auto', rpm: 650, mag: 30, reload: 1.45, reloadE: 1.9,
+    body: 17, crit: 26, r0: 22, r1: 42, min: 0.55, zoom: 1.5, ads: 0.156, spread: 1.15, adsSpread: 0.1, bloom: 0.22, bloomMax: 1.6, magnet: 1,
+    kick: [0.42, 0.22], kickRet: 9, vm: { z: 0.026, up: 2.3, roll: 1.4, y: 0.002 }, move: 1, shake: 0.34, equip: 0.32,
+    tracer: 'rifle', flash: 0.8, eject: 1, reticle: 'cross', bot: [14, 0], force: 4, bars: [0.4, 0.55, 0.8, 0.75]
+  },
+  mp5: {
+    name: 'MP5', type: 'Submachine Gun', slot: 0, desc: 'Fast hands, fast feet. Rules close quarters.',
+    mode: 'auto', rpm: 800, mag: 30, reload: 1.25, reloadE: 1.7,
+    body: 15, crit: 20, r0: 12, r1: 27, min: 0.45, zoom: 1.35, ads: 0.115, spread: 0.8, adsSpread: 0.2, bloom: 0.13, bloomMax: 1.2, magnet: 1.15,
+    kick: [0.24, 0.17], kickRet: 11, vm: { z: 0.018, up: 1.5, roll: 1.1, y: 0.001 }, move: 1.07, shake: 0.24, equip: 0.25,
+    tracer: 'pistol', flash: 0.6, eject: 0.85, reticle: 'cross', bot: [9, 0], force: 4, bars: [0.32, 0.3, 1, 1]
+  },
+  ak: {
+    name: 'AK-47', type: 'Assault Rifle', slot: 0, desc: 'Hits like a truck and kicks like one.',
+    mode: 'auto', rpm: 540, mag: 30, reload: 1.7, reloadE: 2.2,
+    body: 22, crit: 34, r0: 26, r1: 50, min: 0.6, zoom: 1.45, ads: 0.192, spread: 1.65, adsSpread: 0.1, bloom: 0.36, bloomMax: 2.4, magnet: 0.9,
+    kick: [0.95, 0.42], kickRet: 6.5, vm: { z: 0.042, up: 4.4, roll: 2.6, y: 0.004 }, move: 0.97, shake: 0.58, equip: 0.37,
+    tracer: 'rifle', flash: 1.05, eject: 1.1, reticle: 'cross', bot: [16, 0.02], force: 5, bars: [0.55, 0.65, 0.65, 0.55]
+  },
+  m16: {
+    name: 'M16A4', type: 'Burst Rifle', slot: 0, desc: 'Three rounds per pull, best through the ACOG.',
+    mode: 'burst', burst: 3, burstRpm: 950, rpm: 156, mag: 30, reload: 1.55, reloadE: 2,
+    body: 20, crit: 32, r0: 34, r1: 58, min: 0.6, zoom: 2.1, ads: 0.179, spread: 1.1, adsSpread: 0.05, bloom: 0.3, bloomMax: 1.8, magnet: 0.85,
+    kick: [0.62, 0.2], kickRet: 8, vm: { z: 0.032, up: 3.4, roll: 1.6, y: 0.003 }, move: 0.98, shake: 0.42, equip: 0.35, scoped: true,
+    tracer: 'rifle', flash: 0.85, eject: 1, reticle: 'chevron', bot: [24, 0], force: 4, bars: [0.5, 0.8, 0.6, 0.6]
+  },
+  python: {
+    name: 'Colt Python', type: 'Revolver', slot: 0, desc: 'Six rounds of .357. Three to the head end it.',
+    mode: 'semi', rpm: 150, mag: 6, reload: 1.42, reloadE: 1.42,
+    body: 50, crit: 84, r0: 26, r1: 48, min: 0.55, zoom: 1.45, ads: 0.148, spread: 0.9, adsSpread: 0.02, bloom: 1.5, bloomMax: 3, magnet: 1.15,
+    kick: [2.6, 0.55], kickRet: 7, vm: { z: 0.085, up: 17, roll: 5, y: 0.012 }, move: 1.02, shake: 1, equip: 0.3,
+    tracer: 'pistol', flash: 1.35, drum: true, caseScale: 1.3, reticle: 'ring', bot: [17, 0.12], force: 5.5, bars: [0.75, 0.6, 0.35, 0.8]
+  },
+  r870: {
+    name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. One good hit up close is enough.',
+    mode: 'semi', rpm: 72, mag: 5, reserve: 4, reserveMax: 12, brick: 4, start: [2, 2], shell: 0.4, reloadIn: 0.296, reloadOut: 0.313,
+    body: 19, crit: 21, pellets: 12, cone: 2.9, adsCone: 2.45, r0: 6.5, r1: 15, min: 0.1, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
+    kick: [4.6, 0.9], kickRet: 6, vm: { z: 0.13, up: 13, roll: 5, y: 0.02 }, move: 1, shake: 1.6, equip: 0.32, pump: true,
+    tracer: 'pellet', flash: 1.5, caseScale: 1.8, loud: true, reticle: 'spread', bot: [5, 0.1], force: 8, bars: [0.95, 0.15, 0.25, 0.8]
+  },
+  awm: {
+    name: 'AWM', type: 'Sniper Rifle', slot: 1, desc: 'Bolt action. A headshot always ends it.',
+    mode: 'semi', rpm: 62, mag: 4, reserve: 4, reserveMax: 10, brick: 3, start: [2, 1], reload: 1.914, reloadE: 2.349,
+    body: 120, crit: 300, r0: 90, r1: 140, min: 0.8, zoom: 4.2, ads: 0.234, spread: 3.4, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.28, aimOnly: true,
+    kick: [4.8, 0.8], kickRet: 5, vm: { z: 0.12, up: 10, roll: 4, y: 0.015 }, move: 0.95, shake: 1.7, equip: 0.4, bolt: true, scoped: true, fullScope: true, glint: true,
+    tracer: 'sniper', flash: 1.6, caseScale: 1.5, loud: true, reticle: 'dot', bot: [34, 0.3], force: 8, bars: [1, 1, 0.18, 0.35]
+  },
+  m79: {
+    name: 'M79', type: 'Grenade Launcher', slot: 1, desc: 'Lobs a 40 mm grenade. Aim high, stay clear.',
+    mode: 'launch', shot: 'n', speed: 34, rpm: 60, mag: 1, reserve: 4, reserveMax: 8, brick: 3, start: [1, 2], reload: 1.55, reloadE: 1.55,
+    body: 150, crit: 150, r0: 99, r1: 99, min: 1, zoom: 1.25, ads: 0.17, spread: 0.3, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0,
+    kick: [3.4, 0.7], kickRet: 6, vm: { z: 0.12, up: 10, roll: 4, y: 0.016 }, move: 1, shake: 1.2, equip: 0.33,
+    tracer: '', flash: 1.2, caseScale: 2.6, reticle: 'arc', bot: [13, 0.3], force: 9, bars: [0.85, 0.5, 0.15, 0.7]
+  },
+  fusion: {
+    name: 'Fusion Rifle', type: 'Prototype', slot: 1, desc: 'Hold to charge, then seven plasma bolts at once.',
+    mode: 'charge', charge: 0.62, rpm: 90, mag: 4, reserve: 4, reserveMax: 12, brick: 4, start: [2, 1], reload: 1.653, reloadE: 1.653,
+    body: 36, crit: 36, pellets: 7, boltGap: 0.024, cone: 1.5, adsCone: 0.95, r0: 17, r1: 32, min: 0.35, zoom: 1.45, ads: 0.156, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
+    kick: [3.4, 0.8], kickRet: 6, vm: { z: 0.11, up: 8, roll: 4, y: 0.016 }, move: 0.98, shake: 1.3, equip: 0.33,
+    tracer: 'fusion', flash: 1.3, reticle: 'charge', bot: [12, 0.2], force: 5.5, bars: [0.9, 0.45, 0.3, 0.6]
+  },
+  beam: {
+    name: 'Beam Rifle', type: 'Prototype', slot: 1, desc: 'A constant beam that burns hotter the longer it stays on target.',
+    mode: 'beam', rpm: 720, mag: 60, reserve: 40, reserveMax: 180, brick: 50, start: [40, 20], reload: 1.7, reloadE: 1.7,
+    body: 11, crit: 15, ramp: 0.75, rampTime: 1.1, r0: 24, r1: 34, min: 0.35, zoom: 1.5, ads: 0.17, spread: 0.12, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.9,
+    kick: [0.05, 0.05], kickRet: 10, vm: { z: 0.004, up: 0.2, roll: 0.2, y: 0 }, move: 0.98, shake: 0.08, equip: 0.33,
+    tracer: 'beam', flash: 0.45, reticle: 'beam', bot: [14, 0], force: 4, bars: [0.7, 0.55, 1, 0.65]
+  },
+  rpg: {
+    name: 'RPG-7', type: 'Rocket Launcher', slot: 2, desc: 'Clears rooms. Including yours.',
+    mode: 'launch', shot: 'r', speed: 44, rpm: 50, mag: 1, reserve: 1, reserveMax: 2, reload: 1.827, reloadE: 1.827,
+    body: 260, crit: 260, r0: 99, r1: 99, min: 1, zoom: 1.3, ads: 0.234, spread: 0.3, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0,
+    kick: [5.5, 1.2], kickRet: 5, vm: { z: 0.17, up: 9, roll: 6, y: 0.02 }, move: 0.92, shake: 2.1, equip: 0.5,
+    tracer: '', flash: 1.9, loud: true, reticle: 'corners', bot: [16, 0.4], force: 9, bars: [1, 0.9, 0.1, 0.3]
+  }
+};
+export const WEAPON_IDS = Object.keys(WEAPONS);
+const inSlot = n => WEAPON_IDS.filter(id => WEAPONS[id].slot === n);
+export const PRIMARY = inSlot(0),
+  SPECIAL = inSlot(1),
+  HEAVY = 'rpg';
+export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870' };
+
+export const ABILITIES = {
+  grenade: { name: 'Frag Grenade', cd: 16, dmg: 165, r: 6.2 },
+  melee: { name: 'Melee', cd: 10, dmg: 110, base: 70, range: 3.6 },
+  super: { name: 'Impact', cd: 150, dmg: 400, r: 9.5 }
+};
+/** what can end a life besides the weapons */
+export const CAUSE = { grenade: 'Frag Grenade', melee: 'Melee', super: 'Impact', fall: 'Fall' };
+/** explosive shots: blast radius, damage, bonus for a direct hit, gravity and size of the hit test */
+export const BLAST = {
+  g: { r: ABILITIES.grenade.r, dmg: ABILITIES.grenade.dmg, cause: 'grenade', gravity: 17, reach: 0.5 },
+  n: { r: 4.6, dmg: 165, direct: 90, cause: 'm79', gravity: 13, reach: 0.55 },
+  r: { r: 7, dmg: 290, cause: 'rpg', gravity: 0, reach: 0.75 },
+  s: { r: ABILITIES.super.r, dmg: ABILITIES.super.dmg, cause: 'super', gravity: 0, reach: 0 }
+};
+/** colour of muzzle flash and tracer per ammunition */
+export const FLASHCOL = {
+  rifle: [3.8, 2.5, 1.2],
+  pistol: [3.8, 2.4, 1.1],
+  pellet: [4, 2.4, 1.1],
+  sniper: [3.4, 3.4, 3.6],
+  fusion: [1.7, 2.6, 6.5],
+  beam: [0.8, 5.2, 2.9],
+  '': [4, 2.3, 1]
+};
+export const falloff = (w, d) => (d <= w.r0 ? 1 : d >= w.r1 ? w.min : 1 - ((1 - w.min) * (d - w.r0)) / (w.r1 - w.r0));
