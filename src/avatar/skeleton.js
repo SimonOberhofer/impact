@@ -43,6 +43,7 @@ export const FIT = {};
 const at = (n, x, y, z) => ((FIT[n] = new THREE.Object3D()).position.set(x, y, z), FIT[n]);
 at('pelvis', 0, 0.905, 0.02);
 at('chest', 0, 1.01, 0.02);
+at('neck', 0, 1.42, 0.02);
 at('head', 0, 1.57, 0.005);
 for (const [n, s] of SIDES) {
   at('th' + n, s * 0.1, 0.855, 0.02);

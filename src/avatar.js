@@ -521,24 +521,26 @@ export class Avatar {
     const S = this.st,
       C = this.b.chest,
       H = this.b.head,
+      N = this.b.neck,
       work = this.action.work,
       near = S.aim * (1 - S.sprint) * (1 - work),
       idle = Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1) * (1 - S.go) * (1 - S.aim),
       loose = 1 - near;
     // it sits on the chest: leaning, swinging and nodding go through to it, the neck only takes back a part
     turned(
-      s.pitch * 0.85 - clamp(this.hx.x, -0.9, 0.9) - 0.3 * work - 0.1 * near + (this.nod - this.lean * 0.4) * loose,
+      s.pitch * 0.78 - clamp(this.hx.x, -0.9, 0.9) - 0.3 * work - 0.1 * near + (this.nod - this.lean * 0.4) * loose,
       0.12 * work + idle * 0.3 * (0.4 + S.calm) + this.swing * loose,
       clamp(this.hz.x, -0.7, 0.7) - 0.17 * near + this.roll * loose,
       H.quaternion
     );
-    // it turns around the base of the neck, not around itself, and the neck bends half as far
-    q1.copy(this.trunk).slerp(H.quaternion, 0.5);
+    // the neck bends half as far, and the head turns on top of it
+    N.quaternion.copy(this.trunk).slerp(H.quaternion, 0.5);
+    N.position.set(0, 0.41, 0).applyQuaternion(this.trunk).add(C.position);
     H.position
-      .set(0, 0.42, 0)
-      .applyQuaternion(this.trunk)
-      .add(C.position)
-      .add(V(0, 0.14, -0.015).applyQuaternion(q1));
+      .set(0, 0.085, 0.005)
+      .applyQuaternion(N.quaternion)
+      .add(N.position)
+      .add(V(0, 0.065, -0.02).applyQuaternion(H.quaternion));
     if (near < 0.01) return;
     // from the eye to the line through the sight
     const m = this.gun,
@@ -547,6 +549,7 @@ export class Avatar {
     to.sub(V(0.034, -0.008, -0.1).applyQuaternion(H.quaternion).add(H.position));
     to.addScaledVector(along, -to.dot(along)).clampLength(0, 0.075);
     H.position.addScaledVector(to, near);
+    N.position.addScaledVector(to, near * 0.4);
   }
   poseArms(dt, s) {
     const S = this.st,

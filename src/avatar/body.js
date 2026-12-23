@@ -159,7 +159,7 @@ function torso(add, cloth) {
     ).translate(0, 1.01, 0.02),
     p => blend(p.y, 0.97, 1.08, 'pelvis', 'chest')
   );
-  // the balaclava runs into the collar in loose turns; both bend with the neck
+  // the balaclava runs into the collar in loose turns; both bend with the neck, the collar below and the balaclava above
   cloth(
     'mask',
     loft(
@@ -174,7 +174,7 @@ function torso(add, cloth) {
       ],
       { n: 26, m: 18, fold: (a, y) => 0.006 * Math.sin(a * 2.2 + y * 130) + 0.003 * Math.sin(a * 5 - y * 90) }
     ).applyMatrix4(FIT.chest.matrix),
-    neck
+    p => blend(p.y, 1.385, 1.465, 'chest', 'neck')
   );
   // plate carrier: plates with cut corners, a wide belt that joins them, straps over the shoulders
   const front = [
@@ -229,8 +229,6 @@ function torso(add, cloth) {
   add('chest', 'gear', new THREE.CylinderGeometry(0.004, 0.0055, 0.15, 6).translate(-0.17, 0.35, -0.08));
 }
 
-/** the neck lies between the chest and the head */
-const neck = p => blend(p.y, 1.385, 1.5, 'chest', 'head');
 function head(add, cloth) {
   // balaclava: brow, nose and chin show through the cloth
   const bell = (x, s) => Math.exp(-(x * x) / (2 * s * s));
@@ -239,11 +237,12 @@ function head(add, cloth) {
     sculpt(
       loft(
         [
-          [-0.17, 0.06, 0.064, 0, 0.022],
-          [-0.142, 0.062, 0.07, 0, 0.012],
-          [-0.128, 0.056, 0.092, 0, -0.004],
-          [-0.105, 0.069, 0.104, 0, -0.002],
-          [-0.057, 0.081, 0.108],
+          [-0.19, 0.066, 0.068, 0, 0.02],
+          [-0.16, 0.06, 0.063, 0, 0.018],
+          [-0.135, 0.057, 0.064, 0, 0.008],
+          [-0.12, 0.058, 0.08, 0, -0.012],
+          [-0.1, 0.067, 0.092, 0, -0.014],
+          [-0.055, 0.08, 0.103, 0, -0.005],
           [0.0, 0.087, 0.109, 0, 0.002],
           [0.05, 0.087, 0.109, 0, 0.004],
           [0.09, 0.05, 0.06, 0, 0.006]
@@ -257,7 +256,7 @@ function head(add, cloth) {
           0.024 * down * bell(p.x, 0.0125) + 0.007 * bell(p.x, 0.022) * bell(p.y + 0.114, 0.011) + 0.004 * bell(p.x, 0.03) * bell(p.y + 0.082, 0.009);
       }
     ).applyMatrix4(FIT.head.matrix),
-    neck
+    p => blend(p.y, 1.435, 1.53, 'neck', 'head')
   );
   // helmet: cut high over the ears, down to the neck at the back
   const shell = (d, keys, o) =>
