@@ -1,4 +1,4 @@
-// node test/nav.mjs <map id>   checks bot navigation, spawns, pickups, launch pads and ropes without a browser
+// node test/nav.mjs <map id>   checks bot navigation, spawns, pickups, launch pads, ropes and zones without a browser
 import { buildMap } from '../src/mapkit.js';
 import { Collider, Mover } from '../src/physics.js';
 import { Nav } from '../src/nav.js';
@@ -27,6 +27,16 @@ for (const p of [...m.spawns.map(s => s.p), ...m.ammo]) {
   if (!q || Math.abs(p.y - q.y) > 0.4) fail('no walkable node at', f(p));
   else if (!n.path(p, goal)) fail('no path to the middle from', f(p));
   else if (!n.path(goal, p)) fail('no path from the middle to', f(p));
+}
+for (const z of m.zones) {
+  const q = n.near(z),
+    h = c.ray(z.clone().add(V(0, 0.5, 0)), V(0, -1, 0), 3),
+    walk = [0, 1].map(t => {
+      const L = m.spawns.filter(s => s.team === t).map(s => n.path(s.p, z)?.length ?? 1e3);
+      return Math.round(L.reduce((a, b) => a + b, 0) / L.length);
+    });
+  if (Math.abs(q.y - z.y) > 0.4 || !h || Math.abs(h.point.y - z.y) > 0.12) fail('zone not on the floor', f(z), 'floor at', h?.point.y.toFixed(2));
+  console.log('zone', f(z), 'walk for blue and red', walk.join(' / '));
 }
 for (const s of m.spawns) {
   const v = new Mover(c);

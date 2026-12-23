@@ -251,6 +251,7 @@ export default {
       ),
       pads,
       heavy: V(0, P + 0.02, 0),
+      zones: [V(16, P, 14), V(0, P, 0), V(-16, P, -14)],
       ammo: [V(-2, P, -15.4), V(2, P, 15.4), V(11, P, -5.5), V(-11, P, 5.5)],
       bounds: { x: 27, z: 16 },
       killY: -14,

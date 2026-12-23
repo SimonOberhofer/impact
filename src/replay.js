@@ -13,7 +13,7 @@ const EVERY = 1 / 40, // seconds between two pictures
   SEATS = 8,
   F = 13, // numbers per player: id + 1, position, velocity, yaw, pitch, crouch, flags, weapon, what the hands do
   ROW = SEATS * F,
-  FLAGS = ['grounded', 'sliding', 'sprint', 'ads', 'zip'];
+  FLAGS = ['grounded', 'sliding', 'sprint', 'ads', 'zip', 'climb'];
 /** seconds before and after the kill */
 const KILL = { before: 2.3, after: 0.35 },
   BEST = { before: 1.8, after: 0.8, longest: 6.5 };

@@ -190,6 +190,7 @@ export class Mover {
     s.sliding = this.sliding;
     s.sprint = this.sprinting;
     s.zip = !!this.zip;
+    s.climb = this.climbing;
   }
   /** true while both hands are on a ledge */
   get climbing() {

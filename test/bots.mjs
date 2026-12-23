@@ -1,17 +1,12 @@
-// bots only, many minutes of simulated play per mode: node test/bots.mjs ffa|tdm minutes skill map
+// bots only, many minutes of simulated play per mode: node test/bots.mjs ffa|gun|tdm|zones minutes skill map
 import { open, solo } from './_page.mjs';
 const [, , mode = 'ffa', min = '4', skill = '1', map = ''] = process.argv;
 const { b, p } = await open({ w: 320, h: 180, settings: { name: 'S', mode, bots: 7, skill: +skill, map } });
 await solo(p);
-if (mode === 'tdm')
-  await p.evaluate(() => {
-    const G = NG.game;
-    G.cfg = { ...G.cfg, mode: 'tdm' };
-    [...G.players.values()].forEach((q, i) => (q.team = i % 2));
-  });
 const r = await p.evaluate(min => {
   const G = NG.game,
-    st = { cause: {}, dist: [], ends: 0, still: 0, n: 0 };
+    st = { cause: {}, dist: [], ends: 0, still: 0, n: 0, caps: 0, len: [], final: [] };
+  let began = 0;
   const on = G.on.bind(G);
   G.on = e => {
     if (e.k === 'kill') {
@@ -21,7 +16,13 @@ const r = await p.evaluate(min => {
         v = G.players.get(e.v);
       if (G.mode.team && a && v && a !== v && a.team === v.team) st.friendly = (st.friendly || 0) + 1;
     }
-    if (e.k === 'end') st.ends++;
+    if (e.k === 'cap') st.caps++;
+    if (e.k === 'start') began = G.time;
+    if (e.k === 'end') {
+      st.ends++;
+      st.len.push(Math.round(G.time - began));
+      st.final.push(G.mode.team ? G.teamScore.join(':') : G.roster.map(p => p.score).join(' '));
+    }
     on(e);
   };
   const N = min * 60 * 30,

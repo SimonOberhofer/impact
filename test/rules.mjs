@@ -113,6 +113,7 @@ const out = await p.evaluate(() => {
   const o = L.cam.position;
   L.pitch = Math.atan2(-1.6, 9);
   cast('strike');
+  A.brain.mv.pos.copy(A.s.p.copy(L.calling)); // from a raised spawn the crosshair goes over the edge and lands further away
   run(0.5);
   ok(G.strikes.length === 1 && G.beacons.length === 1, 'airstrike is on its way');
   me.safe = 1e9;

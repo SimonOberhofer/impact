@@ -116,7 +116,8 @@ export class Local {
     this.gren = this.mel = 1;
     this.sup = 0;
   }
-  spawn(p, yaw, pri, spe, ult = 'slam') {
+  /** spe and ult are missing in Gun Game */
+  spawn(p, yaw, pri, spe, ult) {
     this.G.replay.stop();
     this.ult = ult;
     this.mv.reset(p, yaw);
@@ -131,19 +132,37 @@ export class Local {
     this.next = this.burst = this.bolts = this.charge = this.trig = 0;
     this.wantR = this.adsOn = this.fell = false;
     this.quickT = 0;
-    const [mag, res] = WEAPONS[spe].start;
-    this.inv = { [pri]: { mag: WEAPONS[pri].mag, res: Infinity }, [spe]: { mag, res } };
+    this.gift = null;
+    this.inv = { [pri]: { mag: WEAPONS[pri].mag, res: Infinity } };
+    if (spe) {
+      const [mag, res] = WEAPONS[spe].start;
+      this.inv[spe] = { mag, res };
+    }
     this.heat = 0;
-    this.slots = [pri, spe, null];
+    this.slots = [pri, spe || null, null];
     this.id = pri;
     this.vm.set(pri);
-    this.lastId = spe;
+    this.lastId = spe || pri;
     this.superT = this.driveT = 0;
     this.calling = null;
     this.sprintLock = 0;
     this.meleeCd = 0;
     this.sound.play('uiok', { vol: 0.5 });
     this.hud.spawned();
+  }
+  /** Gun Game: this weapon replaces the one in hand, as soon as the hands are free */
+  give(id) {
+    this.gift = id;
+  }
+  unwrap() {
+    const id = this.gift;
+    this.gift = null;
+    this.cancelReload();
+    this.inv = { [id]: { mag: WEAPONS[id].mag, res: Infinity } };
+    this.slots = [id, null, null];
+    this.equip(id);
+    this.lastId = id;
+    this.sound.play('pickup', { vol: 0.7 });
   }
   needsAmmo() {
     const s = this.slots?.[1];
@@ -196,6 +215,7 @@ export class Local {
     const wantAds = S.adsToggle && !I.pad ? this.adsOn : I.ads,
       sprint = (I.sprint || (S.autoSprint && I.z < -0.5)) && !wantAds && !I.fire && this.t > this.sprintLock && !act && !this.charge,
       turned = this.look(dt, I);
+    if (this.gift && !act) this.unwrap();
     this.walk(dt, { ...I, ads: this.ads > 0.4, sprint });
     this.abilities(G.phase === 'play' && !G.wait ? dt : 0, dt, I, act);
     if (!act && I.slot >= 0) this.equip(this.slots[I.slot]);
@@ -365,7 +385,7 @@ export class Local {
     this.chargeUlt(charge);
     this.meleeCd -= dt;
     if (act) return;
-    if (I.super && this.sup >= 1) this.castUlt();
+    if (I.super && this.ult && this.sup >= 1) this.castUlt();
     else if (I.melee && this.meleeCd <= 0) {
       this.handsFree();
       this.meleeCd = 0.75;
@@ -373,7 +393,7 @@ export class Local {
       this.vm.play('melee');
       this.req({ k: 'slap' });
       if (t) this.lunge(t);
-    } else if (I.grenade && this.gren >= 1) {
+    } else if (I.grenade && this.gren >= 1 && !this.G.gunGame) {
       this.handsFree();
       this.gren = 0;
       this.vm.play('throw');

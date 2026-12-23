@@ -4,6 +4,7 @@ import { BLAST, ULTS } from '../weapons/data.js';
 
 export const Ultimate = {
   chargeUlt(dt) {
+    if (!this.ult) return;
     const U = ULTS[this.ult],
       was = this.sup;
     this.sup = Math.min(1, this.sup + dt / U.cd);

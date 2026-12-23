@@ -1,6 +1,6 @@
 // Menu screens and the way between them: home, loadout, pause, settings, controls.
 import { esc } from '../util.js';
-import { COLORS } from '../game/player.js';
+import { COLORS, MODES } from '../game/player.js';
 import { MAPS } from '../maps/index.js';
 import { PRIMARY, SPECIAL, ULTS, WEAPONS } from '../weapons/data.js';
 import { $, replay } from './dom.js';
@@ -9,6 +9,8 @@ import { Shards } from './shards.js';
 import { buildControls, buildSettings } from './options.js';
 
 const TITLES = { home: 'IMPACT', lobby: 'LOBBY', loadout: 'LOADOUT', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
+/** [id, name] of every mode, for the pickers */
+export const MODE_LIST = Object.entries(MODES).map(([k, m]) => [k, m.short || m.name]);
 export const SKILLS = ['Easy', 'Normal', 'Hard'];
 
 /** home rows: [key, label, icon, details]. The first button in the details is the action of the row */
@@ -130,11 +132,16 @@ export class Menu {
       return `<div class="cy" data-k="${k}"><span>${label}</span><button data-d="-1" aria-label="${label}: previous">${icon('back')}</button><b>${list[i][1]}</b><button data-d="1" aria-label="${label}: next">${icon('arrow')}</button></div>`;
     };
     const lists = {
+      mode: MODE_LIST,
       bots: [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)]),
       skill: SKILLS.map((n, i) => [i, n]),
       map: [['', 'Random'], ...MAPS.map(m => [m.id, m.name])]
     };
-    $('quick').innerHTML = cycle('bots', 'Bots', lists.bots) + cycle('skill', 'Difficulty', lists.skill) + cycle('map', 'Map', lists.map);
+    $('quick').innerHTML =
+      cycle('mode', 'Mode', lists.mode) +
+      cycle('bots', 'Bots', lists.bots) +
+      cycle('skill', 'Difficulty', lists.skill) +
+      cycle('map', 'Map', lists.map);
     for (const b of $('quick').querySelectorAll('button'))
       b.onclick = () => {
         const k = b.parentNode.dataset.k,

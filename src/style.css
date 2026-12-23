@@ -310,6 +310,49 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+#goal,
+#hint {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  white-space: nowrap;
+  font-size: calc(15 * var(--u));
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+#goal:empty,
+#hint:empty,
+body.m #goal,
+body.e #goal,
+#top[hidden] ~ #goal,
+#hud.gun #ag,
+#hud.gun #sup {
+  display: none;
+}
+#goal {
+  top: calc(60 * var(--u));
+}
+#goal b {
+  font-size: calc(19 * var(--u));
+  font-weight: 900;
+}
+#goal i {
+  font-style: normal;
+  font-size: calc(14 * var(--u));
+}
+#goal span:first-of-type {
+  margin-left: calc(6 * var(--u));
+}
+#goal img {
+  height: calc(20 * var(--u));
+}
+#hint {
+  top: 60%;
+}
 #time {
   font-size: calc(21 * var(--u));
   font-weight: 700;
@@ -1064,15 +1107,25 @@ h2 {
 .opts {
   flex: 1;
   display: flex;
-  gap: 4px 16px;
+  justify-content: space-between;
+  gap: 4px 10px;
 }
 .cy {
   display: grid;
-  grid-template-columns: auto minmax(4.6em, auto) auto;
-  gap: 0 6px;
+  grid-template-columns: auto minmax(var(--w, 4em), auto) auto;
+  gap: 0 4px;
+  white-space: nowrap;
   align-items: center;
   text-align: center;
   font-size: 16px;
+}
+/* as wide as its longest entry, so the arrows stay under the pointer */
+.cy[data-k='mode'],
+.cy[data-k='map'] {
+  --w: 5.8em;
+}
+.cy[data-k='bots'] {
+  --w: 1.6em;
 }
 .cy > span {
   grid-column: 1 / 4;
@@ -1283,9 +1336,16 @@ input:not([type='range'], [type='checkbox']):focus {
 #codeB:hover {
   font-stretch: 128%;
 }
+#menu #lobby {
+  width: min(50vw, 860px);
+}
 #lobby .acts {
   position: sticky;
   bottom: 0;
+  gap: 4px;
+}
+#lobby .acts .btn {
+  padding: 11px min(26px, 1.6vw) 12px;
 }
 #lstat {
   min-height: 1.5em;
@@ -1605,6 +1665,7 @@ select {
 @media (max-width: 900px) {
   #menu section,
   #menu #home,
+  #menu #lobby,
   body.m:not(:has(#home:not([hidden]))) #title {
     width: 93vw;
   }

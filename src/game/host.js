@@ -44,7 +44,7 @@ const REQUESTS = {
     if (t?.alive && vec(m.v) && this.enemy(p, t) && t.s.p.distanceTo(p.s.p) < 8) this.pushPlayer(t, V(...m.v.map(x => clamp(x, -14, 14))));
   },
   sup(p, m) {
-    if (Object.hasOwn(ULTS, m.u)) this.castUlt(p, m.u, vec(m.p) ? m.p : null);
+    if (Object.hasOwn(ULTS, m.u) && !this.gunGame) this.castUlt(p, m.u, vec(m.p) ? m.p : null);
   },
   fall(p) {
     if (p.alive && this.phase === 'play') this.kill(p, null, 'fall', false);
@@ -89,6 +89,8 @@ export const Host = {
   addPlayer(id, o) {
     const p = new Player(id, o);
     p.team = this.pickTeam(p);
+    // whoever comes late starts level with the last one
+    if (this.gunGame && this.phase === 'play' && this.players.size) p.score = Math.min(...this.roster.map(q => q.score));
     this.players.set(id, p);
     return p;
   },
@@ -169,7 +171,8 @@ export const Host = {
       next: this.nextIn,
       ts: this.teamScore,
       pl: this.roster.map(p => p.pub()),
-      pk: [...this.picks.values()].map(k => ({ i: k.i, y: k.y, p: r3(k.p) }))
+      pk: [...this.picks.values()].map(k => ({ i: k.i, y: k.y, p: r3(k.p) })),
+      md: this.modeState()
     };
   },
   start() {
@@ -183,13 +186,13 @@ export const Host = {
       p.brain?.reset();
     }
     this.teamScore = [0, 0];
-    this.left = this.mode.team ? 480 : 360;
+    this.left = this.mode.time;
     this.phase = 'play';
     this.gone.clear();
-    this.heavyAt = 30;
+    this.heavyAt = this.gunGame ? 0 : 30;
     this.matchT = 0;
     this.emit({ k: 'start', cfg: this.cfg, left: this.left });
-    this.ammoAt = this.world.map.ammo.map(() => 4); // the event has loaded the new map
+    this.ammoAt = this.gunGame ? [] : this.world.map.ammo.map(() => 4); // the event has loaded the new map
     let i = 0;
     for (const p of this.players.values()) p.respawnAt = this.time + 0.1 + 0.05 * i++;
     this.countdown(3);
@@ -284,8 +287,10 @@ export const Host = {
     v.d++;
     if (!by || by === v) by = this.lastHitter(v, 9) || by;
     const e = { k: 'kill', v: v.id, b: by ? by.id : v.id, w, c: crit ? 1 : 0, q: q.map(r2), rs: this.mode.duel ? 1.5 : this.mode.team ? 3.4 : 2.2 };
-    if (by && by !== v) this.credit(v, by, e);
-    else if (!this.mode.team) v.score = Math.max(0, v.score - 1);
+    if (by && by !== v) {
+      this.credit(v, by, e);
+      if (this.gunGame) this.climb(v, by, w);
+    } else if (!this.mode.team) v.score = Math.max(0, v.score - 1);
     v.streak = 0;
     v.dmgBy.clear();
     v.readyAt = this.time + e.rs;
@@ -293,7 +298,7 @@ export const Host = {
     v.respawnAt = v.bot || !by || by === v ? v.readyAt : Math.max(v.readyAt, this.time + CAM_TIME + 0.6);
     this.emit(e);
     this.scores();
-    if (Math.random() < 0.75) {
+    if (Math.random() < 0.75 && !this.gunGame) {
       const p = this.dropSpot(v.s.p.clone().add(V(rnd(-0.7, 0.7), 0, rnd(-0.7, 0.7))));
       this.addPick('brick', p, 22);
     }
@@ -309,7 +314,7 @@ export const Host = {
   credit(v, by, e) {
     by.k++;
     by.score++;
-    if (this.mode.team) this.teamScore[by.team]++;
+    if (this.cfg.mode === 'tdm') this.teamScore[by.team]++;
     by.streak++;
     by.multi = this.time - by.lastKill < 4.2 ? by.multi + 1 : 1;
     by.lastKill = this.time;
@@ -376,7 +381,7 @@ export const Host = {
     p.dmgBy.clear();
     p.resistT = p.driveT = 0;
     p.heal = null;
-    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(yaw), pri: p.pri, spe: p.spe, u: p.ult });
+    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(yaw), ...(this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, u: p.ult }) });
   },
   /** health first, what is left goes into the shield */
   mend(p, n) {
@@ -420,6 +425,7 @@ export const Host = {
       this.recover(p, dt);
       if (p.s.p.y < this.world.map.killY && p.id !== this.myId) this.kill(p, null, 'fall', false);
     }
+    this.tickZones(dt);
     if (this.heavyAt && this.matchT > this.heavyAt) {
       this.heavyAt = 0;
       if (this.world.map.heavy) this.addPick('heavy', this.world.map.heavy);

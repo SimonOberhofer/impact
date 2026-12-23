@@ -6,6 +6,7 @@ import { KILL_POINTS, NEMESIS, medals } from '../game/medals.js';
 import { $, replay } from './dom.js';
 import { icon, iconUrl } from './icons.js';
 import { Overlay } from './overlay.js';
+import { Objective } from './objective.js';
 
 const SKIP = '<kbd>Space</kbd> or click: ';
 const chip = (text, big) => `<span class="chip${big ? ' big' : ''}">${esc(text)}</span>`;
@@ -14,6 +15,7 @@ export class Hud {
   constructor(ctx) {
     Object.assign(this, ctx);
     this.overlay = new Overlay($('ov'), ctx);
+    this.overlay.objective = this.objective = new Objective(this);
     this.icons = Object.fromEntries(Object.keys(CAUSE).map(k => [k, iconUrl(k)]));
     this.last = {};
     this.shots = this.hits = 0;
@@ -185,6 +187,7 @@ export class Hud {
     this.cls('hud', 'off', !on);
     this.score(me);
     this.death(me);
+    this.objective.dom();
     this.countdown();
     if (this.ptT !== undefined) {
       this.ptV = damp(this.ptV, this.ptS, 16, dt);
@@ -195,7 +198,7 @@ export class Hud {
     if (!on || !this.local.it) return;
     this.ammo();
     const L = this.local;
-    this.txt('sup', icon(L.ult) + '<kbd>F</kbd>', true);
+    if (L.ult) this.txt('sup', icon(L.ult) + '<kbd>F</kbd>', true);
     this.ability('ag', L.gren);
     this.ability('am', L.mel);
     this.ability('sup', L.sup);

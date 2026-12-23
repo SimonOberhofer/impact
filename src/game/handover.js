@@ -66,7 +66,7 @@ export const Handover = {
       p.away = !p.bot && p.id !== this.myId;
       if (p.bot) {
         p.brain = new Bot(this, p);
-        p.brain.spawn(p.s.p, p.s.yaw);
+        p.brain.spawn(p.s.p, p.s.yaw, this.gunGame ? this.rung(p) : p.pri);
       }
       if (p.alive) p.respawnAt = 0;
       else p.respawnAt ||= this.time + 1;

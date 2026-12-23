@@ -1,15 +1,17 @@
-// node test/handover.mjs [leave|crash|split]   the host goes in the middle of a match: who takes over, and is everything still there?
+// node test/handover.mjs [leave|crash|split] [ffa|gun|tdm|zones]   the host goes in the middle of a match: who takes over, and is everything still there?
 import { ok } from './_page.mjs';
 import { closeAll, enter, host, join, skipFrames } from './_room.mjs';
-const how = process.argv[2] || 'leave';
+const how = process.argv[2] || 'leave',
+  mode = process.argv[3] || 'ffa';
 const [H, C, D] = await Promise.all([join('Hostine'), join('Clemens'), join('Dora')]);
 const code = await host(H);
 await enter(C, code);
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 await enter(D, code);
 await D.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
-await H.click('[data-k=msel][data-v=depot]');
-await H.click('#bStart');
+// clicked by script, the tiny window hides part of the lobby
+for (const s of ['[data-k=msel][data-v=depot]', `[data-k=mode][data-v=${mode}]`, '#bStart'])
+  await H.evaluate(s => document.querySelector(s).click(), s);
 const playing = p =>
   p.waitForFunction(() => NG.game.phase === 'play' && !NG.game.hold && !NG.game.wait && NG.game.me?.alive, null, { timeout: 25000 });
 await Promise.all([H, C, D].map(playing));
@@ -23,12 +25,21 @@ await H.evaluate(ids => {
   for (const p of G.players.values()) if (p.bot) p.brain.update = () => {};
   Object.assign(c, { k: 5, score: 5, streak: 3 });
   Object.assign(d, { k: 2, score: 2, d: 4, w: 1 });
+  if (G.zones.length) {
+    Object.assign(G.zones[1], { o: 1, c: 1 });
+    G.teamScore = [30, 60];
+  }
   G.scores();
 }, ids);
 await H.waitForTimeout(2500); // the host tells what it knows once a second
 // D counts the win itself, like everybody does at the end of a match
 for (const p of [H, C, D]) await p.evaluate(i => (NG.game.players.get(i).w = 1), ids[1]);
-const before = await C.evaluate(() => ({ left: NG.game.left, line: NG.game.kept.heirs, t: NG.game.kept.t }));
+const before = await C.evaluate(() => ({
+  left: NG.game.left,
+  line: NG.game.kept.heirs,
+  t: NG.game.kept.t,
+  zones: NG.game.zones.map(z => z.o).join()
+}));
 ok(before.line.length === 2, 'line of succession ' + before.line);
 const heirIs = ids.indexOf(before.line[0]),
   [N, O] = heirIs ? [D, C] : [C, D],
@@ -76,6 +87,16 @@ ok(
   await N.evaluate(i => NG.game.players.get(i).streak !== undefined && NG.game.roster.every(p => !p.bot || p.brain), ids[0]),
   'bots think on the new host'
 );
+if (mode === 'gun')
+  ok(await N.evaluate(() => NG.game.roster.every(p => !p.bot || p.brain.w === NG.game.rung(p))), 'bots keep the weapon of their rung');
+if (mode === 'zones')
+  for (const p of [N, O]) {
+    const z = await p.evaluate(() => ({ o: NG.game.zones.map(z => z.o), ts: NG.game.teamScore }));
+    ok(
+      z.o.join() === before.zones && z.o[1] === 1 && z.ts[0] >= 30 && z.ts[1] > 60 && z.ts[1] < 80,
+      `zones and points kept ${before.zones} -> ${JSON.stringify(z)}`
+    );
+  }
 // both see each other move, and damage counts
 await O.evaluate(() => (NG.local.mv.pos.x += 0.4));
 const oid = o.me,
@@ -87,7 +108,7 @@ await N.waitForFunction(([i, a]) => Math.hypot(NG.game.players.get(i).s.p.x - a[
   .catch(() => ok(0, 'new host sees the guest move'));
 await O.evaluate(() => {
   const G = NG.game,
-    bot = G.roster.find(p => p.bot && p.alive);
+    bot = G.roster.find(p => p.bot && p.alive && G.enemy(G.me, p));
   for (let i = 0; i < 6; i++) G.req({ k: 'hit', t: bot.id, d: 200, c: 0, w: 'ak', q: [0, 0, 0] });
 });
 const kills = o.pl.find(p => p[0] === (heirIs ? 'Clemens' : 'Dora'))[1];
