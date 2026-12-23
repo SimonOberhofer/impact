@@ -1,6 +1,6 @@
 import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
 import { Mover } from './physics.js';
-import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, ULTS, ABILITIES } from './weapons/data.js';
+import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, ABILITIES } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
 import { THROW } from './weapons/clips.js';
@@ -36,7 +36,7 @@ const SK = [
 /** distances at which a bot reaches for its special weapon */
 const SPECIAL_RANGE = { r870: [0, 8], aa12: [0, 7], fusion: [4, 17], awm: [24, 99], m79: [9, 20], beam: [4, 24] };
 
-const TIMERS = ['think', 'cd', 'nade', 'slap', 'sup', 'strT', 'repath', 'hop', 'crouchT'];
+const TIMERS = ['think', 'cd', 'nade', 'slap', 'wait', 'strT', 'repath', 'hop', 'crouchT'];
 const DEG = Math.PI / 180,
   yawTo = (a, b) => Math.atan2(a.x - b.x, a.z - b.z),
   pitchTo = (a, b) => Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z));
@@ -48,11 +48,6 @@ export class Bot {
     this.p = p;
     this.mv = new Mover(G.world.col);
     this.safe = V();
-    this.reset();
-  }
-  /** a new match starts with an empty ultimate, like for everybody else */
-  reset() {
-    this.sup = rnd(80, 150);
   }
   spawn(pos, yaw, w) {
     this.mv.reset(pos, yaw);
@@ -78,6 +73,7 @@ export class Bot {
       gx: 0,
       gy: 0,
       nade: rnd(6, 16),
+      wait: rnd(2, 5), // before it thinks of its streaks
       slap: 0,
       supT: 0,
       toss: 0,
@@ -103,7 +99,7 @@ export class Bot {
     this.letGo();
   }
   got(y) {
-    if (y === 'heavy') this.heavy = 2;
+    if (y !== 'brick') this.heavy = 2;
     else this.res = Math.min(8, this.res + 3);
     this.path = null;
   }
@@ -121,7 +117,7 @@ export class Bot {
         best = pos;
       }
     };
-    for (const k of G.picks.values()) c(k.p, k.y === 'heavy' ? 60 : this.res < 3 ? 14 : 4);
+    for (const k of G.picks.values()) c(k.p, k.y !== 'brick' ? 60 : this.res < 3 ? 14 : 4);
     // look where somebody was last seen, but do not wait around once there
     if (this.mem && (G.time - this.mem.t > 7 || this.mem.p.distanceTo(me) < 1.8)) this.mem = null;
     if (this.mem) c(this.mem.p, 40);
@@ -190,14 +186,14 @@ export class Bot {
       sk = this.sk;
     let best = null,
       bs = 1e9;
-    for (const q of G.players.values()) {
+    for (const q of G.targets()) {
       if (!q.alive || !G.enemy(p, q)) continue;
       const c = chestOf(q.s),
         d = c.distanceTo(me),
         a = Math.abs(angDiff(this.mv.yaw, yawTo(me, c)));
       if (d > 70 || (a > 1.25 && d > 7 && this.tgt !== q && !(G.now() - q.spotT < 700 && d < 30))) continue;
       if (!G.world.col.los(eye, c) && !G.world.col.los(eye, headOf(q.s))) continue;
-      const s = d * (this.tgt === q ? 0.65 : 1) * (1 + a * 0.3);
+      const s = d * (this.tgt === q ? 0.65 : 1) * (1 + a * 0.3) * (q.gadget ? 1.6 : 1);
       if (s < bs) {
         bs = s;
         best = q;
@@ -292,7 +288,7 @@ export class Bot {
     if (this.rel <= 0 && this.nade < 0 && !this.G.gunGame && d > 7 && d < 26 && this.seen > 0.5) {
       this.nade = rnd(20, 34);
       this.throws(from => this.throwNade(T, from));
-    } else if (this.sup < 0 && !this.G.gunGame) this.useUlt(T, d, fx, fz);
+    } else if (this.wait < 0) this.useStreak(T, d, fx, fz);
     return aim;
   }
   /** footwork in a fight: closer or away (ap), sideways, now and then a jump; never over an edge */
@@ -375,27 +371,47 @@ export class Bot {
     this.G.launch(this.p, 'g', eye.clone().add(V(0, 0.1, 0)), V(t.x / tm, t.y / tm + 8.5 * tm, t.z / tm));
     this.G.sound.play('throw', { pos: eye });
   }
-  useUlt(T, d, fx, fz) {
+  /** uses one of the streaks it has earned, if this is a good moment for it; T is missing while nobody is in view */
+  useStreak(T, d, fx, fz) {
+    const u = this.p.got.find(u => u && this.wants(u, T, d));
+    if (!u) return;
     const G = this.G,
-      p = this.p,
-      u = p.ult;
-    if (u === 'drive' && d < 26) {
-      this.sup = rnd(130, 170);
-      G.castUlt(p, u);
-    } else if (u === 'strike' && d > 10 && this.seen > 0.6) {
-      this.sup = rnd(140, 180);
-      const at = T.s.p.clone();
-      this.throws(() => {
-        G.castUlt(p, u, at.toArray());
-        G.strike(p, at);
-      });
-    } else if (u === 'slam' && d < 6.5 && this.mv.grounded) {
-      this.sup = rnd(140, 180);
-      this.supT = 0.72;
+      p = this.p;
+    this.wait = rnd(3, 8);
+    if (u === 'ammo') {
+      for (const w in this.ammo) this.ammo[w] = WEAPONS[w].mag;
+      this.res = 8;
+      this.nade = 0;
+    } else if (u === 'slam') {
+      this.supT = STREAKS.slam.dur / 2;
       setAct(p.s, 'super');
-      G.castUlt(p, u);
       this.mv.impulse(V(fx * 4, 9, fz * 4));
     }
+    const at = this.placeFor(u, T);
+    if (!at) return G.castStreak(p, u);
+    this.throws(() => {
+      G.castStreak(p, u, at, this.mv.yaw);
+      if (u === 'strike') G.strike(p, at);
+    });
+  }
+  wants(u, T, d) {
+    if (u === 'ammo') return this.res < 3;
+    if (u === 'drive') return T && d < 26;
+    if (u === 'slam') return T && d < 6.5 && this.mv.grounded;
+    if (u === 'strike') return T && d > 10 && this.seen > 0.6;
+    if (u === 'sentry') return (!T || d > 8) && this.mv.grounded && !!this.placeFor(u);
+    if (u === 'crate') return !T && this.mv.grounded && !!this.placeFor(u);
+    return true;
+  }
+  /** where to throw it; null for a streak without a place */
+  placeFor(u, T) {
+    const me = this.mv.pos,
+      G = this.G;
+    if (u === 'strike') return T.s.p.clone();
+    if (u === 'drone') return me.clone().add(V(0, 1.1, 0));
+    if (u !== 'sentry' && u !== 'crate') return null;
+    const at = G.standAt(me, this.mv.yaw);
+    return at && (u === 'sentry' || G.openSky(at)) ? at : null;
   }
   /** nobody in view: look along the path, or to where somebody just was */
   roam(dt, inp) {
@@ -406,13 +422,14 @@ export class Bot {
       fresh = this.mem && G.time - this.mem.t < 2.5 && path?.length < 40,
       at = fresh ? this.mem.p : path?.[Math.min(this.pi + 3, path.length - 1)];
     this.letGo();
+    if (this.wait < 0 && this.rel <= 0 && this.toss <= 0) this.useStreak();
     inp.sprint = !fresh && mv.grounded;
     if (inp.sprint && path?.length - this.pi > 7 && Math.random() < dt * 0.22) this.crouchT = 0.7;
     inp.crouch = inp.crouchEdge = this.crouchT > 0 && mv.grounded;
     if (!at || Math.hypot(at.x - me.x, at.z - me.z) < 0.5) return null;
     return { yaw: yawTo(me, at), pitch: clamp(pitchTo(me, at), -0.4, 0.4) * 0.7 };
   }
-  /** a Ground Slam under way */
+  /** a Shockwave under way */
   slam(dt) {
     if (this.supT <= 0) return;
     this.supT -= dt;
@@ -471,7 +488,7 @@ export class Bot {
     inp.x = go.x * cs - go.z * sn;
     inp.z = go.x * sn + go.z * cs;
     inp.sprint &&= inp.z <= -0.5;
-    mv.speedMul = WEAPONS[this.w].move * (p.driveT > G.time ? ULTS.drive.speed : 1);
+    mv.speedMul = WEAPONS[this.w].move * (p.driveT > G.time ? STREAKS.drive.speed : 1);
     const moved = mv.advance(inp, dt);
     mv.ev.length = 0;
     const pad = mv.launch(G.world.map.pads);

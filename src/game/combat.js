@@ -3,7 +3,7 @@ import { V, dirFrom, rnd } from '../util.js';
 import { WEAPONS, FLASHCOL, falloff } from '../weapons/data.js';
 import { chestOf, headOf, raySeg, r3 } from './player.js';
 /** how hard a body is thrown by things that are not weapons */
-const FORCE = { melee: 13, slam: 9, strike: 9, grenade: 9 };
+const FORCE = { melee: 13, slam: 9, strike: 9, grenade: 9, crate: 12 };
 const a1 = V();
 
 export const Combat = {
@@ -39,7 +39,7 @@ export const Combat = {
       if (i === 0 && c.dist < 1.6 && c.t > 3 && c.t < m.distanceTo(q)) this.sound.play('flyby', { vol: 0.7, pos: c.p });
     });
   },
-  /** first player or wall along a ray; magnet = degrees of bullet bend */
+  /** first player, gadget or wall along a ray; magnet = degrees of bullet bend */
   scan(from, o, d, w, magnet = 0, max = 200) {
     const wall = this.world.col.ray(o, d, max),
       L = wall ? wall.dist : max;
@@ -67,6 +67,13 @@ export const Combat = {
         else if (b.dist < lim && b.t > 1 && this.world.col.los(o, b.p)) c = { crit: false, q: b.p, over: b.dist / lim };
         if (c && (!best || c.over < best.over)) best = { p, t: c.q.distanceTo(o), crit: c.crit, near: true, over: c.over, pt: c.q.clone() };
       }
+    }
+    for (const g of this.gadgets.values()) {
+      if (g === from || !this.enemy(from, g)) continue;
+      const b = raySeg(o, d, ...g.core()),
+        r = g.G.core[2];
+      if (b.t > 0 && b.dist < r && b.t - r < L && (!best || best.near || b.t < best.t))
+        best = { p: g, t: Math.max(0, b.t - r * 0.7), crit: false, pt: o.clone().addScaledVector(d, Math.max(0, b.t - r * 0.7)) };
     }
     return { hit: best, wall, end: best ? best.pt : wall ? wall.point : o.clone().addScaledVector(d, max) };
   },

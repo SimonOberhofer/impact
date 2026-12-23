@@ -1,7 +1,7 @@
 // Ammo boxes and the heavy weapon lying in the map.
 import * as THREE from 'three';
 import { V, rnd } from '../util.js';
-import { HEAVY } from '../weapons/data.js';
+import { HEAVY, STREAKS } from '../weapons/data.js';
 import { weaponModel } from '../weapons/models.js';
 import { r3 } from './player.js';
 
@@ -12,9 +12,10 @@ export const Pickups = {
     const n = this.nav.near(p);
     return n ? V(n.x, n.y, n.z) : V(0, 3.6, 0);
   },
-  addPick(y, p, ttl = 0, slot = -1) {
+  /** more: b, whose Supply Drop it is, and f, the seconds until it has come down */
+  addPick(y, p, ttl = 0, slot = -1, more) {
     const i = this.pkid++;
-    this.emit({ k: 'pk', i, y, p: r3(p) });
+    this.emit({ k: 'pk', i, y, p: r3(p), ...more });
     const k = this.picks.get(i);
     k.ttl = ttl ? this.time + ttl : 0;
     k.slot = slot;
@@ -22,9 +23,10 @@ export const Pickups = {
   },
   take(p, i) {
     const k = this.picks.get(i);
-    if (!k || !p.alive || p.s.p.distanceTo(k.p) > 4) return;
+    if (!k || k.fall > 0 || !p.alive || p.s.p.distanceTo(k.p) > 4) return;
     if (k.slot >= 0) this.ammoAt[k.slot] = this.matchT + 22;
     if (k.y === 'heavy') this.heavyAt = this.matchT + 70;
+    if (k.y !== 'brick') p.crated = k.y === 'crate';
     this.emit({ k: 'pk-', i, b: p.id });
     if (p.bot) p.brain.got(k.y);
   },
@@ -39,15 +41,40 @@ export const Pickups = {
     g.add(m);
     g.position.set(...e.p);
     this.world.scene.add(g);
-    this.picks.set(e.i, { i: e.i, y: e.y, p: V(...e.p), m: g, in: m, t: rnd(5), ask: 0 });
+    this.picks.set(e.i, { i: e.i, y: e.y, p: V(...e.p), m: g, in: m, t: rnd(5), ask: 0, by: e.b, fall: e.f || 0 });
+  },
+  /** a Supply Drop on its way down; true once it lies there */
+  landed(k, dt) {
+    const S = STREAKS.crate,
+      was = k.fall;
+    k.fall = Math.max(0, was - dt);
+    k.in.position.y = (k.fall / S.fall) * S.height;
+    k.in.rotation.y = k.i + k.fall * 0.5;
+    k.in.getObjectByName('chute').visible = k.fall > 0;
+    if (k.fall) {
+      // red smoke tells everybody to stay clear of the spot
+      if (Math.random() < dt * 30) this.fx.smoke(k.p, V(0, 1, 0), 1, 0.7, 1.2, [0.85, 0.2, 0.15], 0.4);
+      return false;
+    }
+    if (was) {
+      this.sound.play('thunk', { pos: k.p, vol: 1.2, rate: 0.5, ref: 12 });
+      this.sound.play('land', { pos: k.p, vol: 1.2, rate: 0.6, ref: 12 });
+      this.fx.smoke(k.p, V(0, 1, 0), 14, 1.3, 1, [0.5, 0.48, 0.45], 0.4);
+      this.local.shakeAt(k.p, 4);
+      if (this.isHost) this.crush(k);
+    }
+    return true;
   },
   stepPicks(dt) {
     const me = this.me;
-    for (const k of this.picks.values()) {
+    for (const k of [...this.picks.values()]) {
       k.t += dt;
-      k.in.rotation.y = k.t * 1.4;
-      k.in.position.y = (k.y === 'heavy' ? 0.95 : 0.42) + Math.sin(k.t * 2.4) * 0.07;
-      if (Math.random() < dt * (k.y === 'heavy' ? 14 : 5))
+      if (k.y === 'crate' && !this.landed(k, dt)) continue;
+      if (k.y !== 'crate') {
+        k.in.rotation.y = k.t * 1.4;
+        k.in.position.y = (k.y === 'heavy' ? 0.95 : 0.42) + Math.sin(k.t * 2.4) * 0.07;
+      }
+      if (Math.random() < dt * (k.y === 'brick' ? 5 : 14))
         this.fx.spawn({
           p: k.p.clone().add(V(rnd(-0.3, 0.3), 0.1, rnd(-0.3, 0.3))),
           v: V(0, rnd(0.5, 1.4), 0),

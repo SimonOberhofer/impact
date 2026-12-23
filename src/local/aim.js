@@ -10,7 +10,7 @@ export const Aim = {
       bs = 1e9;
     const o = this.cam.position,
       d = this.dir();
-    for (const p of this.G.players.values()) {
+    for (const p of this.G.targets()) {
       if (!p.alive || p.id === this.G.myId || !this.G.enemy(this.me, p)) continue;
       const c = chestOf(p.s),
         v = c.clone().sub(o),
@@ -38,7 +38,7 @@ export const Aim = {
       d = this.dir();
     let b = null,
       ba = 5;
-    for (const p of this.G.players.values()) {
+    for (const p of this.G.targets()) {
       if (!p.alive || p === this.me || !this.G.enemy(this.me, p)) continue;
       const c = chestOf(p.s),
         v = c.clone().sub(o),

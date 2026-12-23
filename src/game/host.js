@@ -1,6 +1,6 @@
 // The rules. Only the host runs this: roster, requests, damage, kills, spawns and the clock.
 import { V, clamp, rnd, pick } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, BLAST, KILL_HEAL, LATE, ULTS } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, BLAST, KILL_HEAL, LATE, STREAKS, TIERS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
@@ -17,7 +17,7 @@ const num = x => Number.isFinite(x),
 /** what a player may ask for. Everything in `m` comes from the network and is checked here. */
 const REQUESTS = {
   hit(p, m) {
-    if (this.phase === 'play' && num(m.d)) this.damage(this.players.get(m.t), p, clamp(m.d, 0, 420), !!m.c, m.w, vec(m.q) ? m.q : [0, 0, 0]);
+    if (this.phase === 'play' && num(m.d)) this.damage(this.target(m.t), p, clamp(m.d, 0, 420), !!m.c, m.w, vec(m.q) ? m.q : [0, 0, 0]);
   },
   fire(p, m) {
     if (WEAPONS[m.w] && Array.isArray(m.h) && m.h.length <= 14 && m.h.every(vec)) {
@@ -41,7 +41,7 @@ const REQUESTS = {
     if (t?.alive && vec(m.v) && this.enemy(p, t) && t.s.p.distanceTo(p.s.p) < 8) this.pushPlayer(t, V(...m.v.map(x => clamp(x, -14, 14))));
   },
   sup(p, m) {
-    if (Object.hasOwn(ULTS, m.u) && !this.gunGame) this.castUlt(p, m.u, vec(m.p) ? m.p : null);
+    if (this.phase === 'play' && Object.hasOwn(STREAKS, m.u)) this.castStreak(p, m.u, vec(m.p) ? V(...m.p) : null, num(m.y) ? m.y : 0);
   },
   fall(p) {
     if (p.alive && this.phase === 'play') this.kill(p, null, 'fall', false);
@@ -162,8 +162,9 @@ export const Host = {
       wait: this.wait,
       next: this.nextIn,
       ts: this.teamScore,
-      pl: this.roster.map(p => p.pub()),
-      pk: [...this.picks.values()].map(k => ({ i: k.i, y: k.y, p: r3(k.p) })),
+      pl: this.roster.map(p => ({ ...p.pub(), uav: Math.max(0, p.uavT - this.time), jam: Math.max(0, p.jamT - this.time) })),
+      pk: [...this.picks.values()].map(k => ({ i: k.i, y: k.y, p: r3(k.p), b: k.by, f: k.fall })),
+      gd: this.gadgetState(),
       md: this.modeState()
     };
   },
@@ -174,8 +175,7 @@ export const Host = {
     this.played = this.cfg.map;
     if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);
     for (const p of this.players.values()) {
-      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, readyAt: 0 }); // the event below clears the rest
-      p.brain?.reset();
+      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, readyAt: 0, dry: 0 }); // the event below clears the rest
     }
     this.teamScore = [0, 0];
     this.left = this.mode.time;
@@ -225,18 +225,12 @@ export const Host = {
     this.fillBots();
     if (this.phase === 'play') p.respawnAt = this.time + 0.6;
   },
-  /** an ultimate starts, for a client or a bot */
-  castUlt(p, u, at) {
-    p.resist = ULTS[u].resist;
-    p.resistT = this.time + ULTS[u].dur;
-    p.driveT = u === 'drive' ? p.resistT : 0;
-    this.emit({ k: 'sup', id: p.id, u, p: at && r3(V(...at)) }, p.bot ? null : p.id);
-  },
   pushPlayer(t, v) {
     if (t.bot) t.brain.mv.impulse(v);
     else this.emit({ k: 'push', id: t.id, v: r3(v) });
   },
   damage(v, by, d, crit, w, q) {
+    if (v?.gadget) return this.wear(v, by, d);
     if (!v || !v.alive || this.wait || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
       return;
     if (v.resistT > this.time) d *= v.resist;
@@ -283,6 +277,7 @@ export const Host = {
       this.credit(v, by, e);
       if (this.gunGame) this.climb(v, by, w);
     } else if (!this.mode.team) v.score = Math.max(0, v.score - 1);
+    v.dry = v.streak || v.run ? 0 : v.dry + 1;
     v.streak = 0;
     v.dmgBy.clear();
     v.readyAt = this.time + e.rs;
@@ -308,6 +303,7 @@ export const Host = {
     by.score++;
     if (this.cfg.mode === 'tdm') this.teamScore[by.team]++;
     by.streak++;
+    if (this.counts(by, e.w)) this.advance(by);
     by.multi = this.time - by.lastKill < 4.2 ? by.multi + 1 : 1;
     by.lastKill = this.time;
     if (by.alive) by.heal = { left: KILL_HEAL.steps, at: this.time + KILL_HEAL.every };
@@ -315,7 +311,7 @@ export const Host = {
     e.st = by.streak;
     e.ds = Math.round(by.s.p.distanceTo(v.s.p));
     e.hp = Math.round(by.hp + by.sh);
-    if (v.streak >= 5) e.sd = 1;
+    if (v.streak >= TIERS[1]) e.sd = v.streak >= TIERS[2] ? 2 : 1;
     if (!by.alive) e.gh = 1;
     else if (by.hp <= 25) e.lo = 1;
     for (const [id, x] of v.dmgBy) {
@@ -345,7 +341,7 @@ export const Host = {
   },
   /** what a player carries into a new life */
   gear(p) {
-    return this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, u: p.ult };
+    return this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, ...this.streakGear(p) };
   },
   spawnPoint(p) {
     let best = null,
@@ -380,6 +376,7 @@ export const Host = {
     p.dmgBy.clear();
     p.driveT = 0;
     p.heal = null;
+    p.crated = false;
     this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(yaw), ...this.gear(p) });
   },
   /** health first, what is left goes into the shield */
@@ -395,7 +392,7 @@ export const Host = {
       p.heal.at += KILL_HEAL.every;
       if (--p.heal.left <= 0) p.heal = null;
     }
-    if (p.driveT > this.time) this.mend(p, ULTS.drive.heal * dt);
+    if (p.driveT > this.time) this.mend(p, STREAKS.drive.heal * dt);
     if (this.time - p.lastHit <= 4.2) return;
     if (p.hp < 100) p.hp = Math.min(100, p.hp + 60 * dt);
     else if (p.sh < 100) p.sh = Math.min(100, p.sh + 75 * dt);

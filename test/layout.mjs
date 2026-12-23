@@ -81,7 +81,7 @@ const PAGES = {
     G.cfg = { mode: 'ffa', bots: 7, skill: 1, map: NG.world.def.id, rot: 1 };
     NG.net.role = 'host';
     NG.net.code = 'K7PQ2M';
-    G.openLobby({ name: 'WWWWWWWWWWWWWWWW', color: NG.S.color, pri: 'ak', spe: 'awm', ult: 'slam' });
+    G.openLobby({ name: 'WWWWWWWWWWWWWWWW', color: NG.S.color, pri: 'ak', spe: 'awm' });
     NG.menu.show('lobby');
     NG.ui.lobby();
   },
@@ -102,7 +102,8 @@ const PAGES = {
     document.getElementById('big').className = '';
     const G = NG.game,
       [me, o, q] = G.roster;
-    NG.local.sup = 1;
+    me.got = ['jam', 'strike', null];
+    me.run = 6;
     NG.hud.kill({ w: 'm4', c: 1, m: 6, st: 5, rv: 3 }, o);
     NG.hud.award('Captured', 'Zone A', 100);
     NG.hud.toast('Remington 870', 'Press Mouse 4');

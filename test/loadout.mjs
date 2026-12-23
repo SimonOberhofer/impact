@@ -8,7 +8,7 @@ const js = f => p.evaluate(f),
     await p.keyboard.press(c);
     await run(p, 0.05, '', false);
   };
-ok((await js(() => { const k = NG.S.kits; return k.length + k[0].name + k[0].pri + k[0].spe + k[0].ult; })) === '5Customakawmstrike', 'the single loadout of older versions becomes the first of five'); // prettier-ignore
+ok((await js(() => { const k = NG.S.kits; return k.length + k[0].name + k[0].pri + k[0].spe + k[0].s2; })) === '5Customakawmstrike', 'the single loadout of older versions becomes the first of five'); // prettier-ignore
 await solo(p, true);
 await run(p, 0.5, '', false);
 ok((await gun()) === 'ak,awm', 'the match starts with it');

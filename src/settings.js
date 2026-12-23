@@ -31,6 +31,7 @@ const DEFAULTS = {
   bots: 5, // against the computer
   roomBots: 0, // in a room with friends
   skill: 1,
+  streaks: true,
   vote: false, // in a room: everybody chooses the next map
   map: '', // empty: a different one every round
   keys: {}, // see keys.js

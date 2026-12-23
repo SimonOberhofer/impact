@@ -125,9 +125,10 @@ ok((await load({ melee: ['Digit1', '', ''] })).primary[0] === '', 'a default giv
 // ---------- the match
 await solo(p);
 await p.evaluate(() => (NG.input.usingPad = false));
+await p.evaluate(() => (NG.game.me.got[1] = 'strike'));
 await run(p, 0.3);
 const tile = id => p.locator(`#${id} kbd`).textContent();
-ok((await tile('ag')) === 'LMB' && (await tile('am')) === 'R' && (await tile('sup')) === 'F', 'the plates of the abilities');
+ok((await tile('ag')) === 'LMB' && (await tile('am')) === 'R' && (await tile('st1')) === 'F', 'the plates of the abilities');
 await shot('hud');
 let I = await poll('I.mb[0] = 1; I.edge.add("M0")');
 ok(I.grenade && !I.fire, 'left mouse throws');
@@ -137,21 +138,21 @@ I = await poll('I.k.clear(); I.edge.add("WU")');
 ok(I.inspect && I.swap === 0, 'the wheel inspects');
 ok((await p.evaluate(() => NG.hud.skip())) === '<kbd>Space</kbd> or <kbd>Q</kbd>: ', 'the keys that skip a replay');
 await p.evaluate(() => {
-  NG.local.sup = 0.99999;
   NG.input.keys.bind('super', 0, 'KeyZ');
+  NG.local.earned(1);
 });
 await run(p, 0.2);
-ok((await p.locator('#toast span').textContent()) === 'Press Z', 'the ultimate names its key');
+ok((await p.locator('#toast span').textContent()) === 'Press Z', 'a streak names its key');
 await p.evaluate(() => NG.input.keys.set.labels = { KeyZ: 'y' }); // prettier-ignore
 ok((await p.evaluate(() => ((NG.input.keys.layout = null), NG.input.press('super')))) === 'Press Y', 'the letter printed on a German keyboard');
 await p.evaluate(() => __press(3));
 await run(p, 0.05);
-ok((await tile('am')) === 'Y' && (await tile('sup')) === 'LB+RB', 'with a controller in hand the plates show its buttons');
+ok((await tile('am')) === 'Y' && (await tile('st1')) === 'LB+RB', 'with a controller in hand the plates show its buttons');
 await shot('pad');
 I = await p.evaluate(() => (__press(), NG.input.poll(), __press(3), NG.input.poll()));
 ok(I.melee && I.swap === 0, 'Y on the controller is melee');
 I = await p.evaluate(() => (__press(4, 5), NG.input.poll()));
-ok(I.super && I.swap === 1 && I.grenade, 'LB and RB together are the ultimate');
+ok(I.super && I.swap === 1 && I.grenade, 'LB and RB together use the streak');
 await p.evaluate(() => (window.__pad = null));
 
 // ---------- back to normal

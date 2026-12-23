@@ -10,6 +10,8 @@ import { Host } from './game/host.js';
 import { Combat } from './game/combat.js';
 import { Projectiles } from './game/projectiles.js';
 import { Pickups } from './game/pickups.js';
+import { Streaks } from './game/streaks.js';
+import { Gadgets } from './game/gadgets.js';
 import { GunGame } from './game/gungame.js';
 import { Zones } from './game/zones.js';
 import { Vote } from './game/vote.js';
@@ -25,7 +27,7 @@ export class Game {
     Object.assign(this, ctx);
     this.players = new Map();
     this.phase = 'menu';
-    this.cfg = { mode: 'ffa', bots: 5, skill: 1, map: MAPS[0].id, rot: 1 };
+    this.cfg = { mode: 'ffa', bots: 5, skill: 1, map: MAPS[0].id, rot: 1, streaks: true };
     this.myId = 0;
     this.hostId = 0;
     this.isHost = true;
@@ -40,6 +42,7 @@ export class Game {
     this.teamScore = [0, 0];
     this.projs = [];
     this.picks = new Map();
+    this.gadgets = new Map(); // sentries and drones, see gadgets.js
     this.zones = [];
     this.pid = 1; // running numbers for projectiles and pickups
     this.pkid = 1;
@@ -67,7 +70,10 @@ export class Game {
   now() {
     return performance.now();
   }
+  /** two players, or what they have put up */
   enemy(a, b) {
+    a = a.owner || a;
+    b = b.owner || b;
     return a !== b && (!this.mode.team || a.team !== b.team);
   }
   colorOf(p) {
@@ -116,6 +122,7 @@ export class Game {
     this.beacons = [];
     for (const k of this.picks.values()) this.world.scene.remove(k.m);
     this.picks.clear();
+    this.clearGadgets();
     this.dropZones();
   }
   on(e) {
@@ -157,6 +164,7 @@ export class Game {
       }
       this.stepProj(dt);
       this.stepPicks(dt);
+      this.stepGadgets(dt);
       if (visual) this.showZones(dt);
       this.replay.film();
     }
@@ -212,5 +220,5 @@ export class Game {
     }
   }
 }
-for (const part of [Host, Combat, Projectiles, Pickups, GunGame, Zones, Replication, Handover, Vote])
+for (const part of [Host, Combat, Projectiles, Pickups, Streaks, Gadgets, GunGame, Zones, Replication, Handover, Vote])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));

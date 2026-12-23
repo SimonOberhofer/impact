@@ -2,7 +2,7 @@
 // so nothing extra goes over the wire.
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
-import { BLADE_CLIPS, WEAPONS, WEAPON_IDS, clipTime } from './weapons/data.js';
+import { BLADE_CLIPS, UNMANNED, WEAPONS, WEAPON_IDS, clipTime } from './weapons/data.js';
 import { FOE, FRIEND, chestOf } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf } from './weapons/clips.js';
@@ -79,8 +79,8 @@ export class Replay {
     this.events.push({ at, e });
     if (e.k !== 'kill' || e.b === e.v) return;
     if (!(e.m > 1) || !this.chain.has(e.b)) this.chain.set(e.b, Math.min(at, this.thrown(e, at) + BEST.before - LEAD));
-    // somebody falling or an airstrike is nothing to look at through the eyes of the killer
-    if (e.w === 'fall' || e.w === 'strike' || e.gh) return;
+    // somebody falling, an airstrike or a sentry is nothing to look at through the eyes of the killer
+    if (e.w === 'fall' || e.w === 'strike' || UNMANNED.includes(e.w) || e.gh) return;
     const score = worth(e);
     if (score < Math.max(this.best?.score ?? 0, this.next?.score ?? 0)) return;
     this.next = { score, e, kill: at, from: Math.max(this.chain.get(e.b) - BEST.before, at - BEST.longest), to: at + BEST.after };

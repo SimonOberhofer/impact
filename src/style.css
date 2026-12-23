@@ -142,17 +142,32 @@ body.m #notes {
   background: rgba(0, 0, 0, 0.5);
   isolation: isolate;
 }
-#sup {
-  width: calc(66 * var(--u));
-  height: calc(70 * var(--u));
+/* the three streaks stand a little apart, the one on the key is taller */
+#sts {
+  display: flex;
+  gap: calc(4 * var(--u));
+  align-items: flex-end;
+  margin-left: calc(8 * var(--u));
+}
+#sts .key {
+  height: calc(68 * var(--u));
+}
+#sts .none {
+  display: none;
+}
+#sts small {
+  font-size: calc(12 * var(--u));
+  line-height: calc(13 * var(--u));
+  font-weight: 700;
+  white-space: nowrap;
 }
 .ab .ic {
   width: calc(26 * var(--u));
   height: calc(26 * var(--u));
 }
-#sup .ic {
-  width: calc(36 * var(--u));
-  height: calc(36 * var(--u));
+#sts .key .ic {
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
 }
 .ab kbd {
   border: 0;
@@ -172,11 +187,11 @@ body.m #notes {
 .ab.rdy {
   color: var(--white);
 }
-#sup.rdy {
+#sts .key {
   color: var(--black);
   text-shadow: none;
 }
-#sup.rdy::before {
+#sts .key::before {
   background: var(--white);
 }
 .ab.rdy .ic {
@@ -339,7 +354,7 @@ body.m #notes {
 body.e #goal,
 #top[hidden] ~ #goal,
 #hud.gun #ag,
-#hud.gun #sup {
+#hud.gun #sts {
   display: none;
 }
 #goal {
@@ -1590,8 +1605,8 @@ input:not([type='range'], [type='checkbox']):focus {
 }
 #kits em {
   display: grid;
-  grid-template-columns: 1fr 1fr 18px;
-  gap: 6px;
+  grid-template-columns: 1fr 1fr repeat(3, min(16px, 1.05vw));
+  gap: 4px;
   align-items: center;
   height: 26px;
   margin-top: 5px;
@@ -1602,8 +1617,8 @@ input:not([type='range'], [type='checkbox']):focus {
   object-fit: contain;
 }
 #kits .ic {
-  width: 18px;
-  height: 18px;
+  width: 100%;
+  height: 16px;
 }
 #kits .on img {
   filter: invert(1);
@@ -1625,8 +1640,13 @@ input:not([type='range'], [type='checkbox']):focus {
   display: flex;
   flex-direction: column;
 }
-.part[data-of='ult'] {
-  flex-grow: 2;
+/* the streaks of all tiers side by side, each column from the first choice down */
+.tiers {
+  flex: 3.4 1 calc(24px + min(16px, 1.7vh));
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 #loadout .acts {
   align-items: center;
@@ -1668,13 +1688,18 @@ input:not([type='range'], [type='checkbox']):focus {
   white-space: nowrap;
   clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }
-.part[data-of='ult'] button {
+.tiers .lg {
+  gap: 4px;
+}
+.tiers .lg button {
   flex-direction: row;
+  justify-content: flex-start;
   gap: 10px;
+  padding-left: 16px;
 }
 .lg .ic {
-  width: 30px;
-  height: 30px;
+  width: min(24px, 2.8vh);
+  height: min(24px, 2.8vh);
 }
 #kit .ic {
   width: 5vh;

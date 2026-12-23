@@ -125,7 +125,14 @@ async function boot() {
   });
 
   // ---------- starting, hosting, joining, leaving
-  const config = () => ({ mode: S.mode, bots: S.roomBots, skill: S.skill, map: S.map || pick(MAPS).id, rot: S.vote ? 2 : S.map ? 0 : 1 });
+  const config = () => ({
+    mode: S.mode,
+    bots: S.roomBots,
+    skill: S.skill,
+    map: S.map || pick(MAPS).id,
+    rot: S.vote ? 2 : S.map ? 0 : 1,
+    streaks: S.streaks
+  });
   const begin = async () => {
     stage.clear();
     const taken = resume();
@@ -256,11 +263,16 @@ async function boot() {
       $('notes').append(d);
       setTimeout(() => d.remove(), 4500);
     },
+    /** somebody else calls in a streak */
+    called(p, what) {
+      const foe = game.me && game.enemy(game.me, p);
+      ui.note(`${foe ? 'Enemy' : 'Friendly'} ${what}`);
+      if (foe) sound.play('beep', { vol: 0.5, rate: 0.75, wet: 0.2 });
+    },
     captured({ z, t, by }) {
       const ours = t === game.me?.team;
       if (by.includes(game.myId)) {
         hud.award('Captured', `Zone ${LETTERS[z]}`, POINTS.capture);
-        local.sup = Math.min(1, local.sup + 0.06);
       } else hud.toast(`${ours ? 'We have' : 'They have'} ${LETTERS[z]}`, '');
       sound.play(ours ? 'medal' : 'heavy', { vol: 0.45, wet: 0.2, vary: 0 });
     },
@@ -272,7 +284,6 @@ async function boot() {
     },
     points(what, whom, n) {
       hud.award(what, whom, n);
-      local.sup = Math.min(1, local.sup + 0.03);
     },
     chat(p, t) {
       const d = document.createElement('div');

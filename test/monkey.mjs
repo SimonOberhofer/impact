@@ -27,13 +27,13 @@ const r = await p.evaluate(
       seen = {},
       mix = x => (hash = Math.imul(hash ^ Math.round(x * 100), 16777619) >>> 0),
       guns = [
-        ['m4', 'r870', 'slam'],
-        ['mp5', 'awm', 'strike'],
-        ['ak', 'm79', 'drive'],
-        ['m16', 'fusion', 'slam'],
-        ['python', 'beam', 'strike']
+        ['m4', 'r870', 'uav', 'slam', 'sentry'],
+        ['mp5', 'awm', 'jam', 'strike', 'drone'],
+        ['ak', 'm79', 'ammo', 'crate', 'drive'],
+        ['m16', 'fusion', 'uav', 'slam', 'drone'],
+        ['python', 'beam', 'jam', 'crate', 'sentry']
       ],
-      edges = ['Space', 'KeyR', 'KeyV', 'KeyQ', 'KeyF', 'KeyX', 'KeyC', 'M0', 'M2', 'Digit1', 'Digit2', 'Digit3', 'Digit4'],
+      edges = ['Space', 'KeyR', 'KeyV', 'KeyQ', 'KeyF', 'KeyF', 'KeyE', 'KeyX', 'KeyC', 'M0', 'M2', 'Digit1', 'Digit2', 'Digit3', 'Digit4'],
       held = ['KeyW', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'KeyC'];
     // no pointer lock without a person, so keep the overlay out of the way
     const play = () => {
@@ -49,7 +49,7 @@ const r = await p.evaluate(
     for (const map of maps) {
       __reseed(); // before and after loading, which takes a changing number from the dice: every object of three.js gets a random name
       G.cfg = { mode, bots: 5, skill: n % 3, map, rot: 0 };
-      G.openLobby({ name: 'Monkey', color: S.color, pri: 'm4', spe: 'r870', ult: 'slam' });
+      G.openLobby({ name: 'Monkey', color: S.color, pri: 'm4', spe: 'r870' });
       G.start();
       G.wait = 0;
       __reseed();
@@ -79,9 +79,9 @@ const r = await p.evaluate(
           }
         }
         if (i % 600 === 0) {
-          const [pri, spe, ult] = guns[((n / 600) % guns.length) | 0];
-          G.req({ k: 'load', pri, spe, ult });
-          L.sup = 1;
+          const [pri, spe, s1, s2, s3] = guns[((n / 600) % guns.length) | 0];
+          G.req({ k: 'load', pri, spe, s1, s2, s3 });
+          for (const q of G.players.values()) if (G.tiers && (q === G.me || Math.random() < 0.3)) q.got = [q.s1, q.s2, q.s3];
         }
         const dt = i % 7 ? 1 / 60 : 1 / 25;
         window.__clock += dt * 1000;
@@ -101,7 +101,8 @@ const r = await p.evaluate(
         if (G.projs.length > 60 || G.picks.size > 60) bad.add(`pile-up: ${G.projs.length} projectiles, ${G.picks.size} pickups`);
       }
       G.emit({ k: 'lobby' });
-      if (G.projs.length + G.picks.size + G.strikes.length + G.beacons.length) bad.add('something survives the way back to the lobby');
+      if (G.projs.length + G.picks.size + G.strikes.length + G.beacons.length + G.gadgets.size)
+        bad.add('something survives the way back to the lobby');
     }
     return { hash: hash.toString(16), seen, bad: [...bad], me: [G.me.k, G.me.d], hits: [NG.hud.hits, NG.hud.shots] };
   },

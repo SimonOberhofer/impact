@@ -158,13 +158,18 @@ export class Menu {
       mode: MODE_LIST,
       bots: [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)]),
       skill: SKILLS.map((n, i) => [i, n]),
-      map: [['', 'Random'], ...MAPS.map(m => [m.id, m.name])]
+      map: [['', 'Random'], ...MAPS.map(m => [m.id, m.name])],
+      streaks: [
+        [true, 'On'],
+        [false, 'Off']
+      ]
     };
     $('quick').innerHTML =
       cycle('mode', 'Mode', lists.mode) +
       cycle('bots', 'Bots', lists.bots) +
       cycle('skill', 'Difficulty', lists.skill) +
-      cycle('map', 'Map', lists.map);
+      cycle('map', 'Map', lists.map) +
+      cycle('streaks', 'Streaks', lists.streaks);
     for (const b of $('quick').querySelectorAll('button'))
       b.onclick = () => {
         const k = b.parentNode.dataset.k,

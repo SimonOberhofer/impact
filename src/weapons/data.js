@@ -149,32 +149,60 @@ const inSlot = n => WEAPON_IDS.filter(id => WEAPONS[id].slot === n);
 export const PRIMARY = inSlot(0),
   SPECIAL = inSlot(1),
   HEAVY = 'rpg';
-export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', ult: 'slam' };
+export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', s1: 'uav', s2: 'strike', s3: 'drone' };
 
 export const ABILITIES = {
   grenade: { name: 'Frag Grenade', cd: 16, dmg: 165, r: 6.2 },
   melee: { name: 'Melee', cd: 10, dmg: 110, base: 70, range: 3.6 }
 };
-// Ultimates, one per loadout. cd is the time to charge without kills; `resist` scales damage taken for `dur` seconds.
-export const ULTS = {
-  slam: { name: 'Ground Slam', cd: 150, dmg: 400, r: 9.5, dur: 1.4, resist: 0.4, desc: 'Leap up and crash down. Deadly within nine metres.' },
-  strike: { name: 'Airstrike', cd: 150, dur: 0, resist: 1, range: 70, delay: 1.1, shells: 7, spread: 4.6, desc: 'Seven shells hit the spot you aim at after a second. Roofs protect.' },
-  drive: { name: 'Overdrive', cd: 130, dur: 8, resist: 0.75, speed: 1.2, heal: 22, desc: 'Eight seconds of faster feet and reloads, steady healing and a tougher skin.' }
+/** kills in one life, or zones taken, that earn a streak; one is chosen per tier. A duel stops after the first */
+export const TIERS = [3, 5, 8];
+/** kills for the first one after so many lives without any */
+export const MERCY = { lives: 3, kills: 2 };
+// Streaks. dur: how long they last in seconds, `resist` scales damage taken meanwhile, call: what everybody else reads
+export const STREAKS = {
+  uav: { tier: 0, name: 'UAV', dur: 20, call: 'UAV overhead', desc: 'Shows every enemy on the radar of your team for twenty seconds.' },
+  jam: { tier: 0, name: 'Counter-UAV', dur: 20, call: 'Counter-UAV overhead', desc: 'Scrambles the radar of every enemy for twenty seconds.' },
+  ammo: { tier: 0, name: 'Resupply', dur: 0, desc: 'Fills up all your weapons and hands you a fresh grenade.' },
+  strike: {
+    tier: 1, name: 'Airstrike', dur: 0, call: 'airstrike incoming', range: 70, delay: 1.1, shells: 7, spread: 4.6,
+    desc: 'Seven shells hit the spot you aim at after a second. Roofs protect.'
+  },
+  crate: {
+    tier: 1, name: 'Supply Drop', dur: 0, call: 'supply drop incoming', range: 40, fall: 2.6, height: 34, stay: 60, r: 1.3,
+    desc: 'A crate with a rocket launcher falls from the sky. Be there first, anyone can take it.'
+  },
+  slam: { tier: 1, name: 'Shockwave', dur: 1.4, resist: 0.4, dmg: 400, r: 9.5, desc: 'Leap up and crash down. Deadly within nine metres.' },
+  sentry: { tier: 2, name: 'Sentry Gun', dur: 45, call: 'sentry gun deployed', desc: 'Guards the place where you put it until somebody shoots it to pieces.' },
+  drive: { tier: 2, name: 'Overdrive', dur: 8, resist: 0.75, speed: 1.2, heal: 22, desc: 'Eight seconds of faster feet and reloads, steady healing and a tougher skin.' },
+  drone: { tier: 2, name: 'Attack Drone', dur: 30, call: 'attack drone in the air', desc: 'Hunts down enemies on its own. It can be shot out of the sky.' }
+};
+/**
+ * The two that fight by themselves. hp; core [bottom, top, radius] of what bullets hit, above its feet; eye: height of the muzzle;
+ * react: seconds between seeing somebody and the first shot; turn: radians a second; gun: the weapon it sounds and looks like
+ */
+export const GADGETS = {
+  sentry: { hp: 450, core: [0.2, 0.9, 0.36], eye: 0.92, range: 34, rpm: 500, dmg: 11, spread: 2, react: 0.55, turn: 5, gun: 'm249' },
+  drone: { hp: 200, core: [0.72, 0.78, 0.42], eye: 0.66, range: 20, rpm: 420, dmg: 9, spread: 2.2, react: 0.45, turn: 7, gun: 'mp5', speed: 6.5, keep: 8 }
 };
 /** health given back after a kill, in steps: enough to stay in the fight, not enough to start fresh (200 is full) */
 export const KILL_HEAL = { steps: 3, amount: 25, every: 0.4 };
 /** what can end a life besides the weapons */
-export const CAUSE = { grenade: 'Frag Grenade', melee: 'Melee', slam: 'Ground Slam', strike: 'Airstrike', fall: 'Fall' };
+export const CAUSE = { grenade: 'Frag Grenade', melee: 'Melee', slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', fall: 'Fall' };
+/** nobody pulls the trigger here: no killcam, no hit is foretold on the side of the owner */
+export const UNMANNED = ['crate', 'sentry', 'drone'];
+/** kills that do not count for the next streak */
+export const BY_STREAK = ['slam', 'strike', ...UNMANNED];
 /** explosive shots: blast radius, damage, bonus for a direct hit, gravity and size of the hit test */
 export const BLAST = {
   g: { r: ABILITIES.grenade.r, dmg: ABILITIES.grenade.dmg, cause: 'grenade', gravity: 17, reach: 0.5 },
   n: { r: 4.2, dmg: 130, direct: 80, cause: 'm79', gravity: 13, reach: 0.55 },
   r: { r: 7, dmg: 290, cause: 'rpg', gravity: 0, reach: 0.75 },
-  s: { r: ULTS.slam.r, dmg: ULTS.slam.dmg, cause: 'slam', gravity: 0, reach: 0 },
+  s: { r: STREAKS.slam.r, dmg: STREAKS.slam.dmg, cause: 'slam', gravity: 0, reach: 0 },
   a: { r: 5, dmg: 170, cause: 'strike', gravity: 0, reach: 0.6 }
 };
 /** causes that still count after their owner died */
-export const LATE = Object.values(BLAST).map(b => b.cause);
+export const LATE = [...Object.values(BLAST).map(b => b.cause), ...UNMANNED];
 /** colour of muzzle flash and tracer per ammunition */
 export const FLASHCOL = {
   rifle: [3.8, 2.5, 1.2],

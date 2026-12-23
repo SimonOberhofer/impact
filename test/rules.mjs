@@ -1,4 +1,4 @@
-// node test/rules.mjs   healing after a kill, the three ultimates, resistances and explosive shots, stepped by hand
+// node test/rules.mjs   healing after a kill, Shockwave, Overdrive and Airstrike, resistances and explosive shots, stepped by hand
 import { open } from './_page.mjs';
 // the menu shows the very map the match is played on, which once left the bots with the paths of another one
 const init = () => {
@@ -81,7 +81,8 @@ const out = await p.evaluate(() => {
     return 200 - full(me);
   };
   ok(hit(60) === 60, 'plain damage');
-  G.castUlt(me, 'drive', null);
+  me.got[2] = 'drive';
+  G.castStreak(me, 'drive');
   ok(hit(60) === 45, 'overdrive takes a quarter off');
   me.hp = 50;
   me.sh = 0;
@@ -93,8 +94,8 @@ const out = await p.evaluate(() => {
   // casting through the key, one by one
   const cast = u => {
     run(1.6); // the previous animation has to end
-    L.ult = u;
-    L.sup = 1;
+    const tier = u === 'drive' ? 2 : 1;
+    me.got[(L.pick = tier)] = u;
     L.mv.reset(home, best[1]);
     L.yaw = best[1];
     NG.input.edge.add('KeyF');
@@ -102,9 +103,9 @@ const out = await p.evaluate(() => {
   };
   place(A, 5);
   cast('slam');
-  ok(L.sup < 0.1, 'charge used up');
+  ok(!me.got.some(Boolean), 'the streak is used up');
   run(1);
-  ok(!A.alive, 'ground slam kills at five metres');
+  ok(!A.alive, 'shockwave kills at five metres');
   cast('drive');
   place(A, 9);
   place(B, 60);
@@ -113,7 +114,7 @@ const out = await p.evaluate(() => {
   const o = L.cam.position;
   L.pitch = Math.atan2(-1.6, 9);
   cast('strike');
-  A.brain.mv.pos.copy(A.s.p.copy(L.calling)); // from a raised spawn the crosshair goes over the edge and lands further away
+  A.brain.mv.pos.copy(A.s.p.copy(L.calling.at)); // from a raised spawn the crosshair goes over the edge and lands further away
   run(0.5);
   ok(G.strikes.length === 1 && G.beacons.length === 1, 'airstrike is on its way');
   me.safe = 1e9;
@@ -158,7 +159,8 @@ const out = await p.evaluate(() => {
 
   // nothing carries over into the next life or the next match
   const spin = u => {
-    G.castUlt(me, u, null);
+    me.got[2] = u;
+    G.castStreak(me, u);
     G.kill(me, B, 'm4', false);
     G.spawn(me);
     me.safe = 0;
@@ -173,7 +175,7 @@ const out = await p.evaluate(() => {
   A.brain.supT = 0.5;
   G.kill(A, me, 'm4', false);
   G.spawn(A);
-  ok(!A.brain.supT, 'a bot shot down in its ground slam does not land it after respawning');
+  ok(!A.brain.supT, 'a bot shot down in its shockwave does not land it after respawning');
   L.inv.fusion = { mag: 4, res: 4 };
   L.slots[1] = 'fusion';
   L.equip('fusion');
@@ -216,18 +218,18 @@ const out = await p.evaluate(() => {
   ok(G.pid === thrown && L.gren === 1, 'a grenade still in the hand of a dead player is not thrown, and not lost either');
   ok(loops.includes('slide'), 'sliding falls silent with the player');
   L.slideS = null;
-  // the ultimate starts in the very frame in which the empty launcher would be put away
+  // the streak starts in the very frame in which the empty launcher would be put away
   back();
   L.pickup({ y: 'heavy' });
   L.equip('rpg');
   run(1);
   Object.assign(L.it, { mag: 0, res: 0 });
   L.next = L.t;
-  L.sup = 1;
-  L.ult = 'slam';
+  me.got[1] = 'slam';
+  L.pick = 1;
   NG.input.edge.add('KeyF');
   run(1 / 60);
-  ok(L.it && L.vm.busy === 'super', 'an ultimate with an empty launcher in hand');
+  ok(L.it && L.vm.busy === 'super', 'a shockwave with an empty launcher in hand');
   run(1.5);
   ok(L.id !== 'rpg' && !L.inv.rpg, 'the launcher is put away afterwards');
   // the own punches and slashes are on film

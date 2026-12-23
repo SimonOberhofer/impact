@@ -1,13 +1,13 @@
 // The local player: input to movement, weapon handling, camera and immediate feedback.
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
 import { Mover, STEP } from './physics.js';
-import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, ULTS } from './weapons/data.js';
+import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, STREAKS, UNMANNED } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
 import { CAM_DELAY } from './replay.js';
 import { Gunplay } from './local/gunplay.js';
 import { Aim } from './local/aim.js';
-import { Ultimate } from './local/ultimate.js';
+import { LocalStreaks } from './local/streaks.js';
 const D = Math.PI / 180,
   PUNCH = 0.15; // how much of the view a kick of `fovK` takes: about two percent for a headshot kill
 /** hands and weapon while you are dead */
@@ -79,7 +79,7 @@ export class Local {
     this.id = DEFAULT_LOADOUT.pri;
     this.gren = 1;
     this.mel = 1;
-    this.sup = 0;
+    this.pick = 0; // tier of the streak the key uses, as long as that one is ready
     this.dead = null;
     this.vm.onEvent = e => this.vmEvent(e);
     this.killV = 0;
@@ -113,10 +113,9 @@ export class Local {
   }
   reset() {
     this.gren = this.mel = 1;
-    this.sup = 0;
   }
-  /** spe and ult are missing in Gun Game */
-  spawn(p, yaw, pri, spe, ult) {
+  /** spe is missing in Gun Game */
+  spawn(p, yaw, pri, spe) {
     this.G.replay.stop();
     this.mv.reset(p, yaw);
     this.yaw = yaw;
@@ -128,13 +127,12 @@ export class Local {
     this.leapT = this.superT = this.driveT = 0;
     this.calling = null;
     this.sprintLock = this.meleeCd = 0;
-    this.arm(pri, spe, ult);
+    this.arm(pri, spe);
     this.sound.play('uiok', { vol: 0.5 });
     this.hud.spawned();
   }
   /** fresh weapons in both hands, and nothing left of what the old ones were doing */
-  arm(pri, spe, ult) {
-    this.ult = ult;
+  arm(pri, spe) {
     this.ads = 0;
     this.zoomLag = 1;
     this.bloom = 0;
@@ -181,11 +179,11 @@ export class Local {
         w = WEAPONS[s];
       i.res = Math.min(w.reserveMax, i.res + w.brick);
       this.hud.toast('Ammo', `${w.name} +${w.brick}`);
-    } else if (k.y === 'heavy') {
+    } else {
       this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: WEAPONS[HEAVY].reserve };
       this.slots[3] = HEAVY;
       this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
-      this.sup = Math.min(1, this.sup + 0.05);
+      if (k.y === 'crate' && this.slots[1]) this.refill(this.slots[1]);
     }
   }
   /** a headshot kill gives five seconds of faster reloads */
@@ -222,7 +220,7 @@ export class Local {
     if (this.gift && !act) this.unwrap();
     this.walk(dt, { ...I, ads: this.ads > 0.4, sprint });
     this.abilities(G.phase === 'play' && !G.wait ? dt : 0, dt, I, act);
-    act = this.tied; // a throw or an ultimate may have started just now
+    act = this.tied; // a throw or a streak may have started just now
     if (!act && I.slot >= 0) this.equip(this.slots[I.slot]);
     else if (!act && I.swap) {
       const L = this.slots.filter(Boolean);
@@ -328,7 +326,7 @@ export class Local {
   walk(dt, inp) {
     const mv = this.mv,
       map = this.world.map;
-    mv.speedMul = this.w.move * (this.driveT > this.t ? ULTS.drive.speed : 1);
+    mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1);
     const moved = mv.advance(inp, dt, h => {
       if (this.superT <= 0) return;
       this.superT -= h;
@@ -382,14 +380,14 @@ export class Local {
       mv.pos.y = map.killY + 0.01;
     }
   }
-  /** grenade, melee and ultimate; they charge only while the match runs */
+  /** grenade, melee and streaks; the first two charge only while the match runs */
   abilities(charge, dt, I, act) {
     this.gren = Math.min(1, this.gren + charge / ABILITIES.grenade.cd);
     this.mel = Math.min(1, this.mel + charge / ABILITIES.melee.cd);
-    this.chargeUlt(charge);
     this.meleeCd -= dt;
     if (act) return;
-    if (I.super && this.ult && this.sup >= 1) this.castUlt();
+    if (I.streak) this.nextStreak();
+    if (I.super && charge && this.readyTier() >= 0) this.castStreak();
     else if (I.melee && this.meleeCd <= 0) {
       this.handsFree();
       this.meleeCd = 0.75;
@@ -544,7 +542,7 @@ export class Local {
       dir = this.dir();
     this.dead = { t: 0, e, at: this.G.time, by: b && b.id !== this.G.myId ? b : null, p, dir, look: p.clone().addScaledVector(dir, 6) };
     this.sound.play(e.c ? 'critkill' : 'kill', { vol: 0.5, rate: 0.6 });
-    if (!this.dead.by || !this.set.killcam) this.dead.cam = 'over';
+    if (!this.dead.by || !this.set.killcam || UNMANNED.includes(e.w)) this.dead.cam = 'over';
     this.hud.died(e, b);
     this.bolts = 0;
     this.superT = 0;
@@ -612,4 +610,4 @@ export class Local {
     this.G.req(m);
   }
 }
-Object.assign(Local.prototype, Gunplay, Aim, Ultimate);
+Object.assign(Local.prototype, Gunplay, Aim, LocalStreaks);

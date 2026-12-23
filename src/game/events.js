@@ -1,11 +1,13 @@
 // What the host announces. Everybody, the host included, changes the match only through these.
 import { V } from '../util.js';
-import { WEAPONS, HEAVY, LATE, ULTS } from '../weapons/data.js';
+import { WEAPONS, HEAVY, LATE, STREAKS, UNMANNED } from '../weapons/data.js';
 import { POINTS, extra } from './points.js';
 import { Player, chestOf } from './player.js';
+import { GADGET_EVENTS } from './gadgets.js';
 
 /** called with the game as `this` */
 export const EVENTS = {
+  ...GADGET_EVENTS,
   init(e) {
     // the same seat in the same match: a change of host or a lost connection, so what is on screen may stay
     const same = this.hold && e.you === this.myId && e.ph === this.phase && e.cfg.map === this.world.id;
@@ -22,9 +24,9 @@ export const EVENTS = {
     this.hostId = e.host;
     this.hold = e.hold;
     this.vote = e.vote;
-    for (const { p: at, ...o } of e.pl) {
+    for (const { p: at, uav, jam, ...o } of e.pl) {
       const q = this.players.get(o.id) || new Player(o.id, o);
-      Object.assign(q, o, { brain: null });
+      Object.assign(q, o, { brain: null, uavT: this.time + uav, jamT: this.time + jam });
       q.resync();
       if (o.id !== this.myId || !same) q.s.p.set(...at);
       if (!q.alive && q.av) q.av.g.visible = false;
@@ -33,6 +35,8 @@ export const EVENTS = {
     for (const k of this.picks.values()) this.world.scene.remove(k.m);
     this.picks.clear();
     for (const k of e.pk) this.mkPick(k);
+    this.clearGadgets();
+    for (const g of e.gd) this.mkGadget(g);
     this.setZones();
     this.setModeState(e.md);
     this.recolor();
@@ -58,6 +62,7 @@ export const EVENTS = {
     const p = this.players.get(e.id);
     if (!p) return;
     p.av?.dispose();
+    for (const g of [...this.gadgets.values()]) if (g.owner === p) this.rmGadget(g);
     this.players.delete(e.id);
     for (const q of this.players.values()) q.vs.delete(e.id);
     this.ui.lobby();
@@ -102,7 +107,7 @@ export const EVENTS = {
     this.clearMatch();
     this.setZones();
     for (const p of this.players.values()) {
-      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, pts: 0, from: {}, dmg: 0, alive: false });
+      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, pts: 0, from: {}, dmg: 0, alive: false, run: 0, got: [null, null, null], uavT: 0, jamT: 0 });
       p.vs.clear();
       if (p.av) p.av.g.visible = false;
     }
@@ -127,6 +132,8 @@ export const EVENTS = {
     p.hp = p.sh = 100;
     p.pend = p.resistT = p.preK = p.glowT = 0;
     if (e.spe) Object.assign(p, { pri: e.pri, spe: e.spe }); // in Gun Game the own loadout waits
+    this.setStreaks(p, e);
+    p.run = 0;
     p.s.p.set(...e.p);
     p.s.v.set(0, 0, 0);
     p.s.yaw = e.y;
@@ -139,7 +146,7 @@ export const EVENTS = {
     p.spAt = this.now();
     p.safe = this.time + this.wait + 1.2;
     if (p.bot && this.isHost) p.brain.spawn(p.s.p, e.y, e.pri);
-    if (p.id === this.myId) this.local.spawn(p.s.p, e.y, e.pri, e.spe, e.u);
+    if (p.id === this.myId) this.local.spawn(p.s.p, e.y, e.pri, e.spe);
     else {
       this.avatar(p).revive();
       p.av.setGun(e.pri);
@@ -151,8 +158,9 @@ export const EVENTS = {
     const p = this.players.get(e.id);
     if (!p) return;
     Object.assign(p, { pri: e.pri, spe: e.spe });
+    this.setStreaks(p, e);
     p.s.weapon = e.pri;
-    if (e.id === this.myId) this.local.arm(e.pri, e.spe, e.u);
+    if (e.id === this.myId) this.local.arm(e.pri, e.spe);
   },
   gun(e) {
     const p = this.players.get(e.id);
@@ -178,7 +186,7 @@ export const EVENTS = {
     if (p.id === this.myId) this.local.hurt(e, b);
     else if (p.av) {
       if (e.b !== this.myId || LATE.includes(e.w)) p.av.hit(e.sh > 0 || e.br, e.c, dir, e.d);
-      if (e.b !== this.myId) this.fx.blood(chestOf(p.s), dir, e.c, e.sh > 0);
+      if (e.b !== this.myId || UNMANNED.includes(e.w)) this.fx.blood(chestOf(p.s), dir, e.c, e.sh > 0);
     }
     if (e.br && p.id !== this.myId) {
       this.sound.play('shieldbreak', { pos: p.s.p, vol: e.b === this.myId ? 0.9 : 0.5 });
@@ -241,17 +249,34 @@ export const EVENTS = {
       this.sound.play(e.s ? 'slash' : 'whoosh2', { pos: p.s.p, vol: 0.8 });
     }
   },
-  sup(e) {
+  /** another kill towards the next streak; with u it has earned the one of tier i */
+  run(e) {
     const p = this.players.get(e.id);
-    if (p) {
-      p.resist = ULTS[e.u].resist;
-      p.resistT = this.time + ULTS[e.u].dur;
+    if (!p) return;
+    p.run = e.n;
+    if (!e.u) return;
+    p.got[e.i] = e.u;
+    if (p.id === this.myId) this.local.earned(e.i);
+  },
+  /** a streak is used */
+  sup(e) {
+    const p = this.players.get(e.id),
+      S = STREAKS[e.u],
+      until = this.time + S.dur;
+    if (!p) return;
+    const i = p.got.indexOf(e.u);
+    if (i >= 0) p.got[i] = null;
+    if (S.resist) {
+      p.resist = S.resist;
+      p.resistT = until;
     }
-    if (e.u === 'strike' && e.p) this.mark(V(...e.p));
-    if (p && p.id !== this.myId) {
-      this.sound.play('superup', { pos: p.s.p, vol: 1, ref: 10 });
-      p.glowT = Math.max(1, ULTS[e.u].dur);
-    }
+    if (e.u === 'uav') p.uavT = until;
+    if (e.u === 'jam') p.jamT = until;
+    if (p.id === this.myId) return;
+    if (e.u === 'strike') this.mark(V(...e.p));
+    this.sound.play('superup', { pos: p.s.p, vol: 1, ref: 10 });
+    p.glowT = S.resist ? S.dur : 0.6;
+    if (S.call) this.ui.called(p, S.call);
   },
   pk(e) {
     this.mkPick(e);
@@ -267,7 +292,8 @@ export const EVENTS = {
     this.picks.delete(e.i);
     const b = this.players.get(e.b);
     if (e.b === this.myId) this.local.pickup(k);
-    else if (b && k.y === 'heavy') this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
+    else if (b && k.by === this.myId && this.enemy(this.me, b)) this.ui.note(`${b.name} stole your ${STREAKS.crate.name}`);
+    else if (b && k.y !== 'brick') this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
     if (b) this.fx.spawnIn(k.p, k.y === 'brick' ? [0.3, 0.9, 0.4] : [0.8, 0.9, 1]);
   },
   end(e) {
