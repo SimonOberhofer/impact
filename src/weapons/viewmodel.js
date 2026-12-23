@@ -11,7 +11,18 @@ import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';
 
 const D = Math.PI / 180,
   E = new THREE.Euler(0, 0, 0, 'YXZ'),
-  CASES = 18;
+  CASES = 18,
+  /** how the weapon is carried on the run, as an offset like in the clips; `one` hand is enough for a revolver */
+  RUN = {
+    std: { at: [-0.075, 0.012, 0.0, 16, 50, 6] },
+    awm: { at: [-0.1, -0.01, -0.02, 14, 46, 4] },
+    rpg: { at: [-0.03, -0.02, 0.02, 30, 20, -8] },
+    python: { at: [0.02, 0.035, 0.03, 44, 6, 8], one: true }
+  },
+  /** the free hand in front of the camera: over the edge of a ledge, around a rope */
+  LEDGE = [-0.13, -0.075, -0.34, 62, -14, 6],
+  ROPE = [-0.2, 0.15, -0.36, 24, -20, -8],
+  PUNCHES = ['melee', 'melee2', 'melee3'];
 function flashTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -64,7 +75,10 @@ export class ViewModel {
     this.sRot = new Spring3(4.6, 0.38);
     this.sway = new Spring3(3.4, 0.62);
     this.mv = new Spring3(3, 0.7);
-    this.phase = this.sprint = this.slide = this.bobA = 0;
+    this.phase = this.sprint = this.slide = this.bobA = this.climb = this.zip = this.pump = this.punch = this.freeze = this.pushT = 0;
+    // the weapon that is being put away while the next one is on its way up
+    this.old = new THREE.Group();
+    this.root.add(this.old);
     this.main = null;
     this.fireC = null;
     this.xf = this.t = this.heat = this.over = this.flashT = this.flP = 0;
@@ -120,7 +134,13 @@ export class ViewModel {
     return m;
   }
   set(id, quiet) {
-    if (this.m) this.m.group.visible = false;
+    this.stowed();
+    if (this.m && !quiet && this.root.visible) {
+      this.old.position.copy(this.gun.position);
+      this.old.quaternion.copy(this.gun.quaternion);
+      this.old.add(this.m.group);
+      this.out = { m: this.m, t: 0, dur: WEAPONS[id].equip * 0.26, p: this.gun.position.clone(), q: this.gun.quaternion.clone() };
+    } else if (this.m) this.m.group.visible = false;
     this.id = id;
     this.m = this.model(id);
     this.w = WEAPONS[id];
@@ -129,7 +149,27 @@ export class ViewModel {
     this.fireC = this.main = null;
     this.drumA = this.drumT = 0;
     this.rest();
-    if (!quiet) this.play('draw', this.w.equip);
+    if (quiet) return;
+    this.play('draw', this.w.equip);
+    this.xf = 0; // it comes from below, not from where the old one was
+  }
+  /** the old weapon is out of sight */
+  stowed() {
+    if (!this.out) return;
+    this.out.m.group.visible = false;
+    this.gun.add(this.out.m.group);
+    this.out = null;
+  }
+  /** the old weapon goes down to the side, both hands still on it */
+  putAway(dt) {
+    const o = this.out;
+    if (!o) return;
+    const k = Math.min(1, (o.t += dt) / o.dur),
+      u = k * k;
+    if (k >= 1) return this.stowed();
+    this.old.position.copy(o.p).add(V(0.05 * u, -0.3 * u, 0.06 * u));
+    this.old.quaternion.copy(o.q).multiply(new THREE.Quaternion().setFromEuler(E.set(-30 * u * D, 26 * u * D, 22 * u * D)));
+    this.old.updateMatrix();
   }
   rest() {
     for (const [n, p] of Object.entries(this.m.parts)) {
@@ -139,10 +179,21 @@ export class ViewModel {
     }
   }
   play(name, dur, then) {
-    const c = clipOf(this.id, name);
+    const c = clipOf(this.id, name === 'melee' ? PUNCHES[this.punch++ % PUNCHES.length] : name);
     this.snap();
     c.ev?.sort((a, b) => a[0] - b[0]);
     this.main = { c, name, dur: dur || c.dur || 1, t: 0, ei: 0, then };
+    this.xd = c.cam ? 0.09 : 0.13;
+  }
+  /** a hand on the edge while stepping over something low */
+  lean() {
+    if (!this.main) this.pushT = this.t + 0.16;
+  }
+  /** a punch lands: the fist stops dead for a moment and the shock runs through the arms */
+  impact() {
+    this.freeze = 0.05;
+    this.sPos.kick(rnd(-0.3, 0.3), 0.3, 1.6);
+    this.sRot.kick(50, rnd(-30, 30), 60);
   }
   stop() {
     if (!this.main) return;
@@ -151,9 +202,10 @@ export class ViewModel {
   }
   /** remember the current pose so the next clip blends out of it */
   snap() {
+    const h = this.ho.visible ? this.ho : this.hl;
     this.gPrev = [...this.gOff];
-    this.pP = this.hl.position.clone();
-    this.pQ = this.hl.quaternion.clone();
+    this.pP = h.position.clone();
+    this.pQ = h.quaternion.clone();
     this.xf = 1;
   }
   get busy() {
@@ -241,7 +293,7 @@ export class ViewModel {
     const P = this.m.parts,
       add = [...Z],
       o = [...Z],
-      pose = { add, spin: null, glow: 0, lh: null, rh: null, cam: null, hold: null, size: 1 },
+      pose = { add, spin: null, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: null, size: 1, roll: 0 },
       done = [];
     for (const p of Object.values(P)) {
       p.position.copy(p.userData.rest);
@@ -253,7 +305,8 @@ export class ViewModel {
     for (const key of ['fireC', 'main']) {
       const r = this[key];
       if (!r) continue;
-      r.t += dt;
+      if (this.freeze > 0 && key === 'main') this.freeze -= dt;
+      else r.t += dt;
       this.events(r);
       if (this[key] !== r) continue; // an event replaced the clip
       const t = Math.min(1, r.t / r.dur),
@@ -276,10 +329,13 @@ export class ViewModel {
       }
       if (c.sp) pose.spin = track(c.sp, t, [...Z]);
       if (c.glow) pose.glow = track(c.glow, t, [...Z])[0];
+      if (c.view) pose.roll = track(c.view, t, [...Z])[0];
       if (c.lh) pose.lh = [c.lh, t];
       if (c.rh) pose.rh = [c.rh, t];
       if (c.cam) {
         pose.cam = track(c.cam, t, [...Z]);
+        pose.fist = !!c.fist;
+        pose.away = 1 - smooth((t - c.back) / (1 - c.back));
         const h = c.grenade || c.orb;
         if (h && t >= h[0] && t < h[1]) {
           pose.hold = c.grenade ? 'grenade' : 'orb';
@@ -296,7 +352,7 @@ export class ViewModel {
       r.then?.();
       if (!this.main) this.onEvent('done:' + r.name);
     }
-    this.xf = Math.max(0, this.xf - dt / 0.13);
+    this.xf = Math.max(0, this.xf - dt / (this.xd || 0.13));
     pose.blend = smooth(this.xf);
     this.gOff = add;
     if (pose.blend > 0 && !(Math.abs(this.gPrev[3]) > 180)) for (let i = 0; i < 6; i++) add[i] = lerp(add[i], this.gPrev[i], pose.blend);
@@ -305,6 +361,7 @@ export class ViewModel {
   // ---------- frame
   update(dt, s) {
     this.t += dt;
+    s.dt = dt;
     this.ads = s.ads;
     const m = this.m,
       pose = this.runClips(dt, s.mag);
@@ -316,6 +373,7 @@ export class ViewModel {
     const finger = this.hr.userData.index;
     if (finger) finger.rotation.y = damp(finger.rotation.y, s.trigger ? 0.28 : 0.05, 40, dt);
     this.placeGun(dt, s, pose);
+    this.putAway(dt);
     this.placeHands(s, pose);
     this.updateFlash(dt, s, pose);
     this.updateLight(dt, s);
@@ -341,14 +399,16 @@ export class ViewModel {
     for (const q of [this.sway, this.mv, this.sPos, this.sRot]) q.step(dt);
     this.sprint = damp(this.sprint, s.sprint && !this.main ? 1 : 0, s.sprint ? 11 : 22, dt);
     this.slide = damp(this.slide, s.sliding ? 1 : 0, 11, dt);
-    this.climb = damp(this.climb || 0, s.climb ? 1 : 0, s.climb ? 26 : 12, dt);
+    this.climb = damp(this.climb, s.climb || this.t < this.pushT ? 1 : 0, s.climb ? 26 : 12, dt);
+    this.zip = damp(this.zip, s.zip && !this.main && s.ads < 0.3 ? 1 : 0, 12, dt);
+    this.pump = damp(this.pump, s.sprint && !this.main && (RUN[this.id] || RUN.std).one ? 1 : 0, 12, dt);
     const S = smooth(this.sprint),
       sl = this.slide * A,
       moving = s.grounded && !s.sliding ? sp : 0;
     this.bobA = damp(this.bobA, moving, 10, dt);
     if (moving > 0.05) this.phase += dt * (5.2 + 4.4 * sp);
     const ph = this.phase,
-      ba = this.bobA * (1 - 0.88 * s.ads) * (1 + 1.9 * S),
+      ba = this.bobA * (1 - 0.88 * s.ads) * (1 + 0.5 * S),
       bobX = Math.sin(ph) * 0.0062 * ba,
       bobY = -Math.abs(Math.cos(ph)) * 0.0082 * ba + 0.003 * ba,
       bobR = Math.sin(ph) * 1.1 * ba,
@@ -362,13 +422,20 @@ export class ViewModel {
       rx = arc * 2.2,
       ry = lerp(1.6, 0, at),
       rz = arc * -5;
-    // sprint and slide carry the weapon differently
-    x += -0.075 * S - 0.03 * sl;
-    y += -0.045 * S + 0.012 * sl;
-    z += 0.035 * S;
-    rx += -9 * S + 3 * sl;
-    ry += 40 * S + 4 * sl;
-    rz += 16 * S - 17 * sl;
+    // on the run it swings across the body with every step, in a slide it is pulled in and canted
+    const run = RUN[this.id] || RUN.std,
+      R = run.at,
+      st = Math.sin(ph) * S * this.bobA,
+      up = Math.cos(ph * 2) * S * this.bobA;
+    x += R[0] * S + st * 0.016 - 0.03 * sl;
+    y += R[1] * S + up * 0.009 + 0.016 * sl;
+    z += R[2] * S + (run.one ? st * 0.035 : 0) + 0.02 * sl;
+    rx += R[3] * S + up * 2.2 + (run.one ? st * 9 : 0) + 4 * sl;
+    ry += R[4] * S + st * 5 + 8 * sl;
+    rz += R[5] * S + st * 4 - 26 * sl;
+    // one hand on the rope
+    y -= 0.02 * this.zip;
+    rz += 9 * this.zip;
     // out of the way while the hands are on a ledge
     y -= 0.17 * this.climb;
     rx -= 34 * this.climb;
@@ -389,7 +456,7 @@ export class ViewModel {
     g.position.set(x, y, z);
     g.quaternion.setFromEuler(E.set(rx * D, ry * D, rz * D));
     g.updateMatrix();
-    this.camRoll = this.main && !pose.cam ? (add[5] * 0.05 + add[4] * -0.012) * D : 0;
+    this.camRoll = (this.main && !pose.cam ? (add[5] * 0.05 + add[4] * -0.012) * D : 0) + pose.roll * D;
     // hands follow the weapon without its spin
     pose.gm = pose.spin ? g.matrix.clone() : g.matrix;
     pose.gq = pose.spin ? g.quaternion.clone() : g.quaternion;
@@ -400,6 +467,12 @@ export class ViewModel {
   }
   /** puts a hand on the keyframe track, or on its resting anchor */
   placeHand(h, tr, base, pose) {
+    if (this.out) {
+      const a = this.out.m.a[base];
+      h.position.copy(a.p).applyMatrix4(this.old.matrix);
+      h.quaternion.copy(this.old.quaternion).multiply(a.q);
+      return;
+    }
     const a = this.m.a,
       p = V(),
       q = new THREE.Quaternion();
@@ -419,23 +492,45 @@ export class ViewModel {
       xx = V(0, 1, 0).cross(zz).normalize();
     arm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, zz.clone().cross(xx), zz)).premultiply(h.quaternion.clone().invert());
   }
+  /** puts a hand at [x, y, z, rx, ry, rz] in front of the camera, k: how far it is on its way there */
+  freeHand(h, c, k = 1) {
+    const q = new THREE.Quaternion().setFromEuler(E.set(c[3] * D, c[4] * D, c[5] * D));
+    h.position.lerp(V(c[0], c[1], c[2]), k);
+    h.quaternion.slerp(q, k);
+  }
   placeHands(s, pose) {
     const at = smooth(s.ads),
-      open = !!pose.cam;
+      cam = pose.cam,
+      climb = this.climb * (this.main ? 0 : 1),
+      grab = Math.max(this.zip, climb),
+      open = (cam && !pose.fist) || grab > 0.25,
+      left = open ? this.ho : this.hl,
+      elbow = [-0.3 + 0.06 * at, -0.44, 0.06];
     this.placeHand(this.hr, pose.rh, 'R', pose);
-    this.placeHand(this.hl, pose.lh, 'L', pose);
-    if (pose.blend > 0 && this.pP) {
-      this.hl.position.lerp(this.pP, pose.blend);
-      this.hl.quaternion.slerp(this.pQ, pose.blend);
+    this.placeHand(left, pose.lh, 'L', pose);
+    if (cam) {
+      this.freeHand(left, cam, pose.away);
+      (pose.fist ? [-0.27, -0.3, 0.02] : [-0.34, -0.5, 0.1]).forEach((v, i) => (elbow[i] = lerp(elbow[i], v, pose.away)));
     }
+    if (pose.blend > 0 && this.pP && !this.out) {
+      left.position.lerp(this.pP, pose.blend);
+      left.quaternion.slerp(this.pQ, pose.blend);
+    }
+    if (this.pump > 0.01) {
+      // the free arm of a runner, against the one with the weapon
+      const a = -Math.sin(this.phase);
+      this.freeHand(left, [-0.2 + 0.03 * a, -0.17 + 0.045 * a, -0.27 - 0.07 * a, 34 + 14 * a, -22, 14], smooth(this.pump));
+    }
+    if (this.zip > 0.01) this.freeHand(left, ROPE, smooth(this.zip));
+    if (climb > 0.01) {
+      // the ledge comes down past the eyes while the body goes up
+      this.held = s.climb ? (this.held || 0) + s.dt : this.held || 0;
+      const L = [...LEDGE];
+      L[1] -= Math.min(0.22, this.held * 0.8);
+      this.freeHand(left, L, smooth(climb));
+    } else this.held = 0;
     this.ho.visible = open;
     this.hl.visible = !open;
-    if (open) {
-      const c = pose.cam;
-      this.ho.position.set(c[0], c[1], c[2]);
-      this.ho.quaternion.setFromEuler(E.set(c[3] * D, c[4] * D, c[5] * D));
-      this.aimArm(this.ho, -0.34, -0.5, 0.1);
-    }
     this.nade.visible = pose.hold === 'grenade';
     this.orb.visible = pose.hold === 'orb';
     this.orbL.intensity = this.orb.visible ? 1.6 * pose.size : 0;
@@ -446,7 +541,7 @@ export class ViewModel {
       held.scale.setScalar(held === this.orb ? pose.size * (1 + 0.08 * Math.sin(this.t * 40)) : 0.62);
     }
     this.aimArm(this.hr, 0.3 - 0.1 * at, -0.4, 0.14);
-    this.aimArm(this.hl, -0.3 + 0.06 * at, -0.44, 0.06);
+    this.aimArm(left, ...elbow);
   }
   updateFlash(dt, s, pose) {
     const m = this.m,
