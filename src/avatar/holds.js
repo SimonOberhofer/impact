@@ -1,0 +1,68 @@
+// How a soldier carries each weapon. Lengths in metres, angles in radians, x to the right, y up from the collar bone's base.
+
+/**
+ * butt    from the grip back to the point that rests against the shoulder; for the revolver the length of the arms
+ * x, y, z that point on the body; the weapon turns around it when looking up and down
+ * blade   how far the body turns sideways behind the weapon
+ * dip     how far the muzzle sinks while nobody is being shot at, `drop` by how much the whole weapon
+ * L       shifts the supporting hand [right, up, forward], for arms that are shorter than the view model's
+ * wrap    turns a palm that supports from below so that the wrist points back to the elbow
+ * run     place and angles [x, y, z, pitch, yaw, roll] while sprinting, `rest` the same while standing around in the menu,
+ * work    the same while reloading
+ */
+const LONG = {
+  x: 0.115,
+  y: 0.375,
+  z: -0.075,
+  blade: 0.42,
+  dip: 0.2,
+  drop: 0.055,
+  L: [0, 0.008, 0],
+  wrap: 0.6,
+  run: [0.12, 0.17, -0.3, 0.42, 0.98, -0.12],
+  rest: [0.13, 0.16, -0.29, -0.62, 0.72, -0.1],
+  work: [0.1, 0.24, -0.33, 0.2, 0.22, 0.12]
+};
+export const HOLDS = {
+  m4: { butt: 0.262 },
+  mp5: { butt: 0.256, blade: 0.32 },
+  ak: { butt: 0.318 },
+  m16: { butt: 0.308, blade: 0.5, L: [0, 0.008, -0.03] },
+  r870: { butt: 0.318, blade: 0.48, L: [0, 0.008, -0.06] },
+  awm: { butt: 0.345, blade: 0.6, L: [0, 0.008, -0.06], run: [0.13, 0.15, -0.28, 0.5, 0.95, -0.12] },
+  m79: { butt: 0.288, blade: 0.36 },
+  fusion: { butt: 0.258 },
+  beam: { butt: 0.28 },
+  python: {
+    butt: 0.47,
+    x: 0.035,
+    y: 0.4,
+    z: 0,
+    blade: 0.06,
+    dip: 0.42,
+    drop: 0.07,
+    run: [0.27, 0.06, -0.2, 0.15, 0.1, 0],
+    rest: [0.04, 0.02, -0.29, -0.75, 0.18, 0],
+    work: [0.05, 0.27, -0.36, 0.1, 0.1, 0]
+  },
+  rpg: {
+    butt: 0.23,
+    x: 0.185,
+    y: 0.435,
+    z: 0.0,
+    gy: 0.352,
+    blade: 0.3,
+    dip: -0.06,
+    drop: 0,
+    run: [0.185, 0.35, -0.21, 0.22, 0.1, 0],
+    rest: [0.185, 0.35, -0.21, 0.3, 0.06, 0],
+    work: [0.17, 0.24, -0.26, 0.1, 0.1, 0]
+  }
+};
+/** height of the eye above the base of the chest when it is down behind the sight */
+const EYE = 0.505;
+const ready = {};
+/** the hold of a weapon, with everything filled in */
+export function holdOf(id, model) {
+  return (ready[id] ||= { ...LONG, gy: EYE - model.sight.y, ...HOLDS[id] });
+}

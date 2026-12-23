@@ -37,6 +37,7 @@ After changing a map, bake its light again: `node bake.mjs <map id> 64`.
 | `src/local.js`, `src/local/`                                    | the player at this machine: movement, gunplay, aim, ultimates                                        |
 | `src/replay.js`, `src/game/medals.js`                           | killcam and best kill of the round, filmed by every machine for itself; what is special about a kill |
 | `src/weapons/`                                                  | balance (`data.js`), models, animations (`clips.js`), first-person view                              |
+| `src/avatar.js`, `src/avatar/`                                  | the soldier seen from outside: how each weapon is held (`holds.js`), walking, aiming, reloading      |
 | `src/ui/`                                                       | menus, HUD, crosshairs, health bar, icons, 3D stage                                                  |
 | `src/audio.js`, `src/audio/`                                    | playback and all sounds, synthesised at start-up                                                     |
 | `src/maps/`, `src/mapkit.js`, `src/surfaces.js`, `src/theme.js` | maps, their building blocks and materials                                                            |
@@ -52,6 +53,7 @@ Balance lives in `src/weapons/data.js`: weapons, abilities, ultimates (`ULTS`) a
 Build with `npm run dev` first. Every test is a script in `test/` and explains itself in its first line, for example:
 
     node test/rules.mjs              # healing, ultimates, explosives
+    node test/avatar.mjs             # weapons in both hands in every pose; `out.jpg aim ak` draws a sheet of pictures
     node test/scope.mjs              # shooting through a scope, also from behind low cover
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/screens.mjs            # pictures of every menu

@@ -3,6 +3,7 @@ import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
 import { Mover, STEP } from './physics.js';
 import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, ULTS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
+import { setAct } from './game/acts.js';
 import { CAM_DELAY } from './replay.js';
 import { Gunplay } from './local/gunplay.js';
 import { Aim } from './local/aim.js';
@@ -266,6 +267,7 @@ export class Local {
     mv.show(me.s);
     me.s.ads = this.ads > 0.5;
     me.s.weapon = this.id;
+    if (this.shown !== this.vm.main) setAct(me.s, (this.shown = this.vm.main)?.name);
     this.lockOn();
     if (this.id === HEAVY && it.mag <= 0 && it.res <= 0 && this.t > this.next && !act) {
       this.slots[2] = null;

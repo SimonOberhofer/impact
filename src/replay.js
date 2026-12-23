@@ -11,7 +11,7 @@ import { medals, worth } from './game/medals.js';
 const EVERY = 1 / 40, // seconds between two pictures
   LEN = 480, // pictures kept, twelve seconds
   SEATS = 8,
-  F = 12, // numbers per player: id + 1, position, velocity, yaw, pitch, crouch, flags, weapon
+  F = 13, // numbers per player: id + 1, position, velocity, yaw, pitch, crouch, flags, weapon, what the hands do
   ROW = SEATS * F,
   FLAGS = ['grounded', 'sliding', 'sprint', 'ads', 'zip', 'climb'];
 /** seconds before and after the kill */
@@ -85,6 +85,7 @@ export class Replay {
       D[o + 9] = s.crouch;
       D[o + 10] = FLAGS.reduce((f, k, b) => f | (s[k] ? 1 << b : 0), 0);
       D[o + 11] = WEAPON_IDS.indexOf(s.weapon);
+      D[o + 12] = s.act;
       if ((o += F) >= (i + 1) * ROW) break;
     }
     for (const q of G.projs) {
@@ -217,8 +218,9 @@ export class Replay {
     const c = this.clip;
     if (!c) return false;
     this.age += dt;
-    const slow = c === this.best && Math.abs(this.t - c.kill) < SLOW.span;
-    this.t += dt * (slow ? SLOW.rate : 1);
+    const slow = c === this.best && Math.abs(this.t - c.kill) < SLOW.span,
+      step = dt * (slow ? SLOW.rate : 1);
+    this.t += step;
     if (this.t >= c.to || skip) {
       this.stop();
       return false;
@@ -236,7 +238,7 @@ export class Replay {
       const there = this.at(c, id, this.t - (id === this.game.myId ? c.lag : 0), g.s);
       // whoever is in pieces stays that way until the next life
       if (there && g.av.debris && g.av.debris.t > 0.6) g.av.revive();
-      g.av.update(dt, g.s, there);
+      g.av.update(step, g.s, there);
     }
     this.fly(c);
     this.look(dt);
@@ -265,6 +267,7 @@ export class Replay {
     s.crouch = f(9);
     FLAGS.forEach((n, bit) => (s[n] = !!(data[a + 10] & (1 << bit))));
     s.weapon = WEAPON_IDS[data[a + 11]] || s.weapon;
+    s.act = data[a + 12];
     return true;
   }
   happen(e) {
@@ -286,7 +289,7 @@ export class Replay {
     } else if (e.k === 'boom') G.boomLook(V(...e.p), e.ty);
     else if (e.k === 'slap') {
       if (e.id === by) vm.play('melee');
-      else if (g) g.av.slapT = 0.4;
+      else if (g) g.av.punch();
     } else if (e.k === 'dmg') {
       const v = this.ghosts.get(e.t);
       if (!v) return;
@@ -393,5 +396,6 @@ const state = () => ({
   ads: false,
   zip: false,
   crouch: 0,
+  act: 0,
   weapon: WEAPON_IDS[0]
 });

@@ -2,6 +2,7 @@ import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
 import { Mover } from './physics.js';
 import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, ULTS } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
+import { setAct } from './game/acts.js';
 const NAMES = [
   'Tom',
   'Jack',
@@ -365,6 +366,7 @@ export class Bot {
     const t = T.s.p.clone().addScaledVector(T.s.v, 0.5).sub(eye),
       tm = Math.hypot(t.x, t.z) / 17;
     this.nade = rnd(20, 34);
+    setAct(this.p.s, 'toss');
     this.G.launch(this.p, 'g', eye.clone().add(V(0, 0.1, 0)), V(t.x / tm, t.y / tm + 8.5 * tm, t.z / tm));
     this.G.sound.play('throw', { pos: eye });
     this.cd = 0.4;
@@ -416,12 +418,24 @@ export class Bot {
   }
   reload(dt, T) {
     const w = WEAPONS[this.w],
-      left = this.ammo[this.w];
+      left = this.ammo[this.w],
+      s = this.p.s,
+      start = (sec, act) => {
+        this.rel = sec;
+        this.shellT = w.reloadIn;
+        setAct(s, w.shell ? 'rin' : act);
+      };
     if (this.rel > 0) {
       this.rel -= dt;
-      if (this.rel <= 0) this.ammo[this.w] = w.mag;
-    } else if (left <= 0 && this.w !== HEAVY) this.rel = w.shell ? 1.6 : w.reloadE;
-    else if (!T && left < w.mag * 0.6) this.rel = w.shell ? 1.2 : w.reload;
+      if (this.rel <= 0) {
+        this.ammo[this.w] = w.mag;
+        setAct(s, w.shell ? 'rout' : '');
+      } else if (w.shell && (this.shellT -= dt) <= 0) {
+        this.shellT = w.shell;
+        setAct(s, 'rshell'); // one after the other
+      }
+    } else if (left <= 0 && this.w !== HEAVY) start(w.shell ? 1.6 : w.reloadE, 'reloadE');
+    else if (!T && left < w.mag * 0.6) start(w.shell ? 1.2 : w.reload, 'reload');
   }
   /** knocked or stepped over an edge: steer back to where there was ground, with the second jump if it is left */
   stayOnMap(inp, go) {

@@ -1,31 +1,39 @@
 // First-person gloves and the anchors that place them on a weapon.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { V } from '../util.js';
+import { V, clamp, smooth } from '../util.js';
+import { ease } from './clips.js';
 import { rbox } from './builder.js';
 import { MAT } from './materials.js';
 
-/** Glove in a posed grip around a vertical post at the origin. Right hand; mirror for left. curl: 0 open .. 1 closed. */
-export function buildHand(left, pose = 'grip') {
+/** where the forearm meets the glove, for the right hand */
+export const WRIST = V(0.02, -0.004, 0.078);
+/**
+ * The pieces of a glove in a posed grip around a vertical post at the origin, per material. Right hand; mirror for left.
+ * curl: 0 open .. 1 closed. `index` lies apart because it moves in the first person; `round` is how finely the fingers are turned.
+ */
+function glove(left, pose, round = [5, 10]) {
   const s = left ? -1 : 1,
     g = {},
+    index = [],
     add = (m, geo) => {
       if (geo.index) geo = geo.toNonIndexed();
       geo.deleteAttribute('uv');
       (g[m] ||= []).push(geo);
     };
-  const bone = (m, a, b, r0, r1) => {
+  const bone = (m, a, b, r0, r1, at) => {
     const A = V(a[0] * s, a[1], a[2]),
       B = V(b[0] * s, b[1], b[2]),
       d = B.clone().sub(A),
       L = d.length();
-    const c = new THREE.CapsuleGeometry(1, L / ((r0 + r1) / 2), 5, 10);
+    const c = new THREE.CapsuleGeometry(1, L / ((r0 + r1) / 2), ...round);
     c.scale((r0 + r1) / 2, (r0 + r1) / 2, (r0 + r1) / 2);
     const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize());
     c.applyQuaternion(q);
     const M = A.add(B).multiplyScalar(0.5);
     c.translate(M.x, M.y, M.z);
-    add(m, c);
+    if (at) (c.deleteAttribute('uv'), at.push(c.toNonIndexed()));
+    else add(m, c);
   };
   const rb = (m, x, y, z, w, h, d, b, r) => add(m, rbox(w, h, d, b, x * s, y, z, [r[0], r[1] * s, r[2] * s]));
   rb('glove', 0.03, -0.006, 0.03, 0.032, 0.086, 0.074, 0.014, [0, 0.28, 0]);
@@ -54,8 +62,25 @@ export function buildHand(left, pose = 'grip') {
   bone('glove', [0.012, 0.03, 0.052], [-0.012, 0.036, 0.03], 0.0145, 0.013);
   if (pose === 'pinch') bone('glove', [-0.012, 0.036, 0.03], [-0.006, 0.03, -0.012], 0.0125, 0.011);
   else bone('glove', [-0.012, 0.036, 0.03], [-0.024, 0.03, -0.004], 0.0125, 0.011);
-  const grp = new THREE.Group();
-  const wrist = V(0.02 * s, -0.004, 0.078);
+  if (trigger) {
+    bone('glove', [0, 0, 0], [-0.004, 0.002, -0.034], 0.0112, 0.0108, index);
+    bone('glove', [-0.004, 0.002, -0.034], [-0.017, -0.002, -0.056], 0.0106, 0.01, index);
+    bone('glove', [-0.017, -0.002, -0.056], [-0.034, -0.006, -0.058], 0.0098, 0.009, index);
+  }
+  return { g, index };
+}
+const KNUCKLE = V(0.037, 0.03, -0.004);
+/** the closed glove in one piece, for characters seen from outside */
+export function gloveGeo(left) {
+  const { g, index } = glove(left, 'grip', [2, 7]);
+  return mergeGeometries([...g.glove, ...index.map(q => q.translate(KNUCKLE.x, KNUCKLE.y, KNUCKLE.z))]);
+}
+/** first-person glove with its forearm */
+export function buildHand(left, pose = 'grip') {
+  const { g, index } = glove(left, pose),
+    grp = new THREE.Group(),
+    wrist = WRIST.clone();
+  if (left) wrist.x *= -1;
   // cuff and forearm hang off the wrist and are aimed at the elbow each frame
   const arm = new THREE.Group();
   arm.position.copy(wrist);
@@ -104,15 +129,10 @@ export function buildHand(left, pose = 'grip') {
   };
   grp.userData.arm = put(arm, ag);
   put(grp, g).add(arm);
-  if (trigger) {
+  if (index.length) {
     const ix = new THREE.Group();
-    ix.position.set(0.037, 0.03, -0.004);
-    delete g.plate;
-    g.glove = [];
-    bone('glove', [0, 0, 0], [-0.004, 0.002, -0.034], 0.0112, 0.0108);
-    bone('glove', [-0.004, 0.002, -0.034], [-0.017, -0.002, -0.056], 0.0106, 0.01);
-    bone('glove', [-0.017, -0.002, -0.056], [-0.034, -0.006, -0.058], 0.0098, 0.009);
-    grp.add((grp.userData.index = put(ix, g)));
+    ix.position.copy(KNUCKLE);
+    grp.add((grp.userData.index = put(ix, { glove: index })));
   }
   return grp;
 }
@@ -127,6 +147,7 @@ const BASIS = {
   S: B([0, 1, 0], [0, 0, -1], [-1, 0, 0]),
   B: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0.5, -0.3))
 };
+/** turns [x, y, f, basis, rx, ry, rz] from a weapon model into the place and rotation of a hand in gun space */
 export function anchor(a, out = {}) {
   const q = BASIS[a[3]].clone(),
     e = new THREE.Quaternion().setFromEuler(new THREE.Euler((a[4] * Math.PI) / 180, (a[5] * Math.PI) / 180, 0));
@@ -137,3 +158,28 @@ export function anchor(a, out = {}) {
   out.q = q;
   return out;
 }
+
+const D = Math.PI / 180,
+  E = new THREE.Euler(0, 0, 0, 'YXZ'),
+  p2 = V(),
+  q2 = new THREE.Quaternion();
+/** where a hand is at time t of a keyframe track (see clips.js), in gun space; `at` holds the anchors of the weapon by name */
+export function trackHand(at, keys, t, p, q) {
+  const key = (k, op, oq) => {
+    const a = at[k[1]];
+    op.set((k[2] || 0) + a.p.x, (k[3] || 0) + a.p.y, (k[4] || 0) + a.p.z);
+    oq.setFromEuler(E.set((k[5] || 0) * D, (k[6] || 0) * D, (k[7] || 0) * D)).multiply(a.q);
+  };
+  let i = 0;
+  while (i < keys.length - 1 && keys[i + 1][0] <= t) i++;
+  const from = keys[i],
+    to = keys[Math.min(i + 1, keys.length - 1)],
+    L = to[0] - from[0],
+    u = L > 0 ? (ease[to[8]] || smooth)(clamp((t - from[0]) / L, 0, 1)) : 0;
+  key(from, p, q);
+  key(to, p2, q2);
+  p.lerp(p2, u);
+  q.slerp(q2, u);
+}
+/** all the places on a weapon that hands go to */
+export const anchors = m => ({ L: anchor(m.L), M: anchor(m.Lm), B: anchor(m.Lb || m.L), R: anchor(m.R), Rb: anchor(m.Rb || m.R) });

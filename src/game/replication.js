@@ -25,7 +25,7 @@ export const Replication = {
     dv.setUint8(o + 21, WEAPON_IDS.indexOf(s.weapon));
     dv.setUint8(o + 22, Math.round(p.hp));
     dv.setUint8(o + 23, Math.round(p.sh));
-    dv.setUint8(o + 24, 0);
+    dv.setUint8(o + 24, s.act || 0);
   },
   read(dv, o) {
     const f = dv.getUint8(o + 19);
@@ -46,7 +46,8 @@ export const Replication = {
       crouch: dv.getUint8(o + 20) / 255,
       weapon: WEAPON_IDS[dv.getUint8(o + 21)] || DEFAULT_LOADOUT.pri,
       hp: dv.getUint8(o + 22),
-      sh: dv.getUint8(o + 23)
+      sh: dv.getUint8(o + 23),
+      act: dv.getUint8(o + 24)
     };
   },
   sendState() {
@@ -142,6 +143,7 @@ export const Replication = {
       s.ads = n.ads;
       s.zip = n.zip;
       s.climb = n.climb;
+      s.act = n.act;
       s.weapon = n.weapon;
       s.v.lerpVectors(x.v, y.v, k);
     };
