@@ -82,7 +82,7 @@ export class Loadout {
   }
   changed() {
     this.save();
-    this.sound.play('magin', { vol: 0.8 });
+    this.sound.play('all.magin', { vol: 0.8 });
     if (this.game.phase !== 'menu') this.game.req({ k: 'load', ...cleanLoadout(this.kit) });
   }
   /** a key while the page is open; returns whether the page has done its job */

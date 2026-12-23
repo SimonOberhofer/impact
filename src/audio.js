@@ -1,9 +1,10 @@
-// Playback: 3D voices, reverb, the muffled low-health mix and the menu music. All sounds are synthesised at start-up.
+// Playback: 3D voices, reverb, the muffled low-health mix and the menu music. Most sounds are synthesised at start-up, the handling of the weapons is recorded.
 import { rnd, clamp } from './util.js';
 import { SR, room, seed } from './audio/synth.js';
 import { GUNS } from './audio/guns.js';
 import { EFFECTS } from './audio/effects.js';
-const BANK = { ...GUNS, ...EFFECTS };
+import { HANDLING } from './audio/handling.js';
+const BANK = { ...GUNS, ...EFFECTS, ...HANDLING };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
 const TAKES = {
   m4: 3,
@@ -35,7 +36,7 @@ export class Sound {
     this.voices = 0;
     this.pos = [0, 0, 0];
   }
-  /** synthesises everything while the game loads, so no sound can stall a fight. Pauses every 50 ms to let the page draw */
+  /** makes everything while the game loads, so no sound can stall a fight. Pauses every 50 ms to let the page draw */
   async load(pause) {
     let t = performance.now();
     for (const n in BANK) {
@@ -43,7 +44,7 @@ export class Sound {
       seed(n);
       while (takes.length < (TAKES[n] || 1)) {
         const d = BANK[n](),
-          b = new AudioBuffer({ length: d.length, sampleRate: SR });
+          b = new AudioBuffer({ length: d.length, sampleRate: SR * (d.speed || 1) });
         b.copyToChannel(d, 0);
         takes.push(b);
         if (performance.now() - t < 50) continue;
@@ -106,6 +107,11 @@ export class Sound {
     g.cancelScheduledValues(t);
     g.setTargetAtTime(0.5, t + 0.035, 0.012);
     g.setTargetAtTime(1, t + 0.17, 0.09);
+  }
+  /** a movement of a weapon: its own sound, or the one that fits every weapon */
+  handle(weapon, name, o) {
+    const own = `${weapon}.${name}`;
+    return this.play(this.buf[own] ? own : this.buf['all.' + name] ? 'all.' + name : name, o);
   }
   play(name, o = {}) {
     if (!this.ctx || this.ctx.state !== 'running' || this.voices > 54) return null;

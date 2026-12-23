@@ -116,7 +116,7 @@ export const Gunplay = {
     if (held || press) this.sprintLock = this.t + 0.18;
     if (press && it.mag <= 0 && ready && !this.burst) {
       this.trig = 0;
-      this.sound.play('dry');
+      this.sound.play('all.dry');
       this.vm.sRot.kick(20, 0, 10);
       if (it.res > 0) this.reload();
       return;
@@ -315,7 +315,7 @@ export const Gunplay = {
     }
     this.ray(0);
     this.sound.play(id, { vol: 0.95, wet: 0.45, vary: 0.025 });
-    if (this.it.mag <= 2 && w.mag > 5) this.sound.play('boltback', { vol: 0.5, rate: 1.5 });
+    if (this.it.mag <= 2 && w.mag > 5) this.sound.play('all.dry', { vol: 0.6, rate: 1.2 });
     this.vm.fire();
     this.kick(1);
     this.bloom = Math.min(w.bloomMax, this.bloom + w.bloom);

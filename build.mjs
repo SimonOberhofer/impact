@@ -7,13 +7,17 @@ import { createHash } from 'crypto';
 import { execSync } from 'child_process';
 const dev = process.argv.includes('--dev');
 
-/** light of a map -> its place in the packed data; in order of the names, so that the same code always gives the same file */
-const lights = new Map(),
+/** light of a map or the recordings -> their place in the packed data; in order of the names, so that the same code always gives the same file */
+const packed = new Map(),
   blobs = [];
 let size = 0;
+const add = (path, data) => {
+  blobs.push(data);
+  packed.set(path, [size, (size += data.length)]);
+};
 /** baked light as binary: colour channels apart and as differences, which compresses to about half */
-const packLight = {
-  name: 'pack-light',
+const packData = {
+  name: 'pack-data',
   async setup(b) {
     for (const f of fs
       .readdirSync('src/maps')
@@ -30,10 +34,12 @@ const packLight = {
           base = c ? a[i - 1] - at(i - 4) : 0;
         out[c * n + (i - c) / 3] = a[i] - at(i - 3) - base;
       }
-      blobs.push(out);
-      lights.set(path, [size, (size += out.length)]);
+      add(path, out);
     }
-    b.onLoad({ filter: /\.bake\.js$/ }, ({ path }) => ({ contents: `export default globalThis.IMPACT_DATA.subarray(${lights.get(path)})` }));
+    // recordings are bytes already
+    const path = `${import.meta.dirname}/src/audio/recordings.bake.js`;
+    add(path, Buffer.from((await import(path)).default, 'base64'));
+    b.onLoad({ filter: /\.bake\.js$/ }, ({ path }) => ({ contents: `export default globalThis.IMPACT_DATA.subarray(${packed.get(path)})` }));
   }
 };
 // players can only meet when their games follow the same rules: a fingerprint of all code decides that
@@ -66,7 +72,7 @@ const r = await esbuild.build({
   write: false,
   define: { DEV: String(dev), BUILD: JSON.stringify(BUILD), RELEASE: JSON.stringify(RELEASE) },
   legalComments: 'none',
-  plugins: dev ? [] : [packLight]
+  plugins: dev ? [] : [packData]
 });
 let js = r.outputFiles[0].text,
   parts = '';
