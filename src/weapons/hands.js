@@ -75,6 +75,8 @@ export function gloveGeo(left) {
   const { g, index } = glove(left, 'grip', [2, 7]);
   return mergeGeometries([...g.glove, ...index.map(q => q.translate(KNUCKLE.x, KNUCKLE.y, KNUCKLE.z))]);
 }
+/** the hard parts on the back of the same glove */
+export const knuckleGeo = left => mergeGeometries(glove(left, 'grip', [2, 7]).g.plate);
 /** first-person glove with its forearm */
 export function buildHand(left, pose = 'grip') {
   const { g, index } = glove(left, pose),

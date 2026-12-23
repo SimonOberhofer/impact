@@ -149,3 +149,82 @@ export const folds =
   (...f) =>
   (a, y) =>
     f.reduce((s, q) => s + q(a, y), 0);
+
+/** moves every point of a smooth shape: fn(p, c) changes the place and the shade, both as vectors */
+export function sculpt(g, fn) {
+  const P = g.attributes.position,
+    C = g.attributes.color,
+    p = new THREE.Vector3(),
+    c = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    p.fromBufferAttribute(P, i);
+    c.fromBufferAttribute(C, i);
+    fn(p, c);
+    P.setXYZ(i, p.x, p.y, p.z);
+    C.setXYZ(i, c.x, c.y, c.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+/** a flat band of width w and thickness t through points [x, y, z, normal x, y, z]; the normals say which way it faces */
+export function strap(points, w, t = 0.006, { n = 18, side = 1, loop = false } = {}) {
+  if (detail < 1) n = fine(n * 0.8, 4);
+  const at = k =>
+      new THREE.CatmullRomCurve3(
+        points.map(p => new THREE.Vector3(p[k] * side, p[k + 1], p[k + 2])),
+        loop
+      ),
+    way = at(0),
+    face = at(3),
+    pos = [],
+    idx = [],
+    // across the band: thin edges, the outside a little rounded
+    cut = [
+      [-0.5, -0.5],
+      [-0.5, 0.3],
+      [-0.44, 0.5],
+      [0.44, 0.5],
+      [0.5, 0.3],
+      [0.5, -0.5]
+    ],
+    m = cut.length;
+  for (let i = 0; i <= n; i++) {
+    const p = way.getPoint(i / n),
+      T = way.getTangent(i / n),
+      N = face.getPoint(i / n);
+    N.addScaledVector(T, -N.dot(T)).normalize();
+    const S = T.clone().cross(N);
+    for (const [a, b] of cut)
+      pos.push(
+        ...p
+          .clone()
+          .addScaledVector(S, a * w)
+          .addScaledVector(N, b * t)
+          .toArray()
+      );
+    if (i < n)
+      for (let j = 0; j < m; j++)
+        idx.push(i * m + j, i * m + ((j + 1) % m), (i + 1) * m + j, (i + 1) * m + j, i * m + ((j + 1) % m), (i + 1) * m + ((j + 1) % m));
+  }
+  if (!loop) for (let j = 1; j < m - 1; j++) (idx.push(0, j + 1, j), idx.push(n * m, n * m + j, n * m + j + 1));
+  return toCreasedNormals(build(pos, null, idx, 1), 0.6);
+}
+/** a round lead or tube through points */
+export const cable = (points, r, side = 1, n = 16) =>
+  new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0] * side, p[1], p[2]))),
+    detail < 1 ? 5 : n,
+    r,
+    detail < 1 ? 4 : 7
+  );
+/** a ring around a limb: a belt, strap or cuff */
+export const band = (y, h, rx, rz, t, x = 0, z = 0, o = {}) =>
+  loft(
+    [
+      [y - h / 2, rx - 0.004, rz - 0.004, x, z],
+      [y - h / 2, rx + t, rz + t, x, z],
+      [y + h / 2, rx + t, rz + t, x, z],
+      [y + h / 2, rx - 0.004, rz - 0.004, x, z]
+    ],
+    { n: 18, m: 3, ...o }
+  );
