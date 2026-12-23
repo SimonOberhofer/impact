@@ -197,6 +197,63 @@ const out = await p.evaluate(() => {
   L.shot();
   for (let i = 0; i < 7; i++) L.hitOnce();
   ok(NG.hud.hits === 1 && NG.hud.shots === 1, 'seven bolts of one shot count as one hit');
+
+  // what the hands were about to do ends with the life
+  const back = () => {
+    if (me.alive) G.kill(me, B, 'm4', false);
+    G.spawn(me);
+    run(0.8);
+  };
+  back();
+  L.gren = 1;
+  NG.input.edge.add('KeyQ');
+  run(0.05);
+  const thrown = G.pid,
+    loops = [];
+  L.slideS = { stop: () => loops.push('slide') };
+  L.zipS = { stop: () => loops.push('zip') };
+  G.kill(me, B, 'm4', false);
+  run(1);
+  ok(G.pid === thrown && L.gren === 1, 'a grenade still in the hand of a dead player is not thrown, and not lost either');
+  ok(loops.includes('slide') && loops.includes('zip'), 'sliding and rope fall silent with the player');
+  L.slideS = L.zipS = null;
+  // the ultimate starts in the very frame in which the empty launcher would be put away
+  back();
+  L.pickup({ y: 'heavy' });
+  L.equip('rpg');
+  run(1);
+  Object.assign(L.it, { mag: 0, res: 0 });
+  L.next = L.t;
+  L.sup = 1;
+  L.ult = 'slam';
+  NG.input.edge.add('KeyF');
+  run(1 / 60);
+  ok(L.it && L.vm.busy === 'super', 'an ultimate with an empty launcher in hand');
+  run(1.5);
+  ok(L.id !== 'rpg' && !L.inv.rpg, 'the launcher is put away afterwards');
+  // the own punches and slashes are on film
+  back();
+  G.replay.events.length = 0;
+  NG.input.edge.add('KeyV');
+  run(1);
+  L.equip('knife');
+  run(0.8);
+  NG.input.edge.add('M0');
+  run(0.5);
+  ok(G.replay.events.map(x => x.e.k === 'slap' && x.e.id === me.id && !!x.e.s).join() === 'false,true', 'own punches and slashes are on film');
+  // whoever comes in during the countdown stays protected for a moment after it
+  G.wait = 3;
+  place(A, 5);
+  G.kill(A, null, 'fall', false);
+  G.spawn(A);
+  run(3.5);
+  let shown = 0;
+  const hud = NG.hud.hit;
+  NG.hud.hit = (p, d) => (shown = d);
+  L.predict(A, 50, false);
+  NG.hud.hit = hud;
+  G.damage(A, me, 50, false, 'm4', [0, 0, 0]);
+  ok(shown === 10 && full(A) === 190, `right after the countdown a hit does what it shows: ${shown}, ${200 - full(A)}`);
   G.strike(me, home);
   G.emit({ k: 'lobby' });
   ok(!G.strikes.length && !G.beacons.length && !G.projs.length, 'no shells left when the match is over');

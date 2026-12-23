@@ -1,6 +1,6 @@
 import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
 import { Mover } from './physics.js';
-import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, ULTS } from './weapons/data.js';
+import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, ULTS, ABILITIES } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
 const NAMES = [
@@ -364,11 +364,12 @@ export class Bot {
   punch(T, fx, fz) {
     const G = this.G,
       id = this.p.id,
+      { dmg, base } = ABILITIES.melee,
       charged = !(this.slapC > G.time);
     this.slap = 1.4 + (2 - G.cfg.skill) * 0.8;
     G.emit({ k: 'slap', id });
     if (charged) this.slapC = G.time + 10;
-    G.handle(id, { k: 'hit', t: T.id, d: charged ? 110 : 70, c: 0, w: 'melee', q: [fx, 0.35, fz] });
+    G.handle(id, { k: 'hit', t: T.id, d: charged ? dmg : base, c: 0, w: 'melee', q: [fx, 0.35, fz] });
     if (charged) G.pushPlayer(T, V(fx * 11, 5, fz * 11));
   }
   throwNade(T, eye) {
@@ -492,7 +493,7 @@ export class Bot {
       S = this.p.spe;
     let w = this.p.pri;
     // empty in front of somebody's nose: the blade is faster than a magazine
-    if (this.tgt && !this.G.gunGame && d < (this.w === 'knife' ? 7 : 4.5) && this.ammo[w] <= 0 && this.cd < 0.1) {
+    if (this.tgt && d < (this.w === 'knife' ? 7 : 4.5) && this.ammo[w] <= 0 && this.cd < 0.1) {
       if (this.w === 'knife') return;
       this.w = 'knife';
       this.rel = 0;

@@ -21,7 +21,9 @@ export const Ultimate = {
       if (!at) return this.hud.toast('No target', 'Aim at the ground');
       this.calling = at;
       this.vm.play('throw');
-    } else if (u === 'drive') {
+      return;
+    }
+    if (u === 'drive') {
       this.driveT = this.t + ULTS.drive.dur;
       this.sound.play('superup', { vol: 0.8, rate: 1.4 });
       this.req({ k: 'sup', u });
@@ -38,6 +40,9 @@ export const Ultimate = {
       mv.jumps = 2;
       this.fovK.kick(20);
     }
+    this.spent();
+  },
+  spent() {
     this.sup = 0;
     this.input.rumble(0.5, 0.8, 400);
   },
@@ -54,6 +59,7 @@ export const Ultimate = {
   callStrike() {
     const at = this.calling;
     this.calling = null;
+    this.spent();
     this.req({ k: 'sup', u: 'strike', p: [at.x, at.y, at.z] });
     this.G.strike(this.me, at);
   },

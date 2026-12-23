@@ -113,6 +113,10 @@ export class Local {
   get me() {
     return this.G.me;
   }
+  /** the hands or the whole body are busy with something that nothing else may interrupt */
+  get tied() {
+    return ['melee', 'throw', 'super'].includes(this.vm.busy) || this.mv.climbing;
+  }
   reset() {
     this.gren = this.mel = 1;
     this.sup = 0;
@@ -210,9 +214,8 @@ export class Local {
     // after the match and during the countdown you can still look around
     if (G.wait) I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py, ads: I.ads, adsEdge: I.adsEdge, slot: I.slot, swap: I.swap };
     else if (G.phase !== 'play') I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py };
-    const S = this.set,
-      busy = this.vm.busy,
-      act = busy === 'melee' || busy === 'throw' || busy === 'super' || mv.climbing;
+    const S = this.set;
+    let act = this.tied;
     if (I.adsEdge && S.adsToggle && this.w.mode !== 'blade') this.adsOn = !this.adsOn;
     const wantAds = this.w.mode !== 'blade' && (S.adsToggle && !I.pad ? this.adsOn : I.ads),
       sprint = (I.sprint || (S.autoSprint && I.z < -0.5)) && !wantAds && !I.fire && this.t > this.sprintLock && !act && !this.charge,
@@ -220,13 +223,15 @@ export class Local {
     if (this.gift && !act) this.unwrap();
     this.walk(dt, { ...I, ads: this.ads > 0.4, sprint });
     this.abilities(G.phase === 'play' && !G.wait ? dt : 0, dt, I, act);
+    act = this.tied; // a throw or an ultimate may have started just now
     if (!act && I.slot >= 0) this.equip(this.slots[I.slot]);
     else if (!act && I.swap) {
       const L = this.slots.filter(Boolean);
       this.equip(L[(L.indexOf(this.id) + (I.swap > 0 ? 1 : -1) + L.length) % L.length]);
     }
     const w = this.w,
-      it = this.it;
+      it = this.it,
+      busy = this.vm.busy;
     if (I.reload || this.wantR) this.reload();
     if (it.mag <= 0 && it.res > 0 && this.t > this.next + 0.12 && !I.fireEdge && !busy) this.reload();
     if (I.inspect && !busy && this.ads < 0.1) this.vm.play('inspect');
@@ -274,8 +279,8 @@ export class Local {
     if (this.shown !== this.vm.main) setAct(me.s, (this.shown = this.vm.main)?.name);
     this.lockOn();
     if (this.id === HEAVY && it.mag <= 0 && it.res <= 0 && this.t > this.next && !act) {
-      this.slots[3] = null;
       this.equip(this.lastId === HEAVY || !this.inv[this.lastId] ? this.slots[0] : this.lastId);
+      this.slots[3] = null;
       delete this.inv[HEAVY];
     }
   }
@@ -395,13 +400,17 @@ export class Local {
       this.meleeCd = 0.75;
       const t = this.near(5.8, 22);
       this.vm.play('melee');
-      this.req({ k: 'slap' });
+      this.swing();
       if (t) this.lunge(t);
     } else if (I.grenade && this.gren >= 1 && !this.G.gunGame) {
       this.handsFree();
-      this.gren = 0;
       this.vm.play('throw');
     }
+  }
+  /** tells everybody, and the own film, about a punch or a swing of the knife (s: see BLADE_CLIPS) */
+  swing(s) {
+    this.req({ k: 'slap', s });
+    this.G.replay.note({ k: 'slap', id: this.G.myId, s });
   }
   handsFree() {
     this.cancelReload();
@@ -533,7 +542,10 @@ export class Local {
     this.vm.sRot.kick(rnd(-90, 90) * k, rnd(-60, 60) * k, rnd(-120, 120) * k);
   }
   die(e, b) {
-    this.ch?.stop();
+    for (const s of [this.ch, this.slideS, this.zipS]) s?.stop();
+    // whatever has not left the hand yet stays there, and its charge with it
+    this.vm.stop();
+    this.calling = null;
     const p = this.cam.position.clone(),
       dir = this.dir();
     this.dead = { t: 0, e, at: this.G.time, by: b && b.id !== this.G.myId ? b : null, p, dir, look: p.clone().addScaledVector(dir, 6) };

@@ -66,35 +66,34 @@ const cam = async () => {
   ok(await p.evaluate(a => Math.hypot(NG.game.me.s.p.x - a[0], NG.game.me.s.p.z - a[2]) > 0.5, at), 'then it goes');
   await get(() => NG.input.k.clear());
   // ---------- killcam: stand still until a bot does it
+  await get(() => {
+    const { game: G } = NG,
+      on = G.on.bind(G);
+    G.on = e => {
+      const eye = e.k === 'kill' && e.v === G.myId && G.players.get(e.b)?.brain?.mv;
+      if (eye) {
+        const flat = Math.cos(eye.pitch);
+        window.aim = G.me.s.p.clone().set(-Math.sin(eye.yaw) * flat, Math.sin(eye.pitch), -Math.cos(eye.yaw) * flat);
+        aim.w = e.w;
+      }
+      on(e);
+    };
+  });
   ok(await die(), 'a bot kills me');
   await run(p, 0.5);
   await shot('dead');
   ok(await until('G.replay.clip', 1), 'the killcam starts');
   ok(await get(() => NG.hud.frame.lid > 0.5 && NG.hud.frame.bars === 1), 'from behind closed bars');
-  const melee = await get(() => ['melee', 'knife'].includes(NG.game.replay.clip.e.w));
-  let aim = 99;
+  // the picture closest to the kill, and which way its camera looks
+  const watch = `const { replay: r } = NG.game, gap = r.clip ? Math.abs(r.t - r.clip.kill) : 9;
+    if (gap < (window.gap ?? 9)) { window.gap = gap; window.view = NG.R.camera.getWorldDirection(NG.game.me.s.p.clone()); }`;
   for (let i = 0; i < 32; i++) {
-    await run(p, 0.1, '', i === 8 || i === 25);
+    await run(p, 0.1, watch, i === 8 || i === 25);
     if (i === 8) await shot('killcam');
     if (i === 25) await shot('killcam-end');
-    // how far off the crosshair of the killer is at the moment of the kill
-    const a = await get(() => {
-      const c = NG.game.replay.clip,
-        g = NG.game.replay.ghosts.get(NG.game.myId);
-      if (!c || Math.abs(NG.game.replay.t - c.kill) > 0.11) return 99;
-      const o = NG.R.camera.position,
-        d = g.s.p
-          .clone()
-          .setY(g.s.p.y + 1.2)
-          .sub(o)
-          .normalize(),
-        f = NG.R.camera.getWorldDirection(o.clone());
-      return (Math.acos(Math.min(1, d.dot(f))) * 180) / Math.PI;
-    });
-    if (a < 99) aim = a;
   }
-  // a punch does not have to be aimed
-  ok(aim < (melee ? 45 : 8), `the killer looks at me when it happens: ${aim.toFixed(1)} degrees off`);
+  const { off, w } = await get(() => ({ off: (view.angleTo(aim) * 180) / Math.PI, w: aim.w }));
+  ok(off < 4, `the killcam looks where the killer (${w}) looked when it happened: ${off.toFixed(1)} degrees off`);
   ok(await until('G.me.alive', 3), 'back in the match afterwards');
   ok(await get(() => !NG.game.replay.busy && !NG.fx.mute && !NG.sound.mute), 'nothing left of the replay');
   // every weapon can show whatever hands may be busy with

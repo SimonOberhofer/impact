@@ -186,7 +186,7 @@ const r = await p.evaluate(() => {
   let kills = 0;
   L.killFeel = () => kills++;
   G.isHost = false;
-  Object.assign(foe, { hp: 100, sh: 100, pend: 0, preK: 0, spAt: -1e9, resistAt: 0 });
+  Object.assign(foe, { hp: 100, sh: 100, pend: 0, preK: 0, safe: 0, resistT: 0 });
   const state = (hp, sh) => {
     d.setUint8(3, 1);
     G.write(d, 4, { id: foe.id, alive: true, hp, sh }, foe.s, 0);

@@ -82,6 +82,7 @@ export const Gunplay = {
         .addScaledVector(this.mv.vel, 0.5);
       o.addScaledVector(d, 0.35).add(V(0, -0.06, 0));
       this.G.launch(this.me, 'g', o, v);
+      this.gren = 0;
       this.shot();
     }
   },
@@ -209,7 +210,7 @@ export const Gunplay = {
     const s = heavy ? 3 : this.side;
     this.heavy = heavy;
     this.vm.play(BLADE_CLIPS[s]);
-    this.req({ k: 'slap', s });
+    this.swing(s);
     this.shot();
     // a stab carries you the last step
     this.leap = heavy && !this.mv.zip && this.near(3.8, 24);
@@ -363,8 +364,8 @@ export const Gunplay = {
   predict(p, d, crit, pt, dir) {
     const G = this.G,
       n = G.now();
-    if (n - (p.spAt || 0) < 1200) d *= 0.2;
-    if (n < (p.resistAt || 0)) d *= p.resist;
+    if (G.time < p.safe) d *= 0.2;
+    if (G.time < p.resistT) d *= p.resist;
     d = Math.round(d);
     if (!this.awaits(p)) p.pend = 0;
     const hp = p.hp + p.sh - (p.pend || 0) - d;

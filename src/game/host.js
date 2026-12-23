@@ -378,9 +378,8 @@ export const Host = {
       yaw = Math.atan2(s.p.x, s.p.z); // facing the middle
     p.hp = p.sh = 100;
     p.alive = true;
-    p.safe = this.time + this.wait + 1.2;
     p.dmgBy.clear();
-    p.resistT = p.driveT = 0;
+    p.driveT = 0;
     p.heal = null;
     this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(yaw), ...(this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, u: p.ult }) });
   },

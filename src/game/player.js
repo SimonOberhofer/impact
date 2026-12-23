@@ -6,6 +6,9 @@ import { LADDER } from './gungame.js';
 export const COLORS = ['#e5484d', '#3e8bff', '#2fb67c', '#f2c230', '#a66bff', '#2cc4c9', '#ff7ab8', '#a3c43a', '#e8eaed', '#6c7583'];
 export const TEAMCOL = ['#3e8bff', '#e5484d'],
   TEAMNAME = ['Blue', 'Red'];
+/** the light around a body tells friend from foe */
+export const FOE = '#ff3b3b',
+  FRIEND = '#5aa2ff';
 /** unit is what the score counts, time the length of a match in seconds */
 export const MODES = {
   ffa: { name: 'Free for All', limit: 20, team: false, time: 360, unit: 'Kills', desc: '' },
@@ -23,21 +26,7 @@ export const MODES = {
 /** kills needed in a free-for-all, by head count */
 export const limitFor = n => (n <= 2 ? 10 : n <= 4 ? 15 : 20);
 /** what only the host knows about a player. Whoever takes over the room gets it; plain values only, times in game.time */
-export const CARRY = [
-  'streak',
-  'multi',
-  'lastKill',
-  'lastHit',
-  'diedAt',
-  'respawnAt',
-  'readyAt',
-  'safe',
-  'resist',
-  'resistT',
-  'driveT',
-  'heal',
-  'nem'
-];
+export const CARRY = ['streak', 'multi', 'lastKill', 'lastHit', 'diedAt', 'respawnAt', 'readyAt', 'safe', 'resist', 'resistT', 'driveT', 'heal'];
 export const r2 = x => Math.round(x * 100) / 100,
   r3 = p => [r2(p.x), r2(p.y), r2(p.z)];
 const zero = () => ({

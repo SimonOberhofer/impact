@@ -554,7 +554,7 @@ export class Avatar {
     to.addScaledVector(along, -to.dot(along)).clampLength(0, 0.075);
     H.position.addScaledVector(to, near);
   }
-  poseArms(dt, s) {
+  poseArms(dt) {
     const S = this.st,
       A = this.action,
       C = this.b.chest,
