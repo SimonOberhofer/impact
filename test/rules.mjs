@@ -270,6 +270,32 @@ const out = await p.evaluate(() => {
   );
   delete G.now;
   A.resync();
+  // what makes a kill special: the first of the match, the first after four deaths
+  const emit = G.emit,
+    kill = (v, by) => {
+      let e;
+      G.emit = (x, not) => (x.k === 'kill' && (e = x), emit.call(G, x, not));
+      v.alive = by.alive = true;
+      G.kill(v, by, 'ak', false);
+      G.emit = emit;
+      return e;
+    };
+  for (const q of G.players.values()) q.k = q.score = 0;
+  ok(kill(B, A).fb && !kill(B, A).fb, 'First Blood goes to the first kill only');
+  A.dry = 4;
+  ok(kill(B, A).cb && !kill(B, A).cb, 'Comeback after four deaths without a kill');
+  place(A, 5);
+  A.safe = G.time + 5;
+  G.handle(A.id, { k: 'fire', w: 'ak', h: [] });
+  ok(A.safe === 0, 'whoever shoots gives up the protection of the spawn');
+  // a new life starts with everything loaded and a grenade
+  L.gren = 0;
+  const loaded = ['r870', 'aa12', 'awm', 'm79', 'fusion', 'beam'].filter(id => {
+    L.spawn(home, 0, 'm4', id, 'slam');
+    return Object.entries(L.inv).every(([w, it]) => ((L.id = w), w === 'knife' || it.mag === L.w.mag));
+  });
+  L.id = 'm4';
+  ok(loaded.length === 6 && L.gren === 1, 'every weapon is loaded at the start of a life: ' + loaded);
   G.strike(me, home);
   G.emit({ k: 'lobby' });
   ok(!G.strikes.length && !G.beacons.length && !G.projs.length, 'no shells left when the match is over');

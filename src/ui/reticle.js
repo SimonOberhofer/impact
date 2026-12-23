@@ -214,11 +214,11 @@ export class Reticle {
       fade: k => (x.globalAlpha = k * show)
     });
     x.globalAlpha = 1;
-    if (L.it && L.it.mag === 0 && L.it.res <= 0) {
-      x.font = font(700, 14 * u);
-      x.fillStyle = RED;
-      x.textAlign = 'center';
-      x.fillText('Empty', cx, cy + 46 * u);
-    }
+    const empty = L.it?.mag === 0 && L.it.res <= 0;
+    if (!empty && !(L.low && a < 0.5)) return;
+    x.font = font(700, 14 * u);
+    x.fillStyle = empty ? RED : WHITE;
+    x.textAlign = 'center';
+    x.fillText(empty ? 'Empty' : 'Reload', cx, cy + 46 * u);
   }
 }
