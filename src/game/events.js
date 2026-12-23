@@ -139,7 +139,7 @@ export const EVENTS = {
     p.s.yaw = e.y;
     p.s.pitch = 0;
     p.s.crouch = 0;
-    p.s.sliding = p.s.climb = false;
+    p.s.sliding = false;
     p.buf = [];
     p.raw = null;
     p.s.weapon = e.pri;

@@ -1,4 +1,4 @@
-// node test/modes.mjs   Gun Game, Zones and ledges, stepped by hand
+// node test/modes.mjs   Gun Game, Zones and edges, stepped by hand
 import { open, ok, solo } from './_page.mjs';
 const start = async (mode, map, bots = 3) => {
   const o = await open({ w: 480, h: 270, settings: { mode, map, bots }, init: () => (window.Worker = undefined) });
@@ -142,14 +142,21 @@ const moves = async () => {
     run(0.2);
     input.k.add('KeyW');
     input.edge.add('Space');
-    let climbed = 0,
-      top = 0;
-    run(0.75, () => {
-      if (m.climb) climbed++;
+    let top = 0,
+      busy = false,
+      t = 0;
+    run(1.2, () => {
       top = Math.max(top, m.pos.y);
+      busy ||= !!L.vm.main || L.tied || L.vm.ho.visible;
+      if (!m.grounded || m.pos.y < 1) t++;
+      else input.k.clear();
     });
     input.k.clear();
-    check(climbed > 3 && top > 1.45 && top < 1.75, `climbs up in ${(climbed / 60).toFixed(2)} s, to ${top.toFixed(2)} m`);
+    check(
+      m.grounded && Math.abs(m.pos.y - 1.5) < 0.1,
+      `one jump at a crate of 1.5 m ends on top of it: ${m.pos.y.toFixed(2)} m after ${(t / 60).toFixed(2)} s`
+    );
+    check(top < 2 && !busy, 'no higher than needed, with both hands on the weapon: ' + top.toFixed(2) + ' m');
   });
   await done(o);
 };

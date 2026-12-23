@@ -20,8 +20,6 @@ const D = Math.PI / 180,
     python: { at: [0.0, -0.05, 0.05, 28, 14, 10], one: true },
     knife: { at: [0.0, -0.02, 0.05, 0, 12, 14], one: true }
   },
-  /** the free hand in front of the camera: over the edge of a ledge */
-  LEDGE = [-0.13, -0.075, -0.34, 62, -14, 6],
   PUNCHES = ['melee', 'melee2', 'melee3'];
 function flashTexture() {
   const c = document.createElement('canvas');
@@ -76,7 +74,7 @@ export class ViewModel {
     this.sRot = new Spring3(4.6, 0.38);
     this.sway = new Spring3(3.4, 0.62);
     this.mv = new Spring3(3, 0.7);
-    this.phase = this.sprint = this.slide = this.bobA = this.climb = this.pump = this.punch = this.freeze = this.pushT = 0;
+    this.phase = this.sprint = this.slide = this.bobA = this.pump = this.punch = this.freeze = 0;
     // the weapon that is being put away while the next one is on its way up
     this.old = new THREE.Group();
     this.root.add(this.old);
@@ -186,10 +184,6 @@ export class ViewModel {
     c.ev?.sort((a, b) => a[0] - b[0]);
     this.main = { c, name, dur: dur || c.dur || 1, t: 0, ei: 0, then };
     this.xd = c.cam ? 0.09 : 0.13;
-  }
-  /** a hand on the edge while stepping over something low */
-  lean() {
-    if (!this.main) this.pushT = this.t + 0.16;
   }
   /** a punch lands: the fist stops dead for a moment and the shock runs through the arms */
   impact() {
@@ -407,7 +401,6 @@ export class ViewModel {
     for (const q of [this.sway, this.mv, this.sPos, this.sRot]) q.step(dt);
     this.sprint = damp(this.sprint, s.sprint && !this.main ? 1 : 0, s.sprint ? 11 : 22, dt);
     this.slide = damp(this.slide, s.sliding ? 1 : 0, 11, dt);
-    this.climb = damp(this.climb, s.climb || this.t < this.pushT ? 1 : 0, s.climb ? 26 : 12, dt);
     this.pump = damp(this.pump, s.sprint && !this.main && (RUN[this.id] || RUN.std).one ? 1 : 0, 12, dt);
     const S = smooth(this.sprint),
       sl = this.slide * A,
@@ -444,10 +437,6 @@ export class ViewModel {
     rx += R[3] * S + foot * 1.3 + (run.one ? drag * 7 : 0) + 4 * sl;
     ry += R[4] * S + drag * 4.5 + 8 * sl;
     rz += R[5] * S + late * 4.5 - 26 * sl;
-    // out of the way while the hands are on a ledge
-    y -= 0.17 * this.climb;
-    rx -= 34 * this.climb;
-    rz += 14 * this.climb;
     // layers
     x += add[0] + bobX + this.mv.x.x + this.sPos.x.x + drift * 0.0009 * A;
     y += add[1] + bobY + this.mv.y.x + this.sPos.y.x + breathe * 0.0016 * (A * 0.85 + 0.03);
@@ -509,8 +498,7 @@ export class ViewModel {
   placeHands(s, pose) {
     const at = smooth(s.ads),
       cam = pose.cam,
-      climb = this.climb * (this.main ? 0 : 1),
-      open = (cam && !pose.fist) || climb > 0.25,
+      open = !!cam && !pose.fist,
       left = open ? this.ho : this.hl,
       elbow = [-0.3 + 0.06 * at, -0.44, 0.06];
     this.placeHand(this.hr, pose.rh, 'R', pose);
@@ -533,13 +521,6 @@ export class ViewModel {
       const a = -Math.sin(this.phase);
       this.freeHand(left, [-0.2 + 0.03 * a, -0.17 + 0.045 * a, -0.27 - 0.07 * a, 34 + 14 * a, -22, 14], smooth(this.pump));
     }
-    if (climb > 0.01) {
-      // the ledge comes down past the eyes while the body goes up
-      this.held = s.climb ? (this.held || 0) + s.dt : this.held || 0;
-      const L = [...LEDGE];
-      L[1] -= Math.min(0.22, this.held * 0.8);
-      this.freeHand(left, L, smooth(climb));
-    } else this.held = 0;
     this.ho.visible = open;
     this.hl.visible = !open;
     this.hr.visible = !pose.let;

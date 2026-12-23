@@ -46,17 +46,6 @@ const FEEL = {
     this.slideS = this.sound.play('slide', { vol: 0.8 });
     this.fovK.kick(9);
     this.dip.kick(-0.5);
-  },
-  vault() {
-    this.sound.play('cloth', { vol: 0.6 });
-    this.dip.kick(-0.35);
-    this.vm.lean();
-    this.vm.sRot.kick(-25, 0, 30);
-  },
-  climb(mv) {
-    this.sound.play('cloth', { vol: 0.8 });
-    this.sound.step(this.world.ground(mv.pos), { vol: 0.5, rate: 0.8, wet: 0.12 });
-    this.dip.kick(-0.8);
   }
 };
 export class Local {
@@ -108,7 +97,7 @@ export class Local {
   }
   /** the hands or the whole body are busy with something that nothing else may interrupt */
   get tied() {
-    return ['melee', 'throw', 'super'].includes(this.vm.busy) || this.mv.climbing;
+    return ['melee', 'throw', 'super'].includes(this.vm.busy);
   }
   /** few rounds left, more in the pocket and the hands free */
   get low() {
@@ -260,7 +249,6 @@ export class Local {
       grounded: mv.grounded,
       sprint: mv.sprinting,
       sliding: mv.sliding,
-      climb: mv.climbing,
       dx: clamp(turned.yaw * perSec, -8, 8),
       dy: clamp(turned.pitch * perSec, -8, 8),
       sun: this.sun,
@@ -418,7 +406,7 @@ export class Local {
       L = d.length();
     if (L > 1.6) {
       d.y *= 0.6;
-      mv.climb = null;
+      mv.pullT = 0;
       mv.vel.copy(d.normalize().multiplyScalar(Math.min(15, 5 + L * 2)));
       mv.grounded = false;
       mv.pos.y += 0.02;

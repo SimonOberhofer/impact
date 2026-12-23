@@ -85,8 +85,8 @@ export class Collider {
 }
 
 const MOVE = { walk: 6.3, sprint: 9.0, crouch: 3.6, ads: 4.3, jump: 7.5, jump2: 7.3, g: 18.5, gFall: 22, radius: 0.4, height: 1.8, crouchH: 1.15 };
-/** climbing a ledge: heights that can be reached above the feet, speed upwards, and from where on the hands are needed */
-const LEDGE = { min: 0.25, max: 1.75, speed: 5.6, high: 0.9 };
+/** a jump at an edge of this height above the feet gets the lift it lacks; `over` is the room left above it, `pull` how many seconds it draws ahead */
+const EDGE = { min: 0.25, max: 1.75, over: 0.22, pull: 0.4, again: 0.5 };
 const tmp = V(),
   tmp2 = V(),
   fwd = V();
@@ -122,8 +122,8 @@ export class Mover {
     this.slideCd = 0;
     this.sprinting = false;
     this.launched = 0;
-    this.climb = null; // the ledge being climbed
-    this.climbCd = 0;
+    this.pullT = 0; // seconds left of being drawn over an edge
+    this.edgeCd = 0;
     this.airT = 0;
     this.ev = [];
     this.wishX = this.wishZ = 0;
@@ -136,7 +136,7 @@ export class Mover {
     return eyeHeight(this.crouch);
   }
   impulse(v) {
-    this.climb = null;
+    this.pullT = 0;
     this.vel.add(v);
     if (v.y > 2) {
       this.grounded = false;
@@ -182,15 +182,9 @@ export class Mover {
     s.crouch = this.crouch;
     s.sliding = this.sliding;
     s.sprint = this.sprinting;
-    s.climb = this.climbing;
   }
-  /** true while both hands are on a ledge */
-  get climbing() {
-    return !!this.climb?.high;
-  }
-  // ---------- ledges
-  /** running at a ledge in the air: takes hold of it if the hands can reach the top */
-  findLedge(wx, wz) {
+  /** in the air and heading for an edge within reach: just enough speed upwards to land on top */
+  stepUp(wx, wz) {
     const p = this.pos,
       w = this.world;
     fwd.set(wx, 0, wz).normalize();
@@ -203,24 +197,10 @@ export class Mover {
     if (!top || top.normal.y <= 0.7) return;
     const h = top.point.y - p.y;
     tmp.y = top.point.y + 0.05;
-    if (h <= LEDGE.min || h >= LEDGE.max || w.ray(tmp, tmp2.set(0, 1, 0), 1.2)) return;
-    this.climb = { y: top.point.y, x: fwd.x, z: fwd.z, v: clamp(Math.hypot(this.vel.x, this.vel.z), 4.5, MOVE.sprint), high: h > LEDGE.high, t: 0 };
-    this.climbCd = 0.35;
-    this.launched = 0;
-    this.ev.push(this.climb.high ? 'climb' : 'vault');
-  }
-  /** straight up at an even pace, then over the edge with the speed from before */
-  climbOn(wx, wz, dt) {
-    const c = this.climb,
-      v = this.vel,
-      over = this.pos.y >= c.y + 0.03;
-    c.t += dt;
-    if (over) c.over = (c.over || 0) + dt;
-    if (c.t > 0.8 || c.over > 0.14 || wx * c.x + wz * c.z < 0) {
-      this.climb = null;
-      return;
-    }
-    v.set(c.x * (over ? c.v : 2), over ? 0 : LEDGE.speed, c.z * (over ? c.v : 2));
+    if (h <= EDGE.min || h >= EDGE.max || w.ray(tmp, tmp2.set(0, 1, 0), 1.2)) return;
+    this.vel.y = Math.max(this.vel.y, Math.sqrt(2 * MOVE.g * (h + EDGE.over)));
+    this.edgeCd = EDGE.again;
+    this.pullT = EDGE.pull;
   }
   /** inp: {x,z (local wish), jump (edge), sprint, crouch, crouchEdge, ads} */
   step(inp, dt) {
@@ -241,7 +221,7 @@ export class Mover {
     const moving = wl > 0.1,
       hs = Math.hypot(v.x, v.z);
     this.slideCd -= dt;
-    this.climbCd -= dt;
+    this.edgeCd -= dt;
     this.jumpBuf -= dt;
     if (inp.jump) this.jumpBuf = 0.13;
     this.sprinting = inp.sprint && inp.z < -0.3 && moving && !inp.ads && !this.sliding && this.crouch < 0.5;
@@ -341,7 +321,6 @@ export class Mover {
       this.ev.push('jump');
       if (this.slideT > 0) this.slideCd = Math.max(this.slideCd, 0.3);
     } else if (this.jumpBuf > 0 && this.jumps < 2 && this.airT > 0.08) {
-      this.climb = null;
       v.y = Math.max(v.y * 0.3, 0) + MOVE.jump2;
       this.jumps = 2;
       this.jumpBuf = 0;
@@ -353,8 +332,14 @@ export class Mover {
       }
       this.ev.push('jump2');
     }
-    if (this.climb) this.climbOn(wx, wz, dt);
-    else if (!this.grounded && moving && this.climbCd <= 0 && v.y < 5 && inp.z < 0) this.findLedge(wx, wz);
+    if (!this.grounded && moving && this.edgeCd <= 0 && v.y < 5 && inp.z < 0) this.stepUp(wx, wz);
+    if (this.pullT > 0) {
+      this.pullT -= dt;
+      if (moving) {
+        v.x = v.x * 0.9 + wx * 0.42;
+        v.z = v.z * 0.9 + wz * 0.42;
+      }
+    }
 
     p.addScaledVector(v, dt);
     // held against the ground, square to it: pressing straight down would creep down every slope
