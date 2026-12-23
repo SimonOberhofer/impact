@@ -21,6 +21,8 @@ await H.waitForTimeout(200);
 await H.click('#bStart');
 await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive, null, { timeout: 8000 });
 ok(1, 'match starts on both');
+ok(await C.evaluate(() => NG.game.wait > 0), 'countdown on the client');
+await C.waitForFunction(() => !NG.game.wait, null, { timeout: 6000 });
 for (const p of [H, C])
   await p.evaluate(() => {
     document.getElementById('click').hidden = true;
@@ -86,6 +88,27 @@ await C.waitForFunction(() => NG.game.me.k >= 1, null, { timeout: 15000 })
     ok(0, 'client kill ' + JSON.stringify(await C.evaluate(() => [NG.hud.hits, NG.hud.shots, NG.game.players.get(0).hp, NG.local.id])))
   );
 ok(await H.evaluate(i => NG.game.players.get(i).k === 1 && NG.game.me.d === 1, cid), 'host score agrees');
+// both film the same kill on their own; the killer's crosshair has to be on the target although everything arrives late
+const off = await H.evaluate(async () => {
+  const G = NG.game,
+    r = G.replay;
+  let best = 99;
+  for (let i = 0; i < 400 && !G.me.alive; i++) {
+    if (r.clip && Math.abs(r.t - r.clip.kill) < 0.15) {
+      const o = NG.R.camera.position,
+        d = r.ghosts
+          .get(0)
+          .s.p.clone()
+          .setY(r.ghosts.get(0).s.p.y + 1.15)
+          .sub(o)
+          .normalize();
+      best = Math.min(best, (Math.acos(Math.min(1, d.dot(NG.R.camera.getWorldDirection(o.clone())))) * 180) / Math.PI);
+    }
+    await new Promise(f => setTimeout(f, 10));
+  }
+  return best;
+});
+ok(off < 6, `killcam through the eyes of the client: ${off.toFixed(1)} degrees off`);
 await H.waitForFunction(() => NG.game.me.alive, null, { timeout: 9000 });
 ok(1, 'host respawns');
 // grenade and push reach the other side
@@ -131,6 +154,11 @@ await H.evaluate(() => {
 });
 await C.waitForFunction(() => NG.game.phase === 'end', null, { timeout: 5000 });
 ok(1, 'match end replicates');
+const tally = p =>
+  p.evaluate(() => [...NG.game.players.values()].map(q => [q.id, q.score, q.d, Math.round(q.dmg), [...q.vs].map(([i, v]) => [i, v.k])]));
+const [tH, tC] = [await tally(H), await tally(C)].map(t => JSON.stringify(t.sort((a, b) => a[0] - b[0])));
+ok(tH === tC, 'same scoreboard on both sides' + (tH === tC ? '' : `\n  ${tH}\n  ${tC}`));
+ok(await C.evaluate(() => NG.game.nextIn > 5), 'the client knows when the next round starts');
 await H.evaluate(() => {
   NG.game.cfg = { ...NG.game.cfg, rot: 1 };
 });

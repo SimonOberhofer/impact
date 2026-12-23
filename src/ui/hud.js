@@ -1,14 +1,15 @@
-// The HUD: score, health, ammunition, abilities, kill lines, medals and the kill feed. Canvas parts live in overlay.js.
+// The HUD: score, health, ammunition, abilities, countdown, kill lines with their medals, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { clamp, damp, esc } from '../util.js';
 import { CAUSE, ULTS, WEAPONS } from '../weapons/data.js';
 import { TEAMCOL, TEAMNAME } from '../game/player.js';
+import { KILL_POINTS, NEMESIS, medals } from '../game/medals.js';
 import { $, replay } from './dom.js';
 import { icon, iconUrl } from './icons.js';
 import { Overlay } from './overlay.js';
 import { Objective } from './objective.js';
 
-const MULTI = { 2: 'Double Kill', 3: 'Triple Kill', 4: 'Quad Kill', 5: 'Penta Kill', 6: 'Annihilation' };
-const STREAK = { 5: ['Killing Spree', 100], 8: ['Unstoppable', 150], 12: ['Untouchable', 250] };
+const SKIP = '<kbd>Space</kbd> or click: ';
+const chip = (text, big) => `<span class="chip${big ? ' big' : ''}">${esc(text)}</span>`;
 
 export class Hud {
   constructor(ctx) {
@@ -16,7 +17,6 @@ export class Hud {
     this.overlay = new Overlay($('ov'), ctx);
     this.overlay.objective = this.objective = new Objective(this);
     this.icons = Object.fromEntries(Object.keys(CAUSE).map(k => [k, iconUrl(k)]));
-    this.medals = [];
     this.last = {};
     this.shots = this.hits = 0;
     this.t = 0;
@@ -69,53 +69,40 @@ export class Hud {
   }
   /** returns the points, which also charge the super */
   kill(e, v) {
-    const lines = [['Eliminated', 100, v.name]],
-      medals = [],
-      add = (n, p, big) => {
-        lines.push([n, p]);
-        medals.push([n, big]);
-      };
-    if (e.c) lines.push(['Headshot', 50]);
-    if (e.m >= 2) add(MULTI[Math.min(e.m, 6)], 50 * (e.m - 1), 1);
-    if (STREAK[e.st]) add(...STREAK[e.st], 1);
-    if (e.w === 'slam') add('Ground Zero', 25);
-    if (e.w === 'strike') add('Special Delivery', 25);
-    if (e.w === 'melee') add('Knockout', 25);
-    if (e.w === 'fall') add('Long Way Down', 25);
-    if (e.gh) add('Afterlife', 25);
-    if (e.sd) add('Shutdown', 50);
-    if (e.rv) add('Payback', 25);
-    if (e.lo) add('Close Call', 25);
-    if (e.ds >= 38 && e.w !== 'fall') add('Longshot', 50);
+    const M = medals(e),
+      big = M.some(m => m[2]);
     this.overlay.badge(e.c);
-    this.medals.push(...medals.slice(0, 3));
-    return this.award(lines);
+    if (M.length) this.sound.play('medal', { vol: big ? 0.7 : 0.4, rate: big ? 1.12 : 1, wet: 0.2, vary: 0, delay: 0.12 });
+    return this.award(
+      'Eliminated',
+      v.name,
+      M.reduce((n, m) => n + m[1], KILL_POINTS),
+      M
+    );
   }
-  /** score lines under the reticle: [reason, points, name] */
-  award(lines) {
-    let sum = 0;
-    for (const q of lines) sum += q[1];
+  /** points under the reticle: what for, whom, and a chip for everything special about it */
+  award(what, whom, points, chips = []) {
     if (!(this.t - (this.ptT ?? -9) < 2.4)) {
       this.ptS = this.ptV = 0;
-      $('ptl').innerHTML = '';
+      $('ptl').innerHTML = $('ptm').innerHTML = '';
     }
-    this.ptS += sum;
+    this.ptS += points;
     this.ptT = this.t;
     $('points').className = 'on';
     this.last['points.out'] = this.last['points.low'] = false;
     replay($('ptn'), 'go');
-    lines.forEach(([a, v, b], i) => {
-      const d = document.createElement('div');
-      d.className = 'pt' + (a === 'Headshot' ? ' crit' : '');
-      d.style.animationDelay = i * 0.07 + 's';
-      d.innerHTML = `${esc(a)}${b ? ` <b>${esc(b)}</b>` : ''}${i ? ` <i>+${v}</i>` : ''}`;
-      $('ptl').append(d);
-    });
-    while ($('ptl').children.length > 5) $('ptl').firstChild.remove();
-    return sum;
+    $('ptl').insertAdjacentHTML('beforeend', `<div class="pt">${esc(what)} <b>${esc(whom)}</b></div>`);
+    while ($('ptl').children.length > 2) $('ptl').firstChild.remove();
+    // the chips belong to the latest kill, so the block never grows into the view
+    if (chips.length)
+      $('ptm').innerHTML = chips
+        .slice(0, 3)
+        .map(m => chip(m[0], m[2]))
+        .join('');
+    return points;
   }
   points(a, b) {
-    this.award([[a, 40, b]]);
+    this.award(a, b, 40);
   }
   toast(a, b) {
     $('toast').innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`;
@@ -134,21 +121,54 @@ export class Hud {
   }
   died(e, b) {
     const w = WEAPONS[e.w]?.name || CAUSE[e.w] || '',
-      other = b && b.id !== this.game.myId;
+      me = this.game.me,
+      other = b && b !== me;
     $('dead').hidden = false;
     $('deadT').innerHTML = other ? `Killed by <b>${esc(b.name)}</b>` : e.w === 'fall' ? 'You fell' : 'You killed yourself';
-    $('deadW').textContent = other ? `${w}${e.c ? ', headshot' : ''}${e.hp ? `. ${e.hp} of 200 health left` : ''}` : e.w === 'fall' ? '' : w;
+    $('deadW').textContent = other ? `${w}${e.c ? ', headshot' : ''}${e.hp ? `. ${e.hp} health left` : ''}` : e.w === 'fall' ? '' : w;
+    if (other) {
+      const mine = me.against(b.id),
+        his = b.against(me.id);
+      $('deadV').innerHTML =
+        `<span>You</span><b class="${mine.k > his.k ? 'on' : ''}">${mine.k}</b><b class="${his.k > mine.k ? 'on' : ''}">${his.k}</b><span>${esc(b.name)}</span>` +
+        (his.run >= NEMESIS ? `<small>Your nemesis, ${his.run} in a row</small>` : '');
+    } else $('deadV').innerHTML = '';
     this.deadAt = this.t;
     this.respawn = e.rs || 3.4;
   }
+  /** title of a replay, or null when it is over: { best, name, weapon, medals } */
+  replay(r) {
+    this.hush();
+    this.overlay.wipe();
+    $('cam').hidden = !r;
+    this.cls('dead', 'cam', !!r && !r.best);
+    if (!r) return;
+    $('cam').className = r.best ? 'best' : '';
+    $('cam').innerHTML = r.best
+      ? `${chip('Best kill', 1)}<b>${esc(r.name)}</b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 2)].join(', '))}</p><i>${SKIP}Skip</i>`
+      : chip('Killcam', 1);
+  }
+  /** 3, 2, 1, go in the middle of the screen */
+  countdown() {
+    const n = this.game.phase === 'play' ? Math.ceil(this.game.wait) : 0;
+    if (n === (this.count || 0)) return;
+    const over = !n && this.game.phase === 'play' && this.count;
+    this.count = n;
+    if (!n && !over) return void ($('count').className = '');
+    $('count').textContent = n || 'Go';
+    replay($('count'), n ? 'on' : 'on go');
+    this.sound.play(n ? 'beep' : 'start', { vol: 0.8, vary: 0, wet: 0.1 });
+  }
   /** no points and medals on top of the final scoreboard */
   hush() {
-    $('ptl').innerHTML = $('medal').className = $('points').className = '';
-    this.medals = [];
+    $('ptl').innerHTML = $('ptm').innerHTML = $('points').className = '';
+    this.ptT = undefined;
   }
   /** wipes everything a match leaves behind */
   clear() {
     $('hud').classList.add('off');
+    $('count').className = '';
+    this.count = 0;
     this.last['hud.off'] = true;
     $('feed').innerHTML = '';
     this.hush();
@@ -167,8 +187,8 @@ export class Hud {
     this.cls('hud', 'off', !on);
     this.score(me);
     this.death(me);
-    this.medal();
     this.objective.dom();
+    this.countdown();
     if (this.ptT !== undefined) {
       this.ptV = damp(this.ptV, this.ptS, 16, dt);
       this.txt('ptn', '+' + Math.round(this.ptV));
@@ -213,18 +233,13 @@ export class Hud {
   }
   death(me) {
     if ($('dead').hidden || !me) return;
-    const s = Math.max(0, this.respawn - (this.t - this.deadAt));
-    this.txt('deadC', me.alive ? '' : s > 0.05 ? `Respawn in ${s.toFixed(1)}` : 'Respawning');
+    const s = Math.max(0, this.respawn - (this.t - this.deadAt)),
+      ready = s <= 0.05;
+    const cam = this.game.replay.busy ? SKIP : '',
+      text = me.alive ? '' : !ready ? `${cam && cam + 'Skip. '}Respawn in ${s.toFixed(1)}` : cam ? cam + 'Respawn' : 'Respawning';
+    this.txt('deadC', text, true);
     this.sty('dead', '--p', clamp(1 - s / this.respawn, 0, 1).toFixed(3));
     if (me.alive || this.game.phase !== 'play') $('dead').hidden = true;
-  }
-  medal() {
-    if (!this.medals.length || this.medalT > this.t) return;
-    const [name, big] = this.medals.shift();
-    this.medalT = this.t + 0.95;
-    $('medal').innerHTML = `<b>${esc(name)}</b>`;
-    replay($('medal'), 'on' + (big ? ' big' : ''));
-    this.sound.play('medal', { vol: big ? 0.7 : 0.45, rate: big ? 1.12 : 1, wet: 0.2, vary: 0 });
   }
   ammo() {
     const L = this.local,

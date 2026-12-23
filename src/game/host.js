@@ -3,6 +3,7 @@ import { V, clamp, rnd, pick } from '../util.js';
 import { WEAPONS, PRIMARY, SPECIAL, BLAST, DEFAULT_LOADOUT, KILL_HEAL, LATE, ULTS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
 import { MAPS } from '../maps/index.js';
+import { CAM_TIME } from '../replay.js';
 import { COLORS, Player, chestOf, limitFor, r2, r3 } from './player.js';
 
 /** a loadout from the network, unknown ids replaced */
@@ -11,6 +12,8 @@ const loadout = m => ({
   spe: WEAPONS[m.spe]?.slot === 1 ? m.spe : DEFAULT_LOADOUT.spe,
   ult: Object.hasOwn(ULTS, m.ult) ? m.ult : DEFAULT_LOADOUT.ult
 });
+/** seconds the scoreboard stays up after a match */
+const BOARD_TIME = 8;
 const num = x => Number.isFinite(x),
   vec = a => Array.isArray(a) && a.length >= 3 && a.slice(0, 3).every(num);
 
@@ -44,6 +47,10 @@ const REQUESTS = {
   },
   fall(p) {
     if (p.alive && this.phase === 'play') this.kill(p, null, 'fall', false);
+  },
+  /** seen enough of the killcam, back into the match as soon as the rules allow */
+  go(p) {
+    if (!p.alive && p.respawnAt) p.respawnAt = Math.min(p.respawnAt, Math.max(p.readyAt || 0, this.time));
   },
   load(p, m) {
     Object.assign(p, loadout(m));
@@ -154,6 +161,7 @@ export const Host = {
       cfg: this.cfg,
       ph: this.phase,
       left: this.left,
+      wait: this.wait,
       ts: this.teamScore,
       pl: this.roster.map(p => p.pub()),
       pk: [...this.picks.values()].map(k => ({ i: k.i, y: k.y, p: r3(k.p) })),
@@ -167,7 +175,7 @@ export const Host = {
     this.played = this.cfg.map;
     if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);
     for (const p of this.players.values()) {
-      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, nem: null });
+      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, readyAt: 0 });
       p.brain?.reset();
     }
     this.teamScore = [0, 0];
@@ -179,6 +187,11 @@ export const Host = {
     this.ammoAt = this.gunGame ? [] : this.world.map.ammo.map(() => 4); // the event has loaded the new map
     let i = 0;
     for (const p of this.players.values()) p.respawnAt = this.time + 0.1 + 0.05 * i++;
+    this.countdown(3);
+  },
+  /** everybody stands still for so many seconds: 3, 2, 1, go */
+  countdown(s) {
+    this.emit({ k: 'wait', s });
   },
   // ---------- requests from players
   handle(id, m) {
@@ -215,12 +228,14 @@ export const Host = {
     else this.emit({ k: 'push', id: t.id, v: r3(v) });
   },
   damage(v, by, d, crit, w, q) {
-    if (!v || !v.alive || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35)) return;
+    if (!v || !v.alive || this.wait || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
+      return;
     if (v.resistT > this.time) d *= v.resist;
     if (this.time < (v.safe || 0) && by !== v) d *= 0.2;
     d = Math.round(d);
     if (d <= 0) return;
-    const hadSh = v.sh > 0;
+    const hadSh = v.sh > 0,
+      n = Math.min(d, Math.ceil(v.hp + v.sh)); // no credit for more than there was left
     let r = d;
     const s = Math.min(v.sh, r);
     v.sh -= s;
@@ -240,6 +255,7 @@ export const Host = {
       d,
       c: crit ? 1 : 0,
       w,
+      n,
       hp: Math.round(v.hp),
       sh: Math.round(v.sh),
       q: q.map(r2),
@@ -260,7 +276,9 @@ export const Host = {
     } else if (!this.mode.team) v.score = Math.max(0, v.score - 1);
     v.streak = 0;
     v.dmgBy.clear();
-    v.respawnAt = this.time + e.rs;
+    v.readyAt = this.time + e.rs;
+    // people get the time to watch the killcam to its end, whoever skips it is back at `readyAt`
+    v.respawnAt = v.bot || !by || by === v ? v.readyAt : Math.max(v.readyAt, this.time + CAM_TIME + 0.6);
     this.emit(e);
     this.scores();
     if (Math.random() < 0.75 && !this.gunGame) {
@@ -288,11 +306,6 @@ export const Host = {
     e.st = by.streak;
     e.ds = Math.round(by.s.p.distanceTo(v.s.p));
     e.hp = Math.round(by.hp + by.sh);
-    if (by.nem === v.id) {
-      e.rv = 1;
-      by.nem = null;
-    }
-    v.nem = by.id;
     if (v.streak >= 5) e.sd = 1;
     if (!by.alive) e.gh = 1;
     else if (by.hp <= 25) e.lo = 1;
@@ -304,7 +317,7 @@ export const Host = {
     }
   },
   scores() {
-    this.emit({ k: 'sc', ts: this.teamScore, pl: this.roster.map(p => [p.id, p.k, p.d, p.a, p.score]) });
+    this.emit({ k: 'sc', ts: this.teamScore, pl: this.roster.map(p => [p.id, p.k, p.d, p.a, p.score, p.id && !p.bot ? this.net.rtt(p.id) : 0]) });
   },
   checkEnd() {
     const { team, limit } = this.mode,
@@ -312,8 +325,9 @@ export const Host = {
       top = team ? Math.max(a, b) : Math.max(...this.roster.map(p => p.score));
     if (this.phase !== 'play' || (top < limit && this.left > 0)) return;
     this.phase = 'end';
-    this.endAt = this.time + 8;
-    this.emit({ k: 'end', win: team ? (a === b ? -1 : a > b ? 0 : 1) : this.roster.sort((p, q) => q.score - p.score || p.d - q.d)[0].id });
+    const s = this.replay.finaleTime + BOARD_TIME;
+    this.endAt = this.time + s;
+    this.emit({ k: 'end', s, win: team ? (a === b ? -1 : a > b ? 0 : 1) : this.roster.sort((p, q) => q.score - p.score || p.d - q.d)[0].id });
   },
   spawnPoint(p) {
     let best = null,
@@ -345,7 +359,7 @@ export const Host = {
       yaw = Math.atan2(s.p.x, s.p.z); // facing the middle
     p.hp = p.sh = 100;
     p.alive = true;
-    p.safe = this.time + 1.2;
+    p.safe = this.time + this.wait + 1.2;
     p.dmgBy.clear();
     p.resistT = p.driveT = 0;
     p.heal = null;
@@ -375,6 +389,12 @@ export const Host = {
       return;
     }
     if (this.phase !== 'play') return;
+    for (const p of this.players.values())
+      if (!p.alive && p.respawnAt && this.time >= p.respawnAt) {
+        p.respawnAt = 0;
+        this.spawn(p);
+      }
+    if (this.wait) return;
     this.matchT += dt;
     this.left -= dt;
     if (this.left <= 0) {
@@ -383,13 +403,7 @@ export const Host = {
       return;
     }
     for (const p of this.players.values()) {
-      if (!p.alive) {
-        if (p.respawnAt && this.time >= p.respawnAt) {
-          p.respawnAt = 0;
-          this.spawn(p);
-        }
-        continue;
-      }
+      if (!p.alive) continue;
       this.recover(p, dt);
       if (p.s.p.y < this.world.map.killY && p.id !== this.myId) this.kill(p, null, 'fall', false);
     }

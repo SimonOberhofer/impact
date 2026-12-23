@@ -13,6 +13,10 @@ import { Pickups } from './game/pickups.js';
 import { GunGame } from './game/gungame.js';
 import { Zones } from './game/zones.js';
 import { Replication } from './game/replication.js';
+import { Replay } from './replay.js';
+
+/** events a replay needs besides the positions; blasts and the own shots are noted where they happen */
+const FILMED = new Set(['fire', 'kill', 'dmg', 'slap']);
 
 export class Game {
   constructor(ctx) {
@@ -24,6 +28,8 @@ export class Game {
     this.isHost = true;
     this.time = 0;
     this.left = 0;
+    this.wait = 0; // seconds of countdown left; the match stands still until it is over
+    this.nextIn = 0; // seconds until the next round, once this one is over
     this.teamScore = [0, 0];
     this.projs = [];
     this.picks = new Map();
@@ -33,6 +39,7 @@ export class Game {
     this.nav = new Nav(this.world.col, this.world.map);
     this.snapT = this.pingT = 0;
     this.mkMeshes();
+    this.replay = new Replay({ ...ctx, game: this });
   }
   get me() {
     return this.players.get(this.myId);
@@ -92,6 +99,8 @@ export class Game {
     this.clearMatch();
   }
   clearMatch() {
+    this.replay.reset();
+    this.wait = 0;
     for (const p of this.projs) this.world.scene.remove(p.m);
     this.projs = [];
     this.strikes = [];
@@ -102,6 +111,7 @@ export class Game {
   }
   on(e) {
     if (Object.hasOwn(EVENTS, e.k)) EVENTS[e.k].call(this, e);
+    if (FILMED.has(e.k)) this.replay.note(e);
   }
   // ---------- looks
   recolor() {
@@ -122,17 +132,20 @@ export class Game {
   update(dt, visual = true) {
     this.time += dt;
     if (this.isHost && this.phase !== 'menu') this.tickHost(dt);
-    else if (this.phase === 'play') this.left = Math.max(0, this.left - dt);
+    else if (this.phase === 'play' && !this.wait) this.left = Math.max(0, this.left - dt);
+    this.wait = Math.max(0, this.wait - dt);
+    this.nextIn = Math.max(0, this.nextIn - dt);
     const active = this.phase === 'play' || this.phase === 'end';
     if (active) {
       for (const p of this.players.values()) {
         if (p.id === this.myId || !p.alive) continue;
         if (!p.bot || !this.isHost) this.interp(p, dt);
-        else if (this.phase === 'play') p.brain.update(dt);
+        else if (this.phase === 'play' && !this.wait) p.brain.update(dt);
       }
       this.stepProj(dt);
       this.stepPicks(dt);
       if (visual) this.showZones(dt);
+      this.replay.film();
     }
     this.sync(dt);
     if (visual && active) for (const p of this.players.values()) if (p.id !== this.myId) this.show(p, dt);
@@ -149,6 +162,7 @@ export class Game {
     if (this.pingT < 0) {
       this.pingT = 2;
       this.net.ping();
+      if (this.isHost && this.net.role && this.phase === 'play') this.scores(); // keeps the pings on the scoreboard fresh
     }
   }
   /** body, footsteps and glow of another player */

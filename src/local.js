@@ -3,6 +3,7 @@ import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
 import { Mover, STEP } from './physics.js';
 import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, ULTS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
+import { CAM_DELAY } from './replay.js';
 import { Gunplay } from './local/gunplay.js';
 import { Aim } from './local/aim.js';
 import { Ultimate } from './local/ultimate.js';
@@ -116,6 +117,7 @@ export class Local {
   }
   /** spe and ult are missing in Gun Game */
   spawn(p, yaw, pri, spe, ult) {
+    this.G.replay.stop();
     this.ult = ult;
     this.mv.reset(p, yaw);
     this.yaw = yaw;
@@ -194,14 +196,17 @@ export class Local {
       G = this.G,
       mv = this.mv;
     this.pain(dt, me);
+    if (G.replay.step(dt, I.jump || I.fireEdge)) return;
     if (!me?.alive) {
+      this.comeBack(I.jump);
       this.R.final.u.scope.value = this.scoped = 0;
       this.deathCam(dt);
       this.vm.update(dt, { ...UNSEEN, sunDir: this.world.sun });
       return;
     }
-    // after the match you can still look around
-    if (G.phase !== 'play') I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py };
+    // after the match and during the countdown you can still look around
+    if (G.wait) I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py, ads: I.ads, adsEdge: I.adsEdge, slot: I.slot, swap: I.swap };
+    else if (G.phase !== 'play') I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py };
     const S = this.set,
       busy = this.vm.busy,
       act = busy === 'melee' || busy === 'throw' || busy === 'super' || mv.climbing;
@@ -211,7 +216,7 @@ export class Local {
       turned = this.look(dt, I);
     if (this.gift && !act) this.unwrap();
     this.walk(dt, { ...I, ads: this.ads > 0.4, sprint });
-    this.abilities(G.phase === 'play' ? dt : 0, dt, I, act);
+    this.abilities(G.phase === 'play' && !G.wait ? dt : 0, dt, I, act);
     if (!act && I.slot >= 0) this.equip(this.slots[I.slot]);
     else if (!act && I.swap) {
       const L = this.slots.filter(Boolean);
@@ -523,12 +528,28 @@ export class Local {
     this.ch?.stop();
     const p = this.cam.position.clone(),
       dir = this.dir();
-    this.dead = { t: 0, by: b && b.id !== this.G.myId ? b : null, p, dir, look: p.clone().addScaledVector(dir, 6) };
+    this.dead = { t: 0, e, at: this.G.time, by: b && b.id !== this.G.myId ? b : null, p, dir, look: p.clone().addScaledVector(dir, 6) };
     this.sound.play('critkill', { vol: 0.5, rate: 0.6 });
+    if (!this.dead.by || !this.set.killcam) this.dead.cam = 'over';
     this.hud.died(e, b);
     this.bolts = 0;
     this.superT = 0;
     this.input.rumble(1, 1, 250);
+  }
+  /** dead: first the killcam, then back into the match; a jump or a click skips it */
+  comeBack(skip) {
+    const d = this.dead;
+    if (!d || d.went || this.G.phase !== 'play') return;
+    if (skip && d.t > 0.4) d.cam = 'over';
+    if (!d.cam && d.t > CAM_DELAY) d.cam = this.G.replay.killcam(d.e, d.at) ? 'on' : 'over';
+    if (d.cam !== 'over') return;
+    d.went = true;
+    this.req({ k: 'go' });
+  }
+  /** a replay has given the camera back */
+  unwatch() {
+    if (this.dead?.cam === 'on') this.dead.cam = 'over';
+    this.vm.set(this.id, true);
   }
   deathCam(dt) {
     const c = this.cam,

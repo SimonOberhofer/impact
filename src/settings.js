@@ -22,6 +22,7 @@ const DEFAULTS = {
   invert: false,
   rumble: true,
   shake: 1,
+  killcam: true,
   full: true,
   mode: 'ffa',
   bots: 5, // against the computer

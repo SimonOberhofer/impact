@@ -17,6 +17,7 @@ const SLIDERS = [
 const SWITCHES = [
   ['adsToggle', 'Toggle aim'],
   ['autoSprint', 'Always sprint'],
+  ['killcam', 'Killcam'],
   ['full', 'Full screen while playing'],
   ['invert', 'Invert Y axis'],
   ['rumble', 'Controller vibration']
@@ -73,6 +74,7 @@ const CONTROLS = [
   ['Ultimate when charged', k('F'), k('LB') + ' + ' + k('RB')],
   ['Inspect weapon', k('X'), 'D-pad up'],
   ['Scoreboard', k('Tab'), 'View'],
+  ['Skip a replay', k('Space') + ' or left mouse', k('A')],
   ['Chat', k('T'), '']
 ];
 export function buildControls() {

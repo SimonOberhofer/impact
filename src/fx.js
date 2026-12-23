@@ -97,7 +97,7 @@ export class FX {
   }
   spawn(o) {
     const q = this.p[(this.i = (this.i + 1) % MAX)];
-    q.on = true;
+    q.on = !this.mute; // while a replay runs, the live match leaves no sparks in it
     q.p.copy(o.p);
     o.v ? q.v.copy(o.v) : q.v.set(0, 0, 0);
     if (o.d) q.d.copy(o.d);
@@ -134,6 +134,7 @@ export class FX {
     this.dt.needsUpdate = true;
   }
   light(p, r, g, b, v, k = 12, dist = 14) {
+    if (this.mute) return;
     const L = this.lights[this.li++ % 3];
     L.l.position.copy(p);
     L.l.color.setRGB(r, g, b);
@@ -268,6 +269,7 @@ export class FX {
     });
   }
   ball(p, r, c, dur = 0.35) {
+    if (this.mute) return;
     const b = this.balls[this.bi++ % 5];
     b.t = 0;
     b.dur = dur;

@@ -51,6 +51,7 @@ const r = await p.evaluate(
       G.cfg = { mode, bots: 5, skill: n % 3, map, rot: 0 };
       G.openLobby({ name: 'Monkey', color: S.color, pri: 'm4', spe: 'r870', ult: 'slam' });
       G.start();
+      G.wait = 0;
       __reseed();
       play();
       const N = (minutes * 3600) / maps.length;

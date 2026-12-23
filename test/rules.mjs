@@ -12,6 +12,7 @@ await p.evaluate(() => {
   window.__raf = false;
   window.menuMap = NG.world.id;
   document.getElementById('bSolo').click();
+  NG.game.wait = 0;
   NG.show(null);
   document.getElementById('click').hidden = true;
 });

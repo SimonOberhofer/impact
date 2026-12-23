@@ -83,7 +83,8 @@ export class Sound {
     if (!this.ctx || this.ctx.state !== 'running' || this.voices > 54) return null;
     const b = this.buf[name],
       d = o.pos ? Math.hypot(o.pos.x - this.pos[0], o.pos.y - this.pos[1], o.pos.z - this.pos[2]) : 0;
-    if (!b || d > 90 || (o.quiet && d > o.quiet)) return null;
+    // the live match is silent while a replay runs, the sounds of the interface are not
+    if (!b || (this.mute && o.pos) || d > 90 || (o.quiet && d > o.quiet)) return null;
     const x = this.ctx,
       s = x.createBufferSource(),
       g = x.createGain();

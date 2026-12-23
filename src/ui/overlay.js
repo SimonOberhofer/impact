@@ -25,6 +25,14 @@ export class Overlay {
     this.c.height = H * this.d;
     this.view = { W, H, cx: W / 2, cy: H / 2, u };
   }
+  /** takes everything off the screen that belongs to the last fight */
+  wipe() {
+    this.nums = [];
+    this.marks = [];
+    this.dirs = [];
+    this.skulls = [];
+    this.vitals.splinters.length = 0;
+  }
   clear() {
     this.x.setTransform(this.d, 0, 0, this.d, 0, 0);
     this.x.clearRect(0, 0, this.view.W, this.view.H);
@@ -89,11 +97,16 @@ export class Overlay {
     const G = this.game,
       me = G.me;
     if (G.phase !== 'play' && G.phase !== 'end') return;
+    const eye = G.replay.eye;
+    if (G.replay.clip) {
+      if (eye.w) this.reticle.draw(this.x, this.view, eye, this.cam, dt);
+      return this.hitMarks(dt);
+    }
     if (me) {
       this.plates(me);
       this.heavy();
       this.objective.draw(this.x, this.view, this);
-      if (me.alive) this.reticle.draw(this.x, this.view, this.local, this.cam, dt);
+      if (me.alive && G.phase === 'play' && !G.wait) this.reticle.draw(this.x, this.view, this.local, this.cam, dt);
     }
     this.vitals.drawSplinters(this.x, this.view, dt);
     this.hitMarks(dt);
@@ -125,6 +138,15 @@ export class Overlay {
       x.shadowColor = 'rgba(0,0,0,.7)';
       x.shadowBlur = 5;
       x.fillText(p.name, q[0], q[1] - 9 * u);
+      if (en && p.against(me.id).run) {
+        // this one still owes you
+        const w = x.measureText(p.name).width;
+        x.save();
+        x.translate(q[0] - w / 2 - 12 * u, q[1] - 14 * u);
+        x.scale(0.62 * u, 0.62 * u);
+        x.fill(SKULL, 'evenodd');
+        x.restore();
+      }
       x.shadowBlur = 0;
       if (en || dist < 25) {
         const w = 62 * u,

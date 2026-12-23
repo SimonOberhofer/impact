@@ -187,7 +187,7 @@ async function boot() {
     busy(false);
   };
   const leaveMatch = () => {
-    for (const id of ['top', 'board', 'dead', 'click']) $(id).hidden = true;
+    for (const id of ['top', 'board', 'dead', 'cam', 'click']) $(id).hidden = true;
     result = null;
     menu.announce(null);
     hud.clear();
@@ -247,7 +247,6 @@ async function boot() {
         menu.show(null);
         capture();
       }
-      sound.play('start', { vol: 0.8 });
       big(world.def.name, `${game.mode.name}. ${game.mode.desc}`);
     },
     onEnd(w) {
@@ -283,12 +282,17 @@ async function boot() {
     captured({ z, t, by }) {
       const ours = t === game.me?.team;
       if (by.includes(game.myId)) {
-        hud.award([[`Zone ${LETTERS[z]} taken`, 100]]);
+        hud.award('Captured', `Zone ${LETTERS[z]}`, 100);
         local.sup = Math.min(1, local.sup + 0.06);
       } else hud.toast(`${ours ? 'We have' : 'They have'} ${LETTERS[z]}`, '');
       sound.play(ours ? 'medal' : 'heavy', { vol: 0.45, wet: 0.2, vary: 0 });
     },
     feed: (e, v, b) => hud.feed(e, v, b),
+    /** a replay begins (see Hud.replay) or ends (null) */
+    replay(r) {
+      hud.replay(r);
+      if (result) menu.announce(r ? null : result.text);
+    },
     points(a, b) {
       hud.points(a, b);
       local.sup = Math.min(1, local.sup + 0.03);
@@ -387,12 +391,13 @@ async function boot() {
     world.update(dt);
     const I = step(dt, true),
       play = inMatch();
-    R.vmVisible = play && !!game.me?.alive;
+    R.vmVisible = play && (!!game.replay.clip || !!game.me?.alive);
     hud.draw(dt);
     if (!play) menuView(dt);
     stage.rackUp(dt, menu.screen === 'loadout');
     fx.update(dt);
-    const board = play && menu.screen === null && (I.score || result);
+    const board = play && menu.screen === null && (I.score || (result && !game.replay.busy));
+    $('board').classList.toggle('res', !!result);
     if (board) hud.txt('board', boardHtml(game, net, hud, result), true);
     $('board').hidden = !board;
     menu.frame(dt);
@@ -467,7 +472,7 @@ async function boot() {
         step(dt, true);
         fx.update(dt);
         hud.draw(dt);
-        R.vmVisible = !!game.me?.alive;
+        R.vmVisible = !!game.replay.clip || !!game.me?.alive;
         R.render(dt);
       }
     };

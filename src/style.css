@@ -94,7 +94,8 @@ kbd {
 #top,
 #feed,
 #points,
-#medal,
+#count,
+#cam,
 #toast,
 #notes,
 #dead,
@@ -476,45 +477,97 @@ body.e #goal,
     opacity: 0;
   }
 }
-#medal {
+/* the slanted plates used for medals and replay titles, dark, or white for the big ones; same cut as the kill feed */
+#ptm {
+  display: flex;
+  gap: calc(4 * var(--u));
+  margin-top: calc(7 * var(--u));
+}
+.chip {
+  display: inline-block;
+  padding: calc(3 * var(--u)) calc(15 * var(--u));
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--white);
+  font-size: calc(15 * var(--u));
+  line-height: 1.35;
+  font-weight: 700;
+  text-shadow: none;
+  clip-path: polygon(calc(8 * var(--u)) 0, 100% 0, calc(100% - 8 * var(--u)) 100%, 0 100%);
+  animation: feed 0.22s var(--slam) both;
+}
+.chip.big {
+  background: var(--white);
+  color: var(--black);
+  font-weight: 800;
+}
+.chip:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.chip:nth-child(3) {
+  animation-delay: 0.14s;
+}
+#count {
   left: 0;
   right: 0;
-  top: 21%;
+  top: 50%;
+  margin-top: calc(-100 * var(--u));
   text-align: center;
   opacity: 0;
-  font-size: calc(32 * var(--u));
+  font-size: calc(200 * var(--u));
   line-height: 1;
   font-weight: 900;
-  font-stretch: 100%;
 }
-#medal.on {
-  animation: med 0.95s both;
+#count.on {
+  animation: count 0.98s both;
 }
-#medal.big {
-  font-size: calc(48 * var(--u));
+#count.go {
+  text-transform: uppercase;
+  animation-duration: 0.6s;
 }
-@keyframes med {
+@keyframes count {
   0% {
     opacity: 0;
     font-stretch: 150%;
-    transform: scale(1.6);
+    transform: scale(1.5);
   }
-  16% {
+  14% {
     opacity: 1;
-    font-stretch: 78%;
+    font-stretch: 100%;
     transform: none;
   }
-  28% {
-    font-stretch: 100%;
-  }
-  78% {
+  60% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    font-stretch: 100%;
-    transform: translateY(-10px);
+    font-stretch: 50%;
   }
+}
+#cam {
+  left: 0;
+  right: 0;
+  top: 11%;
+  display: grid;
+  justify-items: center;
+  gap: calc(4 * var(--u));
+  font-size: calc(17 * var(--u));
+}
+#cam b {
+  font-size: calc(52 * var(--u));
+  line-height: 1.1;
+  font-weight: 900;
+  font-stretch: 110%;
+}
+#cam i {
+  font-style: normal;
+  color: #d5d8dc;
+}
+#cam.best i {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 8%;
+  text-align: center;
 }
 #toast {
   left: 0;
@@ -591,6 +644,32 @@ body:has(#dead:not([hidden])) #points {
 #deadT b {
   font-weight: 900;
 }
+#deadV {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: calc(4 * var(--u)) calc(8 * var(--u));
+  margin-top: calc(10 * var(--u));
+}
+#deadV b {
+  min-width: calc(34 * var(--u));
+  padding: 0 calc(8 * var(--u));
+  background: rgba(0, 0, 0, 0.6);
+  font-size: calc(22 * var(--u));
+  line-height: 1.35;
+  font-weight: 900;
+  clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
+}
+#deadV b.on {
+  background: var(--white);
+  color: var(--black);
+  text-shadow: none;
+}
+#deadV small {
+  flex-basis: 100%;
+  font-size: calc(15 * var(--u));
+}
 #dead i {
   display: block;
   width: calc(220 * var(--u));
@@ -652,62 +731,114 @@ body:has(#dead:not([hidden])) #points {
 }
 #board {
   left: 50%;
-  top: 54%;
+  top: 52%;
   transform: translate(-50%, -50%);
-  width: min(780px, 92vw);
-  background: var(--panel);
-  padding: 22px 34px 26px;
+  width: min(calc(860 * var(--u)), 94vw);
+  background: rgba(11, 11, 12, 0.92);
+  padding: calc(20 * var(--u)) calc(30 * var(--u)) calc(24 * var(--u));
   text-shadow: none;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%);
 }
-#board h2 {
-  font-size: 32px;
-  margin: 0 0 12px;
+/* after the match the result stands above and the vote for the next map below */
+#board.res {
+  top: 24.5vh;
+  transform: translate(-50%, 0);
 }
-#board h2 small {
-  font-size: 16px;
+/* nothing shines through the scoreboard */
+body:has(#board:not([hidden])) :is(#dead, #points, #big, #count, #toast) {
+  visibility: hidden;
+}
+#board h2 {
+  display: flex;
+  align-items: baseline;
+  gap: calc(14 * var(--u));
+  font-size: calc(30 * var(--u));
+  margin: 0 0 calc(8 * var(--u));
+}
+#board h2 small,
+#board h2 em {
+  font-size: calc(16 * var(--u));
+  font-style: normal;
   font-weight: 500;
   color: var(--grey);
-  margin-left: 14px;
+}
+#board h2 em {
+  margin-left: auto;
 }
 #board p {
-  margin-top: 12px;
+  margin-top: calc(10 * var(--u));
+  font-size: calc(15 * var(--u));
   color: var(--grey);
 }
 table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 17px;
+  border-collapse: separate;
+  border-spacing: 0 calc(3 * var(--u));
+  font-size: calc(17 * var(--u));
+  font-variant-numeric: tabular-nums;
 }
 th {
   text-align: right;
   color: var(--grey);
   font-weight: 500;
-  font-size: 14px;
+  font-size: calc(14 * var(--u));
 }
 th:first-child,
 td:first-child {
   text-align: left;
-  padding-left: 10px;
+  padding-left: calc(10 * var(--u));
 }
 td:last-child,
 th:last-child {
-  padding-right: 10px;
+  padding-right: calc(12 * var(--u));
 }
 td {
   text-align: right;
-  padding: 5px 0;
-  font-weight: 600;
+  padding: calc(4 * var(--u)) 0;
+  font-weight: 500;
+}
+td b {
+  font-weight: 800;
+}
+td:first-child {
+  font-weight: 700;
+}
+td small {
+  margin-left: calc(10 * var(--u));
+  font-size: calc(13 * var(--u));
+  font-weight: 500;
+  color: var(--grey);
 }
 td .sw {
-  margin-right: 10px;
+  margin-right: calc(10 * var(--u));
 }
-tr.me td {
-  background: var(--white);
+td .ic {
+  display: inline-block;
+  width: calc(13 * var(--u));
+  height: calc(13 * var(--u));
+  margin-right: calc(6 * var(--u));
+  vertical-align: -0.1em;
+}
+/* how close everybody is to the goal */
+tr[style] {
+  background: linear-gradient(rgba(245, 246, 247, 0.13), rgba(245, 246, 247, 0.13)) 0 / var(--p) 100% no-repeat rgba(245, 246, 247, 0.04);
+}
+tr.out td {
+  opacity: 0.45;
+}
+tr.me {
+  background: linear-gradient(var(--white), var(--white)) 0 / var(--p) 100% no-repeat #cfd2d6;
+}
+tr.me td,
+tr.me small {
   color: var(--black);
 }
+tr.me.out td {
+  opacity: 0.7;
+}
 tr.dv td {
-  padding-top: 14px;
+  padding-top: calc(10 * var(--u));
+  font-size: calc(21 * var(--u));
   font-weight: 800;
 }
 
@@ -740,8 +871,8 @@ body.m:not(:has(#home:not([hidden]))) #title {
   height: 13vh;
 }
 body.e:not(.m) #title {
-  left: 20vw;
-  width: 60vw;
+  left: calc(50vw - 330 * var(--u));
+  width: calc(660 * var(--u));
   height: 17vh;
   top: 7vh;
   pointer-events: none;

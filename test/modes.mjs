@@ -76,7 +76,8 @@ const gun = async () => {
     G.kill(A, me, 'python', false);
     check(G.phase === 'end', 'a kill with the last weapon wins');
     check(me.pri === 'm4' && me.spe === 'r870', 'the own loadout is untouched');
-    run(9);
+    for (let i = 0; i < 30 && G.phase !== 'play'; i++) run(1);
+    run(0.5);
     check(G.phase === 'play' && me.score === 0 && L.id === 'mp5', 'the next round starts at the bottom');
   });
   await done(o);
