@@ -8,7 +8,7 @@ import { actOf } from './game/acts.js';
 import { geos, rimMat, HAND } from './avatar/body.js';
 import { holdOf } from './avatar/holds.js';
 import { Action } from './avatar/action.js';
-import { V, angDiff, clamp, damp, lerp, rnd, smooth, Spring } from './util.js';
+import { V, angDiff, clamp, damp, lerp, rnd, times, smooth, Spring } from './util.js';
 
 let NADE;
 const THIGH = 0.43,
@@ -181,7 +181,13 @@ export class Avatar {
       this.hz.kick(-r * k * (crit ? 14 : 4) + rnd(-2, 2));
     }
     this.flash = 1;
-    this.fc = shield ? [0.25, 0.9, 1.1] : crit ? [1.6, 0.9, 0.2] : [1.2, 0.35, 0.15];
+    this.fc = shield ? [0.2, 0.75, 0.95] : crit ? [1.6, 0.9, 0.2] : [1.2, 0.35, 0.15];
+    this.glow();
+  }
+  /** the colour of a hit all over the soldier */
+  glow() {
+    const f = this.flash * this.flash;
+    if (this.fc) this.u.fl.value.setRGB(...this.fc).multiplyScalar(f);
   }
   shoot() {
     const { vm } = WEAPONS[this.gid],
@@ -207,11 +213,15 @@ export class Avatar {
   muzzle(out = V()) {
     return out.copy(this.gun.muzzle).applyMatrix4(this.gun.group.matrixWorld);
   }
+  /** break into tumbling armour pieces, after a blink in which the soldier stands still in white: that is where a kill hits home */
   shatter(dir, force, world, crit, fx) {
-    // break into tumbling armour pieces
+    this.flash = 1;
+    this.fc = crit ? [2.6, 2.6, 2.7] : [1.7, 1.5, 1.4];
+    this.glow();
     this.g.updateMatrixWorld(true);
     this.debris = {
       t: 0,
+      hold: crit ? 0.07 : 0.04,
       w: world,
       fx: crit ? fx : null,
       L: [...Object.entries(this.b), ['gun', this.gunH]].map(([n, o]) => {
@@ -250,9 +260,9 @@ export class Avatar {
   }
   /** s: the state of a player, see zero() in game/player.js; `calm` lets the weapon hang while standing in the menu */
   update(dt, s, visible = true) {
-    this.flash = Math.max(0, this.flash - dt * 7);
-    const f = this.flash;
-    this.fc ? this.u.fl.value.setRGB(this.fc[0] * f, this.fc[1] * f, this.fc[2] * f) : 0;
+    // gone before the next bullet of an automatic weapon arrives, so that every single hit shows
+    if (!(this.debris?.t < this.debris?.hold)) this.flash = Math.max(0, this.flash - dt * 11);
+    this.glow();
     if (this.debris) return this.tumble(dt);
     this.g.visible = visible;
     if (!visible) return;
@@ -590,6 +600,7 @@ export class Avatar {
   tumble(dt) {
     const D = this.debris;
     D.t += dt;
+    if (D.t < D.hold) dt = 0;
     const k = clamp(1 - (D.t - 1.1) / 0.6, 0, 1);
     for (const d of D.L) {
       d.v.y -= 15 * dt;
@@ -608,7 +619,7 @@ export class Avatar {
         d.q.premultiply(q1);
       }
       if (D.fx && d.n === 'head' && !d.g && D.t < 0.9)
-        for (let i = 0; i < 2; i++)
+        for (let i = times(120 * dt); i > 0; i--)
           D.fx.spawn({
             p: d.p.clone(),
             v: V(rnd(-0.6, 0.6), rnd(-0.4, 0.8), rnd(-0.6, 0.6)),

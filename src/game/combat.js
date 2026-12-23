@@ -15,8 +15,9 @@ export const Combat = {
   },
   /** a body that breaks into pieces; the player at this machine has none */
   fallApart(av, s, who, e) {
-    if (e.w !== 'fall') this.fx.death(chestOf(s), this.rgb(who), e.c);
-    av?.shatter(V(...e.q), WEAPONS[e.w]?.force ?? FORCE[e.w] ?? 4, this.world.col, e.c, this.fx);
+    const dir = V(...e.q);
+    if (e.w !== 'fall') this.fx.death(chestOf(s), this.rgb(who), e.c, dir);
+    av?.shatter(dir, WEAPONS[e.w]?.force ?? FORCE[e.w] ?? 4, this.world.col, e.c, this.fx);
   },
   /** flash, tracers, impacts and sound of a shot from the muzzle m */
   shotFx(m, e) {

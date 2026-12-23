@@ -437,8 +437,8 @@ export class Bot {
         setAct(s, 'rshell'); // one after the other
       }
     } else if (w.mode === 'blade') return;
-    else if (left <= 0 && this.w !== HEAVY) start(w.shell ? 1.6 : w.reloadE, 'reloadE');
-    else if (!T && left < w.mag * 0.6) start(w.shell ? 1.2 : w.reload, 'reload');
+    else if (left <= 0 && this.w !== HEAVY) start(w.shell ? 4 * w.shell : w.reloadE, 'reloadE');
+    else if (!T && left < w.mag * 0.6) start(w.shell ? 3 * w.shell : w.reload, 'reload');
   }
   /** knocked or stepped over an edge: steer back to where there was ground, with the second jump if it is left */
   stayOnMap(inp, go) {

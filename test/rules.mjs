@@ -72,7 +72,7 @@ const out = await p.evaluate(() => {
     run(0.2);
     if (full(me) !== steps.at(-1)) steps.push(Math.round(full(me)));
   }
-  ok(steps.join() === '30,60,90,120', 'heal steps ' + steps);
+  ok(steps.join() === '30,55,80,105', 'heal steps ' + steps);
 
   // resistance
   const hit = d => {

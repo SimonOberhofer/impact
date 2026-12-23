@@ -3,15 +3,13 @@
 import * as THREE from 'three';
 import { clipOf, track, Z } from '../weapons/clips.js';
 import { trackHand } from '../weapons/hands.js';
-import { WEAPONS } from '../weapons/data.js';
+import { WEAPONS, clipTime } from '../weapons/data.js';
 import { V, damp } from '../util.js';
 
 const D = Math.PI / 180,
   E = new THREE.Euler(0, 0, 0, 'YXZ'),
   o = [...Z];
-/** seconds a clip takes, as long as nothing speeds it up */
-const lasts = (w, name, c) =>
-  ({ reload: w.reload, reloadE: w.reloadE, rin: w.reloadIn, rshell: w.shell, rout: w.reloadOut, routp: 0.55, draw: w.equip })[name] || c.dur || 1;
+const lasts = (w, name, c) => clipTime(w, name) || c.dur || 1;
 /** clips that need the weapon in front of the chest instead of at the shoulder */
 const WORK = new Set(['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect']);
 /**

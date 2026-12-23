@@ -1,6 +1,6 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
-import { V, clamp, lerp, smooth, rnd } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, FLASHCOL } from '../weapons/data.js';
+import { V, clamp, lerp, smooth, rnd, times } from '../util.js';
+import { WEAPONS, BLADE_CLIPS, FLASHCOL, clipTime } from '../weapons/data.js';
 import { surfaceOf } from '../theme.js';
 import { chestOf } from '../game/player.js';
 const D = Math.PI / 180;
@@ -48,7 +48,8 @@ export const Gunplay = {
       i = this.it;
     if (i.mag >= w.mag || i.res <= 0 || this.stopShell) {
       this.stopShell = false;
-      this.vm.play(this.empty ? 'routp' : 'rout', this.empty ? 0.55 : w.reloadOut);
+      const out = this.empty ? 'routp' : 'rout';
+      this.vm.play(out, clipTime(w, out));
       this.empty = false;
     } else this.vm.play('rshell', w.shell * this.quick, () => this.shellIn());
   },
@@ -253,11 +254,16 @@ export const Gunplay = {
       this.heat = clamp(this.heat + (this.onTarget ? 1 : -1.6) * (60 / w.rpm / w.rampTime), 0, 1);
     }
   },
+  /** in automatic fire the weapon climbs and then sways from side to side, the same way every time, so it can be learned */
   kick(k) {
     const w = this.w,
+      auto = w.mode === 'auto',
+      row = (this.row = this.t - (this.kickT ?? -9) > 0.25 ? 0 : this.row + 1),
+      side = auto ? 0.6 * Math.sin(row * 0.5) + rnd(-0.35, 0.35) : rnd(-1, 1),
       a = lerp(1, 0.82, this.ads) * k;
+    this.kickT = this.t;
     this.recT[0] += w.kick[0] * D * a * rnd(0.92, 1.08);
-    this.recT[1] += w.kick[1] * D * a * rnd(-1, 1);
+    this.recT[1] += w.kick[1] * D * a * side;
     this.recHold = this.t + 0.045;
     this.shake = Math.min(1, this.shake + 0.24 * w.shake);
     this.fovK.kick(w.shake * -5);
@@ -266,6 +272,25 @@ export const Gunplay = {
       this.sw[0].kick(rnd(-0.6, 0.6) * w.shake);
     }
     this.input.rumble(0.35 * w.shake, 0.5 * w.shake, 50 + 40 * w.shake);
+  },
+  /** a hot barrel smokes for a moment once the trigger is released */
+  smoulder(dt) {
+    const hot = this.vm.heat - 0.3;
+    if (hot <= 0 || this.t < this.next + 0.1 || this.scoped > 0.3 || this.w.mode === 'blade' || this.vm.busy) return;
+    const m = this.vm.muzzleWorld(this.cam);
+    for (let i = times(40 * dt); i > 0; i--)
+      this.fx.spawn({
+        p: m,
+        v: V(rnd(-0.06, 0.06), rnd(0.35, 0.6), rnd(-0.06, 0.06)),
+        life: rnd(0.5, 0.9),
+        r: 0.5,
+        g: 0.5,
+        b: 0.52,
+        a: Math.min(0.16, hot * 0.4),
+        s0: 0.008,
+        s1: 0.05,
+        k: 2
+      });
   },
   fire() {
     const w = this.w,
@@ -374,8 +399,10 @@ export const Gunplay = {
       this.input.rumble(0.2, 0.4, 60);
     }
   },
+  /** run: kills just before this one, every one of them adds to it */
   killFeel(c, run) {
-    const S = this.sound;
+    const S = this.sound,
+      more = 1 + 0.1 * clamp(run, 0, 5);
     // the shot keeps its crack, then steps back for a moment so that the kill is what you hear
     S.duck();
     S.play(c ? 'critkill' : 'kill', { vol: 0.9, wet: 0.1, vary: 0.01, front: true });
@@ -388,9 +415,9 @@ export const Gunplay = {
       delay: 0.05,
       front: true
     });
-    this.hud.mark(c ? 'killc' : 'kill');
-    this.shake = Math.min(1, this.shake + (c ? 0.2 : 0.12));
-    this.fovK.kick(c ? -9 : -5);
+    this.hud.mark(c ? 'killc' : 'kill', more);
+    this.shake = Math.min(1, this.shake + (c ? 0.24 : 0.12) * more);
+    this.fovK.kick((c ? -11 : -5) * more);
     this.R.final.u.kill.value = this.killV = c ? 1 : 0.6;
     this.input.rumble(0.6, c ? 0.8 : 0.4, 110);
   },
