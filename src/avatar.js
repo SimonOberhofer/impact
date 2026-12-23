@@ -49,6 +49,21 @@ function stride(a, duty) {
   const v = (0.9 * (1 - duty)) / duty;
   return { x: -1 + 2 * smooth(u) - v * u * (1 - u) * (1 - 2 * u), y: Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 1.4), r };
 }
+/** where the shoulder joint sits on the chest */
+const SHOULDER = V(0.222, 0.33, 0);
+/**
+ * A free arm on the run, from the chest: it swings from the shoulder with the elbow bent, more so in front.
+ * w: side, a: 1 in front .. -1 behind. p: the place of the fist, dir: where the forearm points, up: how far that is above level
+ */
+function pump(w, a) {
+  const upper = -0.2 + 0.65 * a,
+    fore = upper + 1.5 + 0.25 * a,
+    dir = V(-w * (0.24 + 0.2 * a), -Math.cos(fore), -Math.sin(fore)).normalize(),
+    p = V(w * 0.16, -Math.cos(upper), -Math.sin(upper))
+      .setLength(UPPER)
+      .addScaledVector(dir, FORE + 0.085);
+  return { p: p.add(V(w * SHOULDER.x, SHOULDER.y, 0)), dir, up: fore - Math.PI / 2 };
+}
 /** the most a shoulder comes out towards a hand that is too far away */
 const SHRUG = 0.03;
 
@@ -128,6 +143,10 @@ export class Avatar {
     this.mats.team.color.copy(k);
     this.mats.team.emissive.copy(k).multiplyScalar(0.14);
     this.u.rim.value.copy(rim ? new THREE.Color(rim) : k).multiplyScalar(0.35);
+  }
+  /** the weapon needs one hand only */
+  get single() {
+    return this.gid === 'python' || !!this.gun.hold.free;
   }
   setGun(id) {
     if (this.gid === id) return;
@@ -314,13 +333,16 @@ export class Avatar {
     this.lean = 0.06 + 0.16 * S.sprint + 0.1 * S.crouch - 0.5 * S.slide - (S.lz * 0.008 + clamp(S.az * 0.03, -0.1, 0.1)) * (1 - S.slide);
     // running throws the weight from one leg to the other, a bend is taken leaning in
     const roll = -S.lx * 0.016 - clamp(S.ax * 0.03, -0.1, 0.1) + S.turn * S.spd * 0.0016 * k - Math.sin(ph) * 0.03 * S.sprint * k,
-      swing = Math.sin(ph) * (0.1 + 0.1 * S.sprint) * k,
+      // the arms and the shoulders go against the legs: 1 when the left foot is in front, and the right arm with it
+      stroke = Math.cos(ph + 0.35),
+      swing = stroke * (0.1 + 0.1 * S.sprint) * k,
       bob = Math.cos(ph * 2) * (0.016 + 0.014 * S.sprint) * k,
       y = 0.92 - 0.42 * S.crouch - 0.1 * S.slide + bob + dip * 0.7,
       z = 0.02 + 0.1 * S.crouch;
     const P = this.b.pelvis,
       C = this.b.chest;
     this.swing = swing;
+    this.stroke = stroke;
     // the hips turn towards the way the legs go and sink a little on the run; the back makes up for it
     P.position.set(
       Math.sin(this.t * 0.6) * 0.012 * stand,
@@ -329,11 +351,9 @@ export class Avatar {
     );
     turned(-this.lean * 0.45, S.legs * 0.6 - swing, roll + Math.sin(ph) * 0.05 * k, P.quaternion);
     C.position.set(P.position.x * 0.5, y + 0.09 + breath * 0.0025 * stand, z);
-    this.tilt = clamp(
-      -this.lean - Math.cos(ph * 2 - 0.6) * 0.03 * S.sprint * k + s.pitch * 0.35 - clamp(this.fx1.x, -0.45, 0.45) + breath * 0.006 * stand,
-      -0.95,
-      0.95
-    );
+    this.nod = -Math.cos(ph * 2 - 0.6) * 0.03 * S.sprint * k;
+    this.roll = roll;
+    this.tilt = clamp(-this.lean + this.nod + s.pitch * 0.35 - clamp(this.fx1.x, -0.45, 0.45) + breath * 0.006 * stand, -0.95, 0.95);
     const side = roll + clamp(this.fz1.x, -0.4, 0.4),
       blade = hold.blade * (1 - 0.45 * S.sprint) * (1 - 0.4 * S.calm);
     turned(this.tilt, -blade * (1 - S.climb) + swing * 1.5 + this.action.arm.turn, side, C.quaternion);
@@ -458,17 +478,19 @@ export class Avatar {
       p.lerp(V(x, y, z).applyQuaternion(this.trunk).add(base), k);
       q.slerp(turned(rx + s.pitch * look, ry, rz, q1), k);
     };
+    if (h.low) carry(h.low, 1 - S.aim, 0.5);
     carry(h.rest, S.calm * (1 - work), 0);
     if (S.sprint > 0.004) {
       const [x, y, z, rx, ry, rz] = h.run,
-        a = Math.sin(ph),
-        b = Math.cos(ph * 2),
-        one = this.gid === 'python' || h.free ? 1 : 0; // one hand is enough: the arms pump
-      carry(
-        [x - a * 0.03, y + b * 0.018 + one * a * 0.05, z + one * a * 0.17, rx + b * 0.04 + one * (0.25 + a * 0.35), ry + a * 0.1, rz + a * 0.05],
-        S.sprint,
-        0.25
-      );
+        a = this.stroke,
+        b = Math.cos(ph * 2);
+      if (this.single) {
+        // one hand is enough for it, so the arms run along
+        const { p: at, up } = pump(1, a),
+          k = S.sprint;
+        p.lerp(at.applyQuaternion(this.b.chest.quaternion).add(base), k);
+        q.slerp(turned(rx + up, ry, rz, q1), k);
+      } else carry([x - a * 0.03, y + b * 0.018, z, rx + b * 0.04, ry + a * 0.1, rz + a * 0.05], S.sprint, 0.25);
     }
     carry(h.work, work * 0.85, 0.5);
     carry([0.22, 0.02, -0.16, -1.1, 0.3, 0], S.climb, 0);
@@ -502,19 +524,21 @@ export class Avatar {
       work = this.action.work,
       near = S.aim * (1 - S.sprint) * (1 - work),
       idle = Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1) * (1 - S.go) * (1 - S.aim),
-      ph = this.phase * Math.PI * 2,
-      // on the run it nods with every step, a moment after the chest, and gives in to the swing of the shoulders
-      run = S.go * (1 - S.air) * (0.25 + 0.75 * S.sprint) * (1 - near);
-    H.position
-      .set(Math.sin(ph - 0.5) * 0.012 * run, 0.56 + Math.cos(ph * 2 - 0.9) * 0.008 * run, -0.015)
-      .applyQuaternion(this.trunk)
-      .add(C.position);
+      loose = 1 - near;
+    // it sits on the chest: leaning, swinging and nodding go through to it, the neck only takes back a part
     turned(
-      s.pitch * 0.85 - clamp(this.hx.x, -0.9, 0.9) - 0.3 * work - 0.1 * near + 0.05 * S.sprint - Math.cos(ph * 2 - 1.3) * 0.075 * run,
-      0.12 * work + idle * 0.3 * (0.4 + S.calm) + this.swing * 0.55 * run,
-      clamp(this.hz.x, -0.7, 0.7) - 0.17 * near - Math.sin(ph - 0.7) * 0.055 * run,
+      s.pitch * 0.85 - clamp(this.hx.x, -0.9, 0.9) - 0.3 * work - 0.1 * near + (this.nod - this.lean * 0.4) * loose,
+      0.12 * work + idle * 0.3 * (0.4 + S.calm) + this.swing * loose,
+      clamp(this.hz.x, -0.7, 0.7) - 0.17 * near + this.roll * loose,
       H.quaternion
     );
+    // it turns around the base of the neck, not around itself, and the neck bends half as far
+    q1.copy(this.trunk).slerp(H.quaternion, 0.5);
+    H.position
+      .set(0, 0.42, 0)
+      .applyQuaternion(this.trunk)
+      .add(C.position)
+      .add(V(0, 0.14, -0.015).applyQuaternion(q1));
     if (near < 0.01) return;
     // from the eye to the line through the sight
     const m = this.gun,
@@ -529,12 +553,24 @@ export class Avatar {
       A = this.action,
       C = this.b.chest,
       G = this.gunH,
-      ph = this.phase * Math.PI * 2,
       guard = this.gun.hold.free,
-      free = guard ? 1 : this.gid === 'python' ? S.sprint * (1 - A.work) : 0,
-      pump = Math.sin(ph) * (guard ? S.sprint : 1),
-      fistAt = V(-0.27, 0.08 - pump * 0.05, -0.2 - pump * 0.19);
-    if (guard) fistAt.lerp(V(guard[0], guard[1] - 0.24 * S.calm, guard[2] + 0.18 * S.calm), 1 - S.sprint);
+      run = this.single ? S.sprint * (1 - A.work) : 0,
+      free = guard ? 1 : run,
+      { p: fistAt, dir: fistTo } = pump(-1, -this.stroke);
+    fistAt.applyQuaternion(C.quaternion);
+    fistTo.applyQuaternion(C.quaternion);
+    if (guard) {
+      const at = V(guard[0], guard[1] - 0.24 * S.calm, guard[2] + 0.18 * S.calm).applyQuaternion(this.trunk);
+      fistTo.lerp(
+        at
+          .clone()
+          .sub(V(-SHOULDER.x, SHOULDER.y - 0.2, 0.05).applyQuaternion(C.quaternion))
+          .normalize(),
+        1 - run
+      );
+      fistAt.lerp(at, 1 - run);
+    }
+    fistAt.add(C.position);
     for (const [n, w] of [
       ['L', -1],
       ['R', 1]
@@ -543,7 +579,7 @@ export class Avatar {
         hand = this.hands[n],
         at = right ? A.rh : A.lh,
         k = hand.live ? 1 - Math.exp(-(A.moved & (right ? 2 : 1) ? 45 : 22) * dt) : 1,
-        sh = V(w * 0.222, 0.33 + (right ? 0.015 : 0.01) * S.aim, 0)
+        sh = V(w * SHOULDER.x, SHOULDER.y + (right ? 0.015 : 0.01) * S.aim, 0)
           .applyQuaternion(C.quaternion)
           .add(C.position);
       hand.live = true;
@@ -553,13 +589,13 @@ export class Avatar {
         q = G.quaternion.clone().multiply(hand.q),
         elbow = V(w * (right ? 0.62 : 0.5), -1, right ? 0.12 : 0.05);
       // away from the weapon: punching, throwing, holding on to a ledge
-      const go = (k, to, post) => {
+      const go = (k, to, post, dir = to.clone().sub(sh)) => {
         if (k < 0.01) return;
         p.lerp(to, k);
-        q.slerp(fist(to.clone().sub(sh).normalize(), post, q2), k);
+        q.slerp(fist(dir.normalize(), post, q2), k);
       };
       if (!right) {
-        go(free, fistAt.applyQuaternion(this.trunk).add(C.position), Y);
+        go(free, fistAt, V(0.35, 1, 0), fistTo);
         go(A.arm.k, A.arm.p.clone().applyQuaternion(this.trunk).add(C.position), A.arm.held ? Y : V(0.3, 1, 0));
       }
       go(S.climb, V(w * 0.2, 1.62, -0.36), V(-1, 0, 0.001));
@@ -582,6 +618,7 @@ export class Avatar {
         p.addScaledVector(way, -bring);
         goal.addScaledVector(way, -bring);
       }
+      elbow.lerp(V(w * 0.3, -0.5, 1), run); // behind the body while the arms swing
       elbow.lerp(V(w, 0.1, 0.3), S.climb);
       if (!right) elbow.lerp(V(-1, -0.35, 0.35), A.arm.k);
       // the elbow swings round, it does not jump from one side of the arm to the other

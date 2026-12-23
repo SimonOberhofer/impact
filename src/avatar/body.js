@@ -6,7 +6,7 @@ import { gloveGeo, knuckleGeo, WRIST } from '../weapons/hands.js';
 import { band, box, cable, folds, loft, plate, sculpt, setDetail, strap, wrinkle } from './shape.js';
 import { occlude } from './occlude.js';
 import { BONES, FIT, FORE, SIDES, UPPER } from './skeleton.js';
-import { clamp, smooth } from '../util.js';
+import { clamp, lerp, smooth } from '../util.js';
 
 /** gloves are a little larger than in the first person, to go with the thick sleeves */
 export const HAND = 1.1;
@@ -104,7 +104,7 @@ export function geos(far = false) {
   setDetail(far ? 0.5 : 1);
   hips(add);
   torso(add, cloth);
-  head(add);
+  head(add, cloth);
   for (const [n, s] of SIDES) {
     sleeve(cloth, n, s);
     arm(add, n, s);
@@ -159,9 +159,8 @@ function torso(add, cloth) {
     ).translate(0, 1.01, 0.02),
     p => blend(p.y, 0.97, 1.08, 'pelvis', 'chest')
   );
-  // the balaclava runs into the collar in loose turns
-  add(
-    'chest',
+  // the balaclava runs into the collar in loose turns; both bend with the neck
+  cloth(
     'mask',
     loft(
       [
@@ -174,7 +173,8 @@ function torso(add, cloth) {
         [0.474, 0.06, 0.06]
       ],
       { n: 26, m: 18, fold: (a, y) => 0.006 * Math.sin(a * 2.2 + y * 130) + 0.003 * Math.sin(a * 5 - y * 90) }
-    )
+    ).applyMatrix4(FIT.chest.matrix),
+    neck
   );
   // plate carrier: plates with cut corners, a wide belt that joins them, straps over the shoulders
   const front = [
@@ -229,11 +229,12 @@ function torso(add, cloth) {
   add('chest', 'gear', new THREE.CylinderGeometry(0.004, 0.0055, 0.15, 6).translate(-0.17, 0.35, -0.08));
 }
 
-function head(add) {
+/** the neck lies between the chest and the head */
+const neck = p => blend(p.y, 1.385, 1.5, 'chest', 'head');
+function head(add, cloth) {
   // balaclava: brow, nose and chin show through the cloth
   const bell = (x, s) => Math.exp(-(x * x) / (2 * s * s));
-  add(
-    'head',
+  cloth(
     'mask',
     sculpt(
       loft(
@@ -255,7 +256,8 @@ function head(add) {
         p.z -=
           0.024 * down * bell(p.x, 0.0125) + 0.007 * bell(p.x, 0.022) * bell(p.y + 0.114, 0.011) + 0.004 * bell(p.x, 0.03) * bell(p.y + 0.082, 0.009);
       }
-    )
+    ).applyMatrix4(FIT.head.matrix),
+    neck
   );
   // helmet: cut high over the ears, down to the neck at the back
   const shell = (d, keys, o) =>
@@ -433,10 +435,10 @@ function trouser(cloth, n, s) {
       )
     }
   );
-  // both legs meet in the middle of the body, without a seam in front and behind
+  // both legs meet in the middle of the body and overlap a little, without a seam in front and behind
   const P = g.attributes.position,
     inner = [];
-  for (let i = 0; i < P.count; i++) if (P.getX(i) * s < 0.001 && P.getY(i) > 0.8) (P.setX(i, 0), inner.push(i));
+  for (let i = 0; i < P.count; i++) if (P.getX(i) * s < 0.001 && P.getY(i) > 0.8) (P.setX(i, -0.0012 * s), inner.push(i));
   g.computeVertexNormals();
   const N = g.attributes.normal;
   for (const i of inner) {
@@ -446,7 +448,12 @@ function trouser(cloth, n, s) {
     if (L > 0.05) N.setXYZ(i, 0, y / L, z / L);
   }
   g.translate(0, 0, 0.02);
-  cloth('trousers', g, p => (p.y > 0.6 ? blend(p.y, 0.74, 0.93, 'th' + n, 'pelvis') : blend(p.y, 0.37, 0.48, 'sh' + n, 'th' + n)));
+  // the crotch stays with the hips while the thighs swing, otherwise a gap opens between the legs
+  const hip = p => {
+    const k = smooth((p.x * s) / 0.075);
+    return blend(p.y, lerp(0.71, 0.74, k), lerp(0.795, 0.93, k), 'th' + n, 'pelvis');
+  };
+  cloth('trousers', g, p => (p.y > 0.6 ? hip(p) : blend(p.y, 0.37, 0.48, 'sh' + n, 'th' + n)));
 }
 function leg(add, cloth, n, s) {
   const o = { side: s };
