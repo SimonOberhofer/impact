@@ -35,7 +35,7 @@ export const Combat = {
         if (hit && i < 8) this.fx.impact(hit.point, hit.normal, hit.mat, 0.7);
       }
       const c = raySeg(m, q.clone().sub(m).normalize(), cam, cam.clone().add(V(0, -0.3, 0)));
-      if (i === 0 && c.dist < 1.6 && c.t > 3 && c.t < m.distanceTo(q)) this.sound.play('whoosh', { vol: 0.5, rate: 1.9, pos: c.p });
+      if (i === 0 && c.dist < 1.6 && c.t > 3 && c.t < m.distanceTo(q)) this.sound.play('flyby', { vol: 0.8, pos: c.p });
     });
   },
   /** first player or wall along a ray; magnet = degrees of bullet bend */
