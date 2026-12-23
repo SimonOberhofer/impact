@@ -27,6 +27,7 @@ export default {
     },
     sea: { lo: [0.36, 0.2, 0.16], hi: [1.0, 0.72, 0.54] },
     fog: { col: [0.3, 0.22, 0.22], density: 0.0014 },
+    lamps: 0.4,
     glowCol: [0.7, 2.7, 4.0],
     far: [0.2, 0.18, 0.2],
     ember: [0.5, 0.8, 1.1],
@@ -156,7 +157,7 @@ export default {
         ].map(([p, q]) => [ux * p - uz * q, uz * p + ux * q]),
         R - 0.4,
         R,
-        i % 2 ? 'floor' : 'copper',
+        'floor',
         C
       );
       put(9.86 - A, 0, R - 0.36, 2 * r1 * t, 0.42, 0.14, 'trim', { b: 0.03, seg: 2 });
@@ -174,7 +175,7 @@ export default {
     cover(6.6, 4, 2.4, 1, 1.1, R, { mat: 'copper', cap: 'trim' });
     cover(-1, 6.6, 1, 2.2, 1.1, R, { mat: 'cloth', cap: 'dark' });
     // ---------- tubes to the laboratories: glass between ribs
-    flat(11, 15.2, -1.7, 1.7, 0, 0.5, 'floor');
+    flat(11, 15.2, -1.7, 1.7, -0.006, 0.5, 'floor');
     for (const x of [11.4, 13.1, 14.8]) {
       const g = new THREE.TorusGeometry(1.75, 0.13, 6, 14, Math.PI);
       add(xf(g, x, 1.3, 0, Math.PI / 2), 'trim');
@@ -189,7 +190,7 @@ export default {
     flat(8.4, 15.2, -11.6, -9, 0, 0.35, 'copper');
     railing('x', -11.5, 11.4, 14.9, 0);
     railing('x', -9.1, 9.6, 14.9, 0);
-    flat(-1.7, 1.7, -12.8, -11, 0, 0.5, 'floor');
+    flat(-1.7, 1.7, -12.8, -11, -0.006, 0.5, 'floor');
     // ---------- laboratory with two rooms and a roof terrace
     const LAB = { mat: 'stone', frame: 'paint' };
     facade(
@@ -198,7 +199,7 @@ export default {
       -14.6,
       -3.4,
       0,
-      R - 0.4,
+      R - 0.3,
       0.34,
       [
         [-12.4, -9.8, 0, 2.7],
@@ -206,14 +207,14 @@ export default {
       ],
       LAB
     );
-    facade('x', -3.4, 18.4, 26.2, 0, R - 0.4, 0.34, [[20.2, 22.8, 0, 2.7]], LAB);
+    facade('x', -3.4, 18.4, 26.2, 0, R - 0.3, 0.34, [[20.2, 22.8, 0, 2.7]], LAB);
     facade(
       'z',
       26.2,
       -14.6,
       -3.4,
       0,
-      R - 0.4,
+      R - 0.3,
       0.34,
       [
         [-12.6, -10, 1.05, 2.5],
@@ -221,8 +222,8 @@ export default {
       ],
       LAB
     );
-    facade('x', -14.6, 18.4, 26.2, 0, R - 0.4, 0.34, [[20.6, 24, 1.05, 2.5]], LAB);
-    facade('x', -9, 18.6, 26, 0, R - 0.4, 0.24, [[22.6, 25, 0, 2.7]], { mat: 'paint2', frame: 'trim' });
+    facade('x', -14.6, 18.4, 26.2, 0, R - 0.3, 0.34, [[20.6, 24, 1.05, 2.5]], LAB);
+    facade('x', -9, 18.6, 26, 0, R - 0.3, 0.24, [[22.6, 25, 0, 2.7]], { mat: 'paint2', frame: 'trim' });
     flat(17.9, 26.7, -15.1, -2.9, R, 0.4, 'floor', { b: 0.05 });
     for (const z of [-12, -6.2]) glow(22.4, R - 0.46, z, 4, 0.06, 0.24);
     box(21.4, 0, -12, 2.6, 1.05, 1, 'dark', { b: 0.05, seg: 1.2 });
@@ -279,10 +280,10 @@ export default {
     kerb('x', -14.8, 15.2, 18.3);
     // ---------- outside: solar wings, antenna, tanks
     for (const z of [-11, -5]) {
-      box(33.5, 2, z, 11, 0.12, 4.6, 'paint2', { ...deco, b: 0.03, seg: 2.5, rz: 0.12, rx: 0.3 });
+      box(33.5, R - 0.2, z, 11, 0.12, 4.6, 'paint2', { ...deco, b: 0.03, seg: 2.5, rz: 0.12, rx: 0.3 });
       for (let i = 0; i < 6; i++)
-        box(28.9 + i * 1.84, 2.02 + (i - 2.5) * 0.22, z, 0.08, 0.2, 4.7, 'trim', { ...deco, b: 0.01, seg: 3, rz: 0.12, rx: 0.3 });
-      box(28, 1.2, z, 3.6, 0.2, 0.2, 'copper', { ...deco, b: 0.02, seg: 3 });
+        box(28.9 + i * 1.84, R - 0.24 + (i - 2.5) * 0.22, z, 0.08, 0.2, 4.7, 'trim', { ...deco, b: 0.01, seg: 3, rz: 0.12, rx: 0.3 });
+      box(28.2, R - 0.3, z, 3.4, 0.2, 0.2, 'copper', { ...deco, b: 0.02, seg: 3 });
     }
     cyl(24.4, R, -13, 0.14, 0.1, 4.4, 8, 'trim', deco);
     {
@@ -290,7 +291,7 @@ export default {
       g.deleteAttribute('uv');
       add(xf(g.clone(), 24.4, R + 3.2, -13, 0.6, Math.PI - 0.7), 'trim', deco);
     }
-    for (const x of [-7, -4.6]) cyl(x, -3.6, -21, 1, 1, 4, 14, 'cloth', deco);
+    for (const x of [-7, -4.6]) cyl(x, -3.6, -20.1, 1, 1, 4, 14, 'cloth', deco);
     const pads = [kit.pad(V(10.6, 0, -14), V(4.4, R, -5), 3.2), kit.pad(V(-10.6, 0, 14), V(-4.4, R, 5), 3.2)];
     return {
       spawns: spawns(

@@ -6,65 +6,124 @@ import { V, rng } from '../util.js';
 export const parts = (kit, { seed = 11, facets = false } = {}) => {
   const { box, cyl, add, xf } = kit,
     deco = { solid: false };
-  /** waist-high cover with a metal cap, h is the total height */
+  /** waist-high cover with a metal cap, h is the total height. It reaches a little into the floor, which hides the bevel at its foot */
   const cover = (x, z, w, d, h = 1.15, y = 0, o = {}) => {
-    box(x, y, z, w, h - 0.1, d, o.mat || 'stone', { b: 0.07, seg: 0.6, ...o });
+    box(x, y - 0.08, z, w, h - 0.02, d, o.mat || 'stone', { b: 0.07, seg: 0.6, ...o });
     box(x, y + h - 0.12, z, w + 0.1, 0.12, d + 0.1, o.cap || 'copper', { b: 0.03, seg: 0.8, ...o });
   };
   /** square pillar with foot and head */
   const pillar = (x, z, y, h, w = 0.9, o = {}) => {
     box(x, y, z, w, h, w, o.mat || 'stone', { b: 0.09, seg: 0.7, ...o });
-    box(x, y - 0.02, z, w + 0.35, 0.32, w + 0.35, 'dark', { b: 0.05, seg: 1, ...o, ...deco });
+    box(x, y - 0.06, z, w + 0.35, 0.36, w + 0.35, 'dark', { b: 0.05, seg: 1, ...o, ...deco });
     box(x, y + h - 0.34, z, w + 0.3, 0.26, w + 0.3, 'copper', { b: 0.05, seg: 1, ...o, ...deco });
+  };
+  /**
+   * Flat wall in one piece: a grid with cuts at every edge of every hole, so that light runs across it without a seam.
+   * holes = [[from, to, bottom, top]], heights above y. lining = [material, side] covers the face towards that side (1 or -1).
+   */
+  const panel = (axis, at, a, b, y, h, t, holes, { mat = 'stone', lining, seg = 1.1, ...o }) => {
+    const cuts = (from, to, edges) => {
+        const E = [...new Set([from, to, ...edges.filter(e => e > from + 0.02 && e < to - 0.02)])].sort((p, q) => p - q);
+        return E.flatMap((e, i) => {
+          if (!i) return [e];
+          const L = e - E[i - 1],
+            n = Math.max(1, Math.round(L / (seg * kit.detail)));
+          return [...Array(n).keys()].map(k => E[i - 1] + (L * (k + 1)) / n);
+        });
+      },
+      U = cuts(
+        a,
+        b,
+        holes.flatMap(q => [q[0], q[1]])
+      ),
+      W = cuts(
+        0,
+        h,
+        holes.flatMap(q => [q[2], q[3]])
+      ),
+      open = (i, j) => {
+        if (i < 0 || j < 0 || i > U.length - 2 || j > W.length - 2) return true;
+        const u = (U[i] + U[i + 1]) / 2,
+          w = (W[j] + W[j + 1]) / 2;
+        return holes.some(q => u > q[0] && u < q[1] && w > q[2] && w < q[3]);
+      },
+      faces = { shell: [], cover: [] },
+      p = (u, v, w) => (axis === 'x' ? V(u, y + v, at + w) : V(at + w, y + v, u)),
+      quad = (into, n, ...q) => {
+        const turned = V().subVectors(q[1], q[0]).cross(V().subVectors(q[2], q[0])).dot(n) < 0,
+          [c, d, e, f] = turned ? q.reverse() : q;
+        for (const k of [c, d, e, c, e, f]) into.push(k.x, k.y, k.z);
+      },
+      way = (u, v, w) => (axis === 'x' ? V(u, v, w) : V(w, v, u));
+    for (let i = 0; i < U.length - 1; i++)
+      for (let j = 0; j < W.length - 1; j++) {
+        if (open(i, j)) continue;
+        const [u0, u1, v0, v1, r] = [U[i], U[i + 1], W[j], W[j + 1], t / 2];
+        for (const s of [-1, 1]) {
+          const into = lining?.[1] === s ? faces.cover : faces.shell;
+          quad(into, way(0, 0, s), p(u0, v0, s * r), p(u1, v0, s * r), p(u1, v1, s * r), p(u0, v1, s * r));
+        }
+        for (const [di, dj, u, v] of [
+          [-1, 0, u0],
+          [1, 0, u1],
+          [0, -1, 0, v0],
+          [0, 1, 0, v1]
+        ])
+          if (open(i + di, j + dj))
+            di
+              ? quad(faces.shell, way(di, 0, 0), p(u, v0, -r), p(u, v1, -r), p(u, v1, r), p(u, v0, r))
+              : quad(faces.shell, way(0, dj, 0), p(u0, v, -r), p(u1, v, -r), p(u1, v, r), p(u0, v, r));
+      }
+    const shape = list => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(list, 3));
+      return g;
+    };
+    for (const [list, m, e] of [
+      [faces.shell, mat, { collide: shape([...faces.shell, ...faces.cover]) }],
+      [faces.cover, lining?.[0], deco]
+    ]) {
+      if (!list.length) continue;
+      const g = shape(list);
+      g.computeVertexNormals();
+      add(mergeVertices(g), m, { ...o, ...e });
+    }
   };
   /** straight wall along x or z with openings: doors = [[from, to, height]] in world coordinates of the running axis */
   const wall = (axis, at, a, b, y, h, t, doors = [], o = {}) => {
-    const seg = (p, q, y0, hh) => {
-      if (q - p < 0.02 || hh < 0.02) return;
-      const c = (p + q) / 2,
-        L = q - p;
+    panel(
+      axis,
+      at,
+      a,
+      b,
+      y,
+      h,
+      t,
+      doors.map(([p, q, top]) => [p, q, 0, top]),
+      o
+    );
+    const trim = (c, y0, l, hh, th) =>
       axis === 'x'
-        ? box(c, y0, at, L, hh, t, o.mat || 'stone', { b: 0.05, seg: 0.8, ...o })
-        : box(at, y0, c, t, hh, L, o.mat || 'stone', { b: 0.05, seg: 0.8, ...o });
-    };
-    let p = a;
-    for (const [d0, d1, dh] of [...doors].sort((m, n) => m[0] - n[0])) {
-      seg(p, d0, y, h);
-      seg(d0, d1, y + dh, h - dh);
-      for (const e of [d0 - 0.07, d1 + 0.07])
-        axis === 'x'
-          ? box(e, y, at, 0.22, dh + 0.12, t + 0.14, 'copper', { b: 0.03, seg: 1, ...o, ...deco })
-          : box(at, y, e, t + 0.14, dh + 0.12, 0.22, 'copper', { b: 0.03, seg: 1, ...o, ...deco });
-      const c = (d0 + d1) / 2,
-        L = d1 - d0 + 0.44;
-      axis === 'x'
-        ? box(c, y + dh - 0.05, at, L, 0.24, t + 0.18, 'copper', { b: 0.03, seg: 1, ...o, ...deco })
-        : box(at, y + dh - 0.05, c, t + 0.18, 0.24, L, 'copper', { b: 0.03, seg: 1, ...o, ...deco });
-      p = d1;
+        ? box(c, y0, at, l, hh, th, 'copper', { b: 0.03, seg: 1, ...o, ...deco })
+        : box(at, y0, c, th, hh, l, 'copper', { b: 0.03, seg: 1, ...o, ...deco });
+    for (const [d0, d1, dh] of doors) {
+      for (const e of [d0 - 0.07, d1 + 0.07]) trim(e, y, 0.22, dh + 0.12, t + 0.14);
+      trim((d0 + d1) / 2, y + dh - 0.05, d1 - d0 + 0.44, 0.24, t + 0.18);
     }
-    seg(p, b, y, h);
   };
-  /** straight wall with doors and windows: holes = [[from, to, bottom, top]], heights above y. Frames in the `frame` material. */
-  const facade = (axis, at, a, b, y, h, t, holes = [], { mat = 'stone', frame = 'trim', ...o } = {}) => {
-    const put = (p, q, y0, y1, th, m, e) => {
-      if (q - p < 0.02 || y1 - y0 < 0.02) return;
-      const c = (p + q) / 2;
-      axis === 'x'
-        ? box(c, y + y0, at, q - p, y1 - y0, th, m, { b: 0.03, ...o, ...e })
-        : box(at, y + y0, c, th, y1 - y0, q - p, m, { b: 0.03, ...o, ...e });
-    };
-    const f = { ...deco, b: 0.01, seg: 3 };
-    let p = a;
-    for (const [l, r, lo, hi] of [...holes].sort((m, n) => m[0] - n[0])) {
-      put(p, l, 0, h, t, mat);
-      put(l, r, 0, lo, t, mat);
-      put(l, r, hi, h, t, mat);
-      for (const s of [l + 0.03, r - 0.03]) put(s - 0.07, s + 0.07, lo, hi, t + 0.1, frame, f);
-      put(l - 0.08, r + 0.08, hi - 0.05, hi + 0.1, t + 0.14, frame, f);
-      if (lo) put(l - 0.08, r + 0.08, lo - 0.08, lo + 0.04, t + 0.2, frame, f);
-      p = r;
+  /** wall with doors and windows, see `panel`. Frames in the `frame` material. */
+  const facade = (axis, at, a, b, y, h, t, holes = [], { frame = 'trim', ...o } = {}) => {
+    panel(axis, at, a, b, y, h, t, holes, o);
+    const { lining, mat, ...rest } = o,
+      put = (p, q, y0, y1, th) =>
+        axis === 'x'
+          ? box((p + q) / 2, y + y0, at, q - p, y1 - y0, th, frame, { ...rest, ...deco, b: 0.01, seg: 3 })
+          : box(at, y + y0, (p + q) / 2, th, y1 - y0, q - p, frame, { ...rest, ...deco, b: 0.01, seg: 3 });
+    for (const [l, r, lo, hi] of holes) {
+      for (const s of [l + 0.03, r - 0.03]) put(s - 0.07, s + 0.07, lo, hi, t + 0.1);
+      put(l - 0.08, r + 0.08, hi - 0.05, hi + 0.1, t + 0.14);
+      if (lo) put(l - 0.08, r + 0.08, lo - 0.08, lo + 0.04, t + 0.2);
     }
-    put(p, b, 0, h, t, mat);
   };
   /** parked car, 4.3 m long, as cover. Rises to 1.45 m */
   const car = (x, z, axis, mat, y = 0, o = {}) => {
@@ -73,11 +132,18 @@ export const parts = (kit, { seed = 11, facets = false } = {}) => {
         ? box(x + u, y + y0, z + v, l, h, w, m, { b: 0.08, seg: 1.6, ...o, ...e })
         : box(x + v, y + y0, z + u, w, h, l, m, { b: 0.08, seg: 1.6, ...o, ...e });
     f(0, 0, 0.28, 4.3, 1.8, 0.6, mat);
-    f(-0.25, 0, 0.86, 2.3, 1.62, 0.5, 'dark', { b: 0.16 });
-    f(-0.25, 0, 1.34, 1.9, 1.5, 0.12, mat);
+    // cabin: windows all around that lean inwards, under a flat roof
+    const g = new THREE.CylinderGeometry(0.5, Math.SQRT1_2, 1, 4, 1, true);
+    g.rotateY(Math.PI / 4);
+    g.deleteAttribute('uv');
+    g.scale(...(axis === 'x' ? [2.5, 0.48, 1.64] : [1.64, 0.48, 2.5]));
+    const c = g.toNonIndexed();
+    c.computeVertexNormals();
+    add(xf(c, x + (axis === 'x' ? -0.25 : 0), y + 1.1, z + (axis === 'x' ? 0 : -0.25)), 'dark', o);
+    f(-0.25, 0, 1.33, 1.9, 1.28, 0.1, mat, { b: 0.04 });
     for (const s of [-1, 1]) {
       f(s * 2.12, 0, 0.32, 0.14, 1.84, 0.2, 'copper', { ...deco, b: 0.03, seg: 4 });
-      for (const w of [-0.62, 0.62]) f(s * 2.14, w, 0.6, 0.06, 0.34, 0.16, 'glow', { ...deco, b: 0.02, seg: 4 });
+      for (const w of [-0.62, 0.62]) f(s * 2.14, w, 0.6, 0.06, 0.34, 0.16, 'copper', { ...deco, b: 0.02, seg: 4 });
       for (const w of [-1, 1])
         cyl(...(axis === 'x' ? [x + s * 1.35, y + 0.23, z + w * 0.8] : [x + w * 0.8, y + 0.23, z + s * 1.35]), 0.34, 0.34, 0.22, 14, 'dark', {
           ...o,
@@ -198,7 +264,7 @@ export const parts = (kit, { seed = 11, facets = false } = {}) => {
     blob(x, h + 2.4, z, crown * 0.8, crown * 0.5, crown * 0.8, 'leaf', 0.3, o);
   };
   const bush = (x, y, z, r, o = {}) => blob(x, y + r * 0.35, z, r, r * 0.75, r, 'leaf', 0.35, o);
-  return { cover, pillar, wall, facade, car, prism, arch, dome, rock, container, barrier, railing, blob, tree, bush };
+  return { cover, pillar, panel, wall, facade, car, prism, arch, dome, rock, container, barrier, railing, blob, tree, bush };
 };
 /** [x, y, z, yaw, team] -> spawn entries; mirrored copies go to the other team */
 export const spawns = (list, mirror) =>

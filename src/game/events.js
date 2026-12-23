@@ -1,6 +1,6 @@
 // What the host announces. Everybody, the host included, changes the match only through these.
 import { V } from '../util.js';
-import { WEAPONS, HEAVY, LATE, ULTS } from '../weapons/data.js';
+import { WEAPONS, HEAVY, LATE, LAUNCHER, ULTS } from '../weapons/data.js';
 import { POINTS, extra } from './points.js';
 import { Player, chestOf } from './player.js';
 
@@ -224,8 +224,8 @@ export const EVENTS = {
     const p = this.players.get(e.id);
     this.addProj(e.ty, e.id, e.n, V(...e.p), V(...e.v), this.isHost && !!p?.bot);
     if (p) p.safe = 0;
-    if (p && (e.ty === 'r' || e.ty === 'n')) {
-      this.sound.play(e.ty === 'r' ? HEAVY : 'm79', { pos: p.s.p, vol: 1, ref: 9 });
+    if (p && LAUNCHER[e.ty]) {
+      this.sound.play(LAUNCHER[e.ty], { pos: p.s.p, vol: 1, ref: 9 });
       p.av?.shoot();
     }
   },

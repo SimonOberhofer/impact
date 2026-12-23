@@ -406,6 +406,10 @@ body.e #goal,
 .fi img {
   height: calc(19 * var(--u));
 }
+.fi .ic {
+  width: calc(21 * var(--u));
+  height: calc(21 * var(--u));
+}
 .fi b {
   max-width: calc(130 * var(--u));
   overflow: hidden;

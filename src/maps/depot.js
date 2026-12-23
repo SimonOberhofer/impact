@@ -78,8 +78,8 @@ export default {
     box(0, -2.1, 0, 46.8, 2.1, 32.8, 'floor', { ...C, b: 0.1, seg: 1 });
     box(0, -2, -15.75, 47, 13.2, 1.5, 'stone', { b: 0.1, seg: 1.4 });
     box(23, -2, 0, 1.6, 13.2, 31, 'stone', { b: 0.1, seg: 1.4 });
-    box(0, 11, -15.75, 47.2, 0.3, 1.8, 'copper', { b: 0.05, seg: 3 });
-    box(23, 11, 0, 1.9, 0.3, 31, 'copper', { b: 0.05, seg: 3 });
+    box(0, 11, -15.75, 47.9, 0.3, 1.8, 'copper', { b: 0.05, seg: 3 });
+    box(23, 11, 0, 1.9, 0.3, 29.7, 'copper', { b: 0.05, seg: 3 });
     // lane markings and roller doors along the long wall
     for (const x of [-17, -8.5, 0, 8.5, 17]) {
       box(x, 0, -14.98, 4.4, 4.2, 0.16, 'copper', { b: 0.03, seg: 1.4, ...deco });
@@ -123,7 +123,7 @@ export default {
     for (const z of [-6.6, 0.2, 7]) pillar(18.9, z, 1.2, 3.8, 0.5);
     for (const z of [-3, 3.6, 10]) {
       box(22.12, 1.2, z, 0.16, 3, 3.6, 'copper', { b: 0.03, seg: 1.4, ...deco });
-      glow(21.9, 4.6, z, 0.16, 0.1, 2.6);
+      glow(22.14, 4.6, z, 0.16, 0.1, 2.6);
     }
     box(20.9, 1.2, 0.2, 2.4, 2.4, 0.5, 'stone', { b: 0.05, seg: 1 });
     // barriers line up with the lane edges

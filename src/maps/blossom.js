@@ -152,7 +152,7 @@ export default {
       const at = (u, v, y0, l, t, hh, m, e) => (axis === 'x' ? box(x + v, y + y0, z + u, t, hh, l, m, e) : box(x + u, y + y0, z + v, l, hh, t, m, e));
       for (const s of [-1, 1]) {
         cyl(...(axis === 'x' ? [x, y, z + (s * w) / 2] : [x + (s * w) / 2, y, z]), 0.24, 0.2, h, 12, 'paint');
-        at((s * w) / 2, 0, 0, 0.6, 0.6, 0.35, 'dark', { b: 0.05, seg: 2 });
+        at((s * w) / 2, 0, -0.05, 0.6, 0.6, 0.4, 'dark', { b: 0.05, seg: 2 });
       }
       at(0, 0, h - 0.95, w + 0.9, 0.2, 0.28, 'paint', { b: 0.03, seg: 2 });
       at(0, 0, h - 0.05, w + 1.9, 0.36, 0.3, 'paint', { b: 0.05, seg: 2 });
@@ -200,9 +200,9 @@ export default {
     box(5.4, U - 0.46, 0, 0.24, 0.3, 8.8, 'paint', { b: 0.03, seg: 2 });
     glow(3.2, U - 0.72, 0, 0.36, 0.36, 0.36);
     // screens inside, open to all sides
-    facade('z', 2.6, -1.8, 1.8, F, U - F - 0.3, 0.14, [], { mat: 'trim', frame: 'dark' });
+    facade('z', 2.6, -1.8, 1.8, F, U - F - 0.2, 0.14, [], { mat: 'trim', frame: 'dark' });
     for (const z of [-1.8, -0.6, 0.6, 1.8]) box(2.6, F, z, 0.2, U - F - 0.3, 0.09, 'dark', { ...deco, b: 0.01, seg: 3 });
-    for (const y of [1, 2]) box(2.6, F + y, 0, 0.2, 0.07, 3.6, 'dark', { ...deco, b: 0.01, seg: 3 });
+    for (const y of [1, 2]) box(2.6, F + y, 0, 0.19, 0.07, 3.56, 'dark', { ...deco, b: 0.01, seg: 3 });
     // upper floor with a red balustrade
     const guard = (axis, at, a, b, y) => {
       const c = (a + b) / 2,
@@ -238,8 +238,8 @@ export default {
     flat(-21.8, -4.2, -17, -11.6, T + 0.04, 0.1, 'cloth', { seg: 1.2 });
     for (const x of [-19.8, -17, -14.2]) torii(x, -14.2, 'x', T, 3.2, 3.5);
     ramp(1.6, -14.4, 0, -4, -14.4, T, 3, 'stone', { filled: true });
-    ramp(-23.4, -6.4, 0, -23.4, -11.6, T, 2.2, 'stone', { filled: true });
-    flat(-24.6, -21.9, -17.2, -11.6, T, T, 'stone', { b: 0.1 });
+    ramp(-23.4, -6.2, 0, -23.4, -11.4, T, 2.2, 'stone', { filled: true });
+    flat(-24.6, -21.9, -17.2, -11.4, T, T, 'stone', { b: 0.1 });
     // rock garden on the terrace
     box(-9.6, T, -15.4, 2.2, 1.3, 1.4, 'stone', { b: 0.35, seg: 0.8, ry: 0.3 });
     box(-7.2, T, -13, 1.2, 0.8, 1, 'stone', { b: 0.25, seg: 0.8, ry: 0.8 });
@@ -249,10 +249,10 @@ export default {
     ramp(11.4, -11.8, 0, 13.1, -11.8, F, 3, 'wood', { filled: true });
     ramp(17.6, -5.8, 0, 17.6, -7.5, F, 3, 'wood', { filled: true });
     const paper = { mat: 'trim', frame: 'dark' };
-    facade('z', 15, -14.8, -8.8, F, 2.8, 0.16, [[-13.4, -10.8, 0, 2.4]], paper);
-    facade('x', -8.8, 15, 21.6, F, 2.8, 0.16, [[16.2, 19, 0, 2.4]], paper);
-    facade('z', 21.6, -14.8, -8.8, F, 2.8, 0.16, [[-14, -11.6, 0, 2.4]], paper);
-    facade('x', -14.8, 15, 21.6, F, 2.8, 0.16, [[17.2, 19.6, 0.9, 2.2]], paper);
+    facade('z', 15, -14.8, -8.8, F, 2.9, 0.16, [[-13.4, -10.8, 0, 2.4]], paper);
+    facade('x', -8.8, 15, 21.6, F, 2.9, 0.16, [[16.2, 19, 0, 2.4]], paper);
+    facade('z', 21.6, -14.8, -8.8, F, 2.9, 0.16, [[-14, -11.6, 0, 2.4]], paper);
+    facade('x', -14.8, 15, 21.6, F, 2.9, 0.16, [[17.2, 19.6, 0.9, 2.2]], paper);
     // wooden grid on the paper walls
     for (const [x0, x1, z] of [
       [15, 16.1, -8.8],

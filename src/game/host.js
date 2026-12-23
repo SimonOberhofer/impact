@@ -17,7 +17,7 @@ const num = x => Number.isFinite(x),
 /** what a player may ask for. Everything in `m` comes from the network and is checked here. */
 const REQUESTS = {
   hit(p, m) {
-    if (this.phase === 'play' && num(m.d)) this.damage(this.players.get(m.t), p, clamp(m.d, 0, 420), !!m.c, m.w, vec(m.q) ? m.q : [0, 0, 0]);
+    if (this.phase === 'play' && num(m.d)) this.damage(this.players.get(m.t), p, clamp(m.d, 0, 420), !!m.c, m.w, vec(m.q) ? m.q : [0, 0, 0], m);
   },
   fire(p, m) {
     if (WEAPONS[m.w] && Array.isArray(m.h) && m.h.length <= 14 && m.h.every(vec)) {
@@ -238,7 +238,8 @@ export const Host = {
     if (t.bot) t.brain.mv.impulse(v);
     else this.emit({ k: 'push', id: t.id, v: r3(v) });
   },
-  damage(v, by, d, crit, w, q) {
+  /** how: `ns` without the scope, `ai` in the middle of a jump. Only whoever fired knows that for certain */
+  damage(v, by, d, crit, w, q, how) {
     if (!v || !v.alive || this.wait || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
       return;
     if (v.resistT > this.time) d *= v.resist;
@@ -272,9 +273,9 @@ export const Host = {
       q: q.map(r2),
       br: hadSh && v.sh <= 0 ? 1 : 0
     });
-    if (v.hp <= 0) this.kill(v, by, w, crit, q);
+    if (v.hp <= 0) this.kill(v, by, w, crit, q, how);
   },
-  kill(v, by, w, crit, q = [0, 0, 0]) {
+  kill(v, by, w, crit, q = [0, 0, 0], how = {}) {
     if (!v.alive) return;
     v.alive = false;
     v.diedAt = this.time;
@@ -282,6 +283,8 @@ export const Host = {
     if (!by || by === v) by = this.lastHitter(v, 9) || by;
     const e = { k: 'kill', v: v.id, b: by ? by.id : v.id, w, c: crit ? 1 : 0, q: q.map(r2), rs: this.mode.duel ? 1.5 : this.mode.team ? 3.4 : 2.2 };
     if (by && by !== v) {
+      if (how.ns && WEAPONS[w]?.fullScope) e.ns = 1;
+      if (how.ai) e.ai = 1;
       this.credit(v, by, e);
       if (this.gunGame) this.climb(v, by, w);
     } else if (!this.mode.team) v.score = Math.max(0, v.score - 1);
