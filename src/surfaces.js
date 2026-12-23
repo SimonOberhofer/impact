@@ -155,7 +155,7 @@ export class Surfaces {
       // the shadow map cannot shade a face that looks away from the sun, so normal-map grooves there would catch sunlight
       const lights = THREE.ShaderChunk.lights_fragment_begin.replace(
         'getDirectionalLightInfo( directionalLight, directLight );',
-        'getDirectionalLightInfo( directionalLight, directLight );\n directLight.color*=smoothstep(.0,.10,dot(nonPerturbedNormal,directLight.direction));'
+        'getDirectionalLightInfo( directionalLight, directLight );\n float facing=dot(nonPerturbedNormal,directLight.direction); directLight.color*=smoothstep(.0,.10,facing); directLight.visible=facing>.0;'
       );
       s.fragmentShader = s.fragmentShader
         .replace(

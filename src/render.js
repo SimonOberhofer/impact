@@ -82,6 +82,12 @@ THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replac
   'max( pow( lightDistance, decayExponent ), 0.01 )',
   'max( pow( lightDistance, decayExponent ), cutoffDistance > 4.0 ? 0.35 : 0.01 )'
 );
+// Light that does not arrive costs nothing: explosion lights are dark most of the time, and half of all faces look away from the
+// sun. Without the check each of them would still go through the full reflection formula (and the sun through its shadow).
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replaceAll(
+  'RE_Direct( directLight,',
+  'if ( directLight.visible ) RE_Direct( directLight,'
+);
 /** bloom with a soft threshold and a cap per pixel, so tiny specular sparkles do not flash */
 function makeBloom() {
   const b = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.55, 1.05);

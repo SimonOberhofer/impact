@@ -42,6 +42,7 @@ After changing a map, bake its light again: `node bake.mjs <map id> 64`.
 | `src/audio.js`, `src/audio/`                                    | playback and all sounds, synthesised at start-up                                                     |
 | `src/maps/`, `src/mapkit.js`, `src/surfaces.js`, `src/theme.js` | maps, their building blocks and materials                                                            |
 | `src/world.js`, `src/backdrop.js`                               | the loaded map with its light, and the sky and sea around it                                         |
+| `src/pace.js`                                                   | frame rate: measuring the monitor, the limit from the settings, the counter                          |
 | `src/net.js`                                                    | signalling and WebRTC links                                                                          |
 | `src/room.js`, `src/game/handover.js`                           | opening, joining, coming back, and the change of host                                                |
 | `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                                                           |
@@ -58,6 +59,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/screens.mjs            # pictures of every menu
     node test/replay.mjs cam         # countdown and killcam; `end`: scoreboard and best kill
+    node test/pace.mjs               # frame rate limit and counter
     node test/monkey.mjs 1 2         # random keys through whole matches
 
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
