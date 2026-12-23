@@ -1,6 +1,6 @@
 // The local player: input to movement, weapon handling, camera and immediate feedback.
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
-import { Mover, STEP } from './physics.js';
+import { Mover, STEP, viewRoll } from './physics.js';
 import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, ULTS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
@@ -451,7 +451,7 @@ export class Local {
     this.fovK.step(dt);
     this.camR = damp(this.camR, clamp(vm.camRoll || 0, -0.05, 0.05), 12, dt);
     this.shake = Math.max(0, this.shake - dt * 2.6);
-    this.roll = damp(this.roll, clamp(-side * 0.0022, -0.02, 0.02) + (mv.sliding ? 0.045 : mv.zip ? Math.sin(t * 3.1) * 0.022 : 0), 9, dt);
+    this.roll = damp(this.roll, viewRoll(side, mv.sliding) + (mv.zip ? Math.sin(t * 3.1) * 0.022 : 0), 9, dt);
     this.sprF = damp(this.sprF, mv.sprinting ? 1 : mv.sliding ? 1.4 : 0, 8, dt);
     this.eyeH = damp(this.eyeH || mv.eye, mv.eye, 30, dt);
     cam.position.lerpVectors(mv.prev, mv.pos, mv.acc / STEP);

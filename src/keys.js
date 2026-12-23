@@ -9,7 +9,7 @@ export const ACTIONS = {
   back: ['Back', 'KeyS', 'ArrowDown', ''],
   left: ['Left', 'KeyA', 'ArrowLeft', ''],
   right: ['Right', 'KeyD', 'ArrowRight', ''],
-  sprint: ['Sprint', 'ShiftLeft', 'ShiftRight', 'P10'],
+  sprint: ['Sprint, in any direction', 'ShiftLeft', 'ShiftRight', 'P10'],
   jump: ['Jump, again in the air', 'Space', '', 'P0'],
   crouch: ['Crouch, slide while sprinting', 'KeyC', 'ControlLeft', 'P1'],
   fire: ['Shoot', 'M0', '', 'P7'],
