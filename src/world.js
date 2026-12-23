@@ -30,6 +30,17 @@ void main(){ vec3 d=normalize(vD); float y=d.y,t=max(y,0.); float s=max(dot(d,su
  gl_FragColor=vec4(c,1.); }`;
 const SKYVERT = 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}';
 
+/** baked light per vertex: base64 while developing, packed differences in the release (see build.mjs) */
+function lightBytes(v = '') {
+  if (typeof v === 'string') return Uint8Array.from(atob(v), c => c.charCodeAt(0));
+  const a = new Uint8Array(v.length),
+    n = v.length / 3;
+  for (let i = 0; i < a.length; i++) {
+    const c = i % 3;
+    a[i] = v[c * n + (i - c) / 3] + (i > 2 ? a[i - 3] : 0) + (c ? a[i - 1] - (i > 3 ? a[i - 4] : 0) : 0);
+  }
+  return a;
+}
 export class World {
   constructor(renderer, scene) {
     this.scene = scene;
@@ -158,9 +169,7 @@ export class World {
     c.top = e * 0.87;
     c.bottom = -e * 0.87;
     c.updateProjectionMatrix();
-    const raw = atob(LIGHT[def.id] || ''),
-      bytes = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const bytes = lightBytes(LIGHT[def.id]);
     let off = 0,
       total = 0;
     for (const m of MATS) total += map.visual[m]?.attributes.position.count || 0;

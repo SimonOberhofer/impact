@@ -6,7 +6,7 @@ p.on('console', m => /ReadPixels|GPU stall|non-indexed/.test(m.text()) || consol
 p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 700)));
 await p.addInitScript(() => {
   window.Worker = undefined;
-  localStorage.setItem('nachglut', JSON.stringify({ quality: 'medium', full: false, name: 'Simon', mode: 'ffa', bots: 3, spe: 'fern' }));
+  localStorage.setItem('impact', JSON.stringify({ quality: 'medium', full: false, name: 'Simon', mode: 'ffa', bots: 3, spe: 'awm' }));
   const o = window.requestAnimationFrame.bind(window);
   window.__raf = true;
   window.requestAnimationFrame = f =>
@@ -103,14 +103,14 @@ console.log(
   JSON.stringify(
     await p.evaluate(() => ({
       k: NG.game.me.k,
-      glut: NG.local.glutT - NG.local.t,
+      over: NG.local.quickT - NG.local.t,
       quick: NG.local.quick,
       sup: NG.local.sup,
       pt: document.getElementById('points').innerText
     }))
   )
 );
-// second kill while the first badge is still up, empty the gun, watch the empty reload at glut speed
+// second kill while the first badge is still up, empty the gun, watch the empty reload at overcharge speed
 await run(1, aim(1.1), 0);
 await setup(26);
 await run(0.1, '', 0);
@@ -138,12 +138,12 @@ await run(3, '', 0);
 // enemy sniper glint
 await setup(24);
 await p.evaluate(() => {
-  T.s.weapon = 'fern';
+  T.s.weapon = 'awm';
   T.s.ads = true;
   T.brain.update = function () {};
   T.s.pitch = 0;
 });
-await run(0.4, aim(1.3) + `T.s.ads=true;T.s.weapon='fern';T.s.yaw=-Math.PI/2`);
+await run(0.4, aim(1.3) + `T.s.ads=true;T.s.weapon='awm';T.s.yaw=-Math.PI/2`);
 await shot('glint');
 console.log(await p.evaluate(() => NG.game.me.k));
 await b.close();

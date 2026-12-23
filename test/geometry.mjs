@@ -1,6 +1,7 @@
 // node test/geometry.mjs   finds broken normals, which turn into black or blinking pixels on some graphics cards
 import * as THREE from 'three';
-import { MODELS, buildHand } from '../src/models.js';
+import { MODELS } from '../src/weapons/models.js';
+import { buildHand } from '../src/weapons/hands.js';
 import { MAPS } from '../src/maps/index.js';
 import { buildMap } from '../src/mapkit.js';
 let bad = 0;

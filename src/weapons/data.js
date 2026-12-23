@@ -114,7 +114,7 @@ export const CAUSE = { grenade: 'Frag Grenade', melee: 'Melee', slam: 'Ground Sl
 /** explosive shots: blast radius, damage, bonus for a direct hit, gravity and size of the hit test */
 export const BLAST = {
   g: { r: ABILITIES.grenade.r, dmg: ABILITIES.grenade.dmg, cause: 'grenade', gravity: 17, reach: 0.5 },
-  n: { r: 4.6, dmg: 165, direct: 90, cause: 'm79', gravity: 13, reach: 0.55 },
+  n: { r: 4.2, dmg: 130, direct: 80, cause: 'm79', gravity: 13, reach: 0.55 },
   r: { r: 7, dmg: 290, cause: 'rpg', gravity: 0, reach: 0.75 },
   s: { r: ULTS.slam.r, dmg: ULTS.slam.dmg, cause: 'slam', gravity: 0, reach: 0 },
   a: { r: 5, dmg: 170, cause: 'strike', gravity: 0, reach: 0.6 }

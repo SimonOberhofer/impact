@@ -17,7 +17,7 @@ const mk = async n => {
   const p = await b.newPage({ viewport: { width: 320, height: 180 } });
   p.on('console', m => /ReadPixels|GPU stall|non-indexed/.test(m.text()) || console.log(n, 'LOG', m.text().slice(0, 500)));
   p.on('pageerror', e => console.log(n, 'ERR', e.stack.slice(0, 500)));
-  await p.addInitScript(n => localStorage.setItem('nachglut', JSON.stringify({ quality: 'low', full: false, name: n, mode: 'ffa', roomBots: 3 })), n);
+  await p.addInitScript(n => localStorage.setItem('impact', JSON.stringify({ quality: 'low', full: false, name: n, mode: 'ffa', roomBots: 3 })), n);
   await p.goto('http://127.0.0.1:9003/?broker=' + br);
   await p.waitForFunction('window.READY', null, { timeout: 60000 });
   await p.evaluate(() => {
@@ -31,11 +31,13 @@ const mk = async n => {
 };
 const ok = (c, t) => console.log(c ? 'ok  ' : 'FAIL', t);
 const [H, C] = await Promise.all([mk('Hostine'), mk('Clemens')]);
+await H.hover('[data-r=create]');
 await H.click('#bHost');
-await H.waitForFunction(() => /offen/.test(document.getElementById('lstat').textContent), null, { timeout: 15000 });
+await H.waitForFunction(() => /open/.test(document.getElementById('lstat').textContent), null, { timeout: 15000 });
 const code = await H.textContent('#codeB');
 ok(/^[A-Z0-9]{6}$/.test(code), 'room ' + code);
 let t = Date.now();
+await C.hover('[data-r=join]');
 await C.fill('#code', code.toLowerCase());
 await C.click('#fJoin button');
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
@@ -55,6 +57,7 @@ for (const id of (process.argv[3] || 'moonwell,bazaar,northwatch,depot,overgrowt
   if (id === 'northwatch') {
     await C.reload();
     await C.waitForFunction('window.READY', null, { timeout: 60000 });
+    await C.hover('[data-r=join]');
     await C.fill('#code', code);
     await C.click('#fJoin button');
     await C.waitForFunction(() => NG.game.me?.alive, null, { timeout: 30000 });

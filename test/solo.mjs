@@ -4,7 +4,7 @@ const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 p.on('console', m => /ReadPixels|GPU stall/.test(m.text()) || console.log('LOG', m.text().slice(0, 700)));
 p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 700)));
 await p.addInitScript(() => {
-  localStorage.setItem('nachglut', JSON.stringify({ quality: 'medium', full: false, name: 'Simon', mode: 'ffa', bots: 7 }));
+  localStorage.setItem('impact', JSON.stringify({ quality: 'medium', full: false, name: 'Simon', mode: 'ffa', bots: 7 }));
   const o = window.requestAnimationFrame.bind(window);
   window.__raf = true;
   window.requestAnimationFrame = f =>

@@ -43,7 +43,9 @@ const r = await p.evaluate(N => {
     }
   };
   step(30);
-  const ids = Object.keys(NG.WEAPONS || {}).length ? Object.keys(NG.WEAPONS) : ['sonntag', 'dauer', 'amts', 'tuer', 'gluh', 'fern', 'polter'];
+  const ids = Object.keys(NG.WEAPONS || {}).length
+    ? Object.keys(NG.WEAPONS)
+    : ['m4', 'mp5', 'ak', 'm16', 'python', 'r870', 'awm', 'm79', 'fusion', 'beam', 'rpg'];
   const sun = NG.world.sun;
   for (let f = 0; f < N; f++) {
     const me = G.me;

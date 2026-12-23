@@ -7,7 +7,7 @@ p.on('console', m => /ReadPixels|GPU stall|non-indexed/.test(m.text()) || consol
 p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 500)));
 await p.addInitScript(
   ([m, s, map]) => {
-    localStorage.setItem('nachglut', JSON.stringify({ quality: 'low', full: false, name: 'S', mode: m, bots: 7, skill: +s, map }));
+    localStorage.setItem('impact', JSON.stringify({ quality: 'low', full: false, name: 'S', mode: m, bots: 7, skill: +s, map }));
     const o = requestAnimationFrame.bind(window);
     window.__raf = true;
     window.requestAnimationFrame = f =>

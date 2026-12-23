@@ -17,7 +17,7 @@ const mk = async n => {
   const p = await b.newPage({ viewport: { width: 320, height: 180 } });
   p.on('console', m => /ReadPixels|GPU stall|non-indexed/.test(m.text()) || console.log(n, 'LOG', m.text().slice(0, 500)));
   p.on('pageerror', e => console.log(n, 'ERR', e.stack.slice(0, 500)));
-  await p.addInitScript(n => localStorage.setItem('nachglut', JSON.stringify({ quality: 'low', full: false, name: n, mode: 'ffa', roomBots: 3 })), n);
+  await p.addInitScript(n => localStorage.setItem('impact', JSON.stringify({ quality: 'low', full: false, name: n, mode: 'ffa', roomBots: 3 })), n);
   await p.goto('http://127.0.0.1:9003/?broker=' + br);
   await p.waitForFunction('window.READY', null, { timeout: 60000 });
   await p.evaluate(() => {
@@ -31,15 +31,18 @@ const mk = async n => {
 };
 const ok = (c, t) => console.log(c ? 'ok  ' : 'FAIL', t);
 const [H, C, D] = await Promise.all([mk('Hostine'), mk('Clemens'), mk('Dora')]);
+await C.hover('[data-r=join]');
 await C.fill('#code', 'ZZZZZZ');
 await C.click('#fJoin button');
-await C.waitForFunction(() => /Kein Raum/.test(document.getElementById('stat').textContent), null, { timeout: 25000 });
+await C.waitForFunction(() => /No room/.test(document.getElementById('stat').textContent), null, { timeout: 25000 });
 ok(1, 'unknown code gives a clear message');
+await H.hover('[data-r=create]');
 await H.click('#bHost');
-await H.waitForFunction(() => /offen/.test(document.getElementById('lstat').textContent), null, { timeout: 15000 });
+await H.waitForFunction(() => /open/.test(document.getElementById('lstat').textContent), null, { timeout: 15000 });
 const code = await H.textContent('#codeB');
 ok(/^[A-Z0-9]{6}$/.test(code), 'room ' + code);
 let t = Date.now();
+await C.hover('[data-r=join]');
 await C.fill('#code', code.toLowerCase());
 await C.click('#fJoin button');
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
@@ -60,6 +63,7 @@ for (const p of [H, C])
     document.getElementById('click').hidden = true;
   });
 const D2 = (async () => {
+  await D.hover('[data-r=join]');
   await D.fill('#code', code);
   await D.click('#fJoin button');
   await D.waitForFunction(() => NG.game.me?.alive, null, { timeout: 30000 });
@@ -67,8 +71,18 @@ const D2 = (async () => {
 })();
 await D2;
 await H.waitForTimeout(1500);
+// a log of deaths helps when something below fails
+await H.evaluate(() => {
+  const k = NG.game.kill.bind(NG.game);
+  NG.game.kill = (v, by, w, ...r) => {
+    console.log('kill', v.name, 'by', by?.name, w);
+    k(v, by, w, ...r);
+  };
+});
 // freeze bots, line players up, compare replicated positions
 await H.evaluate(() => {
+  NG.game.strikes.length = 0;
+  for (const q of [...NG.game.projs]) NG.game.rmProj(q);
   for (const p of NG.game.players.values())
     if (p.bot) {
       p.brain.update = () => {};
@@ -179,6 +193,6 @@ await H.evaluate(() => NG.game.emit({ k: 'lobby' }));
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 4000 });
 ok(1, 'back to lobby');
 await H.click('#bLeave');
-await C.waitForFunction(() => /Host/.test(document.getElementById('stat').textContent) && NG.game.phase === 'menu', null, { timeout: 9000 });
+await C.waitForFunction(() => /host/.test(document.getElementById('stat').textContent) && NG.game.phase === 'menu', null, { timeout: 9000 });
 ok(1, 'host leaving is explained');
 for (const b of bs) await b.close();

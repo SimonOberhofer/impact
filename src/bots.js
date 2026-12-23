@@ -32,7 +32,7 @@ const SK = [
   { react: 0.2, turn: 12, err: 1.7, settle: 3.6, head: 0.48, fire: 1, str: 1 }
 ];
 /** distances at which a bot reaches for its special weapon */
-const SPECIAL_RANGE = { r870: [0, 8], fusion: [4, 17], awm: [24, 99], m79: [8, 24], beam: [4, 24] };
+const SPECIAL_RANGE = { r870: [0, 8], fusion: [4, 17], awm: [24, 99], m79: [9, 20], beam: [4, 24] };
 
 export class Bot {
   constructor(G, p) {
@@ -234,8 +234,8 @@ export class Bot {
       const sl = Math.hypot(sx, sz) || 1;
       sx /= sl;
       sz /= sl;
-      const q = V(me.x + sx * 1.3, me.y + 0.5, me.z + sz * 1.3),
-        g = G.world.col.ray(q, V(0, -1, 0), 3.5);
+      const look = 1.2 + Math.hypot(mv.vel.x, mv.vel.z) * 0.12,
+        g = this.floor(sx * look, sz * look, 3.5);
       if (mv.grounded && (!g || G.world.col.ray(V(me.x, me.y + 0.6, me.z), V(sx, 0, sz), 0.8))) {
         this.strafe *= -1;
         this.strT = 0.5;
@@ -246,7 +246,7 @@ export class Bot {
       }
       wx = sx;
       wz = sz;
-      if (this.hop < 0 && mv.grounded) {
+      if (this.hop < 0 && mv.grounded && this.floor(wx * 4, wz * 4, 4) && this.floor(wx * 2.5, wz * 2.5, 4)) {
         this.hop = rnd(1.6, 5) / sk.str;
         inp.jump = true;
       }
@@ -336,6 +336,17 @@ export class Bot {
       mv.yaw += clamp(angDiff(mv.yaw, yaw) * k, -mt, mt);
       mv.pitch += clamp((pit - mv.pitch) * k, -mt, mt);
     }
+    // knocked or stepped over an edge: steer back to where there was ground, with the second jump if it is left
+    if (mv.grounded) (this.safe ||= V()).copy(me);
+    else if (this.safe && !mv.launched && !this.floor(0, 0, 9) && !this.floor(mv.vel.x * 0.5, mv.vel.z * 0.5, 9)) {
+      const bx = this.safe.x - me.x,
+        bz = this.safe.z - me.z,
+        L = Math.hypot(bx, bz) || 1;
+      wx = bx / L;
+      wz = bz / L;
+      inp.sprint = false;
+      if (mv.vel.y < -2) inp.jump = true;
+    }
     const sn = Math.sin(mv.yaw),
       cs = Math.cos(mv.yaw);
     inp.x = wx * cs - wz * sn;
@@ -372,6 +383,11 @@ export class Bot {
     s.weapon = this.w;
     if (!first) for (const k of G.picks.values()) if (Math.hypot(me.x - k.p.x, me.z - k.p.z) < 1.2 && Math.abs(me.y - k.p.y) < 1.5) G.take(p, k.i);
   }
+  /** ground below a point next to the bot */
+  floor(dx, dz, depth) {
+    const me = this.mv.pos;
+    return this.G.world.col.ray(V(me.x + dx, me.y + 0.5, me.z + dz), V(0, -1, 0), depth);
+  }
   choose() {
     const d = this.tgt ? this.tgt.s.p.distanceTo(this.mv.pos) : 15;
     let w = this.p.pri;
@@ -401,10 +417,14 @@ export class Bot {
     }
     if (w.mode === 'launch') {
       if (d < 5) return;
-      const v = dir.clone().multiplyScalar(w.speed);
+      const off = 0.02 + sk.err * 0.02, // nobody lobs perfectly
+        v = dir
+          .clone()
+          .add(V(rnd(-off, off), rnd(-off, off), rnd(-off, off)))
+          .multiplyScalar(w.speed);
       v.y += (BLAST[w.shot].gravity * d) / w.speed / 2; // aim above the target by the drop
       G.launch(this.p, w.shot, eye.clone().addScaledVector(dir, 0.6), v);
-      this.cd = 1.8;
+      this.cd = 2.4;
       if (w.slot === 2) this.heavy--;
       else {
         this.ammo[this.w]--;

@@ -1,0 +1,151 @@
+// node test/rules.mjs   healing after a kill, the three ultimates, resistances and explosive shots, stepped by hand
+import { open } from './_page.mjs';
+const { b, p } = await open({ w: 480, h: 270, settings: { bots: 2, map: 'depot' } });
+await p.evaluate(() => {
+  window.__raf = false;
+  document.getElementById('bSolo').click();
+  NG.show(null);
+  document.getElementById('click').hidden = true;
+});
+const out = await p.evaluate(() => {
+  const { game: G, local: L } = NG,
+    res = [],
+    ok = (c, t) => res.push([!!c, t]),
+    run = s => {
+      for (let i = 0; i < Math.round(s * 60); i++) {
+        NG.world.update(1 / 60);
+        NG.step(1 / 60, true);
+        NG.fx.update(1 / 60);
+        NG.hud.draw(1 / 60);
+      }
+    };
+  run(0.3);
+  const me = G.me,
+    [A, B] = [...G.players.values()].filter(q => q.bot),
+    V = me.s.p.clone().constructor;
+  for (const q of [A, B]) q.brain.update = () => {};
+  const home = me.s.p.clone();
+  const place = (q, d) => {
+    if (!q.alive) G.spawn(q);
+    q.safe = 0;
+    q.hp = q.sh = 100;
+    const f = L.dir().setY(0).normalize();
+    q.s.p.copy(home).addScaledVector(f, d);
+    q.brain.mv.pos.copy(q.s.p);
+    q.s.v.set(0, 0, 0);
+  };
+  const full = q => q.hp + q.sh;
+  // face the longest free direction
+  let best = [0, 0];
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * 6.283,
+      h = G.world.col.ray(home.clone().add(new V(0, 1, 0)), new V(-Math.sin(a), 0, -Math.cos(a)), 60)?.dist ?? 60;
+    if (h > best[0]) best = [h, a];
+  }
+  L.yaw = best[1];
+  L.pitch = 0;
+
+  // healing after a kill comes in three steps and stops short of full
+  place(A, 6);
+  place(B, 60);
+  me.safe = 0;
+  me.sh = 0;
+  me.hp = 30;
+  me.lastHit = G.time;
+  G.kill(A, me, 'm4', false);
+  const steps = [full(me)];
+  for (let i = 0; i < 9; i++) {
+    run(0.2);
+    if (full(me) !== steps.at(-1)) steps.push(Math.round(full(me)));
+  }
+  ok(steps.join() === '30,60,90,120', 'heal steps ' + steps);
+
+  // resistance
+  const hit = d => {
+    me.hp = me.sh = 100;
+    G.damage(me, B, d, false, 'm4', [0, 0, 0]);
+    return 200 - full(me);
+  };
+  ok(hit(60) === 60, 'plain damage');
+  G.castUlt(me, 'drive', null);
+  ok(hit(60) === 45, 'overdrive takes a quarter off');
+  me.hp = 50;
+  me.sh = 0;
+  me.lastHit = G.time;
+  run(1);
+  ok(Math.abs(full(me) - 72) < 2.5, 'overdrive heals 22 a second: ' + full(me).toFixed(1));
+  me.resistT = me.driveT = 0;
+
+  // casting through the key, one by one
+  const cast = u => {
+    run(1.6); // the previous animation has to end
+    L.ult = u;
+    L.sup = 1;
+    L.mv.reset(home, best[1]);
+    L.yaw = best[1];
+    NG.input.edge.add('KeyF');
+    run(1 / 60);
+  };
+  place(A, 5);
+  cast('slam');
+  ok(L.sup < 0.1, 'charge used up');
+  run(1);
+  ok(!A.alive, 'ground slam kills at five metres');
+  cast('drive');
+  place(A, 9);
+  place(B, 60);
+  ok(L.quick < 1 && L.driveT > L.t, 'overdrive runs');
+  L.driveT = 0;
+  const o = L.cam.position;
+  L.pitch = Math.atan2(-1.6, 9);
+  cast('strike');
+  run(0.5);
+  ok(G.strikes.length === 1 && G.beacons.length === 1, 'airstrike is on its way');
+  me.safe = 1e9;
+  run(3.5);
+  ok(G.strikes.length === 0 && G.projs.length === 0, 'all shells are down');
+  ok(!A.alive || full(A) < 200, 'airstrike hurts whoever stands in it: ' + (A.alive ? full(A) : 'dead'));
+
+  // explosive weapons fly and go off
+  for (const id of ['m79', 'rpg']) {
+    place(A, 11);
+    L.inv[id] = { mag: 1, res: 1 };
+    L.slots[id === 'rpg' ? 2 : 1] = id;
+    L.equip(id);
+    L.mv.reset(home, best[1]);
+    run(0.8);
+    L.yaw = best[1];
+    L.pitch = id === 'm79' ? 0.1 : -0.04;
+    NG.input.edge.add('M0');
+    run(1.2);
+    ok(!A.alive || full(A) < 200, id + ' hits: ' + (A.alive ? full(A) : 'dead'));
+  }
+  // the beam gets hotter on target
+  place(A, 9);
+  A.hp = 1e4;
+  L.inv.beam = { mag: 60, res: 0 };
+  L.slots[1] = 'beam';
+  L.equip('beam');
+  L.mv.reset(home, best[1]);
+  L.yaw = best[1];
+  run(0.8);
+  L.pitch = Math.atan2(A.s.p.y + 1.1 - o.y, 9);
+  NG.input.mb[0] = 1;
+  run(0.35);
+  const a0 = A.hp;
+  run(0.35);
+  const a1 = A.hp;
+  run(0.7);
+  const a2 = A.hp;
+  run(0.35);
+  NG.input.mb[0] = 0;
+  ok(a2 - A.hp > (a0 - a1) * 1.15, `beam ramps up: ${Math.round(a0 - a1)} -> ${Math.round(a2 - A.hp)}, heat ${L.heat.toFixed(2)}`);
+  return res;
+});
+let bad = p.errors.length;
+for (const [c, t] of out) {
+  console.log(c ? 'ok  ' : 'FAIL', t);
+  bad += !c;
+}
+await b.close();
+process.exit(bad ? 1 : 0);
