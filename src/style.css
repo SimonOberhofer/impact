@@ -1405,3 +1405,14 @@ select {
     transition: none;
   }
 }
+@media (max-height: 700px) {
+  #lstat {
+    margin: 0 0 4px;
+  }
+  #cfg p {
+    display: none;
+  }
+  #lobby .acts {
+    margin-top: 14px;
+  }
+}
