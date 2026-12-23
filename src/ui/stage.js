@@ -1,6 +1,6 @@
 // The 3D side of the menus: your soldier, the line-up of a lobby, and the weapon on display.
 import * as THREE from 'three';
-import { V, clamp, damp, smooth } from '../util.js';
+import { V, clamp, damp, rnd, smooth } from '../util.js';
 import { Avatar } from '../avatar.js';
 import { bare, weaponModel } from '../weapons/models.js';
 import { font } from './dom.js';
@@ -153,9 +153,14 @@ export class Stage {
       }
     cast.forEach((c, i) => {
       let a = this.soldiers.get(c.key);
-      if (!a) this.soldiers.set(c.key, (a = Object.assign(new Avatar(this.world.scene, c.color), { in: 0 })));
+      if (!a) this.soldiers.set(c.key, (a = Object.assign(new Avatar(this.world.scene, c.color), { in: 0, next: 4 + i * 3 })));
       if (a.shown !== c.color) a.setColor((a.shown = c.color));
       a.in += dt;
+      // now and then somebody has a look at the weapon
+      if (a.in > a.next) {
+        a.action.play(c.weapon, 'inspect');
+        a.next = a.in + rnd(9, 15);
+      }
       const [sx, sz] = PLACES[i],
         p = feet.clone().addScaledVector(r, sx).addScaledVector(f, -sz),
         drop = Math.max(0, 1 - a.in / 0.22);
