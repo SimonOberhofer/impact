@@ -7,7 +7,13 @@ const BANK = { ...GUNS, ...EFFECTS };
 
 export class Sound {
   constructor() {
+    // everything is synthesised while the game loads, so no sound can stall a fight
     this.buf = {};
+    for (const n in BANK) {
+      const d = BANK[n]();
+      this.buf[n] = new AudioBuffer({ length: d.length, sampleRate: SR });
+      this.buf[n].copyToChannel(d, 0);
+    }
     this.vol = 0.7;
     this.music = 0.5;
     this.voices = 0;
@@ -49,23 +55,7 @@ export class Sound {
     this.wet = x.createGain();
     this.wet.gain.value = 0.5;
     this.wet.connect(cv).connect(this.master);
-    this.queue = Object.keys(BANK);
-    const step = () => {
-      const t = performance.now();
-      while (this.queue.length && performance.now() - t < 12) this.get(this.queue[0]);
-      if (this.queue.length) setTimeout(step, 0);
-      else this.ambience();
-    };
-    step();
-  }
-  get(n) {
-    if (this.buf[n]) return this.buf[n];
-    if (!BANK[n]) return null;
-    const d = BANK[n](),
-      b = this.ctx.createBuffer(1, d.length, SR);
-    b.copyToChannel(d, 0);
-    this.queue = this.queue.filter(q => q !== n);
-    return (this.buf[n] = b);
+    this.ambience();
   }
   setVol(v) {
     this.vol = v;
@@ -80,8 +70,9 @@ export class Sound {
   }
   play(name, o = {}) {
     if (!this.ctx || this.ctx.state !== 'running' || this.voices > 54) return null;
-    const b = this.get(name);
-    if (!b) return null;
+    const b = this.buf[name],
+      d = o.pos ? Math.hypot(o.pos.x - this.pos[0], o.pos.y - this.pos[1], o.pos.z - this.pos[2]) : 0;
+    if (!b || d > 90 || (o.quiet && d > o.quiet)) return null;
     const x = this.ctx,
       s = x.createBufferSource(),
       g = x.createGain();
@@ -99,8 +90,6 @@ export class Sound {
       p.positionX.value = o.pos.x;
       p.positionY.value = o.pos.y;
       p.positionZ.value = o.pos.z;
-      const d = Math.hypot(o.pos.x - this.pos[0], o.pos.y - this.pos[1], o.pos.z - this.pos[2]);
-      if (d > 90 || (o.quiet && d > o.quiet)) return null;
       const f = x.createBiquadFilter();
       f.type = 'lowpass';
       f.frequency.value = clamp(18000 * Math.exp(-d / 26), 700, 18000);
@@ -152,7 +141,7 @@ export class Sound {
   ambience() {
     const x = this.ctx,
       w = x.createBufferSource();
-    w.buffer = this.get('wind');
+    w.buffer = this.buf.wind;
     w.loop = true;
     const g = x.createGain();
     g.gain.value = 0.22;

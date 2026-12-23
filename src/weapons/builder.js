@@ -207,12 +207,12 @@ export class Build {
       for (const L of this.labels || []) {
         const c = document.createElement('canvas'),
           x = c.getContext('2d');
-        x.font = '700 48px "Barlow Condensed",sans-serif';
+        x.font = '700 48px Anybody';
         x.letterSpacing = '6px';
         const w = Math.ceil(x.measureText(L.text).width) + 8;
         c.width = w;
         c.height = 56;
-        x.font = '700 48px "Barlow Condensed",sans-serif';
+        x.font = '700 48px Anybody';
         x.letterSpacing = '6px';
         x.fillStyle = L.col;
         x.fillText(L.text, 4, 44);
@@ -227,7 +227,6 @@ export class Build {
         m.userData.label = true;
         g.add(m);
       }
-    g.userData.parts = parts;
     return { group: g, parts, glow: this.glow, ...meta };
   }
 }

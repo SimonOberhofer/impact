@@ -40,6 +40,11 @@ export class Bot {
     this.p = p;
     this.mv = new Mover(G.world.col);
     this.acc = 0;
+    this.reset();
+  }
+  /** a new match starts with an empty ultimate, like for everybody else */
+  reset() {
+    this.sup = rnd(80, 150);
   }
   spawn(pos, yaw) {
     this.mv.reset(pos, yaw);
@@ -66,7 +71,7 @@ export class Bot {
       gy: 0,
       nade: rnd(6, 16),
       slap: 0,
-      sup: this.sup ?? rnd(80, 150),
+      supT: 0,
       stuck: 0,
       charge: 0,
       hop: rnd(3),
@@ -95,7 +100,9 @@ export class Bot {
       }
     };
     for (const k of G.picks.values()) c(k.p, k.y === 'heavy' ? 60 : this.res < 3 ? 14 : 4);
-    if (this.mem && G.time - this.mem.t < 7) c(this.mem.p, 40);
+    // look where somebody was last seen, but do not wait around once there
+    if (this.mem && (G.time - this.mem.t > 7 || this.mem.p.distanceTo(me) < 1.8)) this.mem = null;
+    if (this.mem) c(this.mem.p, 40);
     for (const q of G.players.values()) if (q.alive && G.enemy(p, q)) c(q.s.p, G.time - (q.lastKill || -99) < 5 ? 26 : 16);
     if (Math.random() < 0.25 || !best) {
       const n = pick(G.nav.good);
@@ -404,7 +411,7 @@ export class Bot {
     }
   }
   attack(dt, d, sk, eye, T) {
-    if (this.cd > 0 || this.rel > 0 || this.ammo[this.w] <= 0) return;
+    if (this.cd > 0 || this.rel > 0 || this.ammo[this.w] <= 0 || (this.w === HEAVY && this.heavy <= 0)) return;
     const G = this.G,
       w = WEAPONS[this.w],
       dir = dirFrom(this.mv.yaw, this.mv.pitch);

@@ -13,29 +13,23 @@ export const Projectiles = {
     this.beacons = []; // and the marks everybody sees
     this.pickMesh = { brick: ammoMesh() };
   },
+  /** own: simulated here, so this machine decides when it goes off */
   addProj(ty, id, n, p, v, own) {
     const m = this.projMesh[ty].clone();
     m.position.copy(p);
     this.world.scene.add(m);
-    const q = { ty, id, n, p: p.clone(), v: v.clone(), own, t: 0, fuse: -1, m, em: 0 };
-    this.projs.push(q);
-    return q;
+    this.projs.push({ ty, id, n, p: p.clone(), v: v.clone(), own, t: 0, fuse: -1, m, em: 0 });
   },
   rmProj(q) {
     this.world.scene.remove(q.m);
     this.projs = this.projs.filter(x => x !== q);
   },
   launch(p, ty, o, v) {
-    const n = this.pid++;
-    const q = this.addProj(ty, p.id, n, o, v, true),
+    const n = this.pid++,
       m = { k: 'proj', ty, n, p: r3(o), v: r3(v) };
-    if (p.id === this.myId) this.req(m);
-    else {
-      this.emit({ ...m, id: p.id }, null);
-      const L = this.projs.filter(x => x.id === p.id && x.n === n && !x.own);
-      L.forEach(x => this.rmProj(x));
-    }
-    return q;
+    if (p.id !== this.myId) return this.emit({ ...m, id: p.id }); // a bot: the event creates the projectile
+    this.addProj(ty, p.id, n, o, v, true);
+    this.req(m);
   },
   /** seven shells out of the sky around a point, called by the local player or a bot */
   strike(p, at) {
@@ -159,19 +153,22 @@ export const Projectiles = {
     this.boomFx(q.p, q.ty, p.id);
     if (p.id === this.myId) this.req(m);
     else if (this.net.role === 'host') this.net.all({ ...m, id: p.id });
-    this.area(p, q.p, BLAST[q.ty], q.hit);
+    const n = this.area(p, q.p, BLAST[q.ty], q.hit);
+    if (n && q.ty !== 'a' && p.id === this.myId) this.local.hud.hits++;
   },
-  /** blast damage around c for everyone p may hurt, with a bonus for the one hit directly */
+  /** blast damage around c for everyone p may hurt, with a bonus for the one hit directly; returns how many others it reached */
   area(p, c, { r: R, dmg, direct = 0, cause: w }, hit) {
+    const up = c.clone().add(V(0, 0.25, 0));
+    let n = 0;
     for (const v of this.players.values()) {
       if (!v.alive || (v !== p && !this.enemy(p, v)) || (w === 'slam' && v === p)) continue;
       const t = chestOf(v.s),
         d = Math.max(0, Math.min(t.distanceTo(c), v.s.p.distanceTo(c)) - 0.4);
       if (d > R) continue;
-      const up = c.clone().add(V(0, 0.25, 0));
       if (!this.world.col.los(up, t) && !this.world.col.los(up, headOf(v.s, V()))) continue;
       let k = 1 - 0.75 * Math.pow(d / R, 1.1);
       if (v === p) k *= 0.45;
+      else n++;
       const dir = t.clone().sub(c).normalize(),
         total = dmg * k + (v === hit ? direct : 0),
         m = { k: 'hit', t: v.id, d: total, c: 0, w, q: r3(dir) };
@@ -180,6 +177,7 @@ export const Projectiles = {
         this.req(m);
       } else this.handle(p.id, m);
     }
+    return n;
   },
   boomFx(p, ty, by) {
     const big = ty === 's',

@@ -1,7 +1,7 @@
 // White side views of all weapons for menus and HUD, rendered once at start-up.
 import * as THREE from 'three';
 import { V } from '../util.js';
-import { MODELS } from '../weapons/models.js';
+import { MODELS, bare, weaponModel } from '../weapons/models.js';
 const W = 384,
   H = 144;
 
@@ -20,8 +20,9 @@ export function silhouettes(gl) {
   cv.height = H;
   gl.setClearColor(0, 0);
   for (const id in MODELS) {
-    const { group, parts } = MODELS[id]();
-    bare(group, parts);
+    const m = weaponModel(id),
+      { group } = m;
+    bare(m);
     scene.add(group);
     const box = new THREE.Box3().setFromObject(group),
       size = box.getSize(V());
@@ -51,11 +52,4 @@ export function silhouettes(gl) {
   gl.setClearColor(0, 1);
   target.dispose();
   return out;
-}
-/** hides labels and the parts that only show up while reloading */
-export function bare(group, parts) {
-  group.traverse(o => {
-    if (o.userData.label) o.visible = false;
-  });
-  for (const n of ['loader', 'shell']) if (parts[n]) parts[n].visible = false;
 }

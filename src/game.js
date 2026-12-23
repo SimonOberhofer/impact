@@ -183,7 +183,10 @@ export class Game {
     if (this.cfg.rot) this.cfg.map = this.pickMap(this.played);
     this.played = this.cfg.map;
     if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);
-    for (const p of this.players.values()) Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, nem: null });
+    for (const p of this.players.values()) {
+      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, nem: null });
+      p.brain?.reset();
+    }
     this.teamScore = [0, 0];
     this.left = this.mode.team ? 480 : 360;
     this.phase = 'play';
@@ -208,6 +211,8 @@ export class Game {
   clearMatch() {
     for (const p of this.projs) this.world.scene.remove(p.m);
     this.projs = [];
+    this.strikes = [];
+    this.beacons = [];
     for (const k of this.picks.values()) this.world.scene.remove(k.m);
     this.picks.clear();
   }
@@ -239,7 +244,10 @@ export class Game {
         if (this.phase === 'play' && num(m.d)) this.damage(this.players.get(m.t), p, clamp(m.d, 0, 420), !!m.c, m.w, vec(m.q) ? m.q : [0, 0, 0]);
         break;
       case 'fire':
-        if (WEAPONS[m.w] && Array.isArray(m.h) && m.h.length <= 14 && m.h.every(vec)) this.emit({ k: 'fire', id, w: m.w, h: m.h }, id);
+        if (WEAPONS[m.w] && Array.isArray(m.h) && m.h.length <= 14 && m.h.every(vec)) {
+          p.spotT = this.now(); // bots hear it, also when the host fires
+          this.emit({ k: 'fire', id, w: m.w, h: m.h }, id);
+        }
         break;
       case 'proj':
         if (vec(m.p) && vec(m.v) && num(m.n)) this.emit({ k: 'proj', id, ty: BLAST[m.ty] && m.ty !== 's' ? m.ty : 'g', n: m.n, p: m.p, v: m.v }, id);
@@ -259,7 +267,7 @@ export class Game {
         if (Object.hasOwn(ULTS, m.u)) this.castUlt(p, m.u, vec(m.p) ? m.p : null);
         break;
       case 'fall':
-        if (p.alive) this.kill(p, null, 'fall', false);
+        if (p.alive && this.phase === 'play') this.kill(p, null, 'fall', false);
         break;
       case 'load':
         Object.assign(p, loadout(m));
@@ -428,7 +436,7 @@ export class Game {
     p.alive = true;
     p.safe = this.time + 1.2;
     p.dmgBy.clear();
-    p.resistT = 0;
+    p.resistT = p.driveT = 0;
     p.heal = null;
     this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(c), pri: p.pri, spe: p.spe, u: p.ult });
   }
@@ -567,8 +575,7 @@ export class Game {
         if (!p) break;
         p.alive = true;
         p.hp = p.sh = 100;
-        p.pend = 0;
-        p.resistAt = p.preK = 0;
+        p.pend = p.resistAt = p.preK = p.glowT = 0;
         p.pri = e.pri;
         p.spe = e.spe;
         p.s.p.set(...e.p);
@@ -638,8 +645,8 @@ export class Game {
         break;
       }
       case 'proj':
-        if (e.id !== this.myId) this.addProj(e.ty, e.id, e.n, V(...e.p), V(...e.v), false);
-        if (e.ty !== 'g') {
+        if (e.id !== this.myId) this.addProj(e.ty, e.id, e.n, V(...e.p), V(...e.v), this.isHost && !!P.get(e.id)?.bot);
+        if (e.ty === 'r' || e.ty === 'n') {
           const p = P.get(e.id);
           if (p && p.id !== this.myId) {
             this.sound.play(e.ty === 'r' ? HEAVY : 'm79', { pos: p.s.p, vol: 1, ref: 9 });
@@ -785,7 +792,7 @@ export class Game {
             this.sound.play(p.st2 ? 'step0' : 'step1', { pos: s.p, vol: s.sprint ? 1 : 0.75, quiet: 24, ref: 4, wet: 0.15 });
           }
         }
-        if (p.glowT > 0) {
+        if (p.alive && p.glowT > 0) {
           p.glowT -= dt;
           this.fx.spawn({
             p: chestOf(s).add(V(rnd(-0.5, 0.5), rnd(-0.8, 0.8), rnd(-0.5, 0.5))),

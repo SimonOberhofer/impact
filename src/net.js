@@ -310,13 +310,12 @@ class Link {
     this.r.onclose = () => this.end();
     this.pc.onconnectionstatechange = () => {
       const s = this.pc.connectionState;
-      if (s === 'failed') this.end(true);
-      else if (s === 'disconnected') {
-        this.dt = setTimeout(() => this.end(), 5000);
-      } else clearTimeout(this.dt);
+      clearTimeout(this.dt);
+      if (s === 'failed') this.end();
+      else if (s === 'disconnected') this.dt = setTimeout(() => this.end(), 5000);
     };
   }
-  end(failed) {
+  end() {
     if (this.gone) return;
     this.gone = true;
     clearTimeout(this.to);
@@ -324,7 +323,7 @@ class Link {
     try {
       this.pc.close();
     } catch {}
-    this.net._gone(this, failed);
+    this.net._gone(this);
   }
   send(m) {
     if (this.open && this.r.readyState === 'open') this.r.send(typeof m === 'string' ? m : JSON.stringify(m));
@@ -347,11 +346,14 @@ export class Net {
     this.nextId = 1;
     const byC = new Map();
     this.byC = byC;
+    const early = new Map();
     this.sig = new Signal(k, 'h', async m => {
       if (this.role !== 'host' || typeof m.c !== 'string') return;
       const e = byC.get(m.c);
       if (m.t === 'ice') {
+        // candidates may overtake the offer or arrive while it is being applied
         if (e?.pc.remoteDescription) e.pc.addIceCandidate(m.d).catch(() => {});
+        else if (early.size < 32 || early.has(m.c)) early.set(m.c, [...(early.get(m.c) || []), m.d].slice(-24));
         return;
       }
       if (m.t !== 'offer') return;
@@ -367,16 +369,17 @@ export class Net {
       l.to = setTimeout(() => l.end(), 25000);
       this.links.set(l.id, l);
       try {
-        const sent = [];
         l.pc.onicecandidate = ev => {
           if (ev.candidate && l.ans) this.sig.send('c' + m.c, { t: 'ice', d: ev.candidate.toJSON() });
         };
         await l.pc.setRemoteDescription(m.d);
+        for (const c of early.get(m.c) || []) l.pc.addIceCandidate(c).catch(() => {});
+        early.delete(m.c);
         await l.pc.setLocalDescription(await l.pc.createAnswer());
         await gathered(l.pc, 900);
         l.ans = l.pc.localDescription.toJSON();
         this.sig.send('c' + m.c, { t: 'answer', d: l.ans });
-      } catch (x) {
+      } catch {
         l.end();
       }
     });
@@ -397,17 +400,13 @@ export class Net {
       const c = rid(12);
       let answered = false,
         no = null,
-        fail = false,
         opened;
       const l = new Link(this, 0);
       this.links.set(0, l);
       const done = new Promise(r => {
         opened = r;
       });
-      l.onEnd = () => {
-        fail = true;
-        opened(false);
-      };
+      l.onEnd = () => opened(false);
       this._onopen = () => opened(true);
       say(tr ? 'Trying again' : 'Looking for the room');
       const pend = [];
@@ -460,7 +459,7 @@ export class Net {
         }, 15000),
         to2 = setTimeout(() => opened(false), 25000),
         to3 = setTimeout(() => {
-          if (!answered) say('Suche weiter … Ist der Raum noch offen?');
+          if (!answered) say('Still looking. Is the room still open?');
         }, 5000);
       const ok = await done;
       clearInterval(iv);
@@ -482,8 +481,7 @@ export class Net {
     throw new Error('nat');
   }
   _open(l) {
-    if (this.role === 'host') this.onPeer?.(l.id);
-    else this._onopen?.();
+    if (this.role === 'client') this._onopen?.();
   }
   _msg(l, m) {
     l.seen = performance.now();
@@ -495,11 +493,11 @@ export class Net {
     if (m.k === '_bye') return l.end();
     this.onMsg?.(l.id, m);
   }
-  _gone(l, failed) {
+  _gone(l) {
     const had = this.links.get(l.id) === l;
     if (had) this.links.delete(l.id);
     if (l.c) this.byC?.delete(l.c);
-    if (l.onEnd) return l.onEnd(failed);
+    if (l.onEnd) return l.onEnd();
     if (had && l.open) this.onLeave?.(l.id);
   }
   send(id, m) {
@@ -515,13 +513,6 @@ export class Net {
   ready(id) {
     const l = this.links.get(id);
     if (l) l.ready = true;
-  }
-  kick(id) {
-    const l = this.links.get(id);
-    if (l) {
-      l.send({ k: '_bye' });
-      setTimeout(() => l.end(), 50);
-    }
   }
   ping() {
     const n = performance.now(),

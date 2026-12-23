@@ -42,7 +42,7 @@ function lightBytes(v = '') {
   return a;
 }
 export class World {
-  constructor(renderer, scene) {
+  constructor(renderer, scene, mapId) {
     this.scene = scene;
     this.gl = renderer;
     this.time = { value: 0 };
@@ -108,7 +108,7 @@ export class World {
     scene.fog = new THREE.FogExp2(0xffffff, 0.004);
     this.mats = this.surf.mats;
     this.backdrop();
-    this.load(MAPS[0].id);
+    this.load(mapId);
   }
   /** Swaps geometry, light and sky in place; the collider object stays the same so nobody holds a stale one. */
   load(id) {

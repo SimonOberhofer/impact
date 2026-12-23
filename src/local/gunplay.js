@@ -10,8 +10,8 @@ export const Gunplay = {
     this.lastId = this.id;
     this.id = id;
     this.vm.set(id);
-    this.charge = 0;
-    this.burst = 0;
+    this.charge = this.burst = this.bolts = 0;
+    this.wantR = false;
     this.ch?.stop();
     this.next = Math.max(this.next, this.t + this.w.equip * 0.82);
     this.sound.play('cloth', { vol: 0.5 });
@@ -32,6 +32,7 @@ export const Gunplay = {
     this.charge = 0;
     if (w.shell) {
       this.empty = i.mag === 0;
+      this.stopShell = false;
       this.vm.play('rin', w.reloadIn * this.quick, () => this.shellIn());
     } else {
       const e = i.mag === 0 && WEAPONS[this.id].reloadE !== w.reload;
@@ -75,8 +76,17 @@ export const Gunplay = {
         .addScaledVector(this.mv.vel, 0.5);
       o.addScaledVector(d, 0.35).add(V(0, -0.06, 0));
       this.G.launch(this.me, 'g', o, v);
-      this.hud.shots++;
+      this.shot();
     }
+  },
+  /** for the accuracy after the match: a shot counts as one hit, however many pellets, bolts or people it takes */
+  shot() {
+    this.hud.shots++;
+    this.landed = false;
+  },
+  hitOnce() {
+    if (!this.landed) this.hud.hits++;
+    this.landed = true;
   },
   shootLogic(dt, I, act, busy) {
     const w = this.w,
@@ -115,6 +125,7 @@ export const Gunplay = {
           it.mag--;
           this.bolts = w.pellets;
           this.boltT = 0;
+          this.shot();
           this.kick(1);
           this.sound.play(this.id, { vol: 1 });
           this.vm.fire();
@@ -199,7 +210,7 @@ export const Gunplay = {
   fire() {
     const w = this.w,
       id = this.id;
-    this.hud.shots++;
+    this.shot();
     if (w.mode === 'launch') {
       const d = this.dir(),
         o = this.cam.position
@@ -256,6 +267,7 @@ export const Gunplay = {
     }
     if (r.ends[0].s.wall && !r.ends[0].s.hit) this.sound.play('step1', { pos: r.ends[0].s.wall.point, vol: 0.5, rate: 1.8, quiet: 30 });
     this.onTarget = r.hits.length > 0;
+    if (this.onTarget) this.hitOnce();
     for (const h of r.hits) this.predict(h.p, h.d, h.crit, h.pt, h.dir);
     this.G.sendShot(this.me, this.id, r);
   },
@@ -277,7 +289,6 @@ export const Gunplay = {
       at = pt || chestOf(p.s),
       v = dir || this.dir();
     this.hud.hit(p, Math.round(d), crit, at, sh);
-    this.hud.hits++;
     this.sound.play(crit ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: crit ? 0.9 : 0.62, rate: 1 + 0.3 * (1 - left), wet: 0, vary: 0.015 });
     p.av?.hit(sh, crit, v, d);
     this.fx.blood(at, v, crit, sh);

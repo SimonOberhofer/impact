@@ -242,3 +242,31 @@ export const MODELS = {
     return b.done({ muzzle: V(0, y, -0.68), sight: V(-0.03, 0.142, 0), eject: V(0, 0.085, 0.35), R: [0, -0.045, -0.006, 'R', 0, 0, -14], L: [0, 0.01, 0.222, 'M', -8, 0, 0], Lm: [0, 0.05, 0.5, 'U', 0, 0, 0], hip: [0.17, -0.22, -0.3], ads: 0.28, len: 1.1 });
   }
 };
+
+const built = {};
+/**
+ * A copy of a weapon to put into a scene. Building the geometry takes several frames, so it happens once and all copies share it.
+ * `ownGlow` gives the copy a glow material that can pulse without lighting up everybody else's weapon.
+ */
+export function weaponModel(id, ownGlow) {
+  const t = (built[id] ||= MODELS[id]()),
+    group = t.group.clone(),
+    parts = {},
+    glow = ownGlow ? t.glow.clone() : t.glow;
+  if (ownGlow) glow.userData.base = t.glow.userData.base;
+  group.traverse(o => {
+    if (o.name) {
+      parts[o.name] = o;
+      o.userData.rest = o.position.clone();
+    }
+    if (o.material === t.glow) o.material = glow;
+  });
+  return { ...t, group, parts, glow };
+}
+/** hides labels and the parts that only show up while reloading, for everybody but the one who holds the weapon */
+export function bare({ group, parts }) {
+  group.traverse(o => {
+    if (o.userData.label) o.visible = false;
+  });
+  for (const n of ['loader', 'shell']) if (parts[n]) parts[n].visible = false;
+}

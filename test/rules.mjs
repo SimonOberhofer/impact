@@ -1,8 +1,16 @@
 // node test/rules.mjs   healing after a kill, the three ultimates, resistances and explosive shots, stepped by hand
 import { open } from './_page.mjs';
-const { b, p } = await open({ w: 480, h: 270, settings: { bots: 2, map: 'depot' } });
+// the menu shows the very map the match is played on, which once left the bots with the paths of another one
+const init = () => {
+  const r = Math.random;
+  Math.random = () => 0.1;
+  addEventListener('DOMContentLoaded', () => (window.__dice = r));
+};
+const { b, p } = await open({ w: 480, h: 270, settings: { bots: 2, map: 'depot' }, init });
 await p.evaluate(() => {
+  Math.random = window.__dice;
   window.__raf = false;
+  window.menuMap = NG.world.id;
   document.getElementById('bSolo').click();
   NG.show(null);
   document.getElementById('click').hidden = true;
@@ -20,6 +28,11 @@ const out = await p.evaluate(() => {
       }
     };
   run(0.3);
+  ok(window.menuMap === G.world.id, 'menu and match on the same map: ' + G.world.id);
+  ok(
+    G.world.map.spawns.every(s => Math.abs(G.nav.near(s.p).y - s.p.y) < 0.4 && G.nav.path(s.p, G.world.map.center)),
+    'bots know the paths of this map'
+  );
   const me = G.me,
     [A, B] = [...G.players.values()].filter(q => q.bot),
     V = me.s.p.clone().constructor;
@@ -140,6 +153,51 @@ const out = await p.evaluate(() => {
   run(0.35);
   NG.input.mb[0] = 0;
   ok(a2 - A.hp > (a0 - a1) * 1.15, `beam ramps up: ${Math.round(a0 - a1)} -> ${Math.round(a2 - A.hp)}, heat ${L.heat.toFixed(2)}`);
+
+  // nothing carries over into the next life or the next match
+  const spin = u => {
+    G.castUlt(me, u, null);
+    G.kill(me, B, 'm4', false);
+    G.spawn(me);
+    me.safe = 0;
+  };
+  spin('drive');
+  me.hp = 50;
+  me.sh = 0;
+  me.lastHit = G.time;
+  run(0.5);
+  ok(me.hp === 50, 'overdrive ends with the life it was cast in: ' + me.hp);
+  ok(hit(60) === 60, 'and so does its protection');
+  A.brain.supT = 0.5;
+  G.kill(A, me, 'm4', false);
+  G.spawn(A);
+  ok(!A.brain.supT, 'a bot shot down in its ground slam does not land it after respawning');
+  L.inv.fusion = { mag: 4, res: 4 };
+  L.slots[1] = 'fusion';
+  L.equip('fusion');
+  L.bolts = 3;
+  L.wantR = true;
+  L.equip(L.slots[0]);
+  ok(!L.bolts && !L.wantR, 'switching weapons drops the rest of the salvo and the planned reload');
+  me.spotT = -1e9;
+  G.req({ k: 'fire', w: 'm4', h: [[0, 0, 0, 0]] });
+  ok(G.now() - me.spotT < 50, 'bots hear the shots of the host');
+  let calls = 0;
+  const play = G.sound.play;
+  G.sound.play = n => void (n === 'm79' && calls++);
+  G.launch(B, 'a', home.clone().setY(30), new V(0, -1, 0));
+  G.launch(B, 'n', home.clone().setY(30), new V(0, 1, 0));
+  G.sound.play = play;
+  ok(calls === 1, 'shells of an airstrike do not sound like a grenade launcher');
+  NG.hud.shots = NG.hud.hits = 0;
+  place(A, 5);
+  place(B, 6);
+  L.shot();
+  for (let i = 0; i < 7; i++) L.hitOnce();
+  ok(NG.hud.hits === 1 && NG.hud.shots === 1, 'seven bolts of one shot count as one hit');
+  G.strike(me, home);
+  G.emit({ k: 'lobby' });
+  ok(!G.strikes.length && !G.beacons.length && !G.projs.length, 'no shells left when the match is over');
   return res;
 });
 let bad = p.errors.length;

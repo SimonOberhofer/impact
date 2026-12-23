@@ -1,7 +1,7 @@
 // Third-person character: rigid armour pieces on a small IK skeleton.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { MODELS } from './weapons/models.js';
+import { bare, weaponModel } from './weapons/models.js';
 import { wearMat } from './weapons/materials.js';
 import { anchor } from './weapons/hands.js';
 import { solid } from './weapons/builder.js';
@@ -490,14 +490,10 @@ export class Avatar {
     if (this.gun) this.gun.group.visible = false;
     this.gid = id;
     if (!this.guns[id]) {
-      const m = MODELS[id]();
-      this.guns[id] = m;
+      const m = (this.guns[id] = weaponModel(id));
       m.aR = anchor(m.R);
       m.aL = anchor(m.L);
-      for (const n of ['loader', 'shell']) if (m.parts[n]) m.parts[n].visible = false;
-      m.group.traverse(o => {
-        if (o.userData.label) o.visible = false;
-      });
+      bare(m);
       this.gunH.add(m.group);
     }
     this.gun = this.guns[id];

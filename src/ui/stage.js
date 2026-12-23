@@ -2,8 +2,7 @@
 import * as THREE from 'three';
 import { V, clamp, damp, smooth } from '../util.js';
 import { Avatar } from '../avatar.js';
-import { MODELS } from '../weapons/models.js';
-import { bare } from './silhouettes.js';
+import { bare, weaponModel } from '../weapons/models.js';
 import { font } from './dom.js';
 const UP = V(0, 1, 0);
 /** places in the line-up: [to the side, back], best ones first */
@@ -80,8 +79,9 @@ export class Stage {
     if (this.gunId === id) return;
     this.gunId = id;
     this.rack.clear();
-    const { group, parts, len } = MODELS[id]();
-    bare(group, parts);
+    const m = weaponModel(id),
+      { group, len } = m;
+    bare(m);
     group.position.sub(new THREE.Box3().setFromObject(group).getCenter(V()));
     this.gun = new THREE.Group();
     this.gun.add(group);

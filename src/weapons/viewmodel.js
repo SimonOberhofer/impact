@@ -1,6 +1,6 @@
 // The first-person weapon: keyframed clips on top of layered springs.
 import * as THREE from 'three';
-import { MODELS } from './models.js';
+import { weaponModel } from './models.js';
 import { MAT } from './materials.js';
 import { buildHand, anchor } from './hands.js';
 import { WEAPONS, FLASHCOL } from './data.js';
@@ -111,7 +111,7 @@ export class ViewModel {
   }
   model(id) {
     if (this.models[id]) return this.models[id];
-    const m = (this.models[id] = MODELS[id]());
+    const m = (this.models[id] = weaponModel(id, true));
     m.a = { L: anchor(m.L), M: anchor(m.Lm), B: anchor(m.Lb || m.L), R: anchor(m.R), Rb: anchor(m.Rb || m.R) };
     if (m.dot) this.addDot(m);
     m.group.visible = false;

@@ -51,7 +51,7 @@ async function boot() {
   const sound = new Sound();
   sound.vol = S.vol;
   sound.music = S.music;
-  const world = new World(R.gl, R.scene),
+  const world = new World(R.gl, R.scene, pick(MAPS).id), // a different view behind the menu every time
     fx = new FX(R.scene, world),
     vm = new ViewModel(R, sound),
     net = new Net(),
@@ -68,7 +68,6 @@ async function boot() {
   const stage = new Stage({ ...ctx, game }),
     menu = new Menu({ ...ctx, game, hud, stage }),
     lobby = new Lobby({ ...ctx, game });
-  world.load(pick(MAPS).id); // a different view behind the menu every time
 
   const inMatch = () => game.phase === 'play' || game.phase === 'end',
     me = () => ({ name: S.name.trim().slice(0, 16) || 'Player', color: S.color, pri: S.pri, spe: S.spe, ult: S.ult });
@@ -115,7 +114,8 @@ async function boot() {
   };
   $('click').onclick = $('bRes').onclick = resume;
   addEventListener('beforeunload', e => {
-    if (inMatch() && net.role) {
+    // leaving would hurt others, and Ctrl+W is one slip away while sliding forward
+    if (inMatch() && (net.role || input.k.has('ControlLeft'))) {
       e.preventDefault();
       e.returnValue = '';
     }
@@ -329,7 +329,6 @@ async function boot() {
     }
   };
   net.onSignal = () => lobby.draw();
-  net.onPeer = () => {};
   net.onMsg = (id, m) =>
     safely(() => {
       if (game.isHost) game.handle(id, m);
@@ -462,7 +461,7 @@ async function boot() {
         R.render(dt);
       }
     };
-  warmUp({ R, vm, fx, cam, game, stage });
+  warmUp({ R, vm, fx, cam, game });
   requestAnimationFrame(t => {
     last = t;
     requestAnimationFrame(frame);

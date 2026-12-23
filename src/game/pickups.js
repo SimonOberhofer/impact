@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { V, rnd } from '../util.js';
 import { HEAVY } from '../weapons/data.js';
-import { MODELS } from '../weapons/models.js';
+import { weaponModel } from '../weapons/models.js';
 import { r3 } from './player.js';
 
 export const Pickups = {
@@ -32,8 +32,7 @@ export const Pickups = {
     const g = new THREE.Group();
     let m;
     if (e.y === 'heavy') {
-      const w = MODELS[HEAVY]();
-      m = w.group;
+      m = weaponModel(HEAVY).group;
       m.scale.setScalar(1.25);
       m.rotation.z = 0.3;
     } else m = this.pickMesh[e.y].clone();

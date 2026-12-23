@@ -70,10 +70,8 @@ export class Local {
     this.recT = [0, 0];
     this.ads = 0;
     this.bloom = 0;
-    this.next = 0;
-    this.burst = 0;
-    this.charge = 0;
-    this.trig = 0;
+    this.next = this.burst = this.bolts = this.charge = this.trig = 0;
+    this.wantR = this.adsOn = this.fell = false;
     this.quickT = 0;
     this.t = this.t || 0;
     const [mag, res] = WEAPONS[spe].start;
@@ -306,13 +304,10 @@ export class Local {
       }
     }
     if (mv.pos.y < this.world.map.killY) {
-      this.req({ k: 'fall' });
+      if (!this.fell) this.req({ k: 'fall' });
+      this.fell = true;
       mv.vel.set(0, 0, 0);
       mv.pos.y = this.world.map.killY + 0.01;
-      if (!this.fell) {
-        this.fell = true;
-        setTimeout(() => (this.fell = false), 800);
-      }
     }
     // abilities
     const cd = G.phase === 'play' ? dt : 0;
