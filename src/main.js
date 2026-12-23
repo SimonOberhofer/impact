@@ -62,7 +62,7 @@ async function boot() {
     hud = new Hud({ ...ctx, game, local });
   local.hud = hud;
   game.local = local;
-  const icons = silhouettes(R.gl);
+  const icons = silhouettes(R.gl).catch(() => ({})); // the game works without the pictures
   const stage = new Stage({ ...ctx, game }),
     menu = new Menu({ ...ctx, game, hud, stage }),
     lobby = new Lobby({ ...ctx, game });
@@ -480,7 +480,10 @@ async function warmUp({ R, vm, fx, cam, game }) {
   R.vmVisible = true;
   fx.update(0.001);
   const compile = R.gl.extensions.has('KHR_parallel_shader_compile') ? 'compileAsync' : 'compile'; // the first draw waits instead
-  await Promise.all([R.gl[compile](R.scene, cam), R.gl[compile](R.vmScene, R.vmCamera)]);
+  await Promise.race([
+    Promise.all([R.gl[compile](R.scene, cam), R.gl[compile](R.vmScene, R.vmCamera)]),
+    new Promise(r => setTimeout(r, 15000)) // a lost graphics context would never answer
+  ]);
   return () => {
     R.render(0.001);
     for (const [id, g] of guns) g.visible = id === vm.id;

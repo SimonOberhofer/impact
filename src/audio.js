@@ -1,16 +1,13 @@
 // Playback: 3D voices, reverb, the muffled low-health mix and the menu music. All sounds are synthesised at start-up.
 import { rnd, clamp } from './util.js';
-import { SR, room } from './audio/synth.js';
+import { LP, SR, noise } from './audio/synth.js';
 import { GUNS } from './audio/guns.js';
 import { EFFECTS } from './audio/effects.js';
 const BANK = { ...GUNS, ...EFFECTS };
-/** sounds that come in quick succession exist in several takes and never repeat the one before */
-const TAKES = { m4: 3, mp5: 3, ak: 3, m16: 3, beam: 3, step0: 3, step1: 3, cloth: 3, whoosh: 2, chip: 4, clang: 2, flyby: 3, hit: 2, crunch: 2 };
 
 export class Sound {
   constructor() {
     this.buf = {};
-    this.take = {};
     this.vol = 0.7;
     this.music = 0.5;
     this.voices = 0;
@@ -20,17 +17,13 @@ export class Sound {
   async load(pause) {
     let t = performance.now();
     for (const n in BANK) {
-      const takes = [];
-      while (takes.length < (TAKES[n] || 1)) {
-        const d = BANK[n](),
-          b = new AudioBuffer({ length: d.length, sampleRate: SR });
-        b.copyToChannel(d, 0);
-        takes.push(b);
-        if (performance.now() - t < 50) continue;
-        await pause();
-        t = performance.now();
-      }
-      this.buf[n] = takes;
+      const d = BANK[n](),
+        b = new AudioBuffer({ length: d.length, sampleRate: SR });
+      b.copyToChannel(d, 0);
+      this.buf[n] = b;
+      if (performance.now() - t < 50) continue;
+      await pause();
+      t = performance.now();
     }
   }
   init() {
@@ -58,7 +51,14 @@ export class Sound {
     this.front = x.createGain(); // past the muffling and the ducking
     this.front.connect(this.master);
     const ir = x.createBuffer(2, x.sampleRate * 1.9, x.sampleRate);
-    for (let ch = 0; ch < 2; ch++) ir.copyToChannel(room(x.sampleRate, 1.9), ch);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch),
+        l = new LP();
+      for (let i = 0; i < d.length; i++) {
+        const t = i / x.sampleRate;
+        d[i] = l.go(noise(), 5200 * Math.exp(-t * 2.4) + 300) * Math.exp(-t / 0.42) * Math.min(1, t * 60) * 1.4;
+      }
+    }
     const cv = x.createConvolver();
     cv.buffer = ir;
     this.wet = x.createGain();
@@ -88,14 +88,14 @@ export class Sound {
   }
   play(name, o = {}) {
     if (!this.ctx || this.ctx.state !== 'running' || this.voices > 54) return null;
-    const takes = this.buf[name],
+    const b = this.buf[name],
       d = o.pos ? Math.hypot(o.pos.x - this.pos[0], o.pos.y - this.pos[1], o.pos.z - this.pos[2]) : 0;
     // the live match is silent while a replay runs, the sounds of the interface are not
-    if (!takes || (this.mute && o.pos) || d > 90 || (o.quiet && d > o.quiet)) return null;
+    if (!b || (this.mute && o.pos) || d > 90 || (o.quiet && d > o.quiet)) return null;
     const x = this.ctx,
       s = x.createBufferSource(),
       g = x.createGain();
-    s.buffer = takes[(this.take[name] = ((this.take[name] ?? -1) + 1) % takes.length)];
+    s.buffer = b;
     s.playbackRate.value = (o.rate || 1) * (o.vary === 0 ? 1 : 1 + rnd(-1, 1) * (o.vary ?? 0.035));
     let v = o.vol ?? 1,
       out = g;
@@ -160,7 +160,7 @@ export class Sound {
   ambience() {
     const x = this.ctx,
       w = x.createBufferSource();
-    w.buffer = this.buf.wind[0];
+    w.buffer = this.buf.wind;
     w.loop = true;
     const g = x.createGain();
     g.gain.value = 0.22;

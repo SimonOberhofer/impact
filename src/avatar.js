@@ -118,7 +118,7 @@ export class Avatar {
     this.setGun('m4');
     this.setColor(color);
     this.phase = rnd(6);
-    this.st = { spd: 0, crouch: 0, air: 0, slide: 0, sprint: 0, zip: 0, climb: 0, aim: 0, calm: 0, go: 0, lx: 0, lz: 0, legs: 0 };
+    this.st = { spd: 0, crouch: 0, air: 0, slide: 0, sprint: 0, zip: 0, climb: 0, aim: 0, calm: 0, go: 0, lx: 0, lz: 0, ax: 0, az: 0, legs: 0 };
     this.flash = 0;
     this.debris = null;
     this.t = this.phase * 3;
@@ -266,6 +266,8 @@ export class Avatar {
     D('climb', !!s.climb, 24);
     D('aim', s.ads ? 1 : this.hot > 0 || s.sliding ? 0.72 : 0, 15);
     D('calm', !!s.calm, 6);
+    D('ax', s.grounded ? lx - S.lx : 0, 16); // getting going and stopping
+    D('az', s.grounded ? lz - S.lz : 0, 16);
     D('lx', lx, 12);
     D('lz', lz, 12);
     S.go = smooth(S.spd / 2.2); // 0 standing, 1 on the move
@@ -297,8 +299,8 @@ export class Avatar {
       hold = this.gun.hold,
       dip = clamp(this.dip.x, -0.12, 0.04),
       breath = Math.sin(this.t * 1.7);
-    this.lean = 0.06 + 0.16 * S.sprint + 0.1 * S.crouch - 0.5 * S.slide - S.lz * 0.008 * (1 - S.slide);
-    const roll = -S.lx * 0.016,
+    this.lean = 0.06 + 0.16 * S.sprint + 0.1 * S.crouch - 0.5 * S.slide - (S.lz * 0.008 + clamp(S.az * 0.03, -0.1, 0.1)) * (1 - S.slide);
+    const roll = -S.lx * 0.016 - clamp(S.ax * 0.03, -0.1, 0.1),
       swing = Math.sin(ph) * (0.1 + 0.1 * S.sprint) * k,
       bob = Math.cos(ph * 2) * (0.016 + 0.014 * S.sprint) * k,
       y = 0.92 - 0.42 * S.crouch - 0.1 * S.slide + bob + dip * 0.7,

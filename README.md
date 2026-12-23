@@ -39,7 +39,7 @@ After changing a map, bake its light again: `node bake.mjs <map id> 64`.
 | `src/weapons/`                                                  | balance (`data.js`), models, animations (`clips.js`), first-person view                              |
 | `src/avatar.js`, `src/avatar/`                                  | the soldier seen from outside: how each weapon is held (`holds.js`), walking, aiming, reloading      |
 | `src/ui/`                                                       | menus, HUD, crosshairs, health bar, icons, 3D stage                                                  |
-| `src/audio.js`, `src/audio/`                                    | playback and all sounds, synthesised at start-up: layers (`synth.js`), weapons, everything else      |
+| `src/audio.js`, `src/audio/`                                    | playback and all sounds, synthesised at start-up                                                     |
 | `src/maps/`, `src/mapkit.js`, `src/surfaces.js`, `src/theme.js` | maps, their building blocks and materials                                                            |
 | `src/world.js`, `src/backdrop.js`                               | the loaded map with its light, and the sky and sea around it                                         |
 | `src/pace.js`                                                   | frame rate: measuring the monitor, the limit from the settings, the counter                          |
@@ -56,8 +56,8 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/rules.mjs              # healing, ultimates, explosives
     node test/avatar.mjs             # weapons in both hands in every pose; `out.jpg aim ak` draws a sheet of pictures
     node test/scope.mjs              # shooting through a scope, also from behind low cover
+    node test/sights.mjs out.jpg ads 
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
-    node test/sounds.mjs out         # no sound hisses, clips or clicks; writes them all to out/ as WAV files
     node test/screens.mjs            # pictures of every menu
     node test/loading.mjs            # the headline does not move between the loading screen and the menu
     node test/replay.mjs cam         # countdown and killcam; `end`: scoreboard and best kill

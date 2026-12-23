@@ -36,6 +36,40 @@ const ARM = {
       [1, 0]
     ]
   },
+  melee2: {
+    dur: 0.46,
+    path: [
+      [0, -0.3, 0.3, -0.2],
+      [0.18, -0.6, 0.42, -0.1, 'o'],
+      [0.42, 0.1, 0.5, -0.5, 'i'],
+      [0.56, 0.3, 0.46, -0.36, 'o'],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: [
+      [0, 0],
+      [0.18, 0.45],
+      [0.42, -0.6],
+      [0.6, -0.75],
+      [1, 0]
+    ]
+  },
+  melee3: {
+    dur: 0.46,
+    path: [
+      [0, -0.3, 0.2, -0.2],
+      [0.18, -0.32, 0.02, -0.16, 'o'],
+      [0.42, 0.02, 0.6, -0.48, 'i'],
+      [0.56, 0.04, 0.72, -0.4, 'o'],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: [
+      [0, 0],
+      [0.18, 0.3],
+      [0.42, -0.4],
+      [0.6, -0.45],
+      [1, 0]
+    ]
+  },
   throw: {
     dur: 0.6,
     path: [
@@ -95,10 +129,11 @@ export class Action {
   }
   /** plays an animation of weapon `id`; from: skip to this part of it */
   play(id, name, from = 0) {
+    if (name === 'melee') name = ['melee', 'melee2', 'melee3'][(this.punches = (this.punches || 0) + 1) % 3];
     if (name === 'toss') [name, from] = ['throw', 0.42];
     if (ARM[name]) {
       this.free = { ...ARM[name], t: from * ARM[name].dur };
-      if (name !== 'melee') this.main = null;
+      if (!name.startsWith('melee')) this.main = null;
       return;
     }
     const c = clipOf(id, name) || (name === 'reloadE' && clipOf(id, (name = 'reload')));
@@ -134,7 +169,9 @@ export class Action {
       this.dirty = true;
       if (c.gun) {
         track(c.gun, t, o);
-        for (let i = 0; i < 6; i++) g[i] += o[i];
+        // made to be seen through the eyes of the player; from outside a reload needs less than that
+        const k = WORK.has(r.name) && r.name !== 'inspect' ? 0.4 : 1;
+        for (let i = 0; i < 6; i++) g[i] += o[i] * k;
       }
       for (const n in c.parts) {
         if (!P[n]) continue;
