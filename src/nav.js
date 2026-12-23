@@ -105,7 +105,8 @@ export class Nav {
     return (
       this.col.los(V(a.x, a.y + h, a.z), V(b.x, (drop ? a.y : b.y) + h, b.z)) &&
       this.col.los(V(a.x, y + 1.6, a.z), V(b.x, y + 1.6, b.z)) &&
-      (drop || this.col.los(V(a.x, a.y + 0.45, a.z), V(b.x, b.y + 0.45, b.z)))
+      // a drop must fall free: without this check links lead through the ground into solid blocks
+      (drop ? this.col.los(V(b.x, a.y + h, b.z), V(b.x, b.y + 0.2, b.z)) : this.col.los(V(a.x, a.y + 0.45, a.z), V(b.x, b.y + 0.45, b.z)))
     );
   }
   clearUp(a, b) {

@@ -45,6 +45,19 @@ for (const p of m.pads) {
   while (!v.grounded && ++i < 600);
   if (v.pos.distanceTo(p.b) > 1.6) fail('pad misses', f(p.b), 'lands at', f(v.pos));
 }
+// every node the bots may choose is a place a player can leave again, not the inside of a block
+const leaves = q => {
+  for (let k = 0; k < 8; k++) {
+    const v = new Mover(c);
+    v.reset(V(q.x, q.y + 0.05, q.z), (k * Math.PI) / 4);
+    for (let i = 0; i < 120; i++) {
+      v.step({ x: 0, z: -1, jump: i === 10 || i === 45, sprint: true }, 1 / 80);
+      if (Math.hypot(v.pos.x - q.x, v.pos.z - q.z) > 2.2) return true;
+    }
+  }
+  return false;
+};
+for (const q of n.N) if (n.ok[q.id] && !leaves(q)) fail('trapped at', f(V(q.x, q.y, q.z)));
 const eye = s => s.p.clone().add(V(0, 1.6, 0));
 let seen = 0,
   pairs = 0;
