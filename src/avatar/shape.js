@@ -1,0 +1,151 @@
+// Shapes for bodies: bent sleeves with folds, and plates that lie on them. Heights go up along y, the front is -z.
+import * as THREE from 'three';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { clamp, smooth } from '../util.js';
+
+/** how finely everything below is built: 1 for close up, less for soldiers in the distance */
+let detail = 1;
+export const setDetail = k => (detail = k);
+const fine = (n, least) => Math.max(least, Math.round(n * detail));
+
+/** the value of keyframes [y, ...] at place t (0 to 1 over all of them), without corners */
+function at(keys, t, i) {
+  const u = t * (keys.length - 1),
+    k = Math.min(keys.length - 2, Math.floor(u)),
+    f = u - k,
+    p = n => keys[clamp(n, 0, keys.length - 1)][i] ?? 0,
+    [a, b, c, d] = [p(k - 1), p(k), p(k + 1), p(k + 2)],
+    // slopes limited so that the curve never leaves the values it connects
+    slope = (l, m, r) => ((m - l) * (r - m) <= 0 ? 0 : (2 * (m - l) * (r - m)) / (r - l)),
+    m0 = slope(a, b, c),
+    m1 = slope(b, c, d),
+    f2 = f * f,
+    f3 = f2 * f;
+  return (2 * f3 - 3 * f2 + 1) * b + (f3 - 2 * f2 + f) * m0 + (3 * f2 - 2 * f3) * c + (f3 - f2) * m1;
+}
+const round = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+/** a point on a cross-section at angle a (0 front, 90 degrees right); sq: 2 round, higher is boxier */
+const rim = (keys, t, a, d, sq) => {
+  const e = 2 / sq;
+  return [
+    at(keys, t, 3) + round(Math.sin(a), e) * (at(keys, t, 1) + d),
+    at(keys, t, 0),
+    at(keys, t, 4) - round(Math.cos(a), e) * (at(keys, t, 2) + d)
+  ];
+};
+function build(pos, col, idx, side) {
+  const g = new THREE.BufferGeometry();
+  if (side < 0) {
+    for (let i = 0; i < pos.length; i += 3) pos[i] *= -1;
+    for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]];
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  return g;
+}
+/**
+ * A closed sleeve through cross-sections [y, half width, half depth, shift x, shift z] from bottom to top.
+ * fold(a, y): how far the cloth stands out there; hollows also turn darker. dark(y): shade of its own, 1 is none
+ */
+export function loft(keys, { n = 16, m = 14, sq = 2, side = 1, fold, dark } = {}) {
+  const pos = [],
+    col = [],
+    idx = [];
+  if (detail < 1) [n, m, fold] = [fine(n, 7), fine(m * 0.6, keys.length > 4 ? 4 : keys.length - 1), null];
+  for (let j = 0; j <= m; j++)
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2,
+        y = at(keys, j / m, 0),
+        f = fold ? fold(a, y) : 0,
+        c = clamp(1 + f * 70, 0.4, 1.2) * (dark ? dark(y) : 1);
+      pos.push(...rim(keys, j / m, a, at(keys, j / m, 1) > 0.012 ? f : 0, sq));
+      col.push(c, c, c);
+      if (j === m) continue;
+      const p = j * n + i,
+        q = j * n + ((i + 1) % n);
+      idx.push(p, p + n, q, q, p + n, q + n);
+    }
+  // lids on both ends
+  for (const [j, up] of [
+    [0, 1],
+    [m, 0]
+  ])
+    for (let i = 1; i < n - 1; i++) idx.push(j * n, j * n + i + 1 - up, j * n + i + up);
+  const g = build(pos, col, idx, side);
+  g.computeVertexNormals();
+  return g;
+}
+/**
+ * A plate with bevelled edges on a body: cross-sections like in loft() followed by the angles (in degrees) it covers there.
+ * t: how thick it is, bevel: width of the slope at its edge
+ */
+export function plate(keys, { t = 0.01, bevel = 0.006, n = 8, m = 6, sq = 2, side = 1, crease = 0.5 } = {}) {
+  if (detail < 1) [n, m] = [fine(n, 3), fine(m, 1)];
+  const pos = [],
+    idx = [],
+    D = Math.PI / 180,
+    mid = keys[keys.length >> 1],
+    len = keys.at(-1)[0] - keys[0][0],
+    wide = (mid[6] - mid[5]) * D * ((mid[1] + mid[2]) / 2),
+    // along both directions: the edge on the body, the edge raised, the start of the flat part
+    steps = (k, size) => {
+      const b = Math.min(0.3, bevel / size),
+        L = [
+          [0, -0.3],
+          [0, 0.55]
+        ];
+      for (let i = 0; i <= k; i++) L.push([b + ((1 - 2 * b) * i) / k, 1]);
+      return [...L, [1, 0.55], [1, -0.3]];
+    },
+    U = steps(n, wide),
+    W = steps(m, len);
+  for (const [v, hv] of W)
+    for (const [u, hu] of U) {
+      const a0 = at(keys, v, 5),
+        a1 = at(keys, v, 6);
+      pos.push(...rim(keys, v, (a0 + (a1 - a0) * u) * D, t * Math.min(hu, hv), sq));
+    }
+  const w = U.length;
+  for (let j = 0; j < W.length - 1; j++)
+    for (let i = 0; i < w - 1; i++) {
+      const p = j * w + i;
+      idx.push(p, p + w, p + 1, p + 1, p + w, p + w + 1);
+    }
+  return toCreasedNormals(build(pos, null, idx, side), crease);
+}
+/** a box of size w, h, d with edges rounded by b, turned by r; from afar a plain one */
+export function box(w, h, d, b, x = 0, y = 0, z = 0, r) {
+  const g = detail < 1 ? new THREE.BoxGeometry(w, h, d) : new THREE.BoxGeometry(w, h, d, 3, 3, 3);
+  if (detail === 1) {
+    const P = g.attributes.position,
+      N = g.attributes.normal,
+      H = [w / 2 - b, h / 2 - b, d / 2 - b],
+      k = [w, h, d];
+    for (let i = 0; i < P.count; i++) {
+      const p = [P.getX(i), P.getY(i), P.getZ(i)],
+        // the middle rows move out to where the rounding starts, only the outermost corners are pulled in
+        q = p.map((v, a) => Math.sign(v) * H[a]),
+        o = p.map((v, a) => (Math.abs(v) > k[a] * 0.49 ? Math.sign(v) : 0)),
+        L = Math.hypot(...o);
+      P.setXYZ(i, ...q.map((v, a) => v + (o[a] / L) * b));
+      N.setXYZ(i, ...o.map(v => v / L));
+    }
+  }
+  if (r) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...r)));
+  return g.translate(x, y, z);
+}
+/** creases of cloth that is pushed together around height y0, over a length of `size` */
+export const wrinkle =
+  (y0, size, amp, k = 95, turn = 2) =>
+  (a, y) => {
+    const w = smooth(1 - Math.abs(y - y0) / size);
+    // sharp valleys between soft ridges, running askew around the limb
+    const q = Math.sin((y - y0) * k + Math.sin(a * turn + 0.6) * 1.9 + Math.sin(a * 3 + y * 25) * 0.7);
+    return w && amp * w * (0.45 - Math.pow(1 - Math.abs(q), 2) * 1.25 + 0.2 * Math.sin((y - y0) * k * 1.9 + a * 3));
+  };
+/** several of them */
+export const folds =
+  (...f) =>
+  (a, y) =>
+    f.reduce((s, q) => s + q(a, y), 0);

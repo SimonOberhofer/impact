@@ -6,6 +6,7 @@ import { KILL_POINTS, NEMESIS, medals } from '../game/medals.js';
 import { $, replay } from './dom.js';
 import { icon, iconUrl } from './icons.js';
 import { Overlay } from './overlay.js';
+import { Frame } from './frame.js';
 import { Objective } from './objective.js';
 
 const chip = (text, big) => `<span class="chip${big ? ' big' : ''}">${esc(text)}</span>`;
@@ -13,7 +14,8 @@ const chip = (text, big) => `<span class="chip${big ? ' big' : ''}">${esc(text)}
 export class Hud {
   constructor(ctx) {
     Object.assign(this, ctx);
-    this.overlay = new Overlay($('ov'), ctx);
+    this.frame = new Frame();
+    this.overlay = new Overlay($('ov'), { ...ctx, frame: this.frame });
     this.overlay.objective = this.objective = new Objective(this);
     this.icons = Object.fromEntries(Object.keys(CAUSE).map(k => [k, iconUrl(k)]));
     this.last = {};
@@ -125,7 +127,7 @@ export class Hud {
         his = b.against(me.id);
       $('deadV').innerHTML =
         `<span>You</span><b class="${mine.k > his.k ? 'on' : ''}">${mine.k}</b><b class="${his.k > mine.k ? 'on' : ''}">${his.k}</b><span>${esc(b.name)}</span>` +
-        (his.run >= NEMESIS ? `<small>Your nemesis, ${his.run} in a row</small>` : '');
+        (his.run >= NEMESIS ? `<small>Nemesis, ${his.run} in a row</small>` : '');
     } else $('deadV').innerHTML = '';
     this.deadAt = this.t;
     this.respawn = e.rs || 3.4;
@@ -140,12 +142,14 @@ export class Hud {
   replay(r) {
     this.hush();
     this.overlay.wipe();
+    this.frame.cut();
+    if (r) this.sound.play('whoosh2', { vol: 0.3, rate: 0.6, wet: 0.3 });
     $('cam').hidden = !r;
     this.cls('dead', 'cam', !!r && !r.best);
     if (!r) return;
     $('cam').className = r.best ? 'best' : '';
     $('cam').innerHTML = r.best
-      ? `${chip('Play of the Game', 1)}<b>${esc(r.name)}</b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 2)].join(', '))}</p><i>${this.skip()}Skip</i>`
+      ? `${chip('Play of the Game', 1)}<div><b>${esc(r.name)}</b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 2)].join(', '))}</p><p>${this.skip()}Skip</p></div>`
       : chip('Killcam', 1);
   }
   /** 3, 2, 1, go in the middle of the screen */
@@ -167,6 +171,9 @@ export class Hud {
   /** wipes everything a match leaves behind */
   clear() {
     $('hud').classList.add('off');
+    this.frame.reset();
+    this.R.final.u.film.value = 0;
+    this.cls('top', 'film', false);
     $('count').className = '';
     this.count = 0;
     this.last['hud.off'] = true;
@@ -179,8 +186,14 @@ export class Hud {
   // ---------- every frame
   draw(dt) {
     this.t += dt;
+    const G = this.game,
+      clip = G.replay.clip,
+      lost = G.phase === 'play' && !!G.me && !G.me.alive && !$('dead').hidden && this.t - this.deadAt > 0.3,
+      film = clip ? (clip === G.replay.best ? 0 : 1) : lost ? 0.6 : 0;
+    this.frame.update(dt, lost || !!clip, G.replay.closing, film);
+    this.R.final.u.film.value = this.frame.film;
+    this.cls('top', 'film', lost || !!clip);
     this.overlay.draw(dt);
-    const G = this.game;
     if (G.phase !== 'play' && G.phase !== 'end') return;
     const me = G.me,
       on = !!me?.alive && G.phase === 'play';

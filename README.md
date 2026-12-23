@@ -62,8 +62,10 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/sights.mjs out.jpg ads 
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/screens.mjs            # pictures of every menu
-    node test/replay.mjs cam         # countdown and killcam; `end`: scoreboard and best kill
+    node test/loading.mjs            # the headline does not move between the loading screen and the menu
+    node test/replay.mjs cam         # countdown and killcam; `skip`: skipping it, `end`: scoreboard and best kill
     node test/pace.mjs               # frame rate limit and counter
+    node test/keys.mjs               # changing keys, swaps, and the hints on screen
     node test/monkey.mjs 1 2         # random keys through whole matches
 
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up

@@ -20,6 +20,7 @@ import { boardHtml } from './ui/board.js';
 import { castFrom, voteHtml } from './ui/vote.js';
 import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
+import { breath, failed, loaded, progress } from './ui/loading.js';
 import { Pace } from './pace.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { V, esc, pick } from './util.js';
@@ -30,7 +31,8 @@ async function boot() {
     Promise.all(['500 20px', '700 20px', '900 20px'].map(f => document.fonts.load(`${f} ${FONT}`))),
     new Promise(r => setTimeout(r, 1500))
   ]);
-  await new Promise(r => setTimeout(r, 30));
+  progress(0.55);
+  await breath();
   const S = loadSettings(),
     save = () => saveSettings(S),
     canvas = $('gl');
@@ -38,14 +40,14 @@ async function boot() {
   try {
     R = new Renderer(canvas);
   } catch {
-    $('loadS').lastElementChild.textContent = 'Your browser offers no WebGL. Turn on hardware acceleration or use a current Chrome, Edge or Firefox.';
-    return;
+    return failed('Your browser offers no WebGL. Turn on hardware acceleration or use a current Chrome, Edge or Firefox.');
   }
   R.hfov = S.fov;
   if (S.quality !== 'high') R.setQuality(S.quality);
   const sound = new Sound();
   sound.vol = S.vol;
   sound.music = S.music;
+  await breath();
   const world = new World(R.gl, R.scene, pick(MAPS).id), // a different view behind the menu every time
     fx = new FX(R.scene, world, R.camera),
     vm = new ViewModel(R, sound),
@@ -60,7 +62,7 @@ async function boot() {
     hud = new Hud({ ...ctx, game, local });
   local.hud = hud;
   game.local = local;
-  Object.assign(hud.icons, silhouettes(R.gl));
+  const icons = silhouettes(R.gl).catch(() => ({})); // the game works without the pictures
   const stage = new Stage({ ...ctx, game }),
     menu = new Menu({ ...ctx, game, hud, stage }),
     lobby = new Lobby({ ...ctx, game });
@@ -408,9 +410,7 @@ async function boot() {
     // without a worker the match simply pauses with the tab
   }
 
-  menu.show('home');
   castFrom($('vote'), game);
-  room.invitation();
   if (DEV)
     window.NG = {
       game,
@@ -441,18 +441,35 @@ async function boot() {
         R.render(dt);
       }
     };
-  warmUp({ R, vm, fx, cam, game });
+  progress(0.65);
+  await breath();
+  menuView(0.001); // puts the soldier on the stage, so that he is warmed up as well
+  const ready = warmUp({ R, vm, fx, cam, game });
+  progress(0.8);
+  await sound.load(breath); // the graphics driver compiles meanwhile
+  progress(0.9);
+  Object.assign(hud.icons, await icons);
+  (await ready)();
+  await breath();
+  menuView(0.001);
+  R.vmVisible = false;
+  R.render(0.001);
+  await breath();
+  menu.show('home');
+  menu.frame(0); // the headline has to be there before the loading screen lets go of it
+  room.invitation();
+  await breath();
   requestAnimationFrame(t => {
     last = t;
     requestAnimationFrame(frame);
-    $('loadS').classList.add('off');
-    setTimeout(() => $('loadS').remove(), 700);
+    loaded();
     if (DEV) window.READY = 1;
   });
 }
 
-/** compiles every shader up front so that the first fight does not hitch */
-function warmUp({ R, vm, fx, cam, game }) {
+/** Compiles every shader up front so that the first fight does not hitch. The driver works on all of them at once and beside
+    this thread; whoever waits for it gets a function that draws everything once and tidies up. */
+async function warmUp({ R, vm, fx, cam, game }) {
   const a = game.avatar({ id: 1, color: '#fff', team: 0, s: {} });
   a.g.position.set(0, -50, 0);
   const guns = Object.keys(WEAPONS).map(id => [id, vm.model(id).group]);
@@ -463,13 +480,19 @@ function warmUp({ R, vm, fx, cam, game }) {
   fx.ball(V(0, 4, 0), 1, [1, 1, 1], 0.05);
   R.vmVisible = true;
   fx.update(0.001);
-  R.render(0.001);
-  for (const [id, g] of guns) g.visible = id === vm.id;
-  a.dispose();
+  const compile = R.gl.extensions.has('KHR_parallel_shader_compile') ? 'compileAsync' : 'compile'; // the first draw waits instead
+  await Promise.race([
+    Promise.all([R.gl[compile](R.scene, cam), R.gl[compile](R.vmScene, R.vmCamera)]),
+    new Promise(r => setTimeout(r, 15000)) // a lost graphics context would never answer
+  ]);
+  return () => {
+    R.render(0.001);
+    for (const [id, g] of guns) g.visible = id === vm.id;
+    a.dispose();
+  };
 }
 
 boot().catch(e => {
   console.error(e);
-  const l = $('loadS');
-  if (l) l.lastElementChild.textContent = 'Something went wrong while starting. Please reload the page.';
+  failed('Something went wrong while starting. Please reload the page.');
 });

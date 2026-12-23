@@ -1,8 +1,11 @@
-// Health on the canvas: a bar of slanted plates that crack off when hit and slam back in when healed,
+// Health on the canvas: one number and one bar of slanted plates, 200 when full. The upper half is the shield, which goes first.
+// Plates crack off when hit and slam back in when healed,
 // plus red splinters driving in from the side of the screen the damage came from.
 import { angDiff, clamp, damp, smooth } from '../util.js';
-import { GREY, RED, WHITE } from './dom.js';
-const PLATES = 10,
+import { RED, WHITE, font } from './dom.js';
+const PLATES = 20,
+  FULL = 200,
+  EACH = FULL / PLATES,
   SLANT = 0.25;
 
 export class Vitals {
@@ -13,9 +16,10 @@ export class Vitals {
     this.reset();
   }
   reset() {
-    this.real = [0, 0]; // shield, health
-    this.trail = [0, 0]; // follows a loss with a delay
-    this.pop = [new Float32Array(PLATES), new Float32Array(PLATES)];
+    this.real = 0; // health and shield together
+    this.trail = 0; // follows a loss with a delay
+    this.shown = 0; // the number, counting along
+    this.pop = new Float32Array(PLATES);
     this.hold = this.jolt = 0;
     this.rest = 1;
     this.fresh = true;
@@ -38,46 +42,47 @@ export class Vitals {
     if (this.splinters.length > 70) this.splinters.splice(0, this.splinters.length - 70);
   }
   step(me, dt, box) {
-    const now = [clamp(me.sh, 0, 100), clamp(me.hp, 0, 100)],
-      gain = now[0] + now[1] - this.real[0] - this.real[1];
+    const now = clamp(me.hp, 0, 100) + clamp(me.sh, 0, 100),
+      gain = now - this.real;
     if (this.fresh) {
-      this.trail = [...now];
+      this.trail = this.shown = now;
       this.fresh = false;
     } else {
       // small steps are the slow regeneration, a jump is healing after a kill
-      if (gain > 12) this.sound.play('heal', { vol: 0.55, vary: 0, rate: 0.85 + (now[0] + now[1]) / 700 });
-      for (const r of [0, 1])
-        for (let i = 0; i < PLATES; i++) {
-          const edge = (i + 0.5) * (100 / PLATES),
-            was = this.real[r] > edge,
-            is = now[r] > edge;
-          if (was && !is) this.crack(r, i, box);
-          if (!was && is) this.pop[r][i] = 1;
-        }
+      if (gain > 12) this.sound.play('heal', { vol: 0.55, vary: 0, rate: 0.85 + now / 700 });
+      for (let i = 0; i < PLATES; i++) {
+        const edge = (i + 0.5) * EACH,
+          was = this.real > edge,
+          is = now > edge;
+        if (was && !is) this.crack(i, box);
+        if (!was && is) this.pop[i] = 1;
+      }
       if (gain < -1) this.hold = 0.22;
     }
     this.real = now;
     this.hold -= dt;
-    for (const r of [0, 1]) {
-      this.trail[r] = this.trail[r] < now[r] ? now[r] : this.hold > 0 ? this.trail[r] : damp(this.trail[r], now[r], 9, dt);
-      for (let i = 0; i < PLATES; i++) this.pop[r][i] = Math.max(0, this.pop[r][i] - dt * 4);
-    }
+    this.trail = this.trail < now ? now : this.hold > 0 ? this.trail : damp(this.trail, now, 9, dt);
+    this.shown = Math.abs(this.shown - now) < 1 ? now : damp(this.shown, now, 22, dt);
+    for (let i = 0; i < PLATES; i++) this.pop[i] = Math.max(0, this.pop[i] - dt * 4);
     this.jolt = damp(this.jolt, 0, 9, dt);
-    this.low = damp(this.low ?? 0, now[0] <= 0 ? 1 : 0, 14, dt);
-    this.rest = damp(this.rest, now[0] + now[1] > 199 ? 0.4 : 1, now[0] + now[1] > 199 ? 2 : 20, dt);
+    this.rest = damp(this.rest, now > FULL - 1 ? 0.6 : 1, now > FULL - 1 ? 2 : 20, dt);
   }
-  /** geometry of a plate: left edge, top, width, height */
-  plate(r, i, { x, y, w, u }) {
-    const pw = w / PLATES,
-      h = (r ? 7 + 9 * (this.low || 0) : 17 - 9 * (this.low || 0)) * u,
-      top = r ? y - h : y - (7 + 9 * (this.low || 0) + 4) * u - h;
-    return [x + i * pw, top, pw - 3.5 * u, h];
+  /** nothing left to stop the next bullet but the lower half */
+  get low() {
+    return this.real <= FULL / 2;
   }
-  crack(r, i, box) {
-    const [px, py, w, h] = this.plate(r, i, box),
+  /** geometry of a plate: left edge, top, width, height; a wider gap marks the half */
+  plate(i, { x, y, w, u }) {
+    const half = 7 * u,
+      pw = (w - half) / PLATES,
+      h = 17 * u;
+    return [x + i * pw + (i >= PLATES / 2 ? half : 0), y - h, pw - 3 * u, h];
+  }
+  crack(i, box) {
+    const [px, py, w, h] = this.plate(i, box),
       u = box.u;
     for (let k = 0; k < 4; k++) {
-      const s = () => (Math.random() - 0.5) * w * 0.75;
+      const s = () => (Math.random() - 0.5) * w;
       this.bits.push({
         x: px + w * Math.random(),
         y: py + h * Math.random(),
@@ -87,13 +92,13 @@ export class Vitals {
         vr: (Math.random() - 0.5) * 16,
         p: [s(), s(), s(), s(), s(), s()],
         t: 0,
-        c: r ? RED : WHITE
+        c: i < PLATES / 2 ? RED : WHITE
       });
     }
   }
   draw(x, view, me, dt) {
     const { cx, H, u } = view,
-      box = { w: 330 * u, u };
+      box = { w: 340 * u, u };
     box.x = cx - box.w / 2 + (Math.random() - 0.5) * 9 * this.jolt * u;
     box.y = H - 44 * u + (Math.random() - 0.5) * 7 * this.jolt * u;
     this.step(me, dt, box);
@@ -107,24 +112,34 @@ export class Vitals {
       x.lineTo(X - s, Y + h);
       x.fill();
     };
+    const colour = this.low ? RED : WHITE,
+      // below a quarter it beats
+      pulse = this.real < FULL / 4 ? 0.72 + 0.28 * Math.sin(performance.now() / 95) : 1;
     x.globalAlpha = this.rest;
-    const pulse = 0.72 + 0.28 * Math.sin(performance.now() / 95);
-    for (const r of [0, 1])
-      for (let i = 0; i < PLATES; i++) {
-        const [px, py, w, h] = this.plate(r, i, box),
-          part = v => clamp(v / (100 / PLATES) - i, 0, 1),
-          full = part(this.real[r]),
-          gone = part(this.trail[r]),
-          k = this.pop[r][i];
-        slab(px, py, w, h, 'rgba(0,0,0,.5)');
-        if (gone > full) slab(px, py, w * gone, h, RED);
-        if (full > 0) {
-          const z = k * k * 11 * u; // healed plates arrive oversized
-          if (r && this.low > 0.5 && this.real[1] < 45) x.globalAlpha = this.rest * pulse;
-          slab(px - z / 2, py - z, w * full + z, h + z * 2, r ? (this.low > 0.5 ? RED : GREY) : WHITE);
-          x.globalAlpha = this.rest;
-        }
-      }
+    for (let i = 0; i < PLATES; i++) {
+      const [px, py, w, h] = this.plate(i, box),
+        part = v => clamp(v / EACH - i, 0, 1),
+        full = part(this.real),
+        gone = part(this.trail),
+        k = this.pop[i];
+      slab(px, py, w, h, 'rgba(0,0,0,.5)');
+      if (gone > full) slab(px, py, w * gone, h, this.low ? WHITE : RED); // what was just lost stands out from the rest
+      if (full <= 0) continue;
+      const z = k * k * 11 * u; // healed plates arrive oversized
+      x.globalAlpha = this.rest * pulse;
+      slab(px - z / 2, py - z, w * full + z, h + z * 2, colour);
+      x.globalAlpha = this.rest;
+    }
+    x.font = font(900, 27 * u);
+    x.textAlign = 'right';
+    x.lineJoin = 'round';
+    x.lineWidth = 4 * u;
+    x.strokeStyle = 'rgba(0,0,0,.55)';
+    x.fillStyle = colour;
+    const n = Math.ceil(this.shown),
+      [tx, ty] = [box.x - 14 * u, box.y + 1 * u];
+    x.strokeText(n, tx, ty);
+    x.fillText(n, tx, ty);
     for (const b of this.bits) {
       b.t += dt;
       b.vy += 1150 * u * dt;

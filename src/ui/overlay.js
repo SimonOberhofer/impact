@@ -8,8 +8,8 @@ import { Reticle } from './reticle.js';
 import { Vitals, angleTo } from './vitals.js';
 
 export class Overlay {
-  constructor(canvas, { cam, game, local, sound }) {
-    Object.assign(this, { c: canvas, x: canvas.getContext('2d'), cam, game, local });
+  constructor(canvas, { cam, game, local, sound, frame }) {
+    Object.assign(this, { c: canvas, x: canvas.getContext('2d'), cam, game, local, frame });
     this.view = { W: 0, H: 0, cx: 0, cy: 0, u: 1 };
     this.t = 0;
     this.nums = [];
@@ -100,7 +100,12 @@ export class Overlay {
     const eye = G.replay.eye;
     if (G.replay.clip) {
       if (eye.w) this.reticle.draw(this.x, this.view, eye, this.cam, dt);
-      return this.hitMarks(dt);
+      // so that you find yourself in the eyes of the other one
+      const me = G.replay.ghosts.get(G.myId);
+      if (G.replay.clip.e.v === G.myId && me?.av.g.visible && !me.av.debris)
+        this.label(headOf(me.s).add(V(0, 0.42, 0)), 'You', font(700, 16 * this.view.u));
+      this.hitMarks(dt);
+      return this.frame.draw(this.x, this.view);
     }
     if (me) {
       this.plates(me);
@@ -114,7 +119,8 @@ export class Overlay {
     this.numbers(dt);
     this.direction(dt);
     if (me?.alive && G.phase === 'play') this.vitals.draw(this.x, this.view, me, dt);
-    if (me) this.radar(me);
+    if (me && !this.frame.bars) this.radar(me);
+    this.frame.draw(this.x, this.view);
   }
   plates(me) {
     const x = this.x,
