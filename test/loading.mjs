@@ -2,14 +2,14 @@
 import { chromium } from 'playwright';
 import { DEV, ok } from './_page.mjs';
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-/** edges of everything bright in the upper quarter of a picture */
+/** edges of everything bright above the loading bar */
 const edges = (p, png) =>
   p.evaluate(
     async src => {
       const im = new Image();
       im.src = src;
       await im.decode();
-      const c = new OffscreenCanvas(im.width, im.height >> 2),
+      const c = new OffscreenCanvas(im.width, (im.height * 0.22) | 0),
         x = c.getContext('2d');
       x.drawImage(im, 0, 0);
       const d = x.getImageData(0, 0, c.width, c.height).data,
