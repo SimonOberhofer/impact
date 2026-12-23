@@ -228,27 +228,13 @@ export class Bot {
     const n = pick(this.G.nav.good);
     return V(n.x, n.y, n.z);
   }
-  /** now and then a ride for its own sake: walk to one end of a rope and take it to the other */
-  toRope() {
-    const { zips } = this.G.world.map;
-    if (!zips.length || Math.random() > 0.2) return false;
-    const r = pick(zips),
-      [a, b] = Math.random() < 0.5 ? [r.a, r.b] : [r.b, r.a];
-    this.route(V(a.x, a.y - 2.5, a.z));
-    this.path?.push({ x: b.x, y: b.y - 2.5, z: b.z, k: 4 });
-    this.repath = 9;
-    return !!this.path;
-  }
   /** follows the path to the current goal; returns the next node */
   travel(inp, go) {
     const mv = this.mv,
       me = mv.pos;
-    if (mv.zip) return null;
     if (!this.path || this.pi >= this.path.length || this.repath <= 0) {
-      if (this.mem || !this.toRope()) {
-        this.route(this.goal());
-        this.repath = rnd(2.5, 5);
-      }
+      this.route(this.goal());
+      this.repath = rnd(2.5, 5);
     }
     let node = this.path?.[this.pi];
     while (node && Math.hypot(node.x - me.x, node.z - me.z) < 0.62 && Math.abs(node.y - me.y) < 1.1) node = this.path[++this.pi];
@@ -256,12 +242,7 @@ export class Bot {
     const dx = node.x - me.x,
       dz = node.z - me.z,
       L = Math.hypot(dx, dz) || 1,
-      steer = mv.launched ? 0.1 : 1,
-      rope = node.k === 4 && mv.ropeNear(dx / L, dz / L);
-    if (rope) {
-      mv.grab(rope);
-      return null;
-    }
+      steer = mv.launched ? 0.1 : 1;
     go.x = (dx / L) * steer;
     go.z = (dz / L) * steer;
     if (mv.grounded) inp.jump = node.k === 2 && ((L < 2.6 && node.y > me.y + 0.5) || (L > 1.5 && L < 3.4));
@@ -302,14 +283,7 @@ export class Bot {
     this.dance(inp, go, fx, fz, blade ? +(d > w.bot[0]) : clamp((d - w.bot[0]) / 5, -1, 1), blade ? null : node);
     if (blade) inp.sprint = d > 5 && mv.grounded;
     inp.crouch = this.crouchT > 0;
-    // nothing to shoot with: off to the side at full speed, now and then in a slide
-    const dodge = this.rel > 0.3 && !blade && mv.grounded;
-    if (dodge) {
-      inp.sprint = true;
-      if (Math.random() < dt * 0.9 * sk.str) this.crouchT = 0.6;
-      inp.crouch = inp.crouchEdge = this.crouchT > 0;
-    }
-    inp.ads = d > 9 && !w.pump && !blade && !dodge;
+    inp.ads = d > 9 && !w.pump && !blade;
     const aim = this.aimAt(dt, T, c, eye, d, fx, fz),
       off = Math.hypot(angDiff(mv.yaw, aim.yaw), mv.pitch - aim.pitch) / DEG;
     if (this.toss > 0) return aim; // one hand is busy
@@ -480,7 +454,7 @@ export class Bot {
       this.safe.copy(me);
       return;
     }
-    if (mv.launched || mv.zip || this.floor(0, 0, 9) || this.floor(mv.vel.x * 0.5, mv.vel.z * 0.5, 9)) return;
+    if (mv.launched || this.floor(0, 0, 9) || this.floor(mv.vel.x * 0.5, mv.vel.z * 0.5, 9)) return;
     const bx = this.safe.x - me.x,
       bz = this.safe.z - me.z,
       L = Math.hypot(bx, bz) || 1;
@@ -496,6 +470,7 @@ export class Bot {
       cs = Math.cos(mv.yaw);
     inp.x = go.x * cs - go.z * sn;
     inp.z = go.x * sn + go.z * cs;
+    inp.sprint &&= inp.z <= -0.5;
     mv.speedMul = WEAPONS[this.w].move * (p.driveT > G.time ? ULTS.drive.speed : 1);
     const moved = mv.advance(inp, dt);
     mv.ev.length = 0;

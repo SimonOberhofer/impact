@@ -113,7 +113,7 @@ kbd {
 }
 /* a menu over the running match has the screen to itself */
 body.m:has(#top:not([hidden])) #ov,
-body.m :is(#hud, #top, #goal, #hint, #feed, #points, #toast, #chat, #dead, #big, #count, #cam, #vote) {
+body.m :is(#hud, #top, #goal, #feed, #points, #toast, #chat, #dead, #big, #count, #cam, #vote) {
   visibility: hidden;
 }
 body.m #notes {
@@ -322,8 +322,7 @@ body.m #notes {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#goal,
-#hint {
+#goal {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
@@ -337,7 +336,6 @@ body.m #notes {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
 }
 #goal:empty,
-#hint:empty,
 body.e #goal,
 #top[hidden] ~ #goal,
 #hud.gun #ag,
@@ -360,9 +358,6 @@ body.e #goal,
 }
 #goal img {
   height: calc(20 * var(--u));
-}
-#hint {
-  top: 60%;
 }
 #time {
   font-size: calc(21 * var(--u));

@@ -6,7 +6,7 @@ import { BLADE_CLIPS, WEAPONS, WEAPON_IDS, clipTime } from './weapons/data.js';
 import { FOE, FRIEND, chestOf } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf } from './weapons/clips.js';
-import { eyeHeight, viewRoll } from './physics.js';
+import { eyeHeight } from './physics.js';
 import { CLOSE } from './ui/frame.js';
 import { medals } from './game/medals.js';
 import { worth } from './game/points.js';
@@ -16,7 +16,7 @@ const EVERY = 1 / 40, // seconds between two pictures
   SEATS = 8,
   F = 13, // numbers per player: id + 1, position, velocity, yaw, pitch, crouch, flags, weapon, what the hands do
   ROW = SEATS * F,
-  FLAGS = ['grounded', 'sliding', 'sprint', 'ads', 'zip', 'climb'];
+  FLAGS = ['grounded', 'sliding', 'sprint', 'ads', 'climb'];
 /** seconds before and after the kill */
 const KILL = { before: 2.2, after: 0.8, longest: 3.6 },
   BEST = { before: 1.8, after: 0.8, longest: 6.5 };
@@ -416,7 +416,7 @@ export class Replay {
       cos = Math.cos(s.yaw),
       side = s.v.x * cos - s.v.z * sin,
       bob = vm.bobA * (1 - E.ads) * 0.0035;
-    E.roll = damp(E.roll, viewRoll(side, s.sliding), 9, dt);
+    E.roll = damp(E.roll, clamp(-side * 0.0022, -0.02, 0.02) + (s.sliding ? 0.045 : 0), 9, dt);
     E.wide = damp(E.wide, s.sprint ? 1 : s.sliding ? 1.4 : 0, 8, dt);
     cam.rotation.set(
       clamp(s.pitch + this.kick.x * 0.02 + Math.cos(vm.phase * 2) * bob * 0.5, -1.55, 1.55),
@@ -437,7 +437,6 @@ export class Replay {
       grounded: s.grounded,
       sprint: s.sprint,
       sliding: s.sliding,
-      zip: s.zip,
       climb: s.climb,
       dx: clamp(E.dy * rate, -8, 8),
       dy: clamp(E.dp * rate, -8, 8),
@@ -476,7 +475,6 @@ const state = () => ({
   sliding: false,
   sprint: false,
   ads: false,
-  zip: false,
   crouch: 0,
   act: 0,
   weapon: WEAPON_IDS[0]

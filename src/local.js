@@ -1,6 +1,6 @@
 // The local player: input to movement, weapon handling, camera and immediate feedback.
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
-import { Mover, STEP, viewRoll } from './physics.js';
+import { Mover, STEP } from './physics.js';
 import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, ULTS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
@@ -58,13 +58,6 @@ const FEEL = {
     this.sound.play('cloth', { vol: 0.8 });
     this.sound.play('step1', { vol: 0.5, rate: 0.8, wet: 0.12 });
     this.dip.kick(-0.8);
-  },
-  zip() {
-    this.zipS?.stop();
-    this.zipS = this.sound.play('zip', { vol: 0.6, vary: 0.02 });
-    this.dip.kick(-1.1);
-    this.fovK.kick(8);
-    this.input.rumble(0.3, 0.3, 90);
   }
 };
 export class Local {
@@ -269,7 +262,6 @@ export class Local {
       sprint: mv.sprinting,
       sliding: mv.sliding,
       climb: mv.climbing,
-      zip: !!mv.zip,
       dx: clamp(turned.yaw * perSec, -8, 8),
       dy: clamp(turned.pitch * perSec, -8, 8),
       sun: this.sun,
@@ -373,10 +365,6 @@ export class Local {
       this.slideS.stop();
       this.slideS = null;
     }
-    if (this.zipS && !mv.zip) {
-      this.zipS.stop();
-      this.zipS = null;
-    }
     if (mv.sliding && Math.random() < dt * 40) this.fx.smoke(mv.pos.clone(), V(0, 1, 0), 1, 0.35, 0.5);
     const speed = Math.hypot(mv.vel.x, mv.vel.z);
     if (mv.grounded && !mv.sliding && speed > 2) {
@@ -429,7 +417,6 @@ export class Local {
       L = d.length();
     if (L > 1.6) {
       d.y *= 0.6;
-      if (mv.zip) mv.letGo();
       mv.climb = null;
       mv.vel.copy(d.normalize().multiplyScalar(Math.min(15, 5 + L * 2)));
       mv.grounded = false;
@@ -455,7 +442,7 @@ export class Local {
     this.fovK.step(dt);
     this.camR = damp(this.camR, clamp(vm.camRoll || 0, -0.05, 0.05), 12, dt);
     this.shake = Math.max(0, this.shake - dt * 2.6);
-    this.roll = damp(this.roll, viewRoll(side, mv.sliding) + (mv.zip ? Math.sin(t * 3.1) * 0.022 : 0), 9, dt);
+    this.roll = damp(this.roll, clamp(-side * 0.0022, -0.02, 0.02) + (mv.sliding ? 0.045 : 0), 9, dt);
     this.sprF = damp(this.sprF, mv.sprinting ? 1 : mv.sliding ? 1.4 : 0, 8, dt);
     this.eyeH = damp(this.eyeH || mv.eye, mv.eye, 30, dt);
     cam.position.lerpVectors(mv.prev, mv.pos, mv.acc / STEP);
@@ -549,7 +536,7 @@ export class Local {
     this.vm.sRot.kick(rnd(-90, 90) * k, rnd(-60, 60) * k, rnd(-120, 120) * k);
   }
   die(e, b) {
-    for (const s of [this.ch, this.slideS, this.zipS]) s?.stop();
+    for (const s of [this.ch, this.slideS]) s?.stop();
     // whatever has not left the hand yet stays there, and its charge with it
     this.vm.stop();
     this.calling = null;

@@ -1,4 +1,4 @@
-// node test/modes.mjs   Gun Game, Zones, ledges and ropes, stepped by hand
+// node test/modes.mjs   Gun Game, Zones and ledges, stepped by hand
 import { open, ok, solo } from './_page.mjs';
 const start = async (mode, map, bots = 3) => {
   const o = await open({ w: 480, h: 270, settings: { mode, map, bots }, init: () => (window.Worker = undefined) });
@@ -136,30 +136,7 @@ const moves = async () => {
   const o = await start('ffa', 'skyline');
   await o.p.evaluate(() => {
     const { local: L, input } = NG,
-      m = L.mv,
-      r = NG.world.map.zips[0],
-      onto = () => {
-        put(NG.game.me, V(r.a.x, r.a.y - 2.45, r.a.z));
-        L.yaw = m.yaw = Math.atan2(r.a.x - r.b.x, r.a.z - r.b.z);
-        run(0.2);
-        input.edge.add('Space');
-        run(0.5);
-      };
-    onto();
-    check(m.zip && NG.game.me.s.zip, 'jump takes the rope');
-    input.edge.add('Space');
-    run(0.1);
-    check(!m.zip && m.vel.y > 3 && Math.hypot(m.vel.x, m.vel.z) > 10, 'jump again leaps off with the speed of the ride');
-    onto();
-    input.edge.add('KeyC');
-    run(0.05);
-    check(!m.zip, 'crouch drops');
-    onto();
-    m.impulse(V(0, 3, 5));
-    check(!m.zip, 'a blast throws you off');
-    onto();
-    run(2.5);
-    check(!m.zip && m.grounded && m.pos.distanceTo(V(r.b.x, r.b.y - 2.5, r.b.z)) < 2.6, 'the ride ends on the other roof');
+      m = L.mv;
     // a crate of 1.5 m: the plant row on the west roof
     put(NG.game.me, V(-8.8, 0.05, -11.2));
     L.yaw = m.yaw = -Math.PI / 2;
