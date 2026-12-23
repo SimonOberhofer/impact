@@ -47,9 +47,10 @@ export class Shards {
     this.src = document.createElement('canvas');
     this.build(fly);
   }
-  /** the name of the game, exactly where the loading screen has it */
+  /** the name of the game, exactly where the loading screen has it. The field is wider than the logo by --fly, room for the splinters */
   logo(x) {
-    const k = Math.min((this.h * 0.756) / 1000, (this.w * 0.985) / LOGO.w);
+    const fly = +getComputedStyle(this.c).getPropertyValue('--fly');
+    const k = Math.min((this.h * 0.756) / 1000, this.w / fly / LOGO.w);
     x.setTransform(k, 0, 0, k, 0, (this.h - 1000 * k) / 2);
     x.fill(new Path2D(LOGO.path));
     x.setTransform(1, 0, 0, 1, 0, 0);

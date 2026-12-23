@@ -21,7 +21,7 @@ const ROWS = [
     'create',
     'Create room',
     'room',
-    '<p>Up to eight players. You get a link and a code for your friends.</p><button id="bHost" class="btn">Open room</button>'
+    '<p>Up to eight players.<br>Invite friends with a link or a code.</p><button id="bHost" class="btn">Open room</button>'
   ],
   [
     'join',
