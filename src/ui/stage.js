@@ -170,6 +170,7 @@ export class Stage {
         crouch: a.in < 0.5 ? smooth(1 - Math.abs(a.in - 0.3) / 0.2) * 0.4 : 0,
         sliding: 0,
         sprint: 0,
+        calm: true,
         weapon: c.weapon
       });
       if (c.name) overlay.label(p.clone().add(V(0, 2.12, 0)), c.name, font(700, 15));

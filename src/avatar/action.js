@@ -1,0 +1,180 @@
+// Weapon animations seen from outside. They are the same clips as in the first person: the hands follow the weapon,
+// magazines leave it and come back, pumps and bolts move.
+import * as THREE from 'three';
+import { clipOf, track, Z } from '../weapons/clips.js';
+import { trackHand } from '../weapons/hands.js';
+import { WEAPONS } from '../weapons/data.js';
+import { V, damp } from '../util.js';
+
+const D = Math.PI / 180,
+  E = new THREE.Euler(0, 0, 0, 'YXZ'),
+  o = [...Z];
+/** seconds a clip takes, as long as nothing speeds it up */
+const lasts = (w, name, c) =>
+  ({ reload: w.reload, reloadE: w.reloadE, rin: w.reloadIn, rshell: w.shell, rout: w.reloadOut, routp: 0.55, draw: w.equip })[name] || c.dur || 1;
+/** clips that need the weapon in front of the chest instead of at the shoulder */
+const WORK = new Set(['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect']);
+/**
+ * The free hand on its own: [t, x, y, z] from the base of the chest, and how far the chest turns with it.
+ * The first and the last place are left to the weapon.
+ */
+const ARM = {
+  melee: {
+    dur: 0.46,
+    path: [
+      [0, -0.3, 0.3, -0.2],
+      [0.18, -0.42, 0.4, -0.02, 'o'],
+      [0.42, 0.12, 0.44, -0.6, 'i'],
+      [0.56, 0.2, 0.36, -0.46, 'o'],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: [
+      [0, 0],
+      [0.18, 0.35],
+      [0.42, -0.55],
+      [0.6, -0.45],
+      [1, 0]
+    ]
+  },
+  throw: {
+    dur: 0.6,
+    path: [
+      [0, -0.2, 0.2, -0.3],
+      [0.28, -0.36, 0.62, 0.1, 'o'],
+      [0.36, -0.36, 0.66, 0.08],
+      [0.5, -0.12, 0.66, -0.48, 'i'],
+      [0.66, -0.06, 0.3, -0.52, 'o'],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: [
+      [0, 0],
+      [0.32, 0.5],
+      [0.52, -0.4],
+      [0.7, -0.3],
+      [1, 0]
+    ],
+    held: [0, 0.48]
+  },
+  super: {
+    dur: 1.35,
+    path: [
+      [0, -0.2, 0.2, -0.3],
+      [0.16, -0.24, 0.92, -0.1, 'o'],
+      [0.42, -0.24, 0.94, -0.08],
+      [0.52, -0.1, -0.05, -0.42, 'i'],
+      [0.7, -0.1, -0.05, -0.42],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: [
+      [0, 0],
+      [0.2, 0.2],
+      [0.55, -0.2],
+      [1, 0]
+    ]
+  }
+};
+
+export class Action {
+  constructor() {
+    this.gun = [...Z]; // offset of the weapon and its turn, like in the clips
+    this.lh = { p: V(), q: new THREE.Quaternion() };
+    this.rh = { p: V(), q: new THREE.Quaternion() };
+    this.arm = { p: V(), k: 0, turn: 0, held: false }; // the free hand
+    this.work = 0;
+    this.stop();
+  }
+  stop() {
+    this.main = this.fire = this.free = null;
+  }
+  /** the hands are done: whatever has not finished by now is broken off */
+  release() {
+    if (this.main && this.main.name !== 'draw' && this.main.t < this.main.dur * 0.8) this.main = null;
+  }
+  get busy() {
+    return !!this.main;
+  }
+  /** plays an animation of weapon `id`; from: skip to this part of it */
+  play(id, name, from = 0) {
+    if (name === 'toss') [name, from] = ['throw', 0.42];
+    if (ARM[name]) {
+      this.free = { ...ARM[name], t: from * ARM[name].dur };
+      if (name !== 'melee') this.main = null;
+      return;
+    }
+    const c = clipOf(id, name) || (name === 'reloadE' && clipOf(id, (name = 'reload')));
+    if (!c) return;
+    const r = { c, name, t: 0, dur: lasts(WEAPONS[id], name, c) };
+    if (name === 'fire') this.fire = r;
+    else this.main = r;
+  }
+  /** moves the parts of the weapon m (with its anchors in m.a) and works out where the hands belong */
+  step(dt, m) {
+    const g = this.gun,
+      P = m.parts;
+    g.fill(0);
+    if (this.dirty) {
+      for (const n in P) {
+        P[n].position.copy(P[n].userData.rest);
+        P[n].rotation.set(0, 0, 0);
+        P[n].visible = n !== 'loader' && n !== 'shell';
+      }
+      this.dirty = false;
+    }
+    this.lh.p.copy(m.a.L.p);
+    this.lh.q.copy(m.a.L.q);
+    this.rh.p.copy(m.a.R.p);
+    this.rh.q.copy(m.a.R.q);
+    this.spin = null;
+    this.moved = 0; // 1 left, 2 right hand away from its resting place
+    for (const key of ['fire', 'main']) {
+      const r = this[key];
+      if (!r) continue;
+      const { c } = r,
+        t = Math.min(1, (r.t += dt) / r.dur);
+      this.dirty = true;
+      if (c.gun) {
+        track(c.gun, t, o);
+        for (let i = 0; i < 6; i++) g[i] += o[i];
+      }
+      for (const n in c.parts) {
+        if (!P[n]) continue;
+        track(c.parts[n], t, o);
+        P[n].position.add(V(o[0], o[1], o[2]));
+        P[n].rotation.set(P[n].rotation.x + o[3] * D, P[n].rotation.y + o[4] * D, P[n].rotation.z + o[5] * D);
+      }
+      for (const n in c.vis) if (P[n]) P[n].visible = !!c.vis[n].findLast(k => t >= k[0])?.[1];
+      if (c.lh) (trackHand(m.a, c.lh, t, this.lh.p, this.lh.q), (this.moved |= 1));
+      if (c.rh) (trackHand(m.a, c.rh, t, this.rh.p, this.rh.q), (this.moved |= 2));
+      if (c.sp) (track(c.sp, t, o), (this.spin = new THREE.Quaternion().setFromEuler(E.set(o[3] * D, o[4] * D, o[5] * D))));
+      // the clip stays on its last picture until the next one or stop() if that comes soon
+      if (r.t >= r.dur + (key === 'main' && r.name !== 'draw' ? 0.1 : 0)) this[key] = null;
+    }
+    this.work = damp(this.work, this.main && WORK.has(this.main.name) ? 1 : 0, 11, dt);
+    this.stepArm(dt);
+  }
+  stepArm(dt) {
+    const a = this.arm,
+      f = this.free;
+    a.held = false;
+    a.turn = 0;
+    if (!f) {
+      a.k = damp(a.k, 0, 14, dt);
+      return;
+    }
+    const t = (f.t += dt) / f.dur;
+    if (t >= 1) return void (this.free = null);
+    track(
+      f.path.map(([k, x, y, z, e]) => [k, x, y, z, 0, 0, 0, e]),
+      t,
+      o
+    );
+    a.p.set(o[0], o[1], o[2]);
+    a.turn = track(
+      f.turn.map(([k, y]) => [k, y, 0, 0, 0, 0, 0]),
+      t,
+      o
+    )[0];
+    a.held = !!f.held && t >= f.held[0] && t < f.held[1];
+    a.k = damp(a.k, t < 0.8 ? 1 : 0, 26, dt);
+  }
+}

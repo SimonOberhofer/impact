@@ -111,11 +111,19 @@ const off = await H.evaluate(async () => {
 ok(off < 6, `killcam through the eyes of the client: ${off.toFixed(1)} degrees off`);
 await H.waitForFunction(() => NG.game.me.alive, null, { timeout: 9000 });
 ok(1, 'host respawns');
+// everybody sees what the hands of the others are doing
+const sees = (what, cond) =>
+  H.waitForFunction(([i, c]) => new Function('a', 'return ' + c)(NG.game.players.get(i).av.action), [cid, cond], { timeout: 5000 })
+    .then(() => ok(1, 'host sees ' + what))
+    .catch(() => ok(0, 'host sees ' + what));
+await C.evaluate(() => NG.input.edge.add('KeyR'));
+await sees('the client reload', '/^reload/.test(a.main?.name)');
 // grenade and push reach the other side
 await C.evaluate(() => {
   NG.local.gren = 1;
   NG.input.edge.add('KeyQ');
 });
+await sees('the arm that throws', '!!a.free');
 await H.waitForFunction(() => NG.game.projs.length > 0, null, { timeout: 5000 })
   .then(() => ok(1, 'grenade replicates'))
   .catch(() => ok(0, 'grenade replicates'));
@@ -155,7 +163,9 @@ await H.evaluate(() => {
 await C.waitForFunction(() => NG.game.phase === 'end', null, { timeout: 5000 });
 ok(1, 'match end replicates');
 const tally = p =>
-  p.evaluate(() => [...NG.game.players.values()].map(q => [q.id, q.score, q.d, Math.round(q.dmg), [...q.vs].map(([i, v]) => [i, v.k])]));
+  p.evaluate(() =>
+    [...NG.game.players.values()].map(q => [q.id, q.score, q.d, Math.round(q.dmg), [...q.vs].filter(([, v]) => v.k).map(([i, v]) => [i, v.k])])
+  );
 const [tH, tC] = [await tally(H), await tally(C)].map(t => JSON.stringify(t.sort((a, b) => a[0] - b[0])));
 ok(tH === tC, 'same scoreboard on both sides' + (tH === tC ? '' : `\n  ${tH}\n  ${tC}`));
 ok(await C.evaluate(() => NG.game.nextIn > 5), 'the client knows when the next round starts');

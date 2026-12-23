@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { weaponModel } from './models.js';
 import { MAT } from './materials.js';
-import { buildHand, anchor } from './hands.js';
+import { buildHand, anchors, trackHand } from './hands.js';
 import { WEAPONS, FLASHCOL } from './data.js';
-import { clipOf, track, ease, Z } from './clips.js';
+import { clipOf, track, Z } from './clips.js';
 import { grenadeMesh } from './projectiles.js';
 import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';
 
@@ -112,7 +112,7 @@ export class ViewModel {
   model(id) {
     if (this.models[id]) return this.models[id];
     const m = (this.models[id] = weaponModel(id, true));
-    m.a = { L: anchor(m.L), M: anchor(m.Lm), B: anchor(m.Lb || m.L), R: anchor(m.R), Rb: anchor(m.Rb || m.R) };
+    m.a = anchors(m);
     if (m.dot) this.addDot(m);
     m.group.visible = false;
     this.gun.add(m.group);
@@ -419,26 +419,8 @@ export class ViewModel {
     const a = this.m.a,
       p = V(),
       q = new THREE.Quaternion();
-    if (tr) {
-      const [k, t] = tr,
-        key = (w, op, oq) => {
-          const c = a[w[1]];
-          op.set((w[2] || 0) + c.p.x, (w[3] || 0) + c.p.y, (w[4] || 0) + c.p.z);
-          oq.setFromEuler(E.set((w[5] || 0) * D, (w[6] || 0) * D, (w[7] || 0) * D)).multiply(c.q);
-        };
-      let i = 0;
-      while (i < k.length - 1 && k[i + 1][0] <= t) i++;
-      const from = k[i],
-        to = k[Math.min(i + 1, k.length - 1)],
-        L = to[0] - from[0],
-        u = L > 0 ? (ease[to[8]] || smooth)(clamp((t - from[0]) / L, 0, 1)) : 0,
-        p2 = V(),
-        q2 = new THREE.Quaternion();
-      key(from, p, q);
-      key(to, p2, q2);
-      p.lerp(p2, u);
-      q.slerp(q2, u);
-    } else {
+    if (tr) trackHand(a, ...tr, p, q);
+    else {
       p.copy(a[base].p);
       q.copy(a[base].q);
     }

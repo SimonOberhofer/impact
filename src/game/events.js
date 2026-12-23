@@ -175,7 +175,7 @@ export const EVENTS = {
   slap(e) {
     const p = this.players.get(e.id);
     if (p?.av) {
-      p.av.slapT = 0.4;
+      p.av.punch();
       this.sound.play('whoosh2', { pos: p.s.p, vol: 0.8 });
     }
   },
