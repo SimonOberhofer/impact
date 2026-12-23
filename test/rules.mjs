@@ -232,6 +232,19 @@ const out = await p.evaluate(() => {
   ok(L.it && L.vm.busy === 'super', 'a shockwave with an empty launcher in hand');
   run(1.5);
   ok(L.id !== 'rpg' && !L.inv.rpg, 'the launcher is put away afterwards');
+  // one rocket, then the launcher is gone, also for whoever switches away at once
+  for (const quick of [false, true]) {
+    back();
+    L.pickup({ y: 'heavy' });
+    L.equip('rpg');
+    run(1);
+    const one = L.it.mag === 1 && L.it.res === 0;
+    NG.input.edge.add('M0');
+    run(0.1);
+    if (quick) L.equip('knife');
+    run(quick ? 0.1 : 1.8);
+    ok(one && !L.inv.rpg && !L.slots[3] && L.id !== 'rpg', 'one rocket, then the launcher is gone' + (quick ? ', put away by hand too' : ''));
+  }
   // the own punches and slashes are on film
   back();
   G.replay.events.length = 0;

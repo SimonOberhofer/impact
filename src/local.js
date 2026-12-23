@@ -270,8 +270,10 @@ export class Local {
     me.s.weapon = this.id;
     if (this.shown !== this.vm.main) setAct(me.s, (this.shown = this.vm.main)?.name);
     this.lockOn();
-    if (this.id === HEAVY && it.mag <= 0 && it.res <= 0 && this.t > this.next && !act) {
-      this.equip(this.lastId === HEAVY || !this.inv[this.lastId] ? this.slots[0] : this.lastId);
+    // the launcher is thrown away once it is empty, in the hand or not
+    const tube = this.inv[HEAVY];
+    if (tube && tube.mag <= 0 && tube.res <= 0 && !act && (this.id !== HEAVY || this.t > this.next)) {
+      if (this.id === HEAVY) this.equip(this.lastId === HEAVY || !this.inv[this.lastId] ? this.slots[0] : this.lastId);
       this.slots[3] = null;
       delete this.inv[HEAVY];
     }

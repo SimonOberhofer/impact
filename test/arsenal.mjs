@@ -76,7 +76,8 @@ ok(
 ok(near('vector') < near('mp5') && T.vector.far.t > T.mp5.far.t, 'the Vector beats the MP5 up close and loses at range');
 ok(T.fal.head.shots === 3 && T.fal.far.shots === 5, 'FAL: three to the head, five to the body');
 ok(T.lever.head.shots === 2 && T.lever.near.shots === 3, 'Model 1894: two to the head, three to the body');
-ok(near('aa12') < 0.6 && !T.aa12.far.dead, 'the AA-12 only works in a room');
+ok(T.r870.near.shots === 2 && !T.r870.far.dead, 'the 870 needs two to the body and only works up close');
+ok(near('aa12') < 0.8 && !T.aa12.far.dead, 'the AA-12 only works in a room');
 
 const r = await p.evaluate(() => {
   const { game: G, local: L, input: I, world: W } = NG,

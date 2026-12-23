@@ -208,7 +208,7 @@ await p.evaluate(() => {
   const c = [...G.picks.values()].find(k => k.y === 'crate');
   bots[2].s.p.copy(c.p);
   G.take(bots[2], c.i);
-  ok(bots[2].crated && bots[2].brain.heavy === 2, 'anybody can steal it');
+  ok(bots[2].crated && bots[2].brain.heavy === 1, 'anybody can steal it');
 });
 // ---------- Sentry Gun
 await p.evaluate(() => {

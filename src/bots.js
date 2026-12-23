@@ -99,7 +99,7 @@ export class Bot {
     this.letGo();
   }
   got(y) {
-    if (y !== 'brick') this.heavy = 2;
+    if (y !== 'brick') this.heavy = 1;
     else this.res = Math.min(8, this.res + 3);
     this.path = null;
   }
