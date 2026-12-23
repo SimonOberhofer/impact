@@ -144,7 +144,7 @@ async function boot() {
   $('bSolo').onclick = () => {
     if (room.busy) return;
     net.close();
-    game.cfg = { ...config(), bots: S.bots, rot: S.map ? 0 : 1 };
+    game.cfg = { ...config(), bots: S.bots, rot: S.map ? 0 : 1, streaks: true };
     game.openLobby(me());
     begin();
   };

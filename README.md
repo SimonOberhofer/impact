@@ -83,5 +83,5 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
 that must not change the game can be checked against the version before it.
 
-`test/mp.mjs`, `test/mpknife.mjs`, `test/mpmaps.mjs`, `test/invite.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
+`test/mp.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/invite.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
 a PeerServer (9002) and `dist/dev.html` served on port 9003.

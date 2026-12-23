@@ -178,7 +178,6 @@ export const Host = {
     if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);
     for (const p of this.players.values()) {
       Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, dry: 0, readyAt: 0 }); // the event below clears the rest
-      p.brain?.reset();
     }
     this.teamScore = [0, 0];
     this.left = this.mode.time;

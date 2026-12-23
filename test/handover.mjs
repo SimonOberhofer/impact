@@ -25,6 +25,12 @@ await H.evaluate(ids => {
   for (const p of G.players.values()) if (p.bot) p.brain.update = () => {};
   Object.assign(c, { k: 5, score: 5, streak: 3, pts: 777 });
   Object.assign(d, { k: 2, score: 2, d: 4, w: 1 });
+  // four kills into a life, one streak on the belt and a sentry on the ground
+  if (G.tiers) {
+    for (let i = 0; i < 4; i++) G.advance(c);
+    G.addGadget('sentry', d, d.s.p, 0);
+    [...G.gadgets.values()][0].left = 400;
+  }
   if (G.zones.length) {
     Object.assign(G.zones[1], { o: 1, c: 1 });
     G.teamScore = [30, 60];
@@ -91,6 +97,14 @@ ok(
   await N.evaluate(i => NG.game.players.get(i).streak !== undefined && NG.game.roster.every(p => !p.bot || p.brain), ids[0]),
   'bots think on the new host'
 );
+if (mode !== 'gun')
+  for (const p of [N, O]) {
+    const s = await p.evaluate(ids => {
+      const c = NG.game.players.get(ids[0]);
+      return [c.run, c.got.filter(Boolean).length, [...NG.game.gadgets.values()].map(g => g.y + (g.owner === NG.game.players.get(ids[1]))).join()];
+    }, ids);
+    ok(s.join() === '4,1,sentrytrue', 'kills in this life, the streak and the sentry are still there: ' + s);
+  }
 if (mode === 'gun')
   ok(await N.evaluate(() => NG.game.roster.every(p => !p.bot || p.brain.w === NG.game.rung(p))), 'bots keep the weapon of their rung');
 if (mode === 'zones')

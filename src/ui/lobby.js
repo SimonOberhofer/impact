@@ -124,7 +124,7 @@ export class Lobby {
         'skill',
         C.skill,
         SKILLS.map((n, i) => [i, n])
-      )}</div><div>${seg('Streaks', 'streaks', +C.streaks, [
+      )}</div><div>${seg('Streaks', 'streaks', +(C.streaks !== false), [
         [1, 'On'],
         [0, 'Off']
       ])}</div></div>`;

@@ -18,7 +18,7 @@ export const ACTIONS = {
   melee: ['Melee, pulls you in', 'KeyV', '', 'P5'],
   grenade: ['Frag grenade', 'KeyQ', 'KeyG', 'P4'],
   super: ['Use streak', 'KeyF', '', 'P4+P5'],
-  streak: ['Choose streak, if several are ready', 'KeyE', '', 'P11'],
+  streak: ['Next streak', 'KeyE', '', 'P11'],
   primary: ['Primary weapon', 'Digit1', '', ''],
   special: ['Special weapon', 'Digit2', '', ''],
   knife: ['Knife', 'Digit3', '', 'P14'],

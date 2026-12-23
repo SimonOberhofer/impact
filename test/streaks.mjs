@@ -35,15 +35,21 @@ await p.evaluate(() => {
   T.bots = G.roster.filter(q => q.bot);
   T.brains = T.bots.map(q => q.brain.update);
   for (const q of T.bots) q.brain.update = () => {};
-  T.home = G.me.s.p.clone();
-  T.V = T.home.clone().constructor;
-  let best = [0, 0];
-  for (let i = 0; i < 32; i++) {
-    const a = (i / 32) * 6.283,
-      h = G.world.col.ray(T.home.clone().add(new T.V(0, 1, 0)), new T.V(-Math.sin(a), 0, -Math.cos(a)), 60)?.dist ?? 60;
-    if (h > best[0]) best = [h, a];
-  }
-  T.yaw = best[1];
+  // the spawn with the longest view, and with the sky above the first metres of it
+  T.V = G.me.s.p.clone().constructor;
+  let far = 0;
+  for (const { p } of G.world.map.spawns)
+    for (let a = 0; a < 6.28; a += 0.2) {
+      const d = new T.V(-Math.sin(a), 0, -Math.cos(a)),
+        at = m => p.clone().addScaledVector(d, m),
+        h = G.world.col.ray(at(0).setY(p.y + 1), d, 60)?.dist ?? 60;
+      if (h > far && [0, 2, 3, 4, 5, 6].every(m => G.openSky(at(m)) && G.world.col.ray(at(m).setY(p.y + 1), new T.V(0, -1, 0), 1.2))) {
+        far = h;
+        T.home = p.clone();
+        T.yaw = a;
+      }
+    }
+  T.ok(far > 15, `an open place to stand, ${far.toFixed(0)} m of view`);
   /** a bot d metres ahead; out of the world without d */
   T.place = (q, d) => {
     if (!q.alive) G.spawn(q);

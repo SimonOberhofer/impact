@@ -146,7 +146,12 @@ export class Menu {
   refresh() {
     const S = this.set,
       kit = kitOf(S);
-    $('kit').innerHTML = PARTS.map(({ key, info }) => `<div>${picture(kit[key], this.hud.icons)}<span>${info[kit[key]].name}</span></div>`).join('');
+    // weapons with their names, streaks as icons
+    $('kit').innerHTML = PARTS.map(({ key, info, streak }) => {
+      const { name } = info[kit[key]],
+        img = picture(kit[key], this.hud.icons);
+      return streak ? `<div title="${name}">${img}</div>` : `<div>${img}<span>${name}</span></div>`;
+    }).join('');
     const cycle = (k, label, list) => {
       const i = Math.max(
         0,
@@ -158,18 +163,13 @@ export class Menu {
       mode: MODE_LIST,
       bots: [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)]),
       skill: SKILLS.map((n, i) => [i, n]),
-      map: [['', 'Random'], ...MAPS.map(m => [m.id, m.name])],
-      streaks: [
-        [true, 'On'],
-        [false, 'Off']
-      ]
+      map: [['', 'Random'], ...MAPS.map(m => [m.id, m.name])]
     };
     $('quick').innerHTML =
       cycle('mode', 'Mode', lists.mode) +
       cycle('bots', 'Bots', lists.bots) +
       cycle('skill', 'Difficulty', lists.skill) +
-      cycle('map', 'Map', lists.map) +
-      cycle('streaks', 'Streaks', lists.streaks);
+      cycle('map', 'Map', lists.map);
     for (const b of $('quick').querySelectorAll('button'))
       b.onclick = () => {
         const k = b.parentNode.dataset.k,
