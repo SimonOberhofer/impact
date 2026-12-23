@@ -41,7 +41,9 @@ export const MAT = {
   glove: wearMat({ color: 0x1c1d20, metalness: 0, roughness: 0.8 }, 1.4, 2.2),
   cloth: wearMat({ color: 0x3f4348, metalness: 0, roughness: 0.95 }, 1.5, 2),
   plate: wearMat({ color: 0x3a3d42, metalness: 0.1, roughness: 0.5 }, 0.7),
-  glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 })
+  glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 }),
+  // coated window of a sight you look through
+  lens: new THREE.MeshStandardMaterial({ color: 0x5f8fa8, metalness: 1, roughness: 0.08, transparent: true, opacity: 0.13, depthWrite: false })
 };
 export const glowMat = (r, g, b) => {
   const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });

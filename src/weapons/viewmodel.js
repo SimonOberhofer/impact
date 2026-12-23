@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { weaponModel } from './models.js';
 import { MAT } from './materials.js';
+import { addReticle } from './reticles.js';
 import { buildHand, anchors, trackHand } from './hands.js';
 import { WEAPONS, FLASHCOL } from './data.js';
 import { clipOf, track, Z } from './clips.js';
@@ -127,27 +128,10 @@ export class ViewModel {
     if (this.models[id]) return this.models[id];
     const m = (this.models[id] = weaponModel(id, true));
     m.a = anchors(m);
-    if (m.dot) this.addDot(m);
+    if (m.dot) addReticle(m);
     m.group.visible = false;
     this.gun.add(m.group);
     return m;
-  }
-  /** glowing reticle inside an optic: ring with a dot, or the dot alone */
-  addDot(m) {
-    const [x, y, f, ring] = m.dot,
-      mat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(6, 0.5, 0.35),
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      }),
-      add = g => {
-        const o = new THREE.Mesh(g, mat);
-        o.position.set(x, y, -f);
-        m.group.add(o);
-      };
-    add(new THREE.CircleGeometry(ring ? 0.00055 : 0.0009, 16));
-    if (ring) add(new THREE.RingGeometry(0.0021, 0.0026, 32));
   }
   set(id, quiet) {
     this.stowed();
