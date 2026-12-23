@@ -1,4 +1,4 @@
-// node test/mpmaps.mjs   host and client play every map in turn: same map on both, pickups, rejoin mid-match, rotation
+// node test/mpmaps.mjs [broker] [map,map]   host and client play every map in turn: same map on both, pickups, rejoin mid-match, rotation
 import { chromium } from 'playwright';
 const br = process.argv[2] || 'ws://127.0.0.1:9001';
 const args = [
@@ -40,7 +40,7 @@ await C.fill('#code', code.toLowerCase());
 await C.click('#fJoin button');
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 console.log('join took', Date.now() - t, 'ms');
-for (const id of ['moonwell', 'bazaar', 'northwatch', 'depot', 'overgrowth', 'skyline', 'citadel']) {
+for (const id of (process.argv[3] || 'moonwell,bazaar,northwatch,depot,overgrowth,skyline,citadel').split(',')) {
   await H.click(`[data-k=msel][data-v=${id}]`);
   await C.waitForFunction(i => NG.game.cfg.map === i, id, { timeout: 5000 });
   await H.click('#bStart');
