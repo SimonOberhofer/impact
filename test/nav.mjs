@@ -1,8 +1,57 @@
 // node test/nav.mjs <map id>   checks bot navigation, spawns, pickups and launch pads without a browser
-import { buildMap } from '../src/mapkit.js'; import { Collider, Mover } from '../src/physics.js'; import { Nav } from '../src/nav.js'; import { V } from '../src/util.js';
-const def = (await import(`../src/maps/${process.argv[2] || 'abendwacht'}.js`)).default, m = buildMap(def), c = new Collider(m.collide), n = new Nav(c, m); let bad = 0; const fail = (...a) => { bad++; console.log('BAD ', ...a); }, f = p => p.toArray().map(x => x.toFixed(1)).join();
-let verts = 0; for (const g of Object.values(m.visual)) verts += g.attributes.position.count; console.log(def.name, 'vertices', verts, 'triangles', m.collide.attributes.position.count / 3, 'nodes', n.N.length, 'reachable', n.good.length); if (verts > 130000) fail('too many vertices, the baked light gets large');
-const goal = m.heavy || m.center; for (const p of [...m.spawns.map(s => s.p), ...m.ammo]) { const q = n.near(p); if (!q || Math.abs(p.y - q.y) > .4) fail('no walkable node at', f(p)); else if (!n.path(p, goal)) fail('no path to the middle from', f(p)); else if (!n.path(goal, p)) fail('no path from the middle to', f(p)); }
-for (const s of m.spawns) { const v = new Mover(c); v.reset(s.p, s.yaw); for (let i = 0; i < 120; i++) v.step({ x: 0, z: 0 }, 1 / 120); if (!v.grounded || v.pos.distanceTo(s.p) > .3) fail('spawn not on free ground', f(s.p), 'ends at', f(v.pos)); }
-for (const p of m.pads) { const v = new Mover(c); v.reset(p.a, 0); v.vel.copy(p.v); v.pos.y += .2; v.launched = 1; let i = 0; do v.step({ x: 0, z: 0 }, 1 / 120); while (!v.grounded && ++i < 600); if (v.pos.distanceTo(p.b) > 1.6) fail('pad misses', f(p.b), 'lands at', f(v.pos)); }
-const eye = s => s.p.clone().add(V(0, 1.6, 0)); let seen = 0, pairs = 0; for (let i = 0; i < m.spawns.length; i++) for (let j = 0; j < i; j++) { pairs++; if (c.los(eye(m.spawns[i]), eye(m.spawns[j]))) seen++; } console.log('spawns', m.spawns.length, 'pairs that see each other', seen, 'of', pairs); console.log(bad ? bad + ' problems' : 'all good');
+import { buildMap } from '../src/mapkit.js';
+import { Collider, Mover } from '../src/physics.js';
+import { Nav } from '../src/nav.js';
+import { V } from '../src/util.js';
+const def = (await import(`../src/maps/${process.argv[2] || 'abendwacht'}.js`)).default,
+  m = buildMap(def),
+  c = new Collider(m.collide),
+  n = new Nav(c, m);
+let bad = 0;
+const fail = (...a) => {
+    bad++;
+    console.log('BAD ', ...a);
+  },
+  f = p =>
+    p
+      .toArray()
+      .map(x => x.toFixed(1))
+      .join();
+let verts = 0;
+for (const g of Object.values(m.visual)) verts += g.attributes.position.count;
+console.log(def.name, 'vertices', verts, 'triangles', m.collide.attributes.position.count / 3, 'nodes', n.N.length, 'reachable', n.good.length);
+if (verts > 130000) fail('too many vertices, the baked light gets large');
+const goal = m.heavy || m.center;
+for (const p of [...m.spawns.map(s => s.p), ...m.ammo]) {
+  const q = n.near(p);
+  if (!q || Math.abs(p.y - q.y) > 0.4) fail('no walkable node at', f(p));
+  else if (!n.path(p, goal)) fail('no path to the middle from', f(p));
+  else if (!n.path(goal, p)) fail('no path from the middle to', f(p));
+}
+for (const s of m.spawns) {
+  const v = new Mover(c);
+  v.reset(s.p, s.yaw);
+  for (let i = 0; i < 120; i++) v.step({ x: 0, z: 0 }, 1 / 120);
+  if (!v.grounded || v.pos.distanceTo(s.p) > 0.3) fail('spawn not on free ground', f(s.p), 'ends at', f(v.pos));
+}
+for (const p of m.pads) {
+  const v = new Mover(c);
+  v.reset(p.a, 0);
+  v.vel.copy(p.v);
+  v.pos.y += 0.2;
+  v.launched = 1;
+  let i = 0;
+  do v.step({ x: 0, z: 0 }, 1 / 120);
+  while (!v.grounded && ++i < 600);
+  if (v.pos.distanceTo(p.b) > 1.6) fail('pad misses', f(p.b), 'lands at', f(v.pos));
+}
+const eye = s => s.p.clone().add(V(0, 1.6, 0));
+let seen = 0,
+  pairs = 0;
+for (let i = 0; i < m.spawns.length; i++)
+  for (let j = 0; j < i; j++) {
+    pairs++;
+    if (c.los(eye(m.spawns[i]), eye(m.spawns[j]))) seen++;
+  }
+console.log('spawns', m.spawns.length, 'pairs that see each other', seen, 'of', pairs);
+console.log(bad ? bad + ' problems' : 'all good');

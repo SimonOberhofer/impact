@@ -1,0 +1,3 @@
+src/maps/*.bake.js
+node_modules
+dist
