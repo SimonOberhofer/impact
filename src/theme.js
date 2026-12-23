@@ -151,7 +151,17 @@ export const themeOf = def => {
   return out;
 };
 
-const MADE_OF = { copper: 'metal', ribbed: 'metal', plate: 'metal', cast: 'metal', planks: 'wood', snow: 'soft', grass: 'soft' },
+const MADE_OF = {
+    copper: 'metal',
+    ribbed: 'metal',
+    plate: 'metal',
+    cast: 'metal',
+    planks: 'wood',
+    bark: 'wood',
+    siding: 'wood',
+    snow: 'soft',
+    grass: 'soft'
+  },
   ALWAYS = { cloth: 'soft', leaf: 'soft', water: 'water', glow: 'glass', wood: 'wood' };
 /** what a bullet hits on this map, for the sound of it: stone, metal, wood, soft, glass or water. `mat` is an index in MATS */
 export const surfaceOf = (theme, mat) => ALWAYS[MATS[mat]] || MADE_OF[theme.tex[MATS[mat]]] || 'stone';

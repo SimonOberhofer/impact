@@ -1,7 +1,7 @@
 // node bake.mjs <map id> [rays]   bakes per-vertex sky light and one sun bounce into src/maps/<id>.bake.js
 import { buildMap, MATS, themeOf, skyColor } from './src/mapkit.js';
 import { Collider } from './src/physics.js';
-import { V, rng } from './src/util.js';
+import { V } from './src/util.js';
 import fs from 'fs';
 const id = process.argv[2],
   def = (await import(`./src/maps/${id}.js`)).default,
@@ -11,7 +11,6 @@ const id = process.argv[2],
   map = buildMap(def),
   col = new Collider(map.collide),
   N = +process.argv[3] || 64,
-  r = rng(3),
   GA = Math.PI * (3 - Math.sqrt(5));
 let total = 0;
 for (const m of MATS) if (map.visual[m]) total += map.visual[m].attributes.position.count;
@@ -59,11 +58,10 @@ for (const m of MATS) {
       G = 0,
       B = 0,
       back = 0;
-    const ph = r() * 6.28;
     for (let k = 0; k < rays; k++) {
       const u = (k + 0.5) / rays,
         s = Math.sqrt(u),
-        a = k * GA + ph;
+        a = k * GA;
       d.copy(n)
         .multiplyScalar(Math.sqrt(1 - u))
         .addScaledVector(t, s * Math.cos(a))
@@ -77,7 +75,11 @@ for (const m of MATS) {
         continue;
       }
       if (h.back) {
-        back++;
+        // buried in another block: no need to look any further
+        if (++back === 16 && k === 15) {
+          bad[i] = 1;
+          break;
+        }
         continue;
       }
       const al = T.albedo[MATS[h.mat]];
@@ -122,7 +124,18 @@ for (const m of MATS) {
       bad[v] = 0;
     }
   }
-  for (let i = 0; i < cnt * 3; i++) out[o++] = Math.min(255, Math.round(Math.sqrt(Math.max(0, res[i]) / 1.6) * 255));
+  // steps of 2 for brightness and 4 for colour cannot be seen, but they halve the size. Buried vertices repeat the one before.
+  const last = [120, 0, 0],
+    code = x => Math.sqrt(Math.max(0, x) / 1.6) * 255;
+  for (let i = 0; i < cnt; i++) {
+    if (!bad[i]) {
+      const [R, G, B] = [0, 1, 2].map(c => code(res[i * 3 + c]));
+      last[0] = Math.min(127, Math.round(G / 2)) * 2;
+      last[1] = Math.round((R - G) / 4) * 4;
+      last[2] = Math.round((B - G) / 4) * 4;
+    }
+    for (const d of [last[1], 0, last[2]]) out[o++] = Math.min(255, Math.max(0, last[0] + d));
+  }
   console.log(m, cnt, ((Date.now() - t0) / 1000).toFixed(1) + 's');
 }
 fs.writeFileSync(`src/maps/${id}.bake.js`, `export default ${JSON.stringify(Buffer.from(out).toString('base64'))};\n`);

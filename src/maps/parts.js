@@ -14,7 +14,7 @@ export const parts = (kit, { seed = 11, facets = false } = {}) => {
   /** square pillar with foot and head */
   const pillar = (x, z, y, h, w = 0.9, o = {}) => {
     box(x, y, z, w, h, w, o.mat || 'stone', { b: 0.09, seg: 0.7, ...o });
-    box(x, y, z, w + 0.35, 0.3, w + 0.35, 'dark', { b: 0.05, seg: 1, ...o, ...deco });
+    box(x, y - 0.02, z, w + 0.35, 0.32, w + 0.35, 'dark', { b: 0.05, seg: 1, ...o, ...deco });
     box(x, y + h - 0.34, z, w + 0.3, 0.26, w + 0.3, 'copper', { b: 0.05, seg: 1, ...o, ...deco });
   };
   /** straight wall along x or z with openings: doors = [[from, to, height]] in world coordinates of the running axis */
@@ -43,6 +43,54 @@ export const parts = (kit, { seed = 11, facets = false } = {}) => {
       p = d1;
     }
     seg(p, b, y, h);
+  };
+  /** straight wall with doors and windows: holes = [[from, to, bottom, top]], heights above y. Frames in the `frame` material. */
+  const facade = (axis, at, a, b, y, h, t, holes = [], { mat = 'stone', frame = 'trim', ...o } = {}) => {
+    const put = (p, q, y0, y1, th, m, e) => {
+      if (q - p < 0.02 || y1 - y0 < 0.02) return;
+      const c = (p + q) / 2;
+      axis === 'x'
+        ? box(c, y + y0, at, q - p, y1 - y0, th, m, { b: 0.03, ...o, ...e })
+        : box(at, y + y0, c, th, y1 - y0, q - p, m, { b: 0.03, ...o, ...e });
+    };
+    const f = { ...deco, b: 0.01, seg: 3 };
+    let p = a;
+    for (const [l, r, lo, hi] of [...holes].sort((m, n) => m[0] - n[0])) {
+      put(p, l, 0, h, t, mat);
+      put(l, r, 0, lo, t, mat);
+      put(l, r, hi, h, t, mat);
+      for (const s of [l + 0.03, r - 0.03]) put(s - 0.07, s + 0.07, lo, hi, t + 0.1, frame, f);
+      put(l - 0.08, r + 0.08, hi - 0.05, hi + 0.1, t + 0.14, frame, f);
+      if (lo) put(l - 0.08, r + 0.08, lo - 0.08, lo + 0.04, t + 0.2, frame, f);
+      p = r;
+    }
+    put(p, b, 0, h, t, mat);
+  };
+  /** parked car, 4.3 m long, as cover. Rises to 1.45 m */
+  const car = (x, z, axis, mat, y = 0, o = {}) => {
+    const f = (u, v, y0, l, w, h, m, e) =>
+      axis === 'x'
+        ? box(x + u, y + y0, z + v, l, h, w, m, { b: 0.08, seg: 1.6, ...o, ...e })
+        : box(x + v, y + y0, z + u, w, h, l, m, { b: 0.08, seg: 1.6, ...o, ...e });
+    f(0, 0, 0.28, 4.3, 1.8, 0.6, mat);
+    f(-0.25, 0, 0.86, 2.3, 1.62, 0.5, 'dark', { b: 0.16 });
+    f(-0.25, 0, 1.34, 1.9, 1.5, 0.12, mat);
+    for (const s of [-1, 1]) {
+      f(s * 2.12, 0, 0.32, 0.14, 1.84, 0.2, 'copper', { ...deco, b: 0.03, seg: 4 });
+      for (const w of [-0.62, 0.62]) f(s * 2.14, w, 0.6, 0.06, 0.34, 0.16, 'glow', { ...deco, b: 0.02, seg: 4 });
+      for (const w of [-1, 1])
+        cyl(...(axis === 'x' ? [x + s * 1.35, y + 0.23, z + w * 0.8] : [x + w * 0.8, y + 0.23, z + s * 1.35]), 0.34, 0.34, 0.22, 14, 'dark', {
+          ...o,
+          ...deco,
+          ...(axis === 'x' ? { rx: Math.PI / 2 } : { rz: Math.PI / 2 })
+        });
+    }
+  };
+  /** solid with straight sides over any outline [[x, z], ...] */
+  const prism = (pts, y0, y1, mat, o = {}) => {
+    const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))),
+      g = new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false });
+    add(xf(g, 0, y0, 0, 0, -Math.PI / 2), mat, o);
   };
   /** half ring on two posts, scenery with collision */
   const arch = (x, z, r, ry, y = 0, post = 5.5, th = 0.42, o = {}) => {
@@ -131,7 +179,7 @@ export const parts = (kit, { seed = 11, facets = false } = {}) => {
       const v = V().fromBufferAttribute(p, i),
         n =
           Math.sin(v.x * 6 + q[0]) * Math.sin(v.y * 6 + q[1]) * Math.sin(v.z * 6 + q[2]) * amp +
-          Math.sin(v.x * 13 + q[1]) * Math.sin(v.y * 12 + q[2]) * Math.sin(v.z * 12 + q[0]) * amp * 0.5;
+          Math.sin(v.x * 10 + q[1]) * Math.sin(v.y * 9 + q[2]) * Math.sin(v.z * 9 + q[0]) * amp * 0.35;
       v.multiplyScalar(1 + n);
       p.setXYZ(i, v.x * sx, v.y * sy, v.z * sz);
     }
@@ -140,8 +188,8 @@ export const parts = (kit, { seed = 11, facets = false } = {}) => {
   };
   /** jungle tree: solid trunk with root flare, crown stays above head height and lets shots through */
   const tree = (x, z, h = 10, r = 1.1, crown = 4.6, o = {}) => {
-    cyl(x, -0.3, z, r * 1.15, r * 0.75, h, 9, 'wood', o);
-    cyl(x, -0.3, z, r * 1.75, r * 0.95, 1.5, 9, 'wood', o);
+    cyl(x, -0.3, z, r * 1.15, r * 0.75, h, 9, o.trunk || 'wood', o);
+    cyl(x, -0.3, z, r * 1.75, r * 0.95, 1.5, 9, o.trunk || 'wood', o);
     for (let i = 0; i < 4; i++) {
       const a = i * 1.57 + x,
         d = crown * 0.55;
@@ -150,7 +198,7 @@ export const parts = (kit, { seed = 11, facets = false } = {}) => {
     blob(x, h + 2.4, z, crown * 0.8, crown * 0.5, crown * 0.8, 'leaf', 0.3, o);
   };
   const bush = (x, y, z, r, o = {}) => blob(x, y + r * 0.35, z, r, r * 0.75, r, 'leaf', 0.35, o);
-  return { cover, pillar, wall, arch, dome, rock, container, barrier, railing, blob, tree, bush };
+  return { cover, pillar, wall, facade, car, prism, arch, dome, rock, container, barrier, railing, blob, tree, bush };
 };
 /** [x, y, z, yaw, team] -> spawn entries; mirrored copies go to the other team */
 export const spawns = (list, mirror) =>

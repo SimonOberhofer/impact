@@ -28,7 +28,7 @@ Very strict routers can refuse it, there is no fallback server.
     npm run build    # dist/impact.html
     npm run dev      # dist/dev.html, readable, with window.NG for the tests
 
-After changing a map, bake its light again: `node bake.mjs <map id> 64`.
+After changing a map, bake its light again: `node bake.mjs <map id> 160`.
 
 ## Where things are
 

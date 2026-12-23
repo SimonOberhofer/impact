@@ -28,7 +28,11 @@ const KIND = {
   water: [15, 1.1],
   facade: [16, 2.4],
   pavers: [17, 3],
-  matte: [18, 0.6]
+  matte: [18, 0.6],
+  marble: [19, 1.2],
+  bark: [20, 5],
+  siding: [21, 2.6],
+  shingle: [22, 3]
 };
 const TEXFRAG = `precision highp float; varying vec2 vUv; uniform int kind; uniform int outp; uniform float strength; ${NOISE}
 vec2 brick(vec2 uv,vec2 n,out vec2 id){vec2 p=uv*n;float r=floor(p.y);p.x+=mod(r,2.)*.5+floor(h21(vec2(r,7.))*2.)*.25;id=vec2(mod(floor(p.x),n.x),r);return fract(p);}
@@ -62,6 +66,11 @@ vec4 S(vec2 uv){ // height, tone, roughness, second colour
  if(kind==15){float a=fbm(uv*10.+n*1.,10.);return vec4(a*.5,.8+.3*(a-.5),.06,l);}
  if(kind==16){vec2 p=uv*vec2(2.,1.);vec2 f=fract(p);vec2 g=min(f,1.-f)*vec2(2.,4.);float win=smoothstep(.16,.19,g.x)*smoothstep(.55,.60,g.y);return vec4(.5-win*.4,mix(.85+.2*(n-.5),.16,win),mix(.8,.08,win),win);}
  if(kind==17){vec2 id;vec2 f=brick(uv,vec2(4.,6.),id);float e=edge(f,vec2(1.,.67),.03+.03*n);float t=h21(id+5.);return vec4(e*.5+n*.2+t*.10,.74+.28*t+.3*(n-.5)-.28*(1.-e),.80+.15*n-.15*e*t,l*.7+t*.3);}
+ if(kind==19){vec2 id;vec2 f=brick(uv,vec2(2.,4.),id);float e=edge(f,vec2(2.,1.),.012);float a=abs(fbm(uv*3.+n*1.6+h21(id)*3.,3.)-.5),c=abs(fbm(uv*7.+m*.7,7.)-.5);float ve=smoothstep(.07,.0,a)*.75+smoothstep(.03,.0,c)*.35;
+  return vec4(e*.4+n*.03,.90+.08*h21(id+2.)+.1*(l-.5)-.35*(1.-e)-.12*ve,.42+.25*n,clamp(ve,0.,1.));}
+ if(kind==20){float r=fbm(vec2(uv.x*22.+n*2.4,uv.y*4.),22.),c=fbm(vec2(uv.x*44.,uv.y*8.+n*3.),44.);return vec4(r*1.1+c*.25,.35+.95*r+.25*(c-.5),.95,smoothstep(.45,.7,l*.6+n*.4));}
+ if(kind==21){float y=uv.y*20.,f=fract(y);float t=h21(vec2(floor(y),4.));return vec4((1.-f)*.42,.90+.06*t+.08*(n-.5)-.38*smoothstep(.10,.0,f)-.12*smoothstep(.86,1.,f),.72+.15*n,l*.5);}
+ if(kind==22){vec2 id;vec2 f=brick(uv,vec2(10.,12.),id);float t=h21(id+7.);float g=smoothstep(.0,.05,min(f.x,1.-f.x));return vec4((1.-f.y)*.5*g+t*.12,.62+.36*t+.2*(m-.5)-.4*smoothstep(.12,.0,f.y)-.25*(1.-g),.85,t*.7+l*.3);}
  if(kind==18)return vec4(m*.12,.92+.05*(m-.5),.82+.1*m,.4);
  return vec4(n*.15,.85+.4*(n-.5),.3+.3*m,l);
 }

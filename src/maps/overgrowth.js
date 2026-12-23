@@ -10,11 +10,11 @@ export default {
     sun: [0.5, 0.66, -0.4],
     sunCol: [2.2, 1.85, 1.2],
     sky: {
-      horizon: [0.58, 0.7, 0.54],
+      horizon: [0.62, 0.72, 0.66],
       mid: [0.34, 0.55, 0.52],
       zenith: [0.08, 0.25, 0.34],
-      ground: [0.24, 0.32, 0.22],
-      glow: [0.9, 0.95, 0.6],
+      ground: [0.26, 0.31, 0.25],
+      glow: [1.0, 0.92, 0.66],
       halo: [0.9, 0.8, 0.4],
       cloudLo: [0.5, 0.62, 0.56],
       cloudHi: [1.25, 1.3, 1.05],
@@ -22,24 +22,24 @@ export default {
       stars: 0
     },
     sea: { lo: [0.3, 0.44, 0.38], hi: [0.92, 1.0, 0.82] },
-    fog: { col: [0.5, 0.62, 0.46], density: 0.0075 },
+    fog: { col: [0.52, 0.62, 0.55], density: 0.0075 },
     glowCol: [0.5, 3.2, 2.6],
     bannerCol: [0.62, 0.3, 0.04],
     far: [0.24, 0.34, 0.24],
     ember: [1.5, 1.8, 0.6],
-    tex: { stone: 'brick', floor: 'grass', copper: 'brick', dark: 'pavers', trim: 'smooth' },
+    tex: { stone: 'brick', floor: 'grass', copper: 'brick', dark: 'pavers', trim: 'smooth', wood: 'bark' },
     metal: { copper: 0, dark: 0 },
     pal: {
       stone: [
-        [0.47, 0.45, 0.35],
-        [0.2, 0.3, 0.12]
+        [0.52, 0.49, 0.42],
+        [0.3, 0.34, 0.2]
       ],
       floor: [
         [0.22, 0.3, 0.1],
         [0.34, 0.32, 0.17]
       ],
       copper: [
-        [0.36, 0.34, 0.26],
+        [0.42, 0.38, 0.31],
         [0.16, 0.28, 0.1]
       ],
       dark: [
@@ -55,8 +55,8 @@ export default {
         [0.24, 0.26, 0.12]
       ],
       leaf: [
-        [0.16, 0.32, 0.07],
-        [0.36, 0.46, 0.1]
+        [0.1, 0.28, 0.08],
+        [0.27, 0.42, 0.1]
       ],
       rock: [
         [0.36, 0.34, 0.28],

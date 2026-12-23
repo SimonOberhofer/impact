@@ -7,14 +7,20 @@ import { createHash } from 'crypto';
 import { execSync } from 'child_process';
 const dev = process.argv.includes('--dev');
 
-const blobs = [];
+/** light of a map -> its place in the packed data; in order of the names, so that the same code always gives the same file */
+const lights = new Map(),
+  blobs = [];
 let size = 0;
 /** baked light as binary: colour channels apart and as differences, which compresses to about half */
 const packLight = {
   name: 'pack-light',
-  setup(b) {
-    b.onLoad({ filter: /\.bake\.js$/ }, async ({ path }) => {
-      const s = (await import(path)).default,
+  async setup(b) {
+    for (const f of fs
+      .readdirSync('src/maps')
+      .filter(f => f.endsWith('.bake.js'))
+      .sort()) {
+      const path = `${import.meta.dirname}/src/maps/${f}`,
+        s = (await import(path)).default,
         a = Buffer.from(s, 'base64'),
         n = a.length / 3,
         out = Buffer.alloc(a.length);
@@ -24,11 +30,10 @@ const packLight = {
           base = c ? a[i - 1] - at(i - 4) : 0;
         out[c * n + (i - c) / 3] = a[i] - at(i - 3) - base;
       }
-      const from = size;
       blobs.push(out);
-      size += out.length;
-      return { contents: `export default globalThis.IMPACT_DATA.subarray(${from}, ${size})` };
-    });
+      lights.set(path, [size, (size += out.length)]);
+    }
+    b.onLoad({ filter: /\.bake\.js$/ }, ({ path }) => ({ contents: `export default globalThis.IMPACT_DATA.subarray(${lights.get(path)})` }));
   }
 };
 // players can only meet when their games follow the same rules: a fingerprint of all code decides that

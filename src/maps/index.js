@@ -9,6 +9,10 @@ import quarry from './quarry.js';
 import northwatch from './northwatch.js';
 import terminal from './terminal.js';
 import citadel from './citadel.js';
+import suburb from './suburb.js';
+import blossom from './blossom.js';
+import ferry from './ferry.js';
+import orbit from './orbit.js';
 import moonwellLight from './moonwell.bake.js';
 import galleryLight from './gallery.bake.js';
 import depotLight from './depot.bake.js';
@@ -20,8 +24,28 @@ import quarryLight from './quarry.bake.js';
 import northwatchLight from './northwatch.bake.js';
 import terminalLight from './terminal.bake.js';
 import citadelLight from './citadel.bake.js';
+import suburbLight from './suburb.bake.js';
+import blossomLight from './blossom.bake.js';
+import ferryLight from './ferry.bake.js';
+import orbitLight from './orbit.bake.js';
 /** Smallest first; the menu keeps this order. */
-export const MAPS = [moonwell, depot, gallery, bazaar, overgrowth, canals, skyline, quarry, northwatch, terminal, citadel];
+export const MAPS = [
+  moonwell,
+  depot,
+  gallery,
+  suburb,
+  blossom,
+  bazaar,
+  overgrowth,
+  ferry,
+  canals,
+  skyline,
+  orbit,
+  quarry,
+  northwatch,
+  terminal,
+  citadel
+];
 export const LIGHT = {
   moonwell: moonwellLight,
   gallery: galleryLight,
@@ -33,5 +57,9 @@ export const LIGHT = {
   quarry: quarryLight,
   northwatch: northwatchLight,
   terminal: terminalLight,
-  citadel: citadelLight
+  citadel: citadelLight,
+  suburb: suburbLight,
+  blossom: blossomLight,
+  ferry: ferryLight,
+  orbit: orbitLight
 };
