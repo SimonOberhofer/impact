@@ -108,7 +108,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { cover, railing } = parts(kit),
+      { cover, panel, railing } = parts(kit),
       C = { sym: false },
       deco = { solid: false };
     const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
@@ -122,19 +122,21 @@ export default {
     /** wall with a different colour on each side: A faces the negative direction, B the positive one. Also builds the opposite wall in the opposite colours. */
     const wall = (axis, at, a, b, y, h, doors, A, B) => {
       const one = (at, a, b, doors, A, B) => {
-        const piece = (p, q, y0, hh) => {
-          slab(axis, at - 0.1, p, q, y0, hh, 0.2, A, C);
-          slab(axis, at + 0.1, p, q, y0, hh, 0.2, B, C);
-        };
-        let p = a;
+        panel(
+          axis,
+          at,
+          a,
+          b,
+          y,
+          h,
+          0.4,
+          doors.map(([p, q, top]) => [p, q, 0, top]),
+          { mat: A, lining: [B, 1], ...C }
+        );
         for (const [d0, d1, dh] of doors) {
-          piece(p, d0, y, h);
-          piece(d0, d1, y + dh, h - dh);
           for (const e of [d0 + 0.03, d1 - 0.03]) slab(axis, at, e - 0.06, e + 0.06, y, dh, 0.5, 'copper', { ...C, ...deco, seg: 3 });
           slab(axis, at, d0 - 0.03, d1 + 0.03, y + dh - 0.07, 0.14, 0.52, 'copper', { ...C, ...deco, seg: 3 });
-          p = d1;
         }
-        piece(p, b, y, h);
       };
       one(at, a, b, doors, A, B);
       one(-at, -b, -a, doors.map(([p, q, dh]) => [-q, -p, dh]).reverse(), OTHER[B] || B, OTHER[A] || A);
@@ -151,7 +153,7 @@ export default {
       f(w * 0.2, 0.1 + h * 0.12, w * 0.3, h * 0.38, 0.28, m2);
     };
     // ---------- floors: concrete below, wood above
-    box(0, -1, 0, 49, 1, 35, 'floor', { ...C, seg: 1.2 });
+    box(0, -1, 0, 48.2, 1, 34.2, 'floor', { ...C, b: 0.01, seg: 1.2 }); // ends below the walls, so no daylight from outside bleeds in
     flat(-8.8, 24, -17, -5.8, UP, 0.4, 'wood', { seg: 1.1 });
     flat(-1.3, 1.3, -5.8, 5.8, UP, 0.3, 'copper', C);
     // ---------- outer walls

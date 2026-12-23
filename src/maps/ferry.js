@@ -28,6 +28,7 @@ export default {
     },
     sea: { lo: [0.05, 0.2, 0.32], hi: [0.3, 0.52, 0.64] },
     fog: { col: [0.56, 0.72, 0.82], density: 0.0032 },
+    lamps: 1.6,
     glowCol: [3.5, 3.2, 2.6],
     islands: false,
     tex: {
@@ -151,7 +152,7 @@ export default {
         -14,
         14,
         0,
-        D2 - 0.3,
+        D2 - 0.15,
         0.3,
         [
           [-11.6, -8, 1.15, 2.6],
@@ -164,11 +165,11 @@ export default {
     for (const z of [-8, -1.6, 1.6, 8]) box(13.9, 0, z, 0.5, D2 - 0.3, 0.6, 'stone', { b: 0.05, seg: 1.4 });
     box(13.95, D2 - 0.75, 0, 0.36, 0.5, 16.4, 'paint2', { b: 0.03, seg: 2 });
     // engine casing with a passage across, the heavy weapon lies in it
-    facade('x', -1.7, -7, 7, 0, D2 - 0.3, 0.3, [[-1.4, 1.4, 0, 2.6]], { mat: 'stone', frame: 'trim' });
+    facade('x', -1.7, -7, 7, 0, D2 - 0.15, 0.3, [[-1.4, 1.4, 0, 2.6]], { mat: 'stone', frame: 'trim' });
     box(4.4, 0, 0, 5.6, D2 - 0.3, 3.1, 'stone', { b: 0.04, seg: 1.3 });
-    for (const x of [-10.6, 10.6]) for (const z of [-4.9, 4.9]) glow(x, D2 - 0.36, z, 2.4, 0.06, 0.2, C);
-    for (const z of [-4.9, 4.9]) glow(0, D2 - 0.36, z, 2.4, 0.06, 0.2, C);
-    glow(0, D2 - 0.36, 0, 0.9, 0.06, 1.4, C);
+    for (const x of [-10.6, 10.6]) for (const z of [-4.9, 4.9]) glow(x, D2 - 0.39, z, 2.4, 0.06, 0.2, C);
+    for (const z of [-4.9, 4.9]) glow(0, D2 - 0.39, z, 2.4, 0.06, 0.2, C);
+    glow(0, D2 - 0.39, 0, 0.9, 0.06, 1.4, C);
     for (const [x, z, m] of [
       [10.4, 3.4, 'cloth'],
       [4, 6.2, 'paint'],
@@ -186,6 +187,7 @@ export default {
     ramp(20.4, -7.1, 0, 14.2, -7.1, D2, 2, 'floor');
     // ---------- promenade deck with the saloon
     flat(-14.3, 14.3, -8.5, 8.5, D2, 0.3, 'wood', C);
+    flat(-14.1, 14.1, -8.15, 8.15, D2 - 0.3, 0.03, 'stone', { ...C, ...deco, b: 0.005 });
     box(14.35, D2 - 0.34, 0, 0.16, 0.4, 17.2, 'copper', { b: 0.03, seg: 3 });
     for (const s of [-1, 1]) box(0, D2 - 0.34, s * 8.55, 28.8, 0.4, 0.16, 'copper', { ...C, b: 0.03, seg: 3 });
     const reling = (axis, at, a, b, y) => {
@@ -205,7 +207,7 @@ export default {
       -8,
       8,
       D2,
-      D3 - D2 - 0.3,
+      D3 - D2 - 0.15,
       0.26,
       [
         [-6.6, -3.8, 0.95, 2.3],
@@ -220,7 +222,7 @@ export default {
       -4.2,
       4.2,
       D2,
-      D3 - D2 - 0.3,
+      D3 - D2 - 0.15,
       0.26,
       [
         [-3.2, -1.4, 0.95, 2.3],
@@ -239,14 +241,15 @@ export default {
     // ---------- sun deck, reached from the promenade
     flat(-9.4, 9.4, -5.4, 5.4, D3, 0.3, 'wood', C);
     ramp(-3.4, -6.45, D2, 2.4, -6.45, D3, 1.7, 'copper');
-    flat(2.4, 5, -7.4, -5.3, D3, 0.3, 'wood');
+    flat(2.4, 5, -7.4, -5.4, D3, 0.3, 'wood');
     reling('x', -7.3, 2.5, 5, D3);
-    reling('z', 9.3, -5.3, 2.6, D3);
+    reling('z', 5, -7.3, -5.4, D3);
+    reling('z', 9.3, -5.3, 5.3, D3);
     reling('x', -5.3, -9.3, -3.6, D3);
     reling('x', -5.3, 5.1, 9.3, D3);
     // funnel
     box(0, D3, 0, 3.4, 4.6, 2, 'paint', { ...C, b: 0.3, seg: 1.2 });
-    box(0, D3 + 3.1, 0, 3.5, 0.6, 2.1, 'stone', { ...C, ...deco, b: 0.3, seg: 2 });
+    box(0, D3 + 3.1, 0, 3.46, 0.6, 2.06, 'stone', { ...C, ...deco, b: 0.27, seg: 2 });
     box(0, D3 + 4.5, 0, 3, 0.4, 1.6, 'dark', { ...C, b: 0.1, seg: 2 });
     cover(5.8, 2.6, 2.4, 1, 1, D3, { mat: 'cloth', cap: 'wood' });
     cover(5.8, -2.8, 1, 2, 1, D3, { mat: 'trim', cap: 'copper' });
@@ -256,12 +259,19 @@ export default {
     glow(3, D3 + 7, 0, 0.2, 0.2, 0.2);
     // lifeboats outside the promenade
     for (const x of [-9, 9]) {
-      const g = new THREE.SphereGeometry(1, 16, 10);
-      g.deleteAttribute('uv');
-      g.scale(2.4, 0.75, 0.85);
-      add(xf(g, x, D2 + 2.2, -9.8), 'trim', deco);
+      // white hull, yellow roof
+      for (const [m, from] of [
+        ['trim', 0],
+        ['copper', Math.PI / 2]
+      ]) {
+        const g = new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, from, Math.PI / 2);
+        g.deleteAttribute('uv');
+        g.scale(2.4, 0.75, 0.85);
+        add(xf(g, x, D2 + 2.2, -9.8), m, deco);
+      }
       for (const s of [-1.6, 1.6]) {
         box(x + s, D2, -8.75, 0.16, 3.4, 0.16, 'copper', { ...deco, b: 0.02, seg: 3 });
+        cyl(x + s, D2 + 2.6, -9.8, 0.03, 0.03, 0.75, 6, 'dark', deco);
         box(x + s, D2 + 3.3, -9.3, 0.14, 0.14, 1.3, 'copper', { ...deco, b: 0.02, seg: 3 });
       }
     }

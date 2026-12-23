@@ -141,6 +141,8 @@ export class World {
       const mesh = new THREE.Mesh(g, this.mats[m]);
       mesh.receiveShadow = m !== 'glow';
       mesh.castShadow = m !== 'glow' && m !== 'rock';
+      // front faces cast it too: with back faces alone a thin line of sun runs along the ceiling of every room
+      mesh.material.shadowSide = THREE.DoubleSide;
       mesh.matrixAutoUpdate = false;
       this.group.add(mesh);
     }

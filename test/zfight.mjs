@@ -11,6 +11,7 @@ const id = process.argv[2],
   c = V(),
   n = V(),
   u = V();
+const plane = (n, d, o) => [n.x, n.y, n.z].map(x => Math.round(x * 200) + 0).join() + '|' + Math.floor(d / 0.006 + o * 0.5) + '|' + o;
 for (const mat of MATS) {
   const g = m.visual[mat];
   if (!g || mat === 'leaf' || mat === 'rock') continue;
@@ -28,16 +29,22 @@ for (const mat of MATS) {
     const d = n.dot(a),
       T = { mat, a: a.clone(), b: b.clone(), c: c.clone(), n: n.clone(), area, d };
     for (const o of [0, 1]) {
-      const k = [n.x, n.y, n.z].map(x => Math.round(x * 200)).join() + '|' + Math.floor(d / 0.006 + o * 0.5) + '|' + o;
+      const k = plane(n, d, o);
       let L = P.get(k);
       if (!L) P.set(k, (L = []));
       L.push(T);
     }
   }
 }
+/** is q on triangle t, seen from the front? */
 const inside = (q, t) => {
   const s = (x, y) => u.subVectors(y, x).cross(V().subVectors(q, x)).dot(t.n);
   return s(t.a, t.b) > 1e-4 && s(t.b, t.c) > 1e-4 && s(t.c, t.a) > 1e-4;
+};
+/** nobody sees a face that stands flat on another one, such as the bottom of a box on the floor */
+const pressed = (q, t) => {
+  const n = t.n.clone().negate();
+  return [0, 1].some(o => P.get(plane(n, -t.d, o))?.some(s => inside(q, s)));
 };
 const hits = new Map();
 for (const L of P.values()) {
@@ -45,7 +52,7 @@ for (const L of P.values()) {
   for (const t of L) {
     const q = V().add(t.a).add(t.b).add(t.c).divideScalar(3);
     for (const s of L) {
-      if (s === t || s.a.distanceToSquared(q) > 400 || !inside(q, s) || Math.abs(s.n.dot(q) - s.d) > 0.004) continue;
+      if (s === t || s.a.distanceToSquared(q) > 400 || !inside(q, s) || Math.abs(s.n.dot(q) - s.d) > 0.004 || pressed(q, t)) continue;
       const o = q.clone().addScaledVector(t.n, 0.03),
         up = col.ray(o, V(0.13, 0.97, 0.2).normalize(), 60),
         si = col.ray(o, t.n, 60);
