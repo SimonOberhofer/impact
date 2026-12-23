@@ -47,6 +47,7 @@ export const SKULL_SHADE = new Path2D('M0 -13L5.5 -12.4L9.6 -9L11 -3.6L10.2 1.2L
 export const SKULL_FACE = new Path2D(
   'M2 0.6L8 -2.4L8.2 1.2L6 3.6L3 3.4ZM-2 0.6L-8 -2.4L-8.2 1.2L-6 3.6L-3 3.4ZM0 3.4L1.7 6.8L0 6.1L-1.7 6.8ZM-3.4 9.2L-2.7 9.2L-2.7 13.6L-3.4 13.6ZM-1.5 9.2L-0.8 9.2L-0.8 14L-1.5 14ZM0.8 9.2L1.5 9.2L1.5 14L0.8 14ZM2.7 9.2L3.4 9.2L3.4 13.6L2.7 13.6ZM-5.4 11.2L5.4 11.2L5.4 11.9L-5.4 11.9Z'
 );
-/** a hit to the head: it breaks open from the top, and the eyes turn red */
-export const SKULL_CRACK = new Path2D('M1.6-13.2L3.4-9 1.8-8 4.6-3.2-.6-7.4 1.2-8.6-.6-13.2Z');
-export const SKULL_EYES = new Path2D('M2 0.6L8 -2.4L8.2 1.2L6 3.6L3 3.4ZM-2 0.6L-8 -2.4L-8.2 1.2L-6 3.6L-3 3.4Z');
+/** a hit to the head: it breaks open from the top down to the nose, with two smaller cracks to the sides */
+export const SKULL_CRACK = new Path2D(
+  'M-1.8-14L3.4-14 4.6-9.2 2.6-7.6 4.4-3.8 1.3-1.8 2 2.8-1.7-2.6 .9-4.6-1.7-7.8 .5-9.8ZM-1.2-8L-6.6-6.4-.6-5.9ZM3.6-6L8.6-6.8 4.2-4.2Z'
+);

@@ -3,7 +3,7 @@ import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
 import { zoneView } from '../game/zones.js';
 import { BLUE, GREY, RED, WHITE, font } from './dom.js';
-import { SKULL, SKULL_CRACK, SKULL_EYES, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
+import { SKULL, SKULL_CRACK, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
 import { Reticle } from './reticle.js';
 import { Vitals, angleTo } from './vitals.js';
 
@@ -316,15 +316,13 @@ export class Overlay {
         });
     }
   }
-  /** a hit to the head: a crack runs down from the top (k: how far), and the eyes turn red */
+  /** a hit to the head: a crack runs down from the top (k: how far) */
   crack(k) {
     const x = this.x;
-    x.fillStyle = RED;
-    x.fill(SKULL_EYES);
     x.fillStyle = '#0b0b0c';
     x.save();
     x.beginPath();
-    x.rect(-12, -15, 24, 12.5 * k);
+    x.rect(-12, -15, 24, 18 * k);
     x.clip();
     x.fill(SKULL_CRACK);
     x.restore();
