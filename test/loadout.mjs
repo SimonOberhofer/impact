@@ -50,16 +50,16 @@ const pts = await js(() => {
   G.damage(a, me, 200, true, 'm4', [0, 0, 0]);
   return [me.pts, c.pts, me.from.kill, me.from.medal, c.from.assist, me.pub().pts];
 });
-ok(pts.join() === '150,40,100,50,40,150', 'headshot 150, assist 40: ' + pts);
+ok(pts.join() === '250,40,100,150,40,250', 'First Blood with a headshot 250, assist 40: ' + pts);
 await js(() => NG.game.on({ k: 'cap', z: 0, t: 0, by: [NG.game.myId] }));
-ok((await js(() => NG.game.me.pts)) === 250, 'a zone brings 100');
+ok((await js(() => NG.game.me.pts)) === 350, 'a zone brings 100');
 await js(() => NG.input.k.add('Tab'));
 const board = await js(() => {
   window.__raf = true;
   requestAnimationFrame(window.__f);
   return new Promise(r => setTimeout(() => r(document.getElementById('board').textContent), 600));
 });
-ok(/Score/.test(board) && /250/.test(board) && /Medals 50/.test(board), 'the scoreboard shows them and where they came from');
+ok(/Score/.test(board) && /350/.test(board) && /Medals 150/.test(board), 'the scoreboard shows them and where they came from');
 await js(() => (NG.game.cfg.mode = 'gun'));
 await js(() => (window.__raf = false));
 await p.waitForTimeout(100);

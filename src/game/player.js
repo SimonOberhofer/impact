@@ -26,7 +26,21 @@ export const MODES = {
 /** kills needed in a free-for-all, by head count */
 export const limitFor = n => (n <= 2 ? 10 : n <= 4 ? 15 : 20);
 /** what only the host knows about a player. Whoever takes over the room gets it; plain values only, times in game.time */
-export const CARRY = ['streak', 'multi', 'lastKill', 'lastHit', 'diedAt', 'respawnAt', 'readyAt', 'safe', 'resist', 'resistT', 'driveT', 'heal'];
+export const CARRY = [
+  'streak',
+  'multi',
+  'dry',
+  'lastKill',
+  'lastHit',
+  'diedAt',
+  'respawnAt',
+  'readyAt',
+  'safe',
+  'resist',
+  'resistT',
+  'driveT',
+  'heal'
+];
 export const r2 = x => Math.round(x * 100) / 100,
   r3 = p => [r2(p.x), r2(p.y), r2(p.z)];
 const zero = () => ({
@@ -78,6 +92,7 @@ export class Player {
     this.vs = new Map(); // tally against every other player, see against()
     this.lastHit = -99;
     this.multi = 0;
+    this.dry = 0; // deaths since the last kill
     this.lastKill = -99;
     this.resist = 1; // damage scale while an ultimate runs
     this.resistT = 0;
