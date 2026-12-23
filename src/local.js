@@ -51,7 +51,8 @@ const FEEL = {
   vault() {
     this.sound.play('cloth', { vol: 0.6 });
     this.dip.kick(-0.35);
-    this.vm.sRot.kick(-40, 0, 40);
+    this.vm.lean();
+    this.vm.sRot.kick(-25, 0, 30);
   },
   climb() {
     this.sound.play('cloth', { vol: 0.8 });
@@ -254,6 +255,7 @@ export class Local {
       sprint: mv.sprinting,
       sliding: mv.sliding,
       climb: mv.climbing,
+      zip: !!mv.zip,
       dx: clamp(turned.yaw * perSec, -8, 8),
       dy: clamp(turned.pitch * perSec, -8, 8),
       sun: this.sun,
@@ -489,7 +491,7 @@ export class Local {
       if (h) {
         this.sound.play('thunk');
         this.fx.impact(h.point, h.normal, h.mat, 1);
-        this.vm.sPos.kick(0, 0, 2);
+        this.vm.impact();
       }
       return;
     }
@@ -498,6 +500,7 @@ export class Local {
     if (ch) this.mel = 0;
     const c = chestOf(t.s);
     this.sound.play('punch', { vol: 1 });
+    this.vm.impact();
     this.predict(t, ch ? ABILITIES.melee.dmg : ABILITIES.melee.base, false, c);
     this.shake = Math.min(1, this.shake + 0.45);
     this.input.rumble(0.8, 0.6, 120);

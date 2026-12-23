@@ -10,8 +10,10 @@ export function solid(g) {
   if (g.index) g = g.toNonIndexed();
   const P = g.attributes.position.array,
     N = g.attributes.normal.array,
+    W = g.attributes.edge?.array,
     p = [],
-    n = [];
+    n = [],
+    e = [];
   for (let i = 0; i < P.length; i += 9) {
     const ux = P[i + 3] - P[i],
       uy = P[i + 4] - P[i + 1],
@@ -21,10 +23,12 @@ export function solid(g) {
       vz = P[i + 8] - P[i + 2];
     if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-10) continue;
     for (let k = i; k < i + 9; k++) (p.push(P[k]), n.push(N[k]));
+    for (let k = i / 3; k < i / 3 + 3; k++) e.push(W ? W[k] : 0);
   }
   const r = new THREE.BufferGeometry();
   r.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   r.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+  r.setAttribute('edge', new THREE.Uint8BufferAttribute(e, 1, true)); // 1 where use rubs the finish off, see materials.js
   return r;
 }
 /** box with rounded edges of radius b, turned by r (Euler angles) and moved to x, y, z */
@@ -48,6 +52,98 @@ export function rbox(w, h, d, b, x = 0, y = 0, z = 0, r) {
   c.translate(x, y, z);
   return c;
 }
+/** outline of a rectangle with rounded corners around x, y; `r` is one radius or [bottom, top] */
+export function rounded(w, h, r, x = 0, y = 0, n = 6) {
+  const [lo, hi] = Array.isArray(r) ? r : [r, r],
+    out = [];
+  for (const [sx, sy, a, k] of [
+    [1, -1, -Math.PI / 2, lo],
+    [1, 1, 0, hi],
+    [-1, 1, Math.PI / 2, hi],
+    [-1, -1, Math.PI, lo]
+  ])
+    for (let i = 0; i <= n; i++) {
+      const b = a + (i / n) * (Math.PI / 2);
+      out.push([x + sx * (w / 2 - k) + Math.cos(b) * k, y + sy * (h / 2 - k) + Math.sin(b) * k]);
+    }
+  return out;
+}
+/**
+ * Rounds the shading of bevelled edges. Corners between faces less than about 48 degrees apart share one normal,
+ * and large faces outweigh small ones, so flat sides stay flat and the bevel carries the whole curve.
+ */
+function soften(g) {
+  if (g.index) g = g.toNonIndexed();
+  const P = g.attributes.position.array,
+    N = g.attributes.normal.array,
+    at = new Map(),
+    faces = [],
+    key = k => Math.round(P[k] * 2e4) * 73856093 + Math.round(P[k + 1] * 2e4) * 19349663 + Math.round(P[k + 2] * 2e4) * 83492791;
+  for (let i = 0; i < P.length; i += 9) {
+    const u = [P[i + 3] - P[i], P[i + 4] - P[i + 1], P[i + 5] - P[i + 2]],
+      v = [P[i + 6] - P[i], P[i + 7] - P[i + 1], P[i + 8] - P[i + 2]],
+      n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+      l = Math.hypot(...n) || 1e-20,
+      f = [n[0] / l, n[1] / l, n[2] / l, l];
+    faces.push(f);
+    for (let k = i; k < i + 9; k += 3) {
+      const q = key(k),
+        list = at.get(q);
+      if (list) list.push(f);
+      else at.set(q, [f]);
+    }
+  }
+  for (let i = 0; i < P.length / 3; i++) {
+    const f = faces[(i / 3) | 0];
+    let x = 0,
+      y = 0,
+      z = 0;
+    for (const o of at.get(key(i * 3)))
+      if (o[0] * f[0] + o[1] * f[1] + o[2] * f[2] > 0.67) {
+        x += o[0] * o[3];
+        y += o[1] * o[3];
+        z += o[2] * o[3];
+      }
+    const l = Math.hypot(x, y, z) || 1;
+    N[i * 3] = x / l;
+    N[i * 3 + 1] = y / l;
+    N[i * 3 + 2] = z / l;
+  }
+  return g;
+}
+function outline(pts, holes = []) {
+  const s = new THREE.Shape();
+  pts.forEach(([x, y, cx, cy], i) => (i ? (cx !== undefined ? s.quadraticCurveTo(cx, cy, x, y) : s.lineTo(x, y)) : s.moveTo(x, y)));
+  s.closePath();
+  for (const h of holes) {
+    const q = new THREE.Path();
+    h.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y)));
+    q.closePath();
+    s.holes.push(q);
+  }
+  return s;
+}
+/** plate of thickness w with rounded edges, centred on z */
+function extrude(s, w, bev, seg = 3) {
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: Math.max(w - bev * 2, 0.0005),
+    bevelEnabled: true,
+    bevelThickness: bev,
+    bevelSize: bev,
+    bevelOffset: -bev,
+    bevelSegments: bev < 0.002 ? 2 : seg,
+    curveSegments: 8
+  });
+  // the bevel is neither face nor side: that is where the finish wears off
+  const N = g.attributes.normal,
+    e = new Uint8Array(N.count);
+  for (let i = 0; i < e.length; i++) {
+    const z = N.getZ(i) ** 2;
+    e[i] = bev > 0.0012 ? 255 * Math.min(1, 5 * z * (1 - z)) : 0;
+  }
+  g.setAttribute('edge', new THREE.BufferAttribute(e, 1, true));
+  return g.translate(0, 0, -(w - bev * 2) / 2);
+}
 export class Build {
   constructor(glow) {
     this.parts = {};
@@ -67,43 +163,36 @@ export class Build {
     return this;
   }
   prof(mat, pts, w, bev = 0.003, o = {}) {
-    const s = new THREE.Shape();
-    pts.forEach(([x, y, cx, cy], i) => (i ? (cx !== undefined ? s.quadraticCurveTo(cx, cy, x, y) : s.lineTo(x, y)) : s.moveTo(x, y)));
-    s.closePath();
-    for (const h of o.holes || []) {
-      const q = new THREE.Path();
-      h.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y)));
-      q.closePath();
-      s.holes.push(q);
-    }
-    const g = new THREE.ExtrudeGeometry(s, {
-      depth: Math.max(w - bev * 2, 0.0005),
-      bevelEnabled: true,
-      bevelThickness: bev,
-      bevelSize: bev,
-      bevelOffset: -bev,
-      bevelSegments: 2,
-      curveSegments: 8
-    });
-    g.translate(0, 0, -(w - bev * 2) / 2);
+    const s = outline(pts, o.holes),
+      g = extrude(s, w, bev, o.seg);
     g.rotateY(Math.PI / 2);
     g.translate(o.x || 0, 0, 0);
-    return this.add(mat, g);
+    return this.add(mat, soften(g));
+  }
+  /** an outline seen from the shooter, [x, y] points, drawn out along the barrel from f to f+l */
+  frame(mat, pts, f, l, bev = 0.001, o = {}) {
+    const g = extrude(outline(pts, o.holes), l, bev, o.seg);
+    if (o.tilt) g.rotateX(o.tilt);
+    g.translate(0, o.y || 0, -f - l / 2);
+    return this.add(mat, soften(g));
   }
   box(mat, x, y, f, w, h, l, b = 0.002, r) {
-    const s = new THREE.Shape(),
-      a = w / 2 - b,
-      c = h / 2 - b;
-    s.moveTo(-a, -c);
-    s.lineTo(a, -c);
-    s.lineTo(a, c);
-    s.lineTo(-a, c);
-    s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: l - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2 });
-    g.translate(0, 0, -(l - 2 * b) / 2);
+    const a = w / 2,
+      c = h / 2,
+      g = extrude(
+        outline([
+          [-a, -c],
+          [a, -c],
+          [a, c],
+          [-a, c]
+        ]),
+        l,
+        b,
+        2
+      );
     if (r) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2])));
     g.translate(x, y, -f);
-    return this.add(mat, g);
+    return this.add(mat, b < 0.0015 ? g : soften(g));
   }
   /** cylinder along the barrel, from f to f+l */
   cyl(mat, x, y, f, r, l, o = {}) {
@@ -216,7 +305,8 @@ export class Build {
       o.name = n;
       for (const [m, L] of Object.entries(p.geo)) {
         const k = new THREE.Mesh(mergeGeometries(L), m === 'glow' ? this.glow : MAT[m]);
-        k.castShadow = true;
+        k.castShadow = m !== 'lens';
+        k.userData.label = m === 'lens'; // only for whoever holds the weapon, see bare()
         o.add(k);
       }
       parts[n] = o;

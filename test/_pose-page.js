@@ -5,6 +5,7 @@ import { Avatar } from '../src/avatar.js';
 import { ViewModel } from '../src/weapons/viewmodel.js';
 import { FX } from '../src/fx.js';
 import { V } from '../src/util.js';
+import { WEAPON_IDS } from '../src/weapons/data.js';
 const c = document.createElement('canvas');
 document.body.append(c);
 const R = new Renderer(c);
@@ -62,6 +63,7 @@ window.gun = (id, clip, t, o = {}, cam) => {
   fx.update(0.01);
   R.render(0.01);
 };
+window.IDS = WEAPON_IDS;
 window.ok = 1;
 window.zoom = (x, back) => {
   av();

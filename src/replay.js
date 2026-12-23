@@ -422,6 +422,8 @@ export class Replay {
       grounded: s.grounded,
       sprint: s.sprint,
       sliding: s.sliding,
+      zip: s.zip,
+      climb: s.climb,
       dx: clamp(E.dy * rate, -8, 8),
       dy: clamp(E.dp * rate, -8, 8),
       sun: 1,
