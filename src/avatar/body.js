@@ -447,6 +447,10 @@ function trouser(cloth, n, s) {
       L = Math.hypot(y, z);
     if (L > 0.05) N.setXYZ(i, 0, y / L, z / L);
   }
+  // the wall between them is never seen, only its edge would shine through as a line
+  const wall = new Set(inner),
+    I = [...g.index.array];
+  g.setIndex(I.filter((_, i) => !I.slice(i - (i % 3), i - (i % 3) + 3).every(k => wall.has(k))));
   g.translate(0, 0, 0.02);
   // the crotch stays with the hips while the thighs swing, otherwise a gap opens between the legs
   const hip = p => {
