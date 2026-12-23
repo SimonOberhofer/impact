@@ -79,9 +79,9 @@ export const WEAPONS = {
     tracer: 'rifle', flash: 1.3, caseScale: 1.4, reticle: 'ring', bot: [20, 0.18], force: 6.5, bars: [0.9, 0.7, 0.2, 0.75]
   },
   r870: {
-    name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. Two good hits up close, or one to the head from a step away.',
+    name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. Two good hits, up to ten metres.',
     mode: 'semi', rpm: 72, mag: 5, reserve: 4, reserveMax: 12, brick: 4, shell: 0.4, reloadIn: 0.296, reloadOut: 0.313, reloadPump: 0.55,
-    body: 15, crit: 18, pellets: 12, cone: 2.6, adsCone: 2.05, r0: 9, r1: 19, min: 0.12, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
+    body: 15, crit: 16, pellets: 12, cone: 2.6, adsCone: 2.05, r0: 9, r1: 19, min: 0.12, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
     kick: [4.6, 0.9], kickRet: 6, vm: { z: 0.13, up: 13, roll: 5, y: 0.02 }, move: 1, shake: 1.6, equip: 0.32, pump: true,
     tracer: 'pellet', flash: 1.5, caseScale: 1.8, loud: true, reticle: 'spread', bot: [5, 0.1], force: 8, bars: [0.85, 0.2, 0.25, 0.8]
   },
