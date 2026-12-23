@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { V, clamp, damp, rnd, smooth } from '../util.js';
 import { Avatar } from '../avatar.js';
 import { bare, weaponModel } from '../weapons/models.js';
-import { font } from './dom.js';
+import { kitOf } from '../game/loadout.js';
+import { $, font } from './dom.js';
 const UP = V(0, 1, 0),
   STILL = V();
 /** places in the line-up: [to the side, back], best ones first */
@@ -101,7 +102,7 @@ export class Stage {
         L = G.roster.sort((a, b) => (b === G.me) - (a === G.me) || a.bot - b.bot || a.id - b.id);
       return L.slice(0, 8).map(p => ({ key: p.id, color: G.colorOf(p), weapon: p.pri, name: p.name }));
     }
-    return [{ key: 'me', color: this.set.color, weapon: this.set.pri }];
+    return [{ key: 'me', color: this.set.color, weapon: kitOf(this.set).pri }];
   }
   /** camera and soldiers while no match is running */
   scene(dt, screen, overlay) {
@@ -151,6 +152,7 @@ export class Stage {
         a.dispose();
         this.soldiers.delete(k);
       }
+    const column = lobby ? $('lobby').getBoundingClientRect().right : 0; // no names across the menu
     cast.forEach((c, i) => {
       let a = this.soldiers.get(c.key);
       if (!a) this.soldiers.set(c.key, (a = Object.assign(new Avatar(this.world.scene, c.color), { in: 0, next: 4 + i * 3 })));
@@ -178,7 +180,7 @@ export class Stage {
         calm: true,
         weapon: c.weapon
       });
-      if (c.name) overlay.label(p.clone().add(V(0, 2.12, 0)), c.name, font(700, 15));
+      if (c.name) overlay.label(p.clone().add(V(0, 2.12, 0)), c.name, font(700, 15), column + 8);
     });
   }
   /** weapon on the rack, also usable on top of a running match */
@@ -199,7 +201,11 @@ export class Stage {
     const k = smooth(this.gunT / 0.3),
       wide = innerWidth / innerHeight,
       len = gun.userData.len;
-    gun.position.set(innerWidth > 900 ? 0.215 * wide : 9, 0.02 + (1 - k) * 0.1, -1.25);
+    // in the middle of what the panel below leaves free; half the picture is `half` high at this distance
+    const far = 1.25,
+      half = far * Math.tan((20 * Math.PI) / 180),
+      y = half * (1 - (1.1 * $('show').offsetTop) / innerHeight);
+    gun.position.set(innerWidth > 900 ? 0.215 * wide : 9, y + (1 - k) * 0.1, -far);
     gun.scale.setScalar(Math.min(1.1, (0.5 * Math.min(1, wide / 1.7)) / len) * (0.86 + 0.14 * k));
     gun.rotation.set(
       0.1 + this.spin.pitch + Math.sin(this.gunT * 0.6) * 0.04,

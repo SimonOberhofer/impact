@@ -1,0 +1,166 @@
+// node test/layout.mjs [WxH ...] [pics]   nothing overlaps, nothing is cut off: every menu page and the match in many window sizes; pics: -> /tmp/l_*.jpg
+import { ok, open } from './_page.mjs';
+const PICS = process.argv.includes('pics'),
+  own = process.argv.slice(2).filter(a => /^\d+x\d+$/.test(a)),
+  SIZES = own.length ? own : ['1920x1080', '1440x900', '1280x720', '1366x625', '1024x768', '2560x1080', '900x700', '800x600', '1100x520'];
+
+/** runs in the page: every visible piece of text, picture and field; two of them may only meet if one contains the other */
+const look = () => {
+  const out = [],
+    W = innerWidth,
+    H = innerHeight,
+    items = [];
+  const clip = (el, r) => {
+    // what a scrolling or cutting parent leaves of it
+    for (let q = el; q && q !== document.body; q = q.parentElement) {
+      const c = getComputedStyle(q);
+      if (c.overflowX === 'visible' && c.overflowY === 'visible') continue;
+      const b = q.getBoundingClientRect();
+      r = { left: Math.max(r.left, b.left), top: Math.max(r.top, b.top), right: Math.min(r.right, b.right), bottom: Math.min(r.bottom, b.bottom) };
+    }
+    return r;
+  };
+  const scrolls = el => {
+    for (let q = el.parentElement; q; q = q.parentElement)
+      if (/auto|scroll/.test(getComputedStyle(q).overflowY) && q.scrollHeight > q.clientHeight + 1) return true;
+    return false;
+  };
+  for (const el of document.querySelectorAll('body *')) {
+    if (/^(STYLE|SCRIPT|OPTION|path|SPAN)$/.test(el.tagName) && !el.textContent.trim()) continue;
+    if (el.closest('#wipe, #loadS, #click, #shade, #gl, #ov') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    let opacity = 1;
+    for (let q = el; q; q = q.parentElement) opacity *= getComputedStyle(q).opacity;
+    if (opacity < 0.05) continue;
+    const text = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()),
+      solid = /^(IMG|svg|INPUT|SELECT|CANVAS)$/.test(el.tagName);
+    if (!text.length && !solid) continue;
+    let r = el.getBoundingClientRect();
+    if (text.length) {
+      const range = document.createRange();
+      range.setStartBefore(text[0]);
+      range.setEndAfter(text.at(-1));
+      r = range.getBoundingClientRect();
+    }
+    if (r.width < 1 || r.height < 1) continue;
+    const c = clip(el, r),
+      name = `${el.closest('[id]')?.id}/${el.tagName.toLowerCase()} "${(el.alt || el.value || el.textContent || '').trim().slice(0, 24)}"`;
+    if (c.right - c.left < 1 || c.bottom - c.top < 1) continue;
+    const cut = getComputedStyle(el).textOverflow === 'ellipsis' || scrolls(el);
+    if (!cut && (r.right - c.right > 1.5 || c.left - r.left > 1.5 || r.bottom - c.bottom > 3 || c.top - r.top > 3)) out.push(`cut off: ${name}`);
+    if (c.left < -1 || c.top < -3 || c.right > W + 1 || c.bottom > H + 1) out.push(`off the screen: ${name}`);
+    items.push({ el, r: c, name });
+  }
+  for (let i = 0; i < items.length; i++)
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i],
+        b = items[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left),
+        h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (w > 1.5 && h > 3.5) out.push(`overlap ${Math.round(w)}x${Math.round(h)}: ${a.name} and ${b.name}`);
+    }
+  for (const s of document.querySelectorAll('#menu section:not([hidden])'))
+    if (s.scrollHeight > s.clientHeight + 1) out.push(`note: ${s.id} scrolls by ${s.scrollHeight - s.clientHeight}`);
+  return out;
+};
+
+const PAGES = {
+  bots: () => NG.menu.row('bots'),
+  create: () => NG.menu.row('create'),
+  join: () =>
+    NG.menu.stat(
+      'Room found, but your routers refuse a direct connection. Often helps: a phone hotspot on one side, no VPN, or someone else opens the room.',
+      1
+    ),
+  kit: () => NG.menu.row('loadout'),
+  loadout: () => NG.menu.go('loadout'),
+  sett: () => NG.menu.go('sett'),
+  help: () => NG.menu.go('help'),
+  lobby() {
+    const G = NG.game;
+    G.cfg = { mode: 'ffa', bots: 7, skill: 1, map: NG.world.def.id, rot: 1 };
+    NG.net.role = 'host';
+    NG.net.code = 'K7PQ2M';
+    G.openLobby({ name: 'WWWWWWWWWWWWWWWW', color: NG.S.color, pri: 'ak', spe: 'awm', ult: 'slam' });
+    NG.menu.show('lobby');
+    NG.ui.lobby();
+  },
+  code: () => document.getElementById('codeB').click(),
+  vote() {
+    NG.game.emit({ k: 'cfg', cfg: { ...NG.game.cfg, mode: 'zones', rot: 2 } });
+    NG.game.balance();
+  },
+  // the match, everything at once
+  match() {
+    window.__raf = false;
+    NG.game.cfg = { ...NG.game.cfg, mode: 'ffa', rot: 0 };
+    NG.game.start();
+    NG.game.wait = 0;
+    NG.show(null);
+    document.getElementById('click').hidden = true;
+    for (let i = 0; i < 20; i++) NG.frame(1 / 60);
+    document.getElementById('big').className = '';
+    const G = NG.game,
+      [me, o, q] = G.roster;
+    NG.local.sup = 1;
+    NG.hud.kill({ w: 'm4', c: 1, m: 6, st: 5, rv: 3 }, o);
+    NG.hud.award('Captured', 'Zone A', 100);
+    NG.hud.toast('Remington 870', 'Press Mouse 4');
+    for (const [v, b] of [[o, me], [me, o], [q, me], [o, q]]) NG.hud.feed({ w: 'awm', c: 1 }, v, b); // prettier-ignore
+    for (let i = 0; i < 3; i++) NG.ui.note('WWWWWWWWWWWWWWWW joined');
+    for (let i = 0; i < 3; i++) NG.ui.chat(o, 'does anybody know where they come from all the time');
+    NG.S.showFps = true;
+    NG.hud.txt('fps', '144 FPS');
+    NG.frame(1 / 60);
+  },
+  dead() {
+    const G = NG.game;
+    G.kill(G.me, G.roster[1], 'r870', true);
+    for (let i = 0; i < 40; i++) NG.frame(1 / 60);
+  },
+  menuDead: () => NG.menu.quickLoadout(),
+  pause: () => ((document.getElementById('bInvite').hidden = false), NG.show('pause')),
+  board() {
+    NG.show(null);
+    document.getElementById('click').hidden = true;
+    for (const p of NG.game.roster)
+      Object.assign(p, { pts: 12345, k: 20, d: 18, a: 11, dmg: 12888, w: 2 }).from = { kill: 2000, medal: 1250, assist: 440, capture: 300 };
+    NG.hud.hits = 5;
+    NG.hud.shots = 9;
+    NG.input.k.add('Tab');
+    window.__raf = true;
+    window.__f && requestAnimationFrame(window.__f);
+  },
+  end() {
+    NG.input.k.clear();
+    NG.game.cfg.rot = 2;
+    NG.game.left = 0.01;
+    NG.game.replay.finale = () => {};
+    Object.defineProperty(NG.game.replay, 'busy', { get: () => false });
+  }
+};
+const run = async size => {
+  const [w, h] = size.split('x').map(Number),
+    { b, p } = await open({ w, h, settings: { map: 'depot', bots: 7, name: 'WWWWWWWWWWWWWWWW' }, init: () => (navigator.keyboard.lock = undefined) }),
+    all = [];
+  // drawing in software takes most of the time, so only the pictures get a drawn world
+  await p.evaluate(() => {
+    NG.R.draw = NG.R.render;
+    NG.R.render = () => {};
+  });
+  for (const [name, go] of Object.entries(PAGES)) {
+    await p.evaluate(go);
+    await p.waitForTimeout(name === 'end' ? 1500 : 250);
+    await p.evaluate(() => document.getAnimations().forEach(a => (a.pause(), (a.currentTime = 600))));
+    const found = [...new Set(await p.evaluate(look))];
+    all.push(...found.map(t => `${size} ${name}: ${t}`));
+    if (PICS) await p.evaluate(() => NG.R.draw(0.01));
+    if (PICS) await p.screenshot({ path: `/tmp/l_${size}_${name}.jpg`, type: 'jpeg', quality: 80 });
+    if (['loadout', 'sett', 'help'].includes(name)) await p.evaluate(() => NG.show('home'));
+  }
+  await b.close();
+  const bad = all.filter(t => !t.includes('note:'));
+  for (const t of all) console.log(t);
+  ok(!bad.length && !p.errors.length, `${size}: ${bad.length} problems`);
+};
+while (SIZES.length) await Promise.all(SIZES.splice(0, 3).map(run));

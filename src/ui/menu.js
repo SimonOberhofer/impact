@@ -1,12 +1,12 @@
 // Menu screens and the way between them: home, loadout, pause, settings, controls.
-import { esc } from '../util.js';
 import { COLORS, MODES } from '../game/player.js';
 import { MAPS } from '../maps/index.js';
-import { PRIMARY, SPECIAL, ULTS, WEAPONS } from '../weapons/data.js';
+import { PARTS, kitOf } from '../game/loadout.js';
 import { $, replay } from './dom.js';
 import { icon } from './icons.js';
 import { Shards } from './shards.js';
 import { Controls } from './controls.js';
+import { Loadout, picture } from './loadout.js';
 import { buildSettings, drawPace } from './options.js';
 
 const TITLES = { home: 'IMPACT', lobby: 'LOBBY', loadout: 'LOADOUT', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
@@ -16,7 +16,6 @@ export const SKILLS = ['Easy', 'Normal', 'Hard'];
 
 /** home rows: [key, label, icon, details]. The first button in the details is the action of the row */
 const ROWS = [
-  ['play', 'Play', 'play', '<div class="opts" id="quick"></div><button id="bSolo" class="btn">Start match</button>'],
   [
     'create',
     'Create room',
@@ -29,6 +28,7 @@ const ROWS = [
     'join',
     '<form id="fJoin"><input id="code" maxlength="7" placeholder="Code" aria-label="Room code" autocomplete="off" spellcheck="false"><button class="btn">Join</button></form><p id="stat" role="status"></p>'
   ],
+  ['bots', 'Play against bots', 'bot', '<div class="opts" id="quick"></div><button id="bSolo" class="btn">Start match</button>'],
   ['loadout', 'Loadout', 'loadout', '<div id="kit"></div><button class="btn" data-go="loadout">Change</button>'],
   ['sett', 'Settings', 'settings', '<p>Mouse, sound, graphics.</p><button class="btn" data-go="sett">Open</button>'],
   ['help', 'Controls', 'controls', '<p>Every key and button, yours to change.</p><button class="btn" data-go="help">Open</button>']
@@ -36,7 +36,7 @@ const ROWS = [
 
 export class Menu {
   constructor(ctx) {
-    Object.assign(this, ctx); // set, save, sound, game, hud, stage, input, R, act
+    Object.assign(this, ctx); // set, save, sound, game, local, hud, stage, input, R, pace, capture, resume
     this.screen = 'home';
     this.from = {}; // screen: the one it was opened from
     this.title = new Shards($('title'));
@@ -45,8 +45,9 @@ export class Menu {
     $('ver').textContent = RELEASE;
     buildSettings(this);
     this.controls = new Controls(this);
+    this.loadout = new Loadout(this);
     for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => this.go(b.dataset.go);
-    for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => this.show(this.from[this.screen] || 'home');
+    for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => this.back();
     document.body.addEventListener('click', e => {
       this.sound.init();
       if (e.target.closest('button')) this.sound.play('uiok', { vol: 0.6 });
@@ -64,9 +65,26 @@ export class Menu {
     this.from[s] = this.screen;
     this.show(s);
   }
+  /** where the page was opened from: another page, or the running match (null) */
+  back() {
+    const to = this.from[this.screen];
+    if (to === null) this.resume();
+    else this.show(to || 'home');
+  }
+  /** the loadout over the running match, with one key and without the pause menu in between */
+  quickLoadout() {
+    this.from.loadout = null;
+    this.show('loadout');
+  }
+  /** the match has begun: pages opened in the lobby lead into it from now on */
+  begun() {
+    for (const s in this.from) if (this.from[s] === 'lobby') this.from[s] = null;
+  }
   /** null hides the menu */
   show(s) {
-    const was = this.screen;
+    const was = this.screen,
+      quick = s === 'loadout' && this.from.loadout === null;
+    if (was === 'loadout' && s !== was) this.loadout.close();
     this.screen = s;
     this.controls.show(s === 'help');
     for (const q in TITLES) $(q).hidden = q !== s;
@@ -77,10 +95,10 @@ export class Menu {
     if (s) {
       this.title.set(TITLES[s]);
       if (s === 'home') this.refresh();
-      if (s === 'loadout') this.loadout();
+      if (s === 'loadout') this.loadout.open(quick);
       if (s === 'sett') drawPace(this);
     }
-    if (was !== s) {
+    if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
       replay($('wipe'), s ? 'go' : 'go out');
       if (this.sound.ctx) this.sound.play('slab', { vol: 0.5, wet: 0.15 });
     }
@@ -95,7 +113,7 @@ export class Menu {
   home() {
     $('rows').innerHTML = ROWS.map(
       ([k, name, ic, more], i) =>
-        `<div class="rw" data-r="${k}" style="--i:${i}"><button class="rh">${icon(ic)}<span>${name}</span></button><div class="rd">${more}</div></div>`
+        `<div class="rw" data-r="${k}" style="--i:${i}${name.length > 12 ? ';--wide:84%' : name.length > 9 ? ';--wide:122%' : ''}"><button class="rh">${icon(ic)}<span>${name}</span></button><div class="rd">${more}</div></div>`
     ).join('');
     for (const r of document.querySelectorAll('.rw')) {
       r.addEventListener('pointerenter', () => this.row(r.dataset.r));
@@ -105,7 +123,7 @@ export class Menu {
         else r.querySelector('.rd > button').click();
       };
     }
-    this.row('play');
+    this.row(ROWS[0][0]);
   }
   row(k) {
     if (this.on === k) return;
@@ -116,7 +134,9 @@ export class Menu {
     this.sound.play('ui');
   }
   keys(e) {
-    if (this.screen !== 'home' || e.target.tagName === 'INPUT' || !/^Arrow(Up|Down)$/.test(e.key)) return;
+    if (e.target.tagName === 'INPUT' || e.repeat) return;
+    if (this.screen === 'loadout' && this.loadout.key(e)) return this.back();
+    if (this.screen !== 'home' || !/^Arrow(Up|Down)$/.test(e.key)) return;
     const L = ROWS.map(r => r[0]),
       i = (L.indexOf(this.on) + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length;
     document.querySelector(`[data-r=${L[i]}] .rh`).focus();
@@ -125,8 +145,8 @@ export class Menu {
   /** everything on the home screen that depends on the settings */
   refresh() {
     const S = this.set,
-      img = id => `<div><img src="${this.hud.icons[id]}" alt=""><span>${WEAPONS[id].name}</span></div>`;
-    $('kit').innerHTML = img(S.pri) + img(S.spe) + `<div class="u">${icon(S.ult)}<span>${ULTS[S.ult].name}</span></div>`;
+      kit = kitOf(S);
+    $('kit').innerHTML = PARTS.map(({ key, info }) => `<div>${picture(kit[key], this.hud.icons)}<span>${info[kit[key]].name}</span></div>`).join('');
     const cycle = (k, label, list) => {
       const i = Math.max(
         0,
@@ -178,54 +198,6 @@ export class Menu {
     draw();
   }
 
-  // ---------- loadout
-  loadout() {
-    const S = this.set,
-      group = (name, L, k) =>
-        `<h2>${name}</h2><div class="lg">${L.map(
-          id =>
-            `<button data-w="${id}" data-k="${k}" class="${S[k] === id ? 'on' : ''}"><img src="${this.hud.icons[id]}" alt=""><span>${WEAPONS[id].name}</span></button>`
-        ).join('')}</div>`;
-    $('load').innerHTML =
-      group('Primary', PRIMARY, 'pri') +
-      group('Special', SPECIAL, 'spe') +
-      `<h2>Ultimate</h2><div class="lg ul">${Object.keys(ULTS)
-        .map(id => `<button data-w="${id}" data-k="ult" class="${S.ult === id ? 'on' : ''}">${icon(id)}<span>${ULTS[id].name}</span></button>`)
-        .join('')}</div>`;
-    for (const b of $('load').querySelectorAll('button')) {
-      const id = b.dataset.w;
-      b.onclick = () => {
-        S[b.dataset.k] = id;
-        this.save();
-        for (const o of b.parentNode.children) o.classList.toggle('on', o === b);
-        this.sound.play('magin', { vol: 0.8 });
-        this.display(id);
-        if (this.game.phase !== 'menu') this.game.req({ k: 'load', pri: S.pri, spe: S.spe, ult: S.ult });
-      };
-      b.onpointerenter = b.onfocus = () => this.display(id);
-    }
-    this.display(S.pri);
-  }
-  display(id) {
-    if (this.shown === id && this.stage.gunId) return;
-    this.shown = id;
-    this.sound.play('ui');
-    const w = WEAPONS[id] || ULTS[id];
-    $('shB').hidden = !w.bars;
-    replay($('shN'), 'go');
-    $('shT').textContent = w.type || 'Ultimate';
-    $('shN').textContent = w.name;
-    $('shD').textContent = w.desc;
-    if (!$('shB').children.length)
-      $('shB').innerHTML = ['Damage', 'Range', 'Fire rate', 'Handling', 'Magazine'].map(n => `<span>${n}</span><i></i><b></b>`).join('');
-    if (!w.bars) return;
-    this.stage.show(id);
-    const bars = $('shB').querySelectorAll('i');
-    w.bars.forEach((v, i) => bars[i].style.setProperty('--v', v));
-    bars[4].style.setProperty('--v', Math.min(1, w.mag / 60));
-    $('shB').querySelectorAll('b')[4].textContent = w.mag;
-  }
-
   frame(dt) {
     if (this.screen || this.banner) this.title.draw(dt);
   }
@@ -236,4 +208,3 @@ export class Menu {
     if (word) this.title.set(word);
   }
 }
-export const swatch = c => `<i class="sw" style="background:${esc(c)}"></i>`;

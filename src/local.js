@@ -125,19 +125,29 @@ export class Local {
   /** spe and ult are missing in Gun Game */
   spawn(p, yaw, pri, spe, ult) {
     this.G.replay.stop();
-    this.ult = ult;
     this.mv.reset(p, yaw);
     this.yaw = yaw;
     this.pitch = 0;
     this.dead = null;
     this.rec = [0, 0];
     this.recT = [0, 0];
+    this.fell = false;
+    this.leapT = this.superT = this.driveT = 0;
+    this.calling = null;
+    this.sprintLock = this.meleeCd = 0;
+    this.arm(pri, spe, ult);
+    this.sound.play('uiok', { vol: 0.5 });
+    this.hud.spawned();
+  }
+  /** fresh weapons in both hands, and nothing left of what the old ones were doing */
+  arm(pri, spe, ult) {
+    this.ult = ult;
     this.ads = 0;
     this.zoomLag = 1;
     this.bloom = 0;
     this.loose = 1;
     this.next = this.burst = this.bolts = this.charge = this.trig = 0;
-    this.wantR = this.adsOn = this.fell = false;
+    this.wantR = this.adsOn = false;
     this.quickT = 0;
     this.gift = null;
     this.inv = { [pri]: { mag: WEAPONS[pri].mag, res: Infinity } };
@@ -146,17 +156,11 @@ export class Local {
       this.inv[spe] = { mag, res };
     }
     this.inv.knife = { mag: 1, res: Infinity };
-    this.heat = this.stabT = this.leapT = 0;
+    this.heat = this.stabT = 0;
     this.slots = [pri, spe || null, spe ? 'knife' : null, null];
     this.id = pri;
     this.vm.set(pri);
     this.lastId = spe || pri;
-    this.superT = this.driveT = 0;
-    this.calling = null;
-    this.sprintLock = 0;
-    this.meleeCd = 0;
-    this.sound.play('uiok', { vol: 0.5 });
-    this.hud.spawned();
   }
   /** Gun Game: this weapon replaces the one in hand, as soon as the hands are free */
   give(id) {

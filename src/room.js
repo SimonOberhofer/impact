@@ -19,13 +19,28 @@ const ERRORS = {
   nat: 'Room found, but your routers refuse a direct connection. Often helps: a phone hotspot on one side, no VPN, or someone else opens the room.',
   silent: 'The host does not answer. Please try again.'
 };
-const SEAT = 'impact-seat';
+const SEAT = 'impact-seat',
+  ROOM = 'impact-room';
 
 export const inviteLink = code => (/^https?:/.test(location.protocol) ? location.href.split('#')[0] : SITE) + '#' + code;
 const invited = () => {
   const c = cleanCode(location.hash.slice(1));
   return c.length === 6 ? c : '';
 };
+/** notes for this tab only. Without storage a reload simply starts on the front page, and joins as somebody new */
+const note = (key, value) => {
+    try {
+      if (value) sessionStorage.setItem(key, value);
+      else sessionStorage.removeItem(key);
+    } catch {}
+  },
+  noted = key => {
+    try {
+      return sessionStorage.getItem(key) || '';
+    } catch {
+      return '';
+    }
+  };
 
 export class Room {
   /** me: () => what the others learn about this player, config: () => rules of a new room, leave: message => back to the front page */
@@ -83,7 +98,7 @@ export class Room {
       this.wait(false);
       // reloaded the page of a room without anybody else: open it again, the code is already with the friends
       if (x.message === 'notfound' && re !== undefined) return this.open(c);
-      this.address('');
+      this.away();
       menu.stat(ERRORS[x.message] ?? 'That did not work. Please try again.', 1);
       if (DEV) console.log('join failed', x.message);
     }
@@ -120,37 +135,41 @@ export class Room {
     } else net.close();
     this.failed?.('abort');
   }
-  /** remembers the place in the room, so that a reload of the page leads back to it */
+  /** remembers the place in the room, so that a reload of the page leads back to it. The address bar forgets the code:
+      it would be on every stream and screenshot */
   seated() {
-    this.address(this.net.code);
-    try {
-      sessionStorage.setItem(SEAT, `${this.net.code}:${this.game.myId}`);
-    } catch {
-      // without storage a reload simply joins as somebody new
-    }
+    note(ROOM, this.net.code);
+    note(SEAT, `${this.net.code}:${this.game.myId}`);
+    this.clearAddress();
+  }
+  /** no longer in a room; the seat stays known, in case the way leads back */
+  away() {
+    note(ROOM, '');
+    this.clearAddress();
   }
   seat(code) {
+    const [c, id] = noted(SEAT).split(':');
+    return c === code ? +id : undefined;
+  }
+  clearAddress() {
     try {
-      const [c, id] = (sessionStorage.getItem(SEAT) || '').split(':');
-      return c === code ? +id : undefined;
+      history.replaceState(null, '', location.pathname + location.search);
     } catch {
-      return undefined;
+      // some browsers do not allow this for files
     }
   }
-  address(code) {
-    try {
-      history.replaceState(null, '', code ? '#' + code : location.pathname + location.search);
-    } catch {
-      // some browsers do not allow this for files; only the reload is less comfortable then
-    }
+  /** the page was reloaded in the middle of a room: back into it */
+  reloaded() {
+    const c = noted(ROOM);
+    if (c && performance.getEntriesByType('navigation')[0]?.type === 'reload') this.join(c);
   }
-  /** opened through an invite link: straight in, unless this player has no name yet */
+  /** opened through an invite link: straight in, unless this player has no name yet. Returns whether there was one */
   invitation() {
     const c = invited(),
       { menu } = this;
-    if (!c || c === this.net.code || this.busy || this.game.phase !== 'menu') return;
+    if (!c || this.busy || this.game.phase !== 'menu') return false;
     $('code').value = c;
-    if (this.set.named) return this.join(c);
+    if (this.set.named) return !!this.join(c);
     menu.stat('You are invited. Choose your name and press Enter.');
     $('name').focus();
     $('name').select();
@@ -159,6 +178,7 @@ export class Room {
       e.target.blur();
       this.join(c);
     };
+    return true;
   }
 
   // ---------- change of host

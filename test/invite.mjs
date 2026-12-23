@@ -4,7 +4,15 @@ import { closeAll, host, join, skipFrames } from './_room.mjs';
 const [H, C] = await Promise.all([join('Hostine'), join('Clemens')]);
 const text = (p, id) => p.evaluate(i => document.getElementById(i).textContent, id);
 const code = await host(H);
-ok((await H.evaluate(() => location.hash)) === '#' + code, 'the address of the host carries the code');
+const shows = c => [...document.querySelectorAll('#invite *')].some(e => e.textContent.includes(c)) || location.href.includes(c);
+ok(!(await H.evaluate(shows, code)), 'nobody can read the code off the screen, not even in the address bar');
+await H.click('#codeB');
+ok(
+  (await text(H, 'codeB')) === code && (await text(H, 'link')).endsWith('#' + code),
+  'a click shows it, in the link as well: ' + (await text(H, 'link'))
+);
+await H.click('#codeB');
+ok(!(await H.evaluate(shows, code)), 'and another one hides it');
 ok(/^Version \d+, \d+ \w+ \d{4}$/.test(await text(H, 'ver')), await text(H, 'ver'));
 // one click on the link, in a tab that is already open
 await C.evaluate(c => (location.hash = c), code);

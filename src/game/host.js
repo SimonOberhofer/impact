@@ -1,16 +1,11 @@
 // The rules. Only the host runs this: roster, requests, damage, kills, spawns and the clock.
 import { V, clamp, rnd, pick } from '../util.js';
-import { WEAPONS, PRIMARY, SPECIAL, BLADE_CLIPS, BLAST, DEFAULT_LOADOUT, KILL_HEAL, LATE, ULTS } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, BLAST, KILL_HEAL, LATE, ULTS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
 import { CAM_TIME } from '../replay.js';
+import { cleanLoadout, randomLoadout } from './loadout.js';
 import { COLORS, Player, chestOf, limitFor, r2, r3 } from './player.js';
 
-/** a loadout from the network, unknown ids replaced */
-const loadout = m => ({
-  pri: WEAPONS[m.pri]?.slot === 0 ? m.pri : DEFAULT_LOADOUT.pri,
-  spe: WEAPONS[m.spe]?.slot === 1 ? m.spe : DEFAULT_LOADOUT.spe,
-  ult: Object.hasOwn(ULTS, m.ult) ? m.ult : DEFAULT_LOADOUT.ult
-});
 /** seconds the scoreboard stays up after a match */
 const BOARD_TIME = 8,
   /** and longer still when the next map is put to the vote */
@@ -54,8 +49,10 @@ const REQUESTS = {
   go(p) {
     if (!p.alive && p.respawnAt) p.respawnAt = Math.min(p.respawnAt, Math.max(p.readyAt || 0, this.time));
   },
+  /** counts from the next life on, or at once while everybody still waits for the start */
   load(p, m) {
-    Object.assign(p, loadout(m));
+    Object.assign(p, cleanLoadout(m));
+    if (p.alive && this.phase === 'play' && this.wait && !this.gunGame) this.emit({ k: 'kit', id: p.id, ...this.gear(p) });
   },
   take(p, m) {
     this.take(p, m.i);
@@ -112,14 +109,7 @@ export const Host = {
       let id = 100;
       while (this.players.has(id)) id++;
       const used = new Set(this.roster.map(p => p.name));
-      const p = this.addPlayer(id, {
-        name: botName(used),
-        color: COLORS[(id - 97) % 10],
-        bot: true,
-        pri: pick(PRIMARY),
-        spe: pick(SPECIAL),
-        ult: pick(Object.keys(ULTS))
-      });
+      const p = this.addPlayer(id, { name: botName(used), color: COLORS[(id - 97) % 10], bot: true, ...randomLoadout() });
       p.brain = new Bot(this, p);
       bots.push(p);
       this.emit({ k: 'join', p: p.pub() });
@@ -183,7 +173,7 @@ export const Host = {
     this.played = this.cfg.map;
     if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);
     for (const p of this.players.values()) {
-      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, readyAt: 0 });
+      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, readyAt: 0 }); // the event below clears the rest
       p.brain?.reset();
     }
     this.teamScore = [0, 0];
@@ -223,11 +213,11 @@ export const Host = {
     const seat = this.seatOf(m, name);
     if (this.players.size >= 8 && !this.players.has(seat?.id)) this.evictBot();
     if (seat) {
-      Object.assign(seat, loadout(m));
+      Object.assign(seat, cleanLoadout(m));
       this.resume(seat, id, m);
       return this.fillBots();
     }
-    const p = this.addPlayer(id, { name, color: COLORS.includes(m.color) ? m.color : COLORS[id % 10], ...loadout(m) });
+    const p = this.addPlayer(id, { name, color: COLORS.includes(m.color) ? m.color : COLORS[id % 10], ...cleanLoadout(m) });
     this.net.send(id, { ...this.init(), you: id });
     this.net.ready(id);
     this.emit({ k: 'join', p: p.pub() }, id);
@@ -335,7 +325,11 @@ export const Host = {
     }
   },
   scores() {
-    this.emit({ k: 'sc', ts: this.teamScore, pl: this.roster.map(p => [p.id, p.k, p.d, p.a, p.score, p.id && !p.bot ? this.net.rtt(p.id) : 0]) });
+    this.emit({
+      k: 'sc',
+      ts: this.teamScore,
+      pl: this.roster.map(p => [p.id, p.k, p.d, p.a, p.score, p.id && !p.bot ? this.net.rtt(p.id) : 0, p.pts])
+    });
   },
   checkEnd() {
     const { team, limit } = this.mode,
@@ -347,6 +341,10 @@ export const Host = {
     this.endAt = this.time + s;
     this.emit({ k: 'end', s, win: team ? (a === b ? -1 : a > b ? 0 : 1) : this.roster.sort((p, q) => q.score - p.score || p.d - q.d)[0].id });
     if (this.cfg.rot === 2) this.openVote();
+  },
+  /** what a player carries into a new life */
+  gear(p) {
+    return this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, u: p.ult };
   },
   spawnPoint(p) {
     let best = null,
@@ -381,7 +379,7 @@ export const Host = {
     p.dmgBy.clear();
     p.driveT = 0;
     p.heal = null;
-    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(yaw), ...(this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, u: p.ult }) });
+    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(yaw), ...this.gear(p) });
   },
   /** health first, what is left goes into the shield */
   mend(p, n) {

@@ -6,8 +6,8 @@ const BROKER = process.argv.find(a => /^(ws|peer):/.test(a)) || 'ws://127.0.0.1:
 export async function join(name) {
   const { b, p } = await open({
     url: 'http://127.0.0.1:9003/?broker=' + BROKER,
-    w: 320,
-    h: 180,
+    w: 1000,
+    h: 640,
     settings: { name, roomBots: 3 },
     manual: false,
     args: [
@@ -33,7 +33,7 @@ export async function host(p) {
   await p.hover('[data-r=create]');
   await p.click('#bHost');
   await p.waitForFunction(() => /open/.test(document.getElementById('lstat').textContent), null, { timeout: 15000 });
-  const code = await p.textContent('#codeB');
+  const code = await p.evaluate(() => NG.net.code);
   ok(/^[A-Z0-9]{6}$/.test(code), 'room ' + code);
   return code;
 }

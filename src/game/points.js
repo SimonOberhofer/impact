@@ -1,0 +1,15 @@
+// The score of a player: what everything is worth. It decides nothing in the rules, but the order on the scoreboard, the best
+// player of a match and the best kill of a round, and it charges the ultimate.
+import { medals } from './medals.js';
+
+export const POINTS = { kill: 100, assist: 40, capture: 100 };
+/** a 'kill' event with everything special about it, see medals.js */
+export const extra = e => medals(e).reduce((s, m) => s + m[1], 0);
+export const worth = e => POINTS.kill + extra(e);
+/** what the points of a player came from, in the order of the scoreboard */
+export const SOURCES = { kill: 'Kills', medal: 'Medals', assist: 'Assists', capture: 'Zones' };
+
+/** best players first: by the goal of the match where everybody plays alone, by points in a team */
+export const ranking = G => G.roster.sort((a, b) => (G.mode.team ? 0 : b.score - a.score) || b.pts - a.pts || b.k - a.k || a.d - b.d);
+/** most points of a match; nobody as long as there are none */
+export const bestPlayer = G => G.roster.reduce((best, p) => (p.pts > (best?.pts || 0) ? p : best), null);

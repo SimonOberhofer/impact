@@ -1,10 +1,11 @@
 // The game's own icon set. All icons are drawn on a 24 px grid from flat pieces with clipped corners,
 // so they work as inline SVG in menus and as Path2D on the HUD canvas.
 const D = {
-  play: 'M5 3l15 9-15 9v-7l5-2-5-2z',
   arrow: 'M3 10h11l-4-5h5l6 7-6 7h-5l4-5H3z',
   back: 'M21 10H10l4-5H9l-6 7 6 7h5l-4-5h11z',
-  copy: 'M3 3h11l2 2v2h-3V6H6v9h1v3H5l-2-2zM9 9h10l2 2v10H9zM12 12v6h6v-6z',
+  show: 'M1 12l5-6h12l5 6-5 6H6zM12 7.5L8.5 10v4l3.5 2.5 3.5-2.5v-4zM12 10l2 1.5v1L12 14l-2-1.5v-1z',
+  hide: 'M1 12l5-6h12l5 6-5 6H6zM12 7.5L8.5 10v4l3.5 2.5 3.5-2.5v-4zM12 10l2 1.5v1L12 14l-2-1.5v-1zM2 20L19 2l3 2L5 22z',
+  star: 'M12 1.5l3 6.5 7 .8-5.2 4.8L18.2 21 12 17.4 5.8 21l1.4-7.4L2 8.8 9 8z',
   // two players and a bridge between them
   room: 'M4 4h5v5H4zM15 4h5v5h-5zM2 11h9l-2 9H4zM13 11h9l-2 9h-5zM10 5.5h4v2h-4z',
   // a door with the way in

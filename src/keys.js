@@ -25,6 +25,7 @@ export const ACTIONS = {
   next: ['Next weapon', 'WD', '', 'P3'],
   prev: ['Previous weapon', 'WU', '', ''],
   inspect: ['Inspect weapon', 'KeyX', '', 'P12'],
+  loadout: ['Loadout', 'Digit7', '', 'P13'],
   score: ['Scoreboard', 'Tab', '', 'P8'],
   chat: ['Chat', 'KeyT', 'Enter', '']
 };

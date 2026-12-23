@@ -1,6 +1,7 @@
 // What the host announces. Everybody, the host included, changes the match only through these.
 import { V } from '../util.js';
 import { WEAPONS, HEAVY, LATE, ULTS } from '../weapons/data.js';
+import { POINTS, extra } from './points.js';
 import { Player, chestOf } from './player.js';
 
 /** called with the game as `this` */
@@ -101,7 +102,7 @@ export const EVENTS = {
     this.clearMatch();
     this.setZones();
     for (const p of this.players.values()) {
-      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, dmg: 0, alive: false });
+      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, pts: 0, from: {}, dmg: 0, alive: false });
       p.vs.clear();
       if (p.av) p.av.g.visible = false;
     }
@@ -113,9 +114,9 @@ export const EVENTS = {
   },
   sc(e) {
     this.teamScore = e.ts;
-    for (const [id, k, d, a, s, ping] of e.pl) {
+    for (const [id, k, d, a, s, ping, pts] of e.pl) {
       const p = this.players.get(id);
-      if (p) Object.assign(p, { k, d, a, score: s, ping });
+      if (p) Object.assign(p, { k, d, a, score: s, ping, pts });
     }
     this.ui.score();
   },
@@ -145,6 +146,14 @@ export const EVENTS = {
       this.fx.spawnIn(p.s.p, this.rgb(p));
     }
   },
+  /** another loadout before the match has begun */
+  kit(e) {
+    const p = this.players.get(e.id);
+    if (!p) return;
+    Object.assign(p, { pri: e.pri, spe: e.spe });
+    p.s.weapon = e.pri;
+    if (e.id === this.myId) this.local.arm(e.pri, e.spe, e.u);
+  },
   gun(e) {
     const p = this.players.get(e.id);
     if (e.id === this.myId) this.local.give(e.w);
@@ -155,6 +164,7 @@ export const EVENTS = {
     this.teamScore = e.ts;
   },
   cap(e) {
+    for (const id of e.by) this.players.get(id)?.earn('capture', POINTS.capture);
     this.ui.captured(e);
   },
   dmg(e) {
@@ -190,6 +200,9 @@ export const EVENTS = {
       e.run = ++mine.run;
       e.rv = his.run;
       his.run = 0;
+      b.earn('kill', POINTS.kill);
+      b.earn('medal', extra(e));
+      for (const id of e.as || []) this.players.get(id)?.earn('assist', POINTS.assist);
     }
     this.fallApart(v.id === this.myId ? null : v.av, v.s, v, e);
     if (v.id === this.myId) this.local.die(e, b);
@@ -197,7 +210,7 @@ export const EVENTS = {
       if (e.b === this.myId) this.local.killed(e, v);
       else this.sound.play('kill', { pos: chestOf(v.s), vol: 0.4 });
     }
-    if (e.as?.includes(this.myId)) this.ui.points('Assist', v.name);
+    if (e.as?.includes(this.myId)) this.ui.points('Assist', v.name, POINTS.assist);
     this.ui.feed(e, v, b);
   },
   fire(e) {

@@ -13,11 +13,12 @@ export class Input {
     this.typing = false;
     this.pad = null;
     this.padPrev = [];
+    this.padHit = null; // buttons of the controller that went down in this frame
     this.usingPad = false;
     this.canvas = canvas;
     addEventListener('keydown', e => {
       if (this.typing) return;
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (/^(INPUT|SELECT)$/.test(e.target.tagName) && e.code !== 'Escape') return;
       if (this.locked && e.code !== 'F5' && e.code !== 'F11' && e.code !== 'F12' && e.code !== 'Escape') e.preventDefault();
       if (e.repeat) return;
       this.k.add(e.code);
@@ -69,7 +70,9 @@ export class Input {
       this.onLock?.(this.locked);
     });
   }
+  /** true once the mouse is captured, false if the browser refuses; `tooSoon` then says that it only wants a moment */
   async lock() {
+    this.tooSoon = false;
     if (this.locked) return true;
     for (const o of [{ unadjustedMovement: true }, undefined]) {
       try {
@@ -77,6 +80,7 @@ export class Input {
         if (r?.then) await r;
         return true;
       } catch (e) {
+        this.tooSoon = e.name === 'SecurityError';
         if (e.name !== 'NotSupportedError') return false;
       }
     }
@@ -133,6 +137,7 @@ export class Input {
         super: e('super'),
         inspect: e('inspect'),
         chat: e('chat'),
+        loadout: e('loadout'),
         slot,
         vote: slot < 3 ? slot : -1,
         swap: e('next') - e('prev'),
@@ -179,7 +184,7 @@ export class Input {
         if (hit('sprint')) this.ps = true;
         if (Math.hypot(mx, my) < 0.4) this.ps = false;
         o.sprint ||= !!this.ps;
-        for (const a of ['jump', 'reload', 'grenade', 'melee', 'inspect']) o[a] ||= hit(a);
+        for (const a of ['jump', 'reload', 'grenade', 'melee', 'inspect', 'loadout']) o[a] ||= hit(a);
         for (const a of ['crouch', 'ads', 'fire']) {
           o[a] ||= down(a);
           o[a + 'Edge'] ||= hit(a);
@@ -191,9 +196,11 @@ export class Input {
         VOTE_PAD.forEach((c, i) => all(c, b) && !all(c, j => P[j]) && (o.vote = i));
         if (b(9) && !P[9]) this.onPadStart?.();
       }
-      this.padPrev = g.buttons.map((_, i) => b(i));
+      const now = g.buttons.map((_, i) => b(i));
+      this.padHit = now.map((on, i) => on && !P[i]); // for the menus, whatever the buttons do in the match
+      this.padPrev = now;
       this.pad = g;
-    } else this.pad = null;
+    } else this.pad = this.padHit = null;
     return o;
   }
   /** the same state with everything released, for menus and chat; the scoreboard key stays */

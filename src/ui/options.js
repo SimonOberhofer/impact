@@ -19,12 +19,13 @@ const SWITCHES = [
   ['autoSprint', 'Always sprint'],
   ['showFps', 'Show FPS'],
   ['killcam', 'Killcam'],
-  ['full', 'Full screen while playing'],
+  ['full', 'Full screen'],
   ['invert', 'Invert Y axis'],
   ['rumble', 'Controller vibration']
 ];
 
-export function buildSettings({ set: S, save, sound, R, pace }) {
+export function buildSettings(menu) {
+  const { set: S, save, sound, R, pace } = menu;
   const fill = e => e.style.setProperty('--v', (e.value - e.min) / (e.max - e.min));
   $('setl').innerHTML =
     SLIDERS.map(
@@ -51,6 +52,9 @@ export function buildSettings({ set: S, save, sound, R, pace }) {
     e.onchange = () => {
       S[e.dataset.c] = e.checked;
       save();
+      if (e.dataset.c !== 'full') return;
+      if (S.full) menu.capture.enter();
+      else menu.capture.leave();
     };
   $('qual').value = S.quality;
   $('qual').onchange = e => {
