@@ -12,7 +12,8 @@ const DEFAULTS = {
   color: COLORS[1],
   kit: 0, // the loadout in use, one of `kits`
   sens: 1,
-  adsSens: 1,
+  adsSens: 1, // over a plain sight
+  scopeSens: 1, // through the scope of the M16 and the AWM
   padSens: 5,
   fov: 100,
   vol: 0.7,
@@ -49,6 +50,7 @@ export function loadSettings() {
   const raw = read(KEY) || read(OLD) || {},
     S = { ...DEFAULTS };
   for (const k in DEFAULTS) if (typeof raw[k] === typeof DEFAULTS[k]) S[k] = raw[k];
+  if (typeof raw.scopeSens !== 'number') S.scopeSens = S.adsSens; // the two used to be one
   S.kits = readKits(raw);
   if (!S.kits[S.kit]) S.kit = 0;
   if (![1, 2, 3, 4].includes(S.pace)) S.pace = 1;

@@ -14,7 +14,7 @@ import { show } from './game/points.js';
 const EVERY = 1 / 40, // seconds between two pictures
   LEN = 520, // pictures kept, thirteen seconds
   SEATS = 8,
-  F = 13, // numbers per player: id + 1, position, velocity, yaw, pitch, crouch, flags, weapon, what the hands do
+  F = 15, // numbers per player: id + 1, position, velocity, yaw, pitch, crouch, flags, weapon, what the hands do, health, shield
   ROW = SEATS * F,
   FLAGS = ['grounded', 'sliding', 'sprint', 'ads'];
 /** seconds before and after the kill */
@@ -121,6 +121,8 @@ export class Replay {
       D[o + 10] = FLAGS.reduce((f, k, b) => f | (s[k] ? 1 << b : 0), 0);
       D[o + 11] = WEAPON_IDS.indexOf(s.weapon);
       D[o + 12] = s.act;
+      D[o + 13] = p.hp;
+      D[o + 14] = p.sh;
       if ((o += F) >= (i + 1) * ROW) break;
     }
     for (const q of G.projs) {
@@ -253,7 +255,9 @@ export class Replay {
       act: 0,
       roll: 0,
       wide: 0,
-      sun: 1
+      sun: 1,
+      hp: 0,
+      sh: 0
     };
     this.kick.reset();
     this.punch.reset();
@@ -364,6 +368,8 @@ export class Replay {
     FLAGS.forEach((n, bit) => (s[n] = !!(data[a + 10] & (1 << bit))));
     s.weapon = WEAPON_IDS[data[a + 11]] || s.weapon;
     s.act = data[a + 12];
+    s.hp = data[a + 13];
+    s.sh = data[a + 14];
     return true;
   }
   /** the same, averaged over a few pictures around t: no jitter, and as the film knows the future, no lag either.
@@ -511,6 +517,7 @@ export class Replay {
     const w = E.w,
       idle = t - E.fired;
     E.up = this.aims(s, w);
+    if (this.at(c, c.by, t, this.probe)) Object.assign(E, { hp: this.probe.hp, sh: this.probe.sh }); // known without delay, like the shots
     E.ads = clamp(E.ads + ((E.up ? 1 : -1.25) * dt) / w.ads, 0, 1);
     E.scoped = w.scoped ? smooth((E.ads - 0.72) / 0.22) : 0;
     E.bloom = Math.max(0, E.bloom - dt * (w.mode === 'semi' ? 5.5 : 4.2) * (idle > 60 / w.rpm ? 1.4 : 0.4));
