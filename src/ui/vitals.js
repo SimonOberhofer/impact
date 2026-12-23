@@ -123,7 +123,7 @@ export class Vitals {
         gone = part(this.trail),
         k = this.pop[i];
       slab(px, py, w, h, 'rgba(0,0,0,.5)');
-      if (gone > full) slab(px, py, w * gone, h, RED);
+      if (gone > full) slab(px, py, w * gone, h, this.low ? WHITE : RED); // what was just lost stands out from the rest
       if (full <= 0) continue;
       const z = k * k * 11 * u; // healed plates arrive oversized
       x.globalAlpha = this.rest * pulse;
