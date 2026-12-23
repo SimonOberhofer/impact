@@ -30,6 +30,7 @@ export const limitFor = n => (n <= 2 ? 10 : n <= 4 ? 15 : 20);
 export const CARRY = [
   'streak',
   'multi',
+  'dry',
   'lastKill',
   'lastHit',
   'diedAt',
@@ -42,7 +43,6 @@ export const CARRY = [
   'heal',
   'uavT',
   'jamT',
-  'dry',
   'crated'
 ];
 export const r2 = x => Math.round(x * 100) / 100,

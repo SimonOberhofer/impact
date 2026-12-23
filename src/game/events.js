@@ -223,12 +223,15 @@ export const EVENTS = {
   },
   fire(e) {
     const p = this.players.get(e.id);
-    if (p && p.id !== this.myId) this.remoteFire(p, e);
+    if (!p || p.id === this.myId) return;
+    p.safe = 0;
+    this.remoteFire(p, e);
   },
   proj(e) {
     if (e.id === this.myId) return;
     const p = this.players.get(e.id);
     this.addProj(e.ty, e.id, e.n, V(...e.p), V(...e.v), this.isHost && !!p?.bot);
+    if (p) p.safe = 0;
     if (p && (e.ty === 'r' || e.ty === 'n')) {
       this.sound.play(e.ty === 'r' ? HEAVY : 'm79', { pos: p.s.p, vol: 1, ref: 9 });
       p.av?.shoot();

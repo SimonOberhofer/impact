@@ -10,6 +10,9 @@ export function medals(e) {
     add = (when, ...m) => when && L.push(m);
   add(e.m >= 2, MULTI[Math.min(e.m, 6)], 50 * (e.m - 1), e.m > 2);
   if (STREAK[e.st]) add(true, ...STREAK[e.st], true);
+  add(e.fb, 'First Blood', 100, true);
+  add(e.cb, 'Comeback', 50);
+  add(e.av && !e.rv, 'Avenger', 50);
   add(e.rv >= NEMESIS, 'Revenge', 75, true);
   add(e.rv > 0 && e.rv < NEMESIS, 'Payback', 25);
   add(e.run === NEMESIS, 'Nemesis', 50);

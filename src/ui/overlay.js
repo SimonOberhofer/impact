@@ -1,6 +1,7 @@
 // Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers, kill badges, radar.
 import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
+import { BLAST } from '../weapons/data.js';
 import { zoneView } from '../game/zones.js';
 import { BLUE, GREY, RED, WHITE, font } from './dom.js';
 import { SKULL, SKULL_CRACK, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
@@ -129,6 +130,7 @@ export class Overlay {
     this.badges(dt);
     this.numbers(dt);
     this.direction(dt);
+    if (me?.alive && G.phase === 'play') this.grenades(me);
     if (me?.alive && G.phase === 'play') this.vitals.draw(this.x, this.view, me, dt);
     if (me && !this.frame.bars && G.phase === 'play') this.radar(me);
     this.frame.draw(this.x, this.view);
@@ -383,6 +385,39 @@ export class Overlay {
       x.globalAlpha = 1;
     }
     this.nums = this.nums.filter(n => n.t < 0.95);
+  }
+  /** a grenade about to go off close by: which way it lies. The own one only counts once it has landed */
+  grenades(me) {
+    const x = this.x,
+      { cx, cy, u } = this.view,
+      G = this.game;
+    for (const q of G.projs) {
+      const by = G.players.get(q.id),
+        d = q.p.distanceTo(me.s.p);
+      if (q.ty !== 'g' || d > BLAST.g.r * 1.4 || !(by === me ? q.fuse >= 0 : by && G.enemy(me, by))) continue;
+      const near = d < BLAST.g.r,
+        turn = -angleTo(this.local.yaw, this.cam.position, q.p);
+      x.save();
+      x.translate(cx, cy);
+      x.rotate(turn);
+      x.translate(0, -170 * u);
+      x.fillStyle = near ? RED : WHITE;
+      x.beginPath();
+      x.moveTo(0, -36 * u);
+      x.lineTo(11 * u, -24 * u);
+      x.lineTo(-11 * u, -24 * u);
+      x.fill();
+      x.rotate(-turn); // the icon itself stays upright
+      x.fillStyle = 'rgba(8,8,9,.6)';
+      x.beginPath();
+      x.arc(0, 0, 21 * u, 0, 7);
+      x.fill();
+      x.scale(1.25 * u, 1.25 * u);
+      x.translate(-12, -12);
+      x.fillStyle = near ? RED : WHITE;
+      x.fill(iconPath('grenade'), 'evenodd');
+      x.restore();
+    }
   }
   /** red wedges towards whoever is shooting at us */
   direction(dt) {

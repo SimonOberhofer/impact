@@ -111,6 +111,10 @@ export class Local {
   get tied() {
     return ['melee', 'throw', 'super'].includes(this.vm.busy) || this.mv.climbing;
   }
+  /** few rounds left, more in the pocket and the hands free */
+  get low() {
+    return this.it.mag <= this.w.mag * 0.25 && this.it.res > 0 && !this.vm.busy;
+  }
   reset() {
     this.gren = this.mel = 1;
   }
@@ -126,6 +130,7 @@ export class Local {
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
     this.calling = null;
+    this.gren = 1; // a fresh one for every life
     this.sprintLock = this.meleeCd = 0;
     this.arm(pri, spe);
     this.sound.play('uiok', { vol: 0.5 });
@@ -142,10 +147,7 @@ export class Local {
     this.quickT = 0;
     this.gift = null;
     this.inv = { [pri]: { mag: WEAPONS[pri].mag, res: Infinity } };
-    if (spe) {
-      const [mag, res] = WEAPONS[spe].start;
-      this.inv[spe] = { mag, res };
-    }
+    if (spe) this.inv[spe] = { mag: WEAPONS[spe].mag, res: WEAPONS[spe].reserve };
     this.inv.knife = { mag: 1, res: Infinity };
     this.heat = this.stabT = 0;
     this.slots = [pri, spe || null, spe ? 'knife' : null, null];

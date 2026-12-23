@@ -299,7 +299,7 @@ export class Mover {
         }
       }
       const n = this.res.n;
-      v.y = -(n.x * v.x + n.z * v.z) / n.y - 1.6;
+      v.y = -(n.x * v.x + n.z * v.z) / n.y;
     } else {
       if (moving) {
         const tx = wx * Math.max(sp, MOVE.walk),
@@ -357,6 +357,8 @@ export class Mover {
     else if (!this.grounded && moving && this.climbCd <= 0 && v.y < 5 && inp.z < 0) this.findLedge(wx, wz);
 
     p.addScaledVector(v, dt);
+    // held against the ground, square to it: pressing straight down would creep down every slope
+    if (this.grounded) p.addScaledVector(this.res.n, -1.6 * dt);
     const was = this.grounded,
       fallV = v.y,
       h = this.height,
