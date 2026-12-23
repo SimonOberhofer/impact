@@ -52,16 +52,19 @@ export class Overlay {
     if (this.nums.length > 30) this.nums.shift();
     this.mark(crit ? 'crit' : sh ? 'shield' : 'body', clamp(d / 90, 0.25, 1));
   }
-  /** hit markers: a new hit restarts the marker instead of piling up; breaks and kills play on top */
+  /** hit markers: a new hit restarts the marker instead of piling up, a broken shield plays on top, a kill has the place to itself */
   mark(k, w = 1) {
-    const base = k === 'body' || k === 'crit' || k === 'shield';
-    if (base) this.marks = this.marks.filter(m => !m.base);
+    const base = k === 'body' || k === 'crit' || k === 'shield',
+      kill = k === 'kill' || k === 'killc';
+    if (!kill && this.marks.some(m => m.kill && m.t < 0.2)) return; // the hit that did it
+    this.marks = this.marks.filter(m => !kill && !m.kill && !(base && m.base));
     this.marks.push({
       k,
       w,
       base,
+      kill,
       t: 0,
-      T: { kill: 0.5, killc: 0.62, break: 0.34, crit: 0.3 }[k] || 0.22,
+      T: { kill: 0.45, killc: 0.55, break: 0.34, crit: 0.3 }[k] || 0.22,
       r: base ? (Math.random() - 0.5) * 0.12 : 0
     });
   }
@@ -100,11 +103,13 @@ export class Overlay {
     this.t += dt;
     this.clear();
     const G = this.game,
-      me = G.me;
+      me = G.me,
+      kill = this.marks.find(m => m.kill),
+      show = kill ? smooth((kill.t / kill.T - 0.75) / 0.25) : 1; // the crosshair comes back as the kill marker goes
     if (G.phase !== 'play' && G.phase !== 'end') return;
     const eye = G.replay.eye;
     if (G.replay.clip) {
-      if (eye.w) this.reticle.draw(this.x, this.view, eye, this.cam, dt);
+      if (eye.w) this.reticle.draw(this.x, this.view, eye, this.cam, dt, show);
       // so that you find yourself in the eyes of the other one
       const me = G.replay.ghosts.get(G.myId);
       if (G.replay.clip.e.v === G.myId && me?.av.g.visible && !me.av.debris)
@@ -116,7 +121,7 @@ export class Overlay {
       this.plates(me);
       this.heavy();
       this.objective.draw(this.x, this.view, this);
-      if (me.alive && G.phase === 'play' && !G.wait) this.reticle.draw(this.x, this.view, this.local, this.cam, dt);
+      if (me.alive && G.phase === 'play' && !G.wait) this.reticle.draw(this.x, this.view, this.local, this.cam, dt, show);
     }
     this.vitals.drawSplinters(this.x, this.view, dt);
     this.hitMarks(dt);
@@ -208,7 +213,7 @@ export class Overlay {
       m.t += dt;
       const k = m.t / m.T;
       if (k >= 1) continue;
-      const kl = m.k === 'kill' || m.k === 'killc',
+      const kl = m.kill,
         snap = ease(m.t / (kl ? 0.1 : 0.07)),
         out = smooth((k - 0.45) / 0.55);
       x.save();

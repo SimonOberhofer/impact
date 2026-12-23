@@ -30,6 +30,21 @@ const room = await p.evaluate(() => {
   return L;
 });
 ok(Math.min(...room) > 14, 'room beside the score of one, two and three digits: ' + room.map(x => x.toFixed(1)));
+// one marker at a time around a kill: the hit that did it, before or after, does not shine through, the next one does
+const marks = await p.evaluate(() => {
+  const o = NG.hud.overlay,
+    wait = t => (o.hitMarks(t), 0),
+    now = () => o.marks.map(m => m.k).join('+');
+  o.wipe();
+  const L = [];
+  for (const k of ['crit', 'break', 'killc', 'crit']) (o.mark(k), L.push(now()));
+  wait(0.3);
+  o.mark('body');
+  L.push(now());
+  o.wipe();
+  return L.join(' ');
+});
+ok(marks === 'crit crit+break killc killc body', 'a kill has the crosshair to itself: ' + marks);
 await p.evaluate(() => {
   document.getElementById('big').className = '';
   const G = NG.game,

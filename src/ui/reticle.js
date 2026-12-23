@@ -176,7 +176,8 @@ function combatScope(p, L) {
 
 export class Reticle {
   spread = 0;
-  draw(x, view, L, cam, dt) {
+  /** show: 0 while a kill marker takes its place */
+  draw(x, view, L, cam, dt, show = 1) {
     const { cx, cy, u, H } = view,
       w = L.w,
       a = smooth(L.ads),
@@ -187,7 +188,8 @@ export class Reticle {
     this.spread = damp(this.spread, (L.bloom + (w.steady ? w.spread * 0.8 : 0)) * 7 * L.loose + moving, 26, dt);
     x.lineCap = 'butt';
     if (L.scoped > 0.5) {
-      x.globalAlpha = L.scoped;
+      // the lines of the sniper scope stay clear of the middle
+      x.globalAlpha = L.scoped * (w.fullScope ? 1 : show);
       if (w.fullScope) sniperScope(p, x, cx, cy, u, col, L, H);
       else combatScope(p, L);
       if (L.range < BLOCKED) {
@@ -201,6 +203,7 @@ export class Reticle {
     }
     if (L.vm.sprint > 0.5) return;
     const toPx = deg => ((Math.tan((deg * PI) / 180) / Math.tan((cam.fov * PI) / 360)) * H) / 2 / u;
+    x.globalAlpha = show;
     HIP[w.reticle](p, {
       hip: 1 - a,
       spread: this.spread,
@@ -208,7 +211,7 @@ export class Reticle {
       charge: w.charge ? clamp(L.charge / w.charge, 0, 1) : 0,
       heat: L.heat || 0,
       near: L.aim?.inR,
-      fade: k => (x.globalAlpha = k)
+      fade: k => (x.globalAlpha = k * show)
     });
     x.globalAlpha = 1;
     if (L.it && L.it.mag === 0 && L.it.res <= 0) {
