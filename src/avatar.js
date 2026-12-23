@@ -5,7 +5,6 @@ import { anchors, WRIST } from './weapons/hands.js';
 import { BLADE_CLIPS, WEAPONS } from './weapons/data.js';
 import { grenadeMesh } from './weapons/projectiles.js';
 import { actOf } from './game/acts.js';
-import { leanOf } from './game/player.js';
 import { geos, rimMat, HAND } from './avatar/body.js';
 import { holdOf } from './avatar/holds.js';
 import { Action } from './avatar/action.js';
@@ -115,25 +114,7 @@ export class Avatar {
     this.setGun('m4');
     this.setColor(color);
     this.phase = rnd(6);
-    this.st = {
-      spd: 0,
-      crouch: 0,
-      air: 0,
-      slide: 0,
-      sprint: 0,
-      tipF: 0,
-      tipR: 0,
-      zip: 0,
-      climb: 0,
-      aim: 0,
-      calm: 0,
-      go: 0,
-      lx: 0,
-      lz: 0,
-      ax: 0,
-      az: 0,
-      legs: 0
-    };
+    this.st = { spd: 0, crouch: 0, air: 0, slide: 0, sprint: 0, climb: 0, aim: 0, calm: 0, go: 0, lx: 0, lz: 0, ax: 0, az: 0, legs: 0 };
     this.flash = 0;
     this.debris = null;
     this.t = this.phase * 3;
@@ -300,14 +281,9 @@ export class Avatar {
       lz = s.v.x * sin + s.v.z * cos;
     D('spd', s.grounded && !s.sliding ? Math.hypot(lx, lz) : 0, 14);
     D('crouch', s.crouch, 16);
-    D('air', !s.grounded && !s.zip, 14);
+    D('air', !s.grounded, 14);
     D('slide', !!s.sliding, 12);
     D('sprint', s.sprint && !s.sliding && !this.hot && !this.action.busy, s.sprint ? 9 : 16);
-    const lean = leanOf(s);
-    this.hips = lean.legs;
-    D('tipF', lean.f, 12);
-    D('tipR', lean.r, 12);
-    D('zip', !!s.zip, 14);
     D('climb', !!s.climb, 24);
     D('aim', s.ads ? 1 : this.hot > 0 || s.sliding ? 0.72 : 0, 15);
     D('calm', !!s.calm, 6);
@@ -335,7 +311,7 @@ export class Avatar {
     if (this.act !== -1) name ? this.action.play(this.gid, name) : this.action.release();
     this.act = act;
   }
-  // The height of the head and its lean are part of the hit test, see leanOf() and headOf() in game/player.js: keep them in step.
+  // The height of the head and its lean are part of the hit test, see headOf() in game/player.js: keep them in step.
   poseBody(s) {
     const S = this.st,
       ph = this.phase * Math.PI * 2,
@@ -344,8 +320,8 @@ export class Avatar {
       hold = this.gun.hold,
       dip = clamp(this.dip.x, -0.12, 0.04),
       breath = Math.sin(this.t * 1.7);
-    this.lean = S.tipF - clamp(S.az * 0.03, -0.1, 0.1) * (1 - S.slide);
-    const roll = -S.tipR - clamp(S.ax * 0.03, -0.1, 0.1) * (1 - S.slide),
+    this.lean = 0.06 + 0.16 * S.sprint + 0.1 * S.crouch - 0.5 * S.slide - (S.lz * 0.008 + clamp(S.az * 0.03, -0.1, 0.1)) * (1 - S.slide);
+    const roll = -S.lx * 0.016 - clamp(S.ax * 0.03, -0.1, 0.1),
       swing = Math.sin(ph) * (0.1 + 0.1 * S.sprint) * k,
       bob = Math.cos(ph * 2) * (0.016 + 0.014 * S.sprint) * k,
       y = 0.92 - 0.42 * S.crouch - 0.1 * S.slide + bob + dip * 0.7,
@@ -371,18 +347,15 @@ export class Avatar {
     const S = this.st,
       P = this.b.pelvis,
       moving = S.spd > 0.7;
-    if (s.sliding) {
-      S.legs = damp(S.legs, this.hips, 14, dt);
-      this.feet = null;
-    } else if (moving) {
-      // run forwards or backwards with the hips turned, whichever is nearer to the way it goes
+    // run forwards or backwards with the hips turned, whichever is nearer to the way it goes
+    if (moving) {
       const way = Math.atan2(-S.lx, -S.lz);
       if (Math.abs(way) > 1.95) this.reverse = true;
       else if (Math.abs(way) < 1.45) this.reverse = false;
-      const to = clamp(this.reverse ? wrap(way + Math.PI) : way, -0.95, 0.95);
+      const to = clamp(this.reverse ? wrap(way + Math.PI) : way, -0.95, 0.95) * (1 - 0.6 * S.slide);
       S.legs += clamp(wrap(to - S.legs), -1.5, 1.5) * (1 - Math.exp(-11 * dt));
       this.feet = null;
-    } else if (!s.grounded) {
+    } else if (!s.grounded || s.sliding) {
       S.legs = damp(S.legs, 0, 9, dt);
       this.feet = null;
     } else {
@@ -410,8 +383,7 @@ export class Avatar {
       cl = Math.cos(S.legs),
       sl = Math.sin(S.legs),
       put = (x, y, z) => V(x * cl + z * sl, y, -x * sl + z * cl), // from the frame of the legs to the frame of the body
-      rise = clamp(s.v.y / 7, -1, 1),
-      sway = Math.sin(this.t * 2.6);
+      rise = clamp(s.v.y / 7, -1, 1);
     for (const [n, w] of [
       ['L', -1],
       ['R', 1]
@@ -447,12 +419,8 @@ export class Avatar {
         pitch = lerp(pitch, right ? -0.35 : -0.35 - 0.6 * up, S.air);
       }
       if (S.slide > 0.01) {
-        t.lerp(right ? put(0.13, 0.11, -0.8) : put(-0.14, 0.09, -0.3), S.slide);
+        t.lerp(right ? V(0.13, 0.11, -0.8) : V(-0.14, 0.09, -0.3), S.slide);
         pitch = lerp(pitch, right ? 0.75 : 0.1, S.slide);
-      }
-      if (S.zip > 0.01) {
-        t.lerp(V(w * 0.09 + sway * 0.03, right ? 0.16 : 0.24, (right ? 0.1 : 0.2) + sway * 0.05 * w), S.zip);
-        pitch = lerp(pitch, -0.8, S.zip);
       }
       if (S.climb > 0.01) {
         t.lerp(V(w * 0.13, right ? 0.5 : 0.22, right ? -0.22 : 0.02), S.climb);
@@ -461,11 +429,11 @@ export class Avatar {
       // a tilted sole lifts the ankle over the toes or the heel
       t.y += (Math.max(0, -Math.sin(pitch)) * 0.12 + Math.max(0, Math.sin(pitch)) * 0.05) * (1 - S.air) * (1 - (right ? kneel : 0));
       const pole = put(w * (0.16 + 0.12 * cr) + (right ? 0.1 : 0) * (1 - S.go), 0.12, -1);
-      if (!right) pole.lerp(put(-0.8, 0.75, -0.5), S.slide);
+      if (!right) pole.lerp(V(-0.8, 0.75, -0.5), S.slide);
       const ankle = ik(hip, t, pole, THIGH, SHIN, this.b['th' + n], this.b['sh' + n], -1),
         foot = this.b['ft' + n];
       foot.position.copy(ankle);
-      turned(pitch, S.legs + out * (1 - S.slide), 0, foot.quaternion);
+      turned(pitch, S.legs * (1 - S.slide) + out, 0, foot.quaternion);
     }
   }
   /** places the weapon: at the shoulder, in front of the eye, or carried */
@@ -582,7 +550,7 @@ export class Avatar {
       const p = hand.p.clone().applyMatrix4(G.matrix),
         q = G.quaternion.clone().multiply(hand.q),
         elbow = V(w * (right ? 0.62 : 0.5), -1, right ? 0.12 : 0.05);
-      // away from the weapon: punching, throwing, holding on to a rope or a ledge
+      // away from the weapon: punching, throwing, holding on to a ledge
       const go = (k, to, post) => {
         if (k < 0.01) return;
         p.lerp(to, k);
@@ -591,7 +559,6 @@ export class Avatar {
       if (!right) {
         go(free, fistAt.applyQuaternion(this.trunk).add(C.position), Y);
         go(A.arm.k, A.arm.p.clone().applyQuaternion(this.trunk).add(C.position), A.arm.held ? Y : V(0.3, 1, 0));
-        go(S.zip, V(-0.03, 2.13, -0.02), V(0, 0, -1));
       }
       go(S.climb, V(w * 0.2, 1.62, -0.36), V(-1, 0, 0.001));
       // the shoulder follows when the arm is too short
@@ -601,10 +568,9 @@ export class Avatar {
         goal = p.clone().add(wrist),
         way = goal.clone().sub(sh),
         L = way.length(),
-        over = clamp(L - (UA + FA) * 0.95, 0, 0.1 + 0.08 * (right ? S.climb : Math.max(S.zip, S.climb)));
+        over = clamp(L - (UA + FA) * 0.95, 0, 0.1 + 0.08 * S.climb);
       sh.addScaledVector(way, over / L);
-      if (!right) elbow.lerp(V(-1, 0.1, 0.3), Math.max(S.zip, S.climb));
-      else elbow.lerp(V(1, 0.1, 0.3), S.climb);
+      elbow.lerp(V(w, 0.1, 0.3), S.climb);
       const end = ik(sh, goal, elbow, UA, FA, this.b['ua' + n], this.b['fa' + n], 1),
         o = this.b['hd' + n];
       o.quaternion.copy(q);

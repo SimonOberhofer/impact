@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { V } from './util.js';
-import { launchVel, zipLine } from './physics.js';
+import { launchVel } from './physics.js';
 
 import { MATS } from './theme.js';
 export { MATS, themeOf } from './theme.js';
@@ -291,8 +291,6 @@ export function makeKit(detail = 1) {
 
   /** launch pad from a to b; peak = height above the higher end */
   const pad = (a, b, peak = 2.5) => ({ a, b, v: launchVel(a, b, peak), r: 1.05 });
-  /** zip line between two platforms given by their floor; it hangs within reach of a standing player */
-  const zip = (a, b) => zipLine(V(a.x, a.y + 2.5, a.z), V(b.x, b.y + 2.5, b.z));
   const finish = () => {
     const visual = {};
     for (const m of MATS)
@@ -315,10 +313,10 @@ export function makeKit(detail = 1) {
       )
     };
   };
-  return { add, xf, box, ramp, cyl, glow, pad, zip, finish };
+  return { add, xf, box, ramp, cyl, glow, pad, finish };
 }
 export function buildMap(def) {
   const kit = makeKit(def.detail),
     info = def.build(kit);
-  return { center: V(), banners: [], heavy: null, ammo: [], pads: [], zips: [], killY: -14, ...info, ...kit.finish() };
+  return { center: V(), banners: [], heavy: null, ammo: [], pads: [], killY: -14, ...info, ...kit.finish() };
 }

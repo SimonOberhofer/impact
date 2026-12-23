@@ -31,20 +31,7 @@ await enter(D, code);
 await play(D);
 const d = await see(D);
 ok(d.o[0] === team && d.ts[team] > 0, 'who comes late sees the zones as they are ' + JSON.stringify(d));
-// rides on ropes are visible for the others
-const id = await C.evaluate(() => NG.game.myId),
-  seen = H.waitForFunction(i => NG.game.players.get(i).s.zip, id, { timeout: 8000, polling: 20 }).then(
-    () => 1,
-    () => 0
-  );
-await C.evaluate(() => {
-  const m = NG.local.mv,
-    r = NG.world.map.zips[0];
-  m.reset(r.a.clone().setY(r.a.y - 2.45), Math.atan2(r.a.x - r.b.x, r.a.z - r.b.z));
-  NG.local.yaw = m.yaw;
-  m.grab(m.ropeNear());
-});
-ok(await seen, 'the host sees the guest on the rope');
+const id = await C.evaluate(() => NG.game.myId);
 await H.evaluate(() => NG.game.emit({ k: 'lobby' }));
 // the window is too small to reach every button by mouse
 for (const q of ['[data-k=mode][data-v=gun]', '#bStart']) await H.evaluate(q => document.querySelector(q).click(), q);

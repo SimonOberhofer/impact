@@ -6,7 +6,7 @@ import { Nav } from '../src/nav.js';
 import { V, rng } from '../src/util.js';
 const id = process.argv[2],
   m = buildMap((await import(`../src/maps/${id}.js`)).default),
-  c = new Collider(m.collide, m.zips),
+  c = new Collider(m.collide),
   n = new Nav(c, m),
   r = rng(9),
   hi = new Map(),
@@ -18,15 +18,6 @@ let runs = 0,
   falls = 0,
   out = 0;
 let pool = n.N.filter(q => n.ok[q.id]).map(q => V(q.x, q.y + 0.05, q.z));
-// leaping off a rope is one more way up
-for (const z of m.zips)
-  for (let s = 1; s < z.len; s++)
-    pool.push(
-      z.a
-        .clone()
-        .addScaledVector(z.d, s)
-        .add(V(0, -2.15, 0))
-    );
 const base = pool.length;
 while (Date.now() - t0 < 20000) {
   const v = new Mover(c),

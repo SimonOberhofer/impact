@@ -286,7 +286,6 @@ export default {
         true
       ),
       pads,
-      zips: [kit.zip(V(5, R, 9), V(5, R, -7)), kit.zip(V(-5, R, -9), V(-5, R, 7))],
       heavy: V(0, 0.02, 0),
       zones: [V(14, Q, 6), V(0, 0, 0), V(-14, Q, -6)],
       ammo: [V(1.6, Q, -9.6), V(-1.6, Q, 9.6), V(12, 0, -5), V(-12, 0, 5)],

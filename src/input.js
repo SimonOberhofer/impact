@@ -182,7 +182,7 @@ export class Input {
         o.px = rx;
         o.py = ry;
         if (hit('sprint')) this.ps = true;
-        if (Math.hypot(mx, my) < 0.4) this.ps = false;
+        if (Math.hypot(mx, my) < 0.4 || my > -0.2) this.ps = false;
         o.sprint ||= !!this.ps;
         for (const a of ['jump', 'reload', 'grenade', 'melee', 'inspect', 'loadout']) o[a] ||= hit(a);
         for (const a of ['crouch', 'ads', 'fire']) {
