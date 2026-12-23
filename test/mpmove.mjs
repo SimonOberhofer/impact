@@ -1,4 +1,4 @@
-// node test/mpmove.mjs   a guest sprints and slides sideways: what the host sees and what its killcam film keeps (servers as in mp.mjs)
+// node test/mpmove.mjs   a guest sprints and slides sideways: what the host sees (servers as in mp.mjs)
 import { ok } from './_page.mjs';
 import { closeAll, enter, host, join } from './_room.mjs';
 const [H, C] = await Promise.all([join('Host'), join('Guest')]);
