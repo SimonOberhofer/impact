@@ -262,8 +262,12 @@ const out = await p.evaluate(() => {
       return A.buf.includes(packet);
     };
   A.resync();
+  A.spAt = -1e9;
   ok(says(0, 1) && says(0.02, 1.1) && !says(0.01, 1.05), 'packets count in the order in which they were sent');
-  ok([5, 40, 90, 160].every(s => says(s, s)), 'a player is seen again after a long silence');
+  ok(
+    [5, 40, 90, 160].every(s => says(s, s)),
+    'a player is seen again after a long silence'
+  );
   delete G.now;
   A.resync();
   G.strike(me, home);
