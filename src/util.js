@@ -1,0 +1,29 @@
+import * as THREE from 'three';
+export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
+export const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+export const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+export const pick = a => a[Math.floor(Math.random() * a.length)];
+export const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+export const dirFrom = (yaw, pitch, out = V()) => out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/** Damped spring (semi-implicit, sub-stepped so it stays stable at any frame rate). */
+export class Spring {
+  constructor(freq = 8, ratio = 0.6) { this.f = freq; this.z = ratio; this.x = 0; this.v = 0; this.t = 0; }
+  kick(i) { this.v += i; }
+  step(dt) {
+    const w = this.f * Math.PI * 2, n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+    for (let i = 0; i < n; i++) { this.v += (w * w * (this.t - this.x) - 2 * this.z * w * this.v) * h; this.x += this.v * h; }
+    return this.x;
+  }
+  reset() { this.x = this.v = this.t = 0; }
+}
+export class Spring3 {
+  constructor(f, z) { this.x = new Spring(f, z); this.y = new Spring(f, z); this.z = new Spring(f, z); }
+  kick(x, y, z) { this.x.kick(x); this.y.kick(y); this.z.kick(z); }
+  step(dt) { this.x.step(dt); this.y.step(dt); this.z.step(dt); }
+  reset() { this.x.reset(); this.y.reset(); this.z.reset(); }
+}
+export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

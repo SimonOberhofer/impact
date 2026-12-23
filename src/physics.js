@@ -1,0 +1,163 @@
+import * as THREE from 'three';
+import { MeshBVH } from 'three-mesh-bvh';
+import { V, clamp } from './util.js';
+
+const ray = new THREE.Ray(), box = new THREE.Box3(), seg = new THREE.Line3(), tp = V(), cp = V(), d = V();
+export class Collider {
+  constructor(geometry) {
+    this.set(geometry);
+  }
+  set(geometry) { this.geo = geometry; this.bvh = new MeshBVH(geometry, { maxLeafSize: 6 }); }
+  ray(o, dir, max = 200) {
+    ray.origin.copy(o); ray.direction.copy(dir);
+    const h = this.bvh.raycastFirst(ray, THREE.DoubleSide, 0, max);
+    if (!h || h.distance > max) return null;
+    const n = h.face.normal.clone();
+    const back = n.dot(dir) > 0; if (back) n.negate();
+    const m = this.geo.attributes.mat;
+    return { dist: h.distance, point: h.point, normal: n, back, mat: m ? m.getX(h.face.a) : 0 };
+  }
+  los(a, b) {
+    d.subVectors(b, a); const L = d.length(); if (L < 0.01) return true;
+    d.multiplyScalar(1 / L); ray.origin.copy(a); ray.direction.copy(d);
+    const h = this.bvh.raycastFirst(ray, THREE.DoubleSide, 0, L);
+    return !h || h.distance > L - 0.02;
+  }
+  /** Pushes a capsule (feet at pos) out of the level. Returns {ground, n, wall}. */
+  resolve(pos, height, r, out) {
+    out.ground = false; out.wall = false; out.ceil = false; out.n.set(0, 1, 0); let best = 0.6;
+    seg.start.set(pos.x, pos.y + r, pos.z); seg.end.set(pos.x, pos.y + Math.max(height - r, r + 0.01), pos.z);
+    box.makeEmpty(); box.expandByPoint(seg.start); box.expandByPoint(seg.end); box.min.addScalar(-r); box.max.addScalar(r);
+    this.bvh.shapecast({
+      intersectsBounds: b => b.intersectsBox(box),
+      intersectsTriangle: tri => {
+        const dist = tri.closestPointToSegment(seg, tp, cp);
+        if (dist < r) {
+          const depth = r - dist;
+          if (dist > 1e-5) d.subVectors(cp, tp).multiplyScalar(1 / dist); else tri.getNormal(d);
+          seg.start.addScaledVector(d, depth); seg.end.addScaledVector(d, depth);
+          if (d.y > best) { best = d.y; out.ground = true; out.n.copy(d); }
+          else if (d.y < -0.5) out.ceil = true;
+          else if (Math.abs(d.y) < 0.5) { out.wall = true; out.wn.copy(d); }
+        }
+      }
+    });
+    pos.set(seg.start.x, seg.start.y - r, seg.start.z);
+    return out;
+  }
+}
+
+export const MOVE = { walk: 6.3, sprint: 9.0, crouch: 3.6, ads: 4.3, jump: 7.5, jump2: 7.3, g: 18.5, gFall: 22, radius: 0.4, height: 1.8, crouchH: 1.15 };
+const tmp = V(), tmp2 = V(), fwd = V();
+/** Character controller shared by the local player and the bots. */
+export class Mover {
+  constructor(world) {
+    this.world = world; this.pos = V(); this.vel = V(); this.res = { n: V(), wn: V() };
+    this.yaw = 0; this.pitch = 0; this.reset(V(), 0);
+  }
+  reset(p, yaw) {
+    this.pos.copy(p); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; this.grounded = false; this.coyote = 0; this.jumps = 0; this.jumpBuf = 0;
+    this.crouch = 0; this.sliding = false; this.slideT = 0; this.slideCd = 0; this.sprinting = false; this.launched = 0; this.mantleCd = 0; this.airT = 0; this.ev = [];
+    this.wishX = this.wishZ = 0; this.speedMul = 1;
+  }
+  get height() { return MOVE.height + (MOVE.crouchH - MOVE.height) * this.crouch; }
+  get eye() { return 1.64 - 0.66 * this.crouch; }
+  impulse(v) { this.vel.add(v); if (v.y > 2) { this.grounded = false; this.coyote = 0; this.sliding = false; this.airT = 0.05; this.pos.y += 0.03; } const L = this.vel.length(); if (L > 30) this.vel.multiplyScalar(30 / L); }
+  /** inp: {x,z (local wish), jump (edge), sprint, crouch, crouchEdge, ads} */
+  step(inp, dt) {
+    const p = this.pos, v = this.vel, w = this.world, sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+    let wx = inp.x * cos + inp.z * sin, wz = -inp.x * sin + inp.z * cos;
+    const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; }
+    this.wishX = wx; this.wishZ = wz;
+    const moving = wl > 0.1, hs = Math.hypot(v.x, v.z);
+    this.slideCd -= dt; this.mantleCd -= dt; this.jumpBuf -= dt;
+    if (inp.jump) this.jumpBuf = 0.13;
+    this.sprinting = inp.sprint && inp.z < -0.3 && moving && !inp.ads && !this.sliding && this.crouch < 0.5;
+
+    // slide
+    if (this.grounded && inp.crouch && !this.sliding && this.slideCd <= 0 && hs > 7.2 && (inp.crouchEdge || this.airT > 0.2 || this.wantSlide)) {
+      const s = Math.min(Math.max(hs + 2.2, 11.6), 13.5) / hs; v.x *= s; v.z *= s;
+      this.sliding = true; this.slideT = 0; this.ev.push('slide');
+    }
+    this.wantSlide = !this.grounded && inp.crouch;
+    if (this.sliding) {
+      this.slideT += dt;
+      if (!inp.crouch || hs < 4.4 || this.slideT > 1.5) { this.sliding = false; this.slideCd = 0.45; }
+    }
+    // crouch (with a head-room check before standing up)
+    let ct = inp.crouch || this.sliding ? 1 : 0;
+    if (!ct && this.crouch > 0.02) { tmp.set(p.x, p.y + this.height - 0.1, p.z); if (w.ray(tmp, tmp2.set(0, 1, 0), MOVE.height - this.height + 0.15)) ct = 1; }
+    this.crouch = clamp(this.crouch + (ct ? 1 : -1) * dt * 7, 0, 1);
+
+    const sp = (this.sprinting ? MOVE.sprint : this.crouch > 0.6 && this.grounded ? MOVE.crouch : inp.ads ? MOVE.ads : MOVE.walk) * this.speedMul;
+    if (this.grounded) {
+      if (this.sliding) {
+        const n = this.res.n, down = 16; v.x += n.x * down * dt; v.z += n.z * down * dt;
+        const f = Math.max(0, 1 - (5.2 / Math.max(hs, 1)) * dt); v.x *= f; v.z *= f;
+        v.x += wx * 6 * dt; v.z += wz * 6 * dt;
+      } else {
+        const tx = wx * sp, tz = wz * sp, dx = tx - v.x, dz = tz - v.z, L = Math.hypot(dx, dz), a = (moving ? 82 : 62) * dt;
+        if (L <= a) { v.x = tx; v.z = tz; } else { v.x += dx / L * a; v.z += dz / L * a; }
+      }
+      const n = this.res.n; v.y = -(n.x * v.x + n.z * v.z) / n.y - 1.6;
+    } else {
+      if (moving) {
+        const tx = wx * Math.max(sp, MOVE.walk), tz = wz * Math.max(sp, MOVE.walk), a = (this.launched ? 9 : 26) * dt;
+        const along = (v.x * wx + v.z * wz);
+        if (!(hs > sp && along > hs * 0.7)) {
+          const dx = tx - v.x, dz = tz - v.z, L = Math.hypot(dx, dz); if (L > a) { v.x += dx / L * a; v.z += dz / L * a; } else { v.x = tx; v.z = tz; }
+        } else { // keep momentum but allow steering
+          const nx = v.x + wx * a, nz = v.z + wz * a, nl = Math.hypot(nx, nz); v.x = nx / nl * hs; v.z = nz / nl * hs;
+        }
+      }
+      v.y -= (v.y > 0 || this.launched ? MOVE.g : MOVE.gFall) * dt; if (v.y < -38) v.y = -38;
+    }
+    // jump / double jump
+    if (this.jumpBuf > 0 && (this.grounded || this.coyote > 0)) {
+      v.y = MOVE.jump; this.grounded = false; this.coyote = 0; this.jumpBuf = 0; this.jumps = 1; this.sliding = false; this.airT = 0; this.ev.push('jump');
+      if (this.slideT > 0) this.slideCd = Math.max(this.slideCd, 0.3);
+    } else if (this.jumpBuf > 0 && this.jumps < 2 && this.airT > 0.08) {
+      v.y = Math.max(v.y * 0.3, 0) + MOVE.jump2; this.jumps = 2; this.jumpBuf = 0; this.launched = 0;
+      if (moving) { const s = Math.max(Math.min(hs, 12), 5.5); v.x = v.x * 0.35 + wx * s * 0.65; v.z = v.z * 0.35 + wz * s * 0.65; }
+      this.ev.push('jump2');
+    }
+    // ledge assist: just enough upward speed to clear a reachable ledge
+    if (!this.grounded && moving && this.mantleCd <= 0 && v.y < 5 && inp.z < 0) {
+      fwd.set(wx, 0, wz).normalize(); tmp.set(p.x, p.y + 0.55, p.z);
+      const wallHit = w.ray(tmp, fwd, 0.75);
+      if (wallHit && Math.abs(wallHit.normal.y) < 0.3) {
+        tmp.set(p.x + fwd.x * (wallHit.dist + 0.25), p.y + 1.95, p.z + fwd.z * (wallHit.dist + 0.25));
+        const top = w.ray(tmp, tmp2.set(0, -1, 0), 1.7);
+        if (top && top.normal.y > 0.7) {
+          const dh = top.point.y - p.y; tmp.y = top.point.y + 0.05;
+          if (dh > 0.25 && dh < 1.75 && !w.ray(tmp, tmp2.set(0, 1, 0), 1.2)) {
+            v.y = Math.max(v.y, Math.sqrt(2 * MOVE.g * (dh + 0.22))); this.mantleCd = 0.5; this.mantling = 0.4; this.ev.push('mantle');
+          }
+        }
+      }
+    }
+    if (this.mantling > 0) { this.mantling -= dt; if (moving) { v.x = v.x * 0.9 + wx * 0.42; v.z = v.z * 0.9 + wz * 0.42; } }
+
+    p.addScaledVector(v, dt);
+    const was = this.grounded, fallV = v.y, h = this.height, r = this.res; const px = p.x, pz = p.z;
+    w.resolve(p, h, MOVE.radius, r);
+    if (r.wall) { const q = v.x * r.wn.x + v.z * r.wn.z; if (q < 0) { v.x -= r.wn.x * q; v.z -= r.wn.z * q; } }
+    if (r.ceil && v.y > 0) v.y = 0;
+    const canGround = r.ground && (was || v.y <= 0.5 || (v.x * r.n.x + v.y * r.n.y + v.z * r.n.z) < 0.2);
+    if (canGround && !(v.y > 3)) {
+      if (!was) { this.ev.push('land'); this.landV = -fallV; }
+      this.grounded = true; this.coyote = 0.11; this.jumps = 0; this.launched = 0;
+      if (!was) { /* keep airT for landing slides this frame */ this._land = true; }
+    } else {
+      if (was && v.y < 0) v.y = Math.max(v.y, -0.5);
+      this.grounded = false; this.coyote -= dt; if (this.coyote <= 0 && this.jumps === 0) this.jumps = 1;
+    }
+    if (this.grounded && !this._land) this.airT = 0; else if (!this.grounded) this.airT += dt;
+    this._land = false;
+  }
+}
+/** Launch velocity that carries a body from a to b, peaking `up` metres above the higher end. */
+export function launchVel(a, b, up) {
+  const g = MOVE.g, top = Math.max(a.y, b.y) + up, vy = Math.sqrt(2 * g * (top - a.y)), T = vy / g + Math.sqrt(2 * (top - b.y) / g);
+  return V((b.x - a.x) / T, vy, (b.z - a.z) / T);
+}
