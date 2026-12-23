@@ -556,7 +556,7 @@ export class Local {
     const p = this.cam.position.clone(),
       dir = this.dir();
     this.dead = { t: 0, e, at: this.G.time, by: b && b.id !== this.G.myId ? b : null, p, dir, look: p.clone().addScaledVector(dir, 6) };
-    this.sound.play('critkill', { vol: 0.5, rate: 0.6 });
+    this.sound.play(e.c ? 'critkill' : 'kill', { vol: 0.5, rate: 0.6 });
     if (!this.dead.by || !this.set.killcam) this.dead.cam = 'over';
     this.hud.died(e, b);
     this.bolts = 0;

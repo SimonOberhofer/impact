@@ -366,7 +366,7 @@ export const Gunplay = {
     for (const h of r.hits) this.predict(h.p, h.d, h.crit, h.pt, h.dir);
     this.G.sendShot(this.me, this.id, r);
   },
-  /** instant feedback on the shooter's side; the hit tone climbs as the target gets closer to going down */
+  /** instant feedback on the shooter's side; the hit tone climbs as the target gets closer to going down and reaches the pitch of the kill */
   predict(p, d, crit, pt, dir) {
     const G = this.G,
       n = G.now();
@@ -384,7 +384,7 @@ export const Gunplay = {
       at = pt || chestOf(p.s),
       v = dir || this.dir();
     this.hud.hit(p, Math.round(d), crit, at, sh);
-    this.sound.play(crit ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: crit ? 0.9 : 0.62, rate: 1 + 0.3 * (1 - left), wet: 0, vary: 0.015 });
+    this.sound.play(crit ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: crit ? 0.9 : 0.62, rate: 1 - 0.23 * left, wet: 0, vary: hp > 0 ? 0.015 : 0 });
     p.av?.hit(sh, crit, v, d);
     this.fx.blood(at, v, crit, sh);
     this.sup = Math.min(1, this.sup + Math.min(d, 200) * 0.00018);
@@ -412,10 +412,9 @@ export const Gunplay = {
       more = 1 + 0.1 * clamp(run, 0, 5);
     // the shot keeps its crack, then steps back for a moment so that the kill is what you hear
     S.duck();
-    S.play(c ? 'critkill' : 'kill', { vol: 0.9, wet: 0.1, vary: 0.01, front: true });
-    if (c) S.play('crunch', { vol: 0.85, wet: 0.04, vary: 0.05, front: true });
-    S.play(c ? 'confirmc' : 'confirm', {
-      vol: c ? 0.75 : 0.6,
+    S.play(c ? 'critkill' : 'kill', { vol: 0.9, wet: 0.1, vary: 0, front: true });
+    S.play('confirm', {
+      vol: c ? 0.4 : 0.6,
       rate: Math.pow(2, [0, 2, 4, 5, 7, 9][clamp(run, 0, 5)] / 12),
       wet: 0.12,
       vary: 0,
@@ -431,16 +430,12 @@ export const Gunplay = {
   killed(e, v) {
     this.runK = (e.m || 1) - 1;
     this.lastK = this.G.time;
-    const S = this.sound;
     if (!(this.G.now() - (v.preK || 0) < 900)) this.killFeel(e.c, this.runK);
     v.preK = 0;
     const pts = this.hud.kill(e, v);
     this.sup = Math.min(1, this.sup + pts / 1250);
     this.gren = Math.min(1, this.gren + 0.12);
     if (e.w === 'melee') this.mel = Math.min(1, this.mel + 0.5);
-    if (e.c && WEAPONS[e.w] && e.w !== 'knife') {
-      if (!(this.quickT > this.t)) S.play('fuse', { vol: 0.5, rate: 0.8, delay: 0.22 });
-      this.quickT = this.t + 5;
-    }
+    if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + 5;
   }
 };

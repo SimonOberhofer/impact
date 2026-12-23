@@ -208,7 +208,7 @@ export const EVENTS = {
     if (v.id === this.myId) this.local.die(e, b);
     else {
       if (e.b === this.myId) this.local.killed(e, v);
-      else this.sound.play('kill', { pos: chestOf(v.s), vol: 0.4 });
+      else this.sound.play(e.c ? 'critkill' : 'kill', { pos: chestOf(v.s), vol: e.c ? 0.25 : 0.4 });
     }
     if (e.as?.includes(this.myId)) this.ui.points('Assist', v.name, POINTS.assist);
     this.ui.feed(e, v, b);

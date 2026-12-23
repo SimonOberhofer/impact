@@ -17,6 +17,27 @@ const impact = (f, d, knocks, more = () => 0) => {
   const l = new Soft();
   return make(0.2, t => l.go(noise(), f) * Math.exp(-t / d) * 2.6 + ping(t, 82, 0.02, knocks) + more(t), 0.4);
 };
+/** through the helmet: steel rings, then the bullet is out on the other side. How long it rings, how hard it goes through, how heavy the blow is */
+const head = (len, loud, { ring, through, blow }) =>
+  sound(
+    len,
+    loud,
+    b => {
+      burst(b, 0, 2600, 16000, 0.0018, 2.2, 0, 0.0001);
+      // tones and not a knock, which never has the same pitch twice: hit and kill have to be the same steel
+      for (const [f, d, v] of [
+        [2310, 0.03, 0.8],
+        [3480, 0.024, 0.6],
+        [5120, 0.014, 0.35]
+      ])
+        tone(b, 0, f, f, 0, d * ring, v);
+      tone(b, 0.004, 2800, 360, 50, 0.022 * ring, 0.6);
+      tone(b, 0, 220, 60, 15, 0.08 * ring * ring, blow);
+      burst(b, 0.03, 400, 6000, 0.018 * ring, through, 0.4);
+      knock(b, 0.03, [[860, 0.02 * ring, 0.3 * through]]);
+    },
+    1.6
+  );
 
 export const EFFECTS = {
   magout: () => click(-19, 950, 170),
@@ -110,32 +131,23 @@ export const EFFECTS = {
       burst(b, 0, 200, 1900, 0.01, 1);
       tone(b, 0, 130, 85, 25, 0.03, 0.7);
     }),
+  // hits and kills belong together: a hit is the small version of its kill, and its pitch climbs until it meets it (see predict)
   hit: () =>
     sound(0.1, -18.5, b => {
       burst(b, 0, 1500, 11000, 0.002, 1.3);
       burst(b, 0, 400, 3200, 0.009, 0.8);
       knock(b, 0, [
-        [1150, 0.012, 0.5],
-        [230, 0.016, 0.7]
+        [1430, 0.01, 0.5],
+        [285, 0.013, 0.7]
       ]);
     }),
   shieldhit: () =>
     make(
       0.14,
-      t => noise() * Math.exp(-t / 0.0018) * 0.6 + ping(t, 1950, 0.016, 0.6) + ping(t, 3120, 0.022, 0.45) + ping(t - 0.006, 4350, 0.028, 0.3),
+      t => noise() * Math.exp(-t / 0.0014) * 0.6 + ping(t, 2535, 0.0125, 0.6) + ping(t, 4056, 0.017, 0.45) + ping(t - 0.0045, 5655, 0.0215, 0.3),
       0.5
     ),
-  // steel that rings for a moment; quieter than a kill, which has to stay the best thing to hear
-  crit: () =>
-    sound(0.22, -15.5, b => {
-      burst(b, 0, 1800, 14000, 0.002, 1.4);
-      knock(b, 0, [
-        [1240, 0.014, 0.5],
-        [2480, 0.032, 0.55],
-        [3710, 0.024, 0.3]
-      ]);
-      tone(b, 0, 260, 120, 25, 0.018, 0.7);
-    }),
+  crit: () => head(0.24, -15.5, { ring: 0.7, through: 0.8, blow: 0.6 }),
   kill: () =>
     sound(
       0.5,
@@ -151,61 +163,13 @@ export const EFFECTS = {
       },
       1.5
     ),
-  critkill: () => {
-    const l = new Soft();
-    return make(
-      0.8,
-      t =>
-        Math.tanh(
-          (noise() * Math.exp(-t / 0.003) * 1.2 +
-            ping(t, 160 - 180 * Math.min(t, 0.3), 0.1, 1.2) +
-            l.go(noise(), 5200 * Math.exp(-t * 7) + 400) * Math.exp(-t / 0.13) * 2.2 +
-            ping(t, 2650, 0.06, 0.5) +
-            ping(t - 0.04, 1760, 0.16, 0.45) +
-            ping(t - 0.08, 2640, 0.22, 0.4)) *
-            1.3
-        ),
-      0.55
-    );
-  },
-  crunch: () => {
-    const l = new Soft(),
-      h = new Soft();
-    return make(
-      0.34,
-      t => {
-        let s = 0;
-        for (const [a, v] of [
-          [0, 1],
-          [0.013, 0.7],
-          [0.031, 0.85],
-          [0.052, 0.5],
-          [0.08, 0.32]
-        ])
-          if (t > a) s += noise() * Math.exp(-(t - a) / 0.006) * v;
-        const x = l.go(s, 3600);
-        return Math.tanh(((x - h.go(x, 260)) * 3.2 + ping(t, 118 - 130 * Math.min(t, 0.3), 0.075, 1.5)) * 1.5);
-      },
-      0.6
-    );
-  },
+  critkill: () => head(0.5, -9.5, { ring: 1, through: 2.1, blow: 1.4 }),
   /** the note behind a kill, higher with every kill of a run */
   confirm: () =>
     sound(0.45, -18, b => {
       tone(b, 0, 1320, 1320, 0, 0.12, 0.5);
       tone(b, 0, 2640, 2640, 0, 0.05, 0.1);
     }),
-  confirmc: () =>
-    make(
-      1.1,
-      t =>
-        ping(t, 1318, 0.09, 0.4) +
-        ping(t - 0.05, 1976, 0.14, 0.45) +
-        ping(t - 0.1, 2637, 0.34, 0.5) +
-        ping(t - 0.1, 5290, 0.16, 0.18) +
-        ping(t - 0.1, 6640, 0.1, 0.08),
-      0.4
-    ),
   magdrop: () =>
     sound(0.2, -22, b => {
       burst(b, 0, 300, 3000, 0.008, 0.8);
@@ -339,7 +303,6 @@ export const EFFECTS = {
         [310, 0.018, 0.6]
       ]);
     }),
-  fuse: () => make(0.12, t => ping(t, 1760, 0.03, 0.7), 0.35),
   punch: () =>
     sound(
       0.4,
