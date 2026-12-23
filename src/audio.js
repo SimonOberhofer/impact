@@ -46,6 +46,8 @@ export class Sound {
         t = performance.now();
       }
     }
+    this.loaded = true;
+    this.ambience();
   }
   init() {
     if (this.ctx) {
@@ -172,6 +174,8 @@ export class Sound {
     }
   }
   ambience() {
+    // somebody clicked before the sounds were ready: load() comes back here
+    if (!this.ctx || !this.loaded) return;
     const x = this.ctx,
       w = x.createBufferSource();
     w.buffer = this.buf.wind[0];

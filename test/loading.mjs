@@ -48,6 +48,16 @@ await Promise.all(
       z = await edges(p, await p.screenshot());
     ok(a[2] > 0 && a.every((v, i) => Math.abs(v - z[i]) <= 2), `${width} x ${height}: loading ${a}, menu ${z}`);
     ok(icons.length === 2 && icons.every(s => s === 'data:image/png'), '  pictures of the weapons have arrived');
+    await p.close();
   })
 );
+// an impatient click on the loading screen: wind and music still start once the sounds are there
+const p = await b.newPage(),
+  errors = [];
+p.on('pageerror', e => errors.push(e.message));
+await p.goto(DEV, { waitUntil: 'commit' });
+await p.waitForFunction(() => !!document.querySelector('[data-go=sett]')?.onclick, null, { polling: 5, timeout: 60000 });
+const soon = await p.evaluate(() => (document.body.click(), !window.READY));
+await p.waitForFunction('window.READY', null, { timeout: 90000 });
+ok(soon && !errors.length && (await p.evaluate(() => !!NG.game.sound.pad)), 'a click while loading does not cost the music ' + errors);
 await b.close();
