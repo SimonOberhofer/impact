@@ -1,7 +1,8 @@
 // The pace of the picture: how fast the monitor is, which of its refreshes get a new picture, and the counter in the corner.
 // A limit leaves out whole refreshes (every second, every third). Any other number would show some pictures longer than others,
 // which looks like stutter: 60 on a monitor with 144, for example.
-const USUAL = [60, 75, 90, 100, 120, 144, 165, 170, 180, 200, 240, 280, 300, 360, 480, 500],
+/** refresh rates that monitors have */
+const USUAL = [60, 72, 75, 85, 90, 100, 120, 144, 155, 160, 165, 170, 175, 180, 200, 240, 280, 300, 360, 390, 480, 500, 540],
   NAMES = ['Monitor', 'Half', 'Third', 'Quarter'],
   /** nobody gets fewer pictures per second than this from the limit alone */
   LEAST = 29;
@@ -31,8 +32,8 @@ export class Pace {
       // the best half second counts, because a busy machine misses refreshes
       const r = (this.ticks * 1000) / (now - this.begun);
       const near = USUAL.reduce((a, b) => (Math.abs(b - r) < Math.abs(a - r) ? b : a));
-      // no monitor is slower than 50: until the machine has shown more, the rate stays unknown
-      if (r > 48) this.rate = Math.max(this.rate, Math.abs(r / near - 1) < 0.04 ? near : Math.round(r));
+      // anything between the usual rates is a machine that did not keep up, and says nothing about the monitor
+      if (Math.abs(r / near - 1) < 0.04) this.rate = Math.max(this.rate, near);
       this.begun = now;
       this.ticks = 0;
     }

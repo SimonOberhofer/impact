@@ -30,6 +30,8 @@ const tired = play(144, 2).p;
 play(144, 2, 4, i => i % 4 > 0, tired); // three of four refreshes missed
 ok(tired.rate === 144 && tired.fps < tired.slow, `a machine that really is slow is noticed: ${tired.fps} FPS`);
 ok(play(20, 1).p.choices()[0][1] === 'Monitor', 'a machine too slow to measure the monitor sees no invented numbers');
+const busy = play(60, 2, 8, i => i % 15 === 7);
+ok(busy.p.rate === 0 && busy.p.every === 2 && busy.p.fps < 31, `the limit holds while the machine is too busy to measure: ${busy.p.fps} FPS`);
 ok(new Pace({ pace: 1 }).choices().length === 4 && play(60, 1).p.choices().length === 2, 'offers nothing below 30 FPS');
 
 // in the game
