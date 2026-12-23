@@ -149,6 +149,12 @@ body.m #notes {
   align-items: flex-end;
   margin-left: calc(8 * var(--u));
 }
+#sts .ab {
+  color: rgba(255, 255, 255, 0.7);
+}
+#sts .ab.rdy {
+  color: var(--white);
+}
 #sts .key {
   height: calc(68 * var(--u));
 }
@@ -156,6 +162,7 @@ body.m #notes {
   display: none;
 }
 #sts small {
+  color: var(--white);
   font-size: calc(12 * var(--u));
   line-height: calc(13 * var(--u));
   font-weight: 700;
@@ -187,7 +194,7 @@ body.m #notes {
 .ab.rdy {
   color: var(--white);
 }
-#sts .key {
+#sts .ab.key {
   color: var(--black);
   text-shadow: none;
 }
