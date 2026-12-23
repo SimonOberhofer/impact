@@ -544,31 +544,51 @@ body.e #goal,
     font-stretch: 50%;
   }
 }
+/* what kind of replay in the upper bar, whose in the lower one, see ui/frame.js */
 #cam {
-  left: 0;
-  right: 0;
-  top: 11%;
-  display: grid;
-  justify-items: center;
-  gap: calc(4 * var(--u));
+  inset: 0;
   font-size: calc(17 * var(--u));
+  text-align: center;
 }
-#cam b {
-  font-size: calc(52 * var(--u));
+#cam > .chip {
+  position: absolute;
+  top: 2.8vh;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: calc(20 * var(--u));
+  animation: none;
+}
+#cam div {
+  position: absolute;
+  inset: auto 0 1.6vh;
+}
+#cam div b {
+  font-size: calc(46 * var(--u));
   line-height: 1.1;
   font-weight: 900;
   font-stretch: 110%;
 }
-#cam i {
-  font-style: normal;
+#cam p {
   color: #d5d8dc;
 }
-#cam.best i {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 8%;
-  text-align: center;
+#cam,
+#dead {
+  animation: rise 0.4s 0.15s ease-out backwards;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+  }
+}
+#top,
+#feed,
+#goal {
+  transition: opacity 0.25s;
+}
+#top.film,
+#top.film ~ #feed,
+#top.film ~ #goal {
+  opacity: 0;
 }
 #toast {
   left: 0;
@@ -639,29 +659,34 @@ body.e #goal,
   margin-top: 6px;
 }
 body:has(#dead:not([hidden])) #points {
-  top: 45%;
+  top: 55%;
 }
 #dead {
   left: 0;
   right: 0;
-  bottom: 15%;
+  bottom: 1.6vh;
   text-align: center;
   font-size: calc(17 * var(--u));
 }
+#dead div {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(22 * var(--u));
+  min-height: calc(30 * var(--u));
+  margin-top: calc(3 * var(--u));
+}
 #deadT {
-  font-size: calc(34 * var(--u));
-  line-height: 1.15;
+  font-size: calc(32 * var(--u));
+  line-height: 1.1;
 }
 #deadT b {
   font-weight: 900;
 }
 #deadV {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
-  gap: calc(4 * var(--u)) calc(8 * var(--u));
-  margin-top: calc(10 * var(--u));
+  gap: calc(8 * var(--u));
 }
 #deadV b {
   min-width: calc(34 * var(--u));
@@ -678,15 +703,12 @@ body:has(#dead:not([hidden])) #points {
   text-shadow: none;
 }
 #deadV small {
-  flex-basis: 100%;
   font-size: calc(15 * var(--u));
 }
 #dead i {
-  display: block;
-  width: calc(220 * var(--u));
+  width: calc(180 * var(--u));
   height: calc(6 * var(--u));
-  margin: calc(14 * var(--u)) auto calc(8 * var(--u));
-  background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--p, 0)) 100% no-repeat rgba(0, 0, 0, 0.5);
+  background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--p, 0)) 100% no-repeat rgba(245, 246, 247, 0.22);
   transform: skewX(-14deg);
 }
 #big {
