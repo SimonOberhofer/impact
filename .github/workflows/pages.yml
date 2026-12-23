@@ -32,6 +32,9 @@ jobs:
       - run: mkdir site && cp dist/impact.html site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
+          name: github-pages-${{ github.run_attempt }} # a second attempt must not find the page of the first one
           path: site
       - id: site
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
