@@ -74,7 +74,8 @@ async function boot() {
     me = () => ({ name: S.name.trim().slice(0, 16) || 'Player', color: S.color, ...cleanLoadout(kitOf(S)) });
   let chatOpen = false,
     result = null,
-    matchPoint = false;
+    matchPoint = false,
+    lastCall = false; // both are announced once per match
 
   // ---------- in and out of the running match
   const capture = new Capture({
@@ -214,7 +215,7 @@ async function boot() {
       local.reset();
       hud.shots = hud.hits = 0;
       result = null;
-      matchPoint = false;
+      matchPoint = lastCall = false;
       menu.announce(null);
       $('board').hidden = true;
       $('top').hidden = false;
@@ -243,11 +244,19 @@ async function boot() {
       menu.announce(result.text);
     },
     score() {
-      if (game.mode.team || game.phase !== 'play' || matchPoint) return;
-      const [t] = ranking(game);
-      if (t?.score !== game.mode.limit - 1) return;
+      const last = game.mode.limit - 1;
+      if (game.phase !== 'play' || matchPoint) return;
+      let who;
+      if (game.cfg.mode === 'tdm') {
+        const t = game.teamScore.indexOf(last);
+        if (t >= 0) who = t === game.me?.team ? 'We need one more' : 'They need one more';
+      } else if (!game.mode.team) {
+        const [t] = ranking(game);
+        if (t?.score === last) who = t.id === game.myId ? 'One more!' : `${t.name} needs one more`;
+      }
+      if (!who) return;
       matchPoint = true;
-      hud.toast('Match point', t.id === game.myId ? 'One more!' : `${t.name} needs one more`);
+      hud.toast('Match point', who);
       sound.play('heavy', { vol: 0.5 });
     },
     note(t) {
@@ -355,6 +364,10 @@ async function boot() {
     game.update(dt, vis);
     if (I.vote >= 0 && result && game.vote) game.req({ k: 'vote', i: I.vote });
     if (inMatch() && !game.hold) local.update(dt, I);
+    if (game.phase === 'play' && game.left < 30 && !lastCall) {
+      lastCall = true;
+      hud.toast('30 seconds left');
+    }
     return I;
   };
   const menuView = dt => {

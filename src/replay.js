@@ -396,12 +396,13 @@ export class Replay {
       g = this.ghosts.get(e.id);
     if (e.k === 'boom') G.boomLook(V(...e.p), e.ty);
     else if (e.k === 'fire' && e.id === by) {
-      const again = this.hand(e); // a later bolt of the same pull
-      G.shotFx(
-        E.scoped > 0.5 ? this.cam.position.clone().addScaledVector(dirFrom(E.s.yaw, E.s.pitch), 0.8) : this.vm.muzzleWorld(this.cam),
-        e,
-        again
-      );
+      const again = this.hand(e), // a later bolt of the same pull
+        w = WEAPONS[e.w],
+        through = E.scoped > 0.5,
+        way = dirFrom(E.s.yaw, E.s.pitch),
+        m = through ? this.cam.position.clone().addScaledVector(way, 0.8) : this.vm.muzzleWorld(this.cam);
+      G.shotFx(m, e, again);
+      if (!through) fx.gunsmoke(m, way, w.shake > 0.8 ? 2.6 : 0.8, Math.min(1, this.vm.fumes / 1.4), this.vm.lit, 1 - 0.45 * E.ads);
     } else if (e.k === 'fire' || (e.k === 'proj' && LAUNCHER[e.ty])) {
       if (e.id === by) {
         this.hand(e);

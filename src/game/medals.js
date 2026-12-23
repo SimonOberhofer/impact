@@ -9,6 +9,9 @@ export function medals(e) {
   const L = [];
   if (e.m >= 2) L.push([MULTI[Math.min(e.m, 6)], 50 * (e.m - 1), e.m > 2]);
   if (STREAK[e.st]) L.push([...STREAK[e.st], true]);
+  if (e.fb) L.push(['First Blood', 100, true]);
+  if (e.cb) L.push(['Comeback', 50]);
+  if (e.av && !e.rv) L.push(['Avenger', 50]);
   if (e.rv >= NEMESIS) L.push(['Revenge', 75, true]);
   else if (e.rv > 0) L.push(['Payback', 25]);
   if (e.run === NEMESIS) L.push(['Nemesis', 50]);
