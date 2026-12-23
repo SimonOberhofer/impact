@@ -8,7 +8,8 @@ export const swatch = c => `<i class="sw" style="background:${esc(c)}"></i>`;
 export const WHITE = '#f5f6f7',
   GREY = '#aeb2b8',
   RED = '#ff3d3d',
-  BLUE = '#5aa2ff';
+  BLUE = '#5aa2ff',
+  SHIELD = '#a6cdff';
 export const FONT = 'Anybody';
 /** canvas font string: weight, size in px, width in percent */
 export const font = (w, s) => `${w} ${s}px ${FONT}`;

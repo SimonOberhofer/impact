@@ -185,8 +185,9 @@ export const GADGETS = {
   sentry: { hp: 450, core: [0.2, 0.9, 0.36], eye: 0.92, range: 34, rpm: 500, dmg: 11, spread: 2, react: 0.55, turn: 5, gun: 'm249' },
   drone: { hp: 200, core: [0.72, 0.78, 0.42], eye: 0.66, range: 20, rpm: 420, dmg: 9, spread: 2.2, react: 0.45, turn: 7, gun: 'mp5', speed: 6.5, keep: 8 }
 };
-/** health given back after a kill, in steps: enough to stay in the fight, not enough to start fresh (200 is full) */
-export const KILL_HEAL = { steps: 3, amount: 25, every: 0.4 };
+/** what comes back by itself: seconds without a hit until it starts, and points a second. The shield waits until the health is
+ *  full. A kill fills it at once, which makes that the fast way */
+export const REGEN = { hp: { after: 4, rate: 40 }, sh: { after: 8, rate: 20 } };
 /** what can end a life besides the weapons */
 export const CAUSE = { grenade: 'Frag Grenade', melee: 'Melee', slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', fall: 'Fall' };
 /** nobody pulls the trigger here: no killcam, no hit is foretold on the side of the owner */

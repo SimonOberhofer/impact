@@ -1,9 +1,11 @@
-// Health on the canvas: one number and one bar of slanted plates, 200 when full. The upper half is the shield, which goes first.
+// Health on the canvas: one number for both and one bar of slanted plates, 200 when full. The left half is the health, the
+// right one, a little blue, the shield, which goes first.
 // Plates crack off when hit and slam back in when healed,
 // plus red splinters driving in from the side of the screen the damage came from.
 import { angDiff, clamp, damp, smooth } from '../util.js';
-import { RED, WHITE, font } from './dom.js';
+import { RED, SHIELD, WHITE, font } from './dom.js';
 const PLATES = 20,
+  HALF = PLATES / 2,
   FULL = 200,
   EACH = FULL / PLATES,
   SLANT = 0.25;
@@ -17,7 +19,8 @@ export class Vitals {
   }
   reset() {
     this.real = 0; // health and shield together
-    this.trail = 0; // follows a loss with a delay
+    this.part = [0, 0]; // and each on its own
+    this.trail = [0, 0]; // follows a loss with a delay
     this.shown = 0; // the number, counting along
     this.pop = new Float32Array(PLATES);
     this.hold = this.jolt = 0;
@@ -42,41 +45,45 @@ export class Vitals {
     if (this.splinters.length > 70) this.splinters.splice(0, this.splinters.length - 70);
   }
   step(me, dt, box) {
-    const now = clamp(me.hp, 0, 100) + clamp(me.sh, 0, 100),
+    const part = [clamp(me.hp, 0, 100), clamp(me.sh, 0, 100)],
+      now = part[0] + part[1],
       gain = now - this.real;
     if (this.fresh) {
-      this.trail = this.shown = now;
+      this.trail = [...part];
+      this.shown = now;
       this.fresh = false;
     } else {
-      // small steps are the slow regeneration, a jump is healing after a kill
+      // small steps are the slow regeneration, a jump is the shield after a kill
       if (gain > 12) this.sound.play('heal', { vol: 0.55, vary: 0, rate: 0.85 + now / 700 });
       for (let i = 0; i < PLATES; i++) {
-        const edge = (i + 0.5) * EACH,
-          was = this.real > edge,
-          is = now > edge;
+        const half = +(i >= HALF),
+          edge = (i - half * HALF + 0.5) * EACH,
+          was = this.part[half] > edge,
+          is = part[half] > edge;
         if (was && !is) this.crack(i, box);
-        if (!was && is) this.pop[i] = 1;
+        // after a kill one after the other
+        if (!was && is) this.pop[i] = gain > 12 ? 1 + (i - half * HALF) * 0.12 : 1;
       }
       if (gain < -1) this.hold = 0.22;
     }
     this.real = now;
+    this.part = part;
     this.hold -= dt;
-    this.trail = this.trail < now ? now : this.hold > 0 ? this.trail : damp(this.trail, now, 9, dt);
+    this.trail = this.trail.map((t, i) => (t < part[i] ? part[i] : this.hold > 0 ? t : damp(t, part[i], 9, dt)));
     this.shown = Math.abs(this.shown - now) < 1 ? now : damp(this.shown, now, 22, dt);
     for (let i = 0; i < PLATES; i++) this.pop[i] = Math.max(0, this.pop[i] - dt * 4);
     this.jolt = damp(this.jolt, 0, 9, dt);
     this.rest = damp(this.rest, now > FULL - 1 ? 0.6 : 1, now > FULL - 1 ? 2 : 20, dt);
   }
-  /** nothing left to stop the next bullet but the lower half */
   get low() {
-    return this.real <= FULL / 2;
+    return this.part[0] <= 50;
   }
   /** geometry of a plate: left edge, top, width, height; a wider gap marks the half */
   plate(i, { x, y, w, u }) {
     const half = 7 * u,
       pw = (w - half) / PLATES,
       h = 17 * u;
-    return [x + i * pw + (i >= PLATES / 2 ? half : 0), y - h, pw - 3 * u, h];
+    return [x + i * pw + (i >= HALF ? half : 0), y - h, pw - 3 * u, h];
   }
   crack(i, box) {
     const [px, py, w, h] = this.plate(i, box),
@@ -92,7 +99,7 @@ export class Vitals {
         vr: (Math.random() - 0.5) * 16,
         p: [s(), s(), s(), s(), s(), s()],
         t: 0,
-        c: i < PLATES / 2 ? RED : WHITE
+        c: i < HALF ? RED : SHIELD
       });
     }
   }
@@ -118,16 +125,17 @@ export class Vitals {
     x.globalAlpha = this.rest;
     for (let i = 0; i < PLATES; i++) {
       const [px, py, w, h] = this.plate(i, box),
-        part = v => clamp(v / EACH - i, 0, 1),
-        full = part(this.real),
-        gone = part(this.trail),
-        k = this.pop[i];
+        half = +(i >= HALF),
+        lit = v => clamp(v[half] / EACH - i + half * HALF, 0, 1),
+        k = this.pop[i],
+        full = k > 1 ? 0 : lit(this.part), // its turn comes in a moment
+        gone = lit(this.trail);
       slab(px, py, w, h, 'rgba(0,0,0,.5)');
-      if (gone > full) slab(px, py, w * gone, h, this.low ? WHITE : RED); // what was just lost stands out from the rest
+      if (gone > full && k <= 1) slab(px, py, w * gone, h, !half && this.low ? WHITE : RED); // what was just lost stands out from the rest
       if (full <= 0) continue;
       const z = k * k * 11 * u; // healed plates arrive oversized
       x.globalAlpha = this.rest * pulse;
-      slab(px - z / 2, py - z, w * full + z, h + z * 2, colour);
+      slab(px - z / 2, py - z, w * full + z, h + z * 2, half ? SHIELD : colour);
       x.globalAlpha = this.rest;
     }
     x.font = font(900, 27 * u);
@@ -135,7 +143,7 @@ export class Vitals {
     x.lineJoin = 'round';
     x.lineWidth = 4 * u;
     x.strokeStyle = 'rgba(0,0,0,.55)';
-    x.fillStyle = colour;
+    x.fillStyle = this.part[1] > 0 ? WHITE : colour;
     const n = Math.ceil(this.shown),
       [tx, ty] = [box.x - 14 * u, box.y + 1 * u];
     x.strokeText(n, tx, ty);

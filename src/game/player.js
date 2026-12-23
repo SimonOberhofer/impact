@@ -40,7 +40,6 @@ export const CARRY = [
   'resist',
   'resistT',
   'driveT',
-  'heal',
   'uavT',
   'jamT',
   'crated'
@@ -105,7 +104,6 @@ export class Player {
     this.uavT = this.jamT = 0; // until when they last
     this.dry = 0; // lives in a row without a kill
     this.crated = false; // the heavy weapon came out of a Supply Drop
-    this.heal = null; // steps still to come after a kill
     this.spotT = -9;
     this.stepD = this.airT = this.glowT = 0;
   }
