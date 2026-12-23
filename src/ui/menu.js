@@ -2,7 +2,7 @@
 import { esc } from '../util.js';
 import { COLORS } from '../game/player.js';
 import { MAPS } from '../maps/index.js';
-import { PRIMARY, SPECIAL, WEAPONS } from '../weapons/data.js';
+import { PRIMARY, SPECIAL, ULTS, WEAPONS } from '../weapons/data.js';
 import { $, replay } from './dom.js';
 import { icon } from './icons.js';
 import { Shards } from './shards.js';
@@ -14,7 +14,12 @@ export const SKILLS = ['Easy', 'Normal', 'Hard'];
 /** home rows: [key, label, icon, details]. The first button in the details is the action of the row */
 const ROWS = [
   ['play', 'Play', 'play', '<div class="opts" id="quick"></div><button id="bSolo" class="btn">Start match</button>'],
-  ['create', 'Create room', 'room', '<p>Up to eight players. You get a code, your friends type it in.</p><button id="bHost" class="btn">Open room</button>'],
+  [
+    'create',
+    'Create room',
+    'room',
+    '<p>Up to eight players. You get a code, your friends type it in.</p><button id="bHost" class="btn">Open room</button>'
+  ],
   [
     'join',
     'Join room',
@@ -83,7 +88,8 @@ export class Menu {
   // ---------- home
   home() {
     $('rows').innerHTML = ROWS.map(
-      ([k, name, ic, more], i) => `<div class="rw" data-r="${k}" style="--i:${i}"><button class="rh">${icon(ic)}<span>${name}</span></button><div class="rd">${more}</div></div>`
+      ([k, name, ic, more], i) =>
+        `<div class="rw" data-r="${k}" style="--i:${i}"><button class="rh">${icon(ic)}<span>${name}</span></button><div class="rd">${more}</div></div>`
     ).join('');
     for (const r of document.querySelectorAll('.rw')) {
       r.addEventListener('pointerenter', () => this.row(r.dataset.r));
@@ -114,7 +120,7 @@ export class Menu {
   refresh() {
     const S = this.set,
       img = id => `<div><img src="${this.hud.icons[id]}" alt=""><span>${WEAPONS[id].name}</span></div>`;
-    $('kit').innerHTML = img(S.pri) + img(S.spe);
+    $('kit').innerHTML = img(S.pri) + img(S.spe) + `<div class="u">${icon(S.ult)}<span>${ULTS[S.ult].name}</span></div>`;
     const cycle = (k, label, list) => {
       const i = Math.max(
         0,
@@ -165,9 +171,15 @@ export class Menu {
     const S = this.set,
       group = (name, L, k) =>
         `<h2>${name}</h2><div class="lg">${L.map(
-          id => `<button data-w="${id}" data-k="${k}" class="${S[k] === id ? 'on' : ''}"><img src="${this.hud.icons[id]}" alt=""><span>${WEAPONS[id].name}</span></button>`
+          id =>
+            `<button data-w="${id}" data-k="${k}" class="${S[k] === id ? 'on' : ''}"><img src="${this.hud.icons[id]}" alt=""><span>${WEAPONS[id].name}</span></button>`
         ).join('')}</div>`;
-    $('load').innerHTML = group('Primary', PRIMARY, 'pri') + group('Special', SPECIAL, 'spe');
+    $('load').innerHTML =
+      group('Primary', PRIMARY, 'pri') +
+      group('Special', SPECIAL, 'spe') +
+      `<h2>Ultimate</h2><div class="lg ul">${Object.keys(ULTS)
+        .map(id => `<button data-w="${id}" data-k="ult" class="${S.ult === id ? 'on' : ''}">${icon(id)}<span>${ULTS[id].name}</span></button>`)
+        .join('')}</div>`;
     for (const b of $('load').querySelectorAll('button')) {
       const id = b.dataset.w;
       b.onclick = () => {
@@ -176,28 +188,30 @@ export class Menu {
         for (const o of b.parentNode.children) o.classList.toggle('on', o === b);
         this.sound.play('magin', { vol: 0.8 });
         this.display(id);
-        if (this.game.phase !== 'menu') this.game.req({ k: 'load', pri: S.pri, spe: S.spe });
+        if (this.game.phase !== 'menu') this.game.req({ k: 'load', pri: S.pri, spe: S.spe, ult: S.ult });
       };
       b.onpointerenter = b.onfocus = () => this.display(id);
     }
     this.display(S.pri);
   }
   display(id) {
-    if (this.shown === id && this.stage.gunId === id) return;
+    if (this.shown === id && this.stage.gunId) return;
     this.shown = id;
-    this.stage.show(id);
     this.sound.play('ui');
-    const w = WEAPONS[id];
-    $('shT').textContent = w.type;
+    const w = WEAPONS[id] || ULTS[id];
+    $('shB').hidden = !w.bars;
+    replay($('shN'), 'go');
+    $('shT').textContent = w.type || 'Ultimate';
     $('shN').textContent = w.name;
     $('shD').textContent = w.desc;
     if (!$('shB').children.length)
       $('shB').innerHTML = ['Damage', 'Range', 'Fire rate', 'Handling', 'Magazine'].map(n => `<span>${n}</span><i></i><b></b>`).join('');
+    if (!w.bars) return;
+    this.stage.show(id);
     const bars = $('shB').querySelectorAll('i');
     w.bars.forEach((v, i) => bars[i].style.setProperty('--v', v));
     bars[4].style.setProperty('--v', Math.min(1, w.mag / 60));
     $('shB').querySelectorAll('b')[4].textContent = w.mag;
-    replay($('shN'), 'go');
   }
 
   frame(dt) {

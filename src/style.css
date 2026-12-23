@@ -27,7 +27,10 @@ body {
   overflow: hidden;
   background: var(--black);
   color: var(--white);
-  font: 500 17px/1.4 Anybody, system-ui, sans-serif;
+  font:
+    500 17px/1.4 Anybody,
+    system-ui,
+    sans-serif;
   font-stretch: 84%;
   user-select: none;
   -webkit-user-select: none;
@@ -107,46 +110,6 @@ kbd {
 }
 #hud.off {
   opacity: 0;
-}
-#vit {
-  position: absolute;
-  left: 50%;
-  bottom: calc(44 * var(--u));
-  width: calc(310 * var(--u));
-  transform: translateX(-50%) skewX(-14deg);
-  transition: opacity 0.5s;
-}
-#vit.full {
-  opacity: 0.42;
-}
-#shb,
-#hpb {
-  background: rgba(0, 0, 0, 0.5);
-}
-#shb {
-  height: calc(9 * var(--u));
-}
-#hpb {
-  height: calc(4 * var(--u));
-  margin-top: calc(3 * var(--u));
-  transition: height 0.12s;
-}
-#shb i,
-#hpb i {
-  display: block;
-  height: 100%;
-  background: var(--white);
-  transform: scaleX(var(--s, 1));
-}
-#hpb i {
-  background: var(--grey);
-  transform: scaleX(var(--h, 1));
-}
-#vit.low #hpb {
-  height: calc(11 * var(--u));
-}
-#vit.low #hpb i {
-  background: var(--red);
 }
 #abil {
   position: absolute;
@@ -754,7 +717,7 @@ body.m #menu {
 #menu #home {
   top: 31vh;
   bottom: 4vh;
-  width: 50vw;
+  width: max(50vw, min(720px, 62vw));
   padding: 0;
   overflow: visible;
 }
@@ -831,6 +794,7 @@ h2 {
   font-weight: 900;
   font-stretch: 50%;
   white-space: nowrap;
+  text-transform: uppercase;
   color: #d7dade;
   transition:
     font-stretch 0.28s var(--slam),
@@ -881,12 +845,11 @@ h2 {
 .opts {
   flex: 1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: 4px 16px;
 }
 .cy {
   display: grid;
-  grid-template-columns: auto minmax(5.4em, auto) auto;
+  grid-template-columns: auto minmax(4.6em, auto) auto;
   gap: 0 6px;
   align-items: center;
   text-align: center;
@@ -1163,7 +1126,7 @@ input:not([type='range'], [type='checkbox']):focus {
 .lg button {
   position: relative;
   isolation: isolate;
-  height: 17.5vh;
+  height: 15vh;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -1172,6 +1135,23 @@ input:not([type='range'], [type='checkbox']):focus {
   font-size: 15px;
   font-weight: 700;
   clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+}
+.lg.ul {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.lg.ul button {
+  height: 9.5vh;
+  grid-auto-flow: column;
+  align-items: center;
+  justify-content: center;
+}
+.lg .ic {
+  width: 34px;
+  height: 34px;
+}
+#kit .ic {
+  width: 5vh;
+  height: 5vh;
 }
 .lg button::before {
   content: '';
@@ -1265,7 +1245,9 @@ input[type='range'] {
   appearance: none;
   height: 22px;
   width: 100%;
-  background: linear-gradient(var(--white), var(--white)) 0 50% / calc(100% * var(--v, 0)) 6px no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 6px no-repeat;
+  background:
+    linear-gradient(var(--white), var(--white)) 0 50% / calc(100% * var(--v, 0)) 6px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 50% / 100% 6px no-repeat;
   cursor: pointer;
 }
 input[type='range']::-webkit-slider-thumb {

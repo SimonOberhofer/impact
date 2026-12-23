@@ -1,12 +1,13 @@
 // Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers, kill badges, radar.
-import { V, angDiff, clamp, damp, lerp, smooth } from '../util.js';
+import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
 import { BLUE, GREY, RED, WHITE, font } from './dom.js';
 import { SKULL, SKULL_BACK, iconPath } from './icons.js';
 import { Reticle } from './reticle.js';
+import { Vitals, angleTo } from './vitals.js';
 
 export class Overlay {
-  constructor(canvas, { cam, game, local }) {
+  constructor(canvas, { cam, game, local, sound }) {
     Object.assign(this, { c: canvas, x: canvas.getContext('2d'), cam, game, local });
     this.view = { W: 0, H: 0, cx: 0, cy: 0, u: 1 };
     this.t = 0;
@@ -15,6 +16,7 @@ export class Overlay {
     this.dirs = [];
     this.skulls = [];
     this.reticle = new Reticle();
+    this.vitals = new Vitals(sound);
   }
   resize(W, H, u) {
     this.d = Math.min(2, devicePixelRatio || 1);
@@ -55,9 +57,11 @@ export class Overlay {
     this.skulls.push({ t0: this.t, c: crit, x: 0 });
     if (this.skulls.length > 6) this.skulls.shift();
   }
-  dmgFrom(p) {
+  hurt(d, p) {
+    this.vitals.hurt(d, p && angleTo(this.local.yaw, this.cam.position, p));
+    if (!p) return;
     this.dirs = this.dirs.filter(d => d.p.distanceTo(p) > 2);
-    this.dirs.push({ p: p.clone(), t: 0 });
+    this.dirs.push({ p: p.clone(), t: 0, w: clamp(d / 60, 0.5, 1.4) });
   }
   /** a name over a point of the world, for the line-up in the lobby */
   label(p, text, f) {
@@ -89,10 +93,12 @@ export class Overlay {
       this.heavy();
       if (me.alive) this.reticle.draw(this.x, this.view, this.local, this.cam, dt);
     }
+    this.vitals.drawSplinters(this.x, this.view, dt);
     this.hitMarks(dt);
     this.badges(dt);
     this.numbers(dt);
     this.direction(dt);
+    if (me?.alive && G.phase === 'play') this.vitals.draw(this.x, this.view, me, dt);
     if (me) this.radar(me);
   }
   plates(me) {
@@ -301,7 +307,7 @@ export class Overlay {
     }
     this.nums = this.nums.filter(n => n.t < 0.95);
   }
-  /** red arcs towards whoever is shooting at us */
+  /** red wedges towards whoever is shooting at us */
   direction(dt) {
     const x = this.x,
       L = this.local,
@@ -310,16 +316,24 @@ export class Overlay {
       d.t += dt;
       const a = 1 - d.t / 1.3;
       if (a <= 0) continue;
-      const an = angDiff(L.yaw, Math.atan2(-(d.p.x - this.cam.position.x), -(d.p.z - this.cam.position.z)));
+      const slam = 1 - Math.pow(1 - Math.min(1, d.t / 0.09), 3);
       x.save();
       x.translate(cx, cy);
-      x.rotate(-an);
-      x.globalAlpha = a;
-      x.strokeStyle = RED;
-      x.lineWidth = 6 * u;
+      x.rotate(-angleTo(L.yaw, this.cam.position, d.p));
+      x.globalAlpha = Math.min(1, a * 1.5);
+      // a broad wedge pointing at the attacker, knocked outwards by the hit
+      const r = (84 + 40 * slam) * u,
+        h = 15 * d.w * u,
+        w = 0.34 * Math.sqrt(d.w);
       x.beginPath();
-      x.arc(0, 0, 118 * u, -Math.PI / 2 - 0.26, -Math.PI / 2 + 0.26);
+      x.arc(0, 0, r, -Math.PI / 2 - w, -Math.PI / 2 + w);
+      x.lineTo(0, -r - h * 2.1);
+      x.closePath();
+      x.lineWidth = 3 * u;
+      x.strokeStyle = 'rgba(0,0,0,.55)';
       x.stroke();
+      x.fillStyle = RED;
+      x.fill();
       x.restore();
     }
     this.dirs = this.dirs.filter(d => d.t < 1.3);

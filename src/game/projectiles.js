@@ -1,12 +1,16 @@
 // Grenades, 40 mm shells and rockets. Whoever fired one simulates it and reports the blast.
 import { V, rnd } from '../util.js';
-import { BLAST } from '../weapons/data.js';
+import { BLAST, ULTS } from '../weapons/data.js';
 import { ammoMesh, grenadeMesh, rocketMesh, shellMesh } from '../weapons/projectiles.js';
 import { chestOf, headOf, raySeg, r3 } from './player.js';
+const UP = V(0, 1, 0);
 
 export const Projectiles = {
   mkMeshes() {
     this.projMesh = { g: grenadeMesh(), n: shellMesh(), r: rocketMesh() };
+    this.projMesh.a = this.projMesh.r;
+    this.strikes = []; // airstrikes called from this machine
+    this.beacons = []; // and the marks everybody sees
     this.pickMesh = { brick: ammoMesh() };
   },
   addProj(ty, id, n, p, v, own) {
@@ -33,7 +37,48 @@ export const Projectiles = {
     }
     return q;
   },
+  /** seven shells out of the sky around a point, called by the local player or a bot */
+  strike(p, at) {
+    this.strikes.push({ p, at: at.clone(), t: ULTS.strike.delay, n: ULTS.strike.shells });
+    if (p.id === this.myId) this.mark(at);
+  },
+  mark(at) {
+    this.beacons.push({ at: at.clone(), t: 0 });
+    this.sound.play('incoming', { pos: at, vol: 1, ref: 14, wet: 0.4 });
+  },
+  stepStrikes(dt) {
+    const U = ULTS.strike;
+    for (const s of this.strikes)
+      if ((s.t -= dt) <= 0 && s.n > 0) {
+        const first = s.n-- === U.shells,
+          a = rnd(6.28),
+          r = first ? 0 : U.spread * Math.sqrt(rnd(1)),
+          from = s.at.clone().add(V(Math.cos(a) * r + 6, 42, Math.sin(a) * r + 4));
+        this.launch(s.p, 'a', from, V(-6, -42, -4).normalize().multiplyScalar(58));
+        s.t = rnd(0.1, 0.24);
+      }
+    this.strikes = this.strikes.filter(s => s.n > 0);
+    for (const b of this.beacons) {
+      b.t += dt;
+      const k = b.t % 0.4 < 0.2 ? 1 : 0.35;
+      this.fx.spawn({ p: b.at.clone().add(V(0, 15, 0)), d: UP, life: 0.05, r: 5 * k, g: 0.5 * k, b: 0.4 * k, s0: 0.03, s1: 0.03, len: 15, k: 1 });
+      for (let i = 0; i < 3; i++) {
+        const a = b.t * 4 + (i * 6.283) / 3;
+        this.fx.spawn({
+          p: b.at.clone().add(V(Math.cos(a) * U.spread, 0.15, Math.sin(a) * U.spread)),
+          life: 0.35,
+          r: 4,
+          g: 0.4,
+          b: 0.3,
+          s0: 0.07,
+          s1: 0.01
+        });
+      }
+    }
+    this.beacons = this.beacons.filter(b => b.t < U.delay + 1.2);
+  },
   stepProj(dt) {
+    this.stepStrikes(dt);
     for (const q of [...this.projs]) {
       q.t += dt;
       const B = BLAST[q.ty],
@@ -95,10 +140,11 @@ export const Projectiles = {
   },
   trail(q, dt) {
     q.em += dt;
-    const every = q.ty === 'r' ? 0.012 : 0.02;
+    const rocket = q.ty === 'r' || q.ty === 'a',
+      every = rocket ? 0.012 : 0.02;
     while (q.em > every) {
       q.em -= every;
-      if (q.ty === 'r') {
+      if (rocket) {
         const p = q.p.clone().addScaledVector(q.v, -0.008),
           v = V(rnd(-0.4, 0.4), rnd(-0.4, 0.4), rnd(-0.4, 0.4));
         this.fx.spawn({ p, v, life: 0.8, r: 0.24, g: 0.24, b: 0.25, a: 0.32, s0: 0.08, s1: 0.42, k: 2 });
@@ -118,7 +164,7 @@ export const Projectiles = {
   /** blast damage around c for everyone p may hurt, with a bonus for the one hit directly */
   area(p, c, { r: R, dmg, direct = 0, cause: w }, hit) {
     for (const v of this.players.values()) {
-      if (!v.alive || (v !== p && !this.enemy(p, v)) || (w === 'super' && v === p)) continue;
+      if (!v.alive || (v !== p && !this.enemy(p, v)) || (w === 'slam' && v === p)) continue;
       const t = chestOf(v.s),
         d = Math.max(0, Math.min(t.distanceTo(c), v.s.p.distanceTo(c)) - 0.4);
       if (d > R) continue;
@@ -139,7 +185,7 @@ export const Projectiles = {
     const big = ty === 's',
       R = BLAST[ty].r;
     this.fx.explosion(p, R * (big ? 0.9 : 0.8), big);
-    this.sound.play(big ? 'slam' : ty === 'r' ? 'boom' : 'frag', { pos: p, vol: 1, ref: 12, wet: 0.6 });
+    this.sound.play(big ? 'slam' : ty === 'r' || ty === 'a' ? 'boom' : 'frag', { pos: p, vol: 1, ref: 12, wet: 0.6 });
     this.local.shakeAt(p, R);
     const push = (s, mv, own) => {
       const d = chestOf(s).sub(p),

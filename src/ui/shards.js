@@ -32,7 +32,15 @@ export class Shards {
     this.c.setAttribute('aria-label', word);
     this.resize();
     if (!this.w) return;
-    this.old = this.calm ? [] : this.cells.map(c => ({ ...c, life: 1, vx: c.vx + (c.cx - this.w * 0.3) * 1.6, vy: c.vy + (Math.random() - 0.7) * 900, vr: (Math.random() - 0.5) * 14 }));
+    this.old = this.calm
+      ? []
+      : this.cells.map(c => ({
+          ...c,
+          life: 1,
+          vx: c.vx + (c.cx - this.w * 0.3) * 1.6,
+          vy: c.vy + (Math.random() - 0.7) * 900,
+          vr: (Math.random() - 0.5) * 14
+        }));
     this.oldSrc = this.src;
     this.src = document.createElement('canvas');
     this.build(!this.calm);
@@ -161,14 +169,15 @@ export class Shards {
       return;
     }
     let busy = false;
-    const h = Math.min(dt, 0.03) / 2;
+    const n = Math.max(1, Math.ceil(dt / 0.012)),
+      h = dt / n;
     for (const c of this.cells) {
       if (c.wait > 0) {
         c.wait -= dt;
         busy = true;
         continue;
       }
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < n; i++) {
         c.vx += (-STIFF * c.ox - DAMP * c.vx) * h;
         c.vy += (-STIFF * c.oy - DAMP * c.vy) * h;
         c.vr += (-STIFF * c.r - DAMP * c.vr) * h;

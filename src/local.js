@@ -1,10 +1,11 @@
 // The local player: input to movement, weapon handling, camera and immediate feedback.
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, angDiff, Spring } from './util.js';
 import { Mover, MOVE } from './physics.js';
-import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT } from './weapons/data.js';
+import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, ULTS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { Gunplay } from './local/gunplay.js';
 import { Aim } from './local/aim.js';
+import { Ultimate } from './local/ultimate.js';
 const D = Math.PI / 180,
   H = 1 / 120,
   IDLE = { x: 0, z: 0, jump: false };
@@ -58,7 +59,8 @@ export class Local {
     this.gren = this.mel = 1;
     this.sup = 0;
   }
-  spawn(p, yaw, pri, spe) {
+  spawn(p, yaw, pri, spe, ult = 'slam') {
+    this.ult = ult;
     this.mv.reset(p, yaw);
     this.prev.copy(p);
     this.yaw = yaw;
@@ -81,7 +83,8 @@ export class Local {
     this.id = pri;
     this.vm.set(pri);
     this.lastId = spe;
-    this.superT = 0;
+    this.superT = this.driveT = 0;
+    this.calling = null;
     this.sprintLock = 0;
     this.meleeCd = 0;
     this.sound.play('uiok', { vol: 0.5 });
@@ -108,7 +111,7 @@ export class Local {
   }
   /** a headshot kill gives five seconds of faster reloads */
   get quick() {
-    return this.quickT > this.t ? 0.68 : 1;
+    return Math.max(this.quickT, this.driveT) > this.t ? 0.68 : 1;
   }
   dir() {
     return dirFrom(this.yaw + this.rec[1], clamp(this.pitch + this.rec[0], -1.55, 1.55));
@@ -206,7 +209,7 @@ export class Local {
       ads: this.ads > 0.4,
       sprint: (I.sprint || (S.autoSprint && I.z < -0.5)) && !wantAds && !I.fire && this.t > this.sprintLock && !act && !this.charge
     };
-    mv.speedMul = w.move;
+    mv.speedMul = w.move * (this.driveT > this.t ? ULTS.drive.speed : 1);
     this.acc += dt;
     let first = true;
     while (this.acc >= H) {
@@ -217,7 +220,7 @@ export class Local {
       if (this.superT > 0) {
         this.superT -= H;
         if (this.superT < 0.3) mv.vel.set(mv.vel.x * 0.98, -30, mv.vel.z * 0.98);
-        if (this.superT <= 0) this.slam();
+        if (this.superT <= 0) this.landSlam();
       }
     }
     if (first && (mi.jump || mi.crouchEdge)) {
@@ -315,27 +318,10 @@ export class Local {
     const cd = G.phase === 'play' ? dt : 0;
     this.gren = Math.min(1, this.gren + cd / ABILITIES.grenade.cd);
     this.mel = Math.min(1, this.mel + cd / ABILITIES.melee.cd);
-    const was = this.sup;
-    this.sup = Math.min(1, this.sup + cd / ABILITIES.super.cd);
-    if (was < 1 && this.sup >= 1) {
-      this.sound.play('heavy', { vol: 0.5, rate: 1.5 });
-      this.hud.toast(`${ABILITIES.super.name} ready`, 'Press F');
-    }
+    this.chargeUlt(cd);
     this.meleeCd -= dt;
-    if (I.super && this.sup >= 1 && !act) {
-      this.cancelReload();
-      this.charge = 0;
-      this.sup = 0;
-      this.superT = 0.72;
-      this.vm.play('super');
-      this.req({ k: 'sup' });
-      const f = dirFrom(this.yaw, 0);
-      mv.impulse(V(f.x * 4, 10.5, f.z * 4));
-      mv.launched = 0;
-      mv.jumps = 2;
-      this.fovK.kick(20);
-      this.input.rumble(0.5, 0.8, 600);
-    } else if (I.melee && !act && this.meleeCd <= 0) {
+    if (I.super && this.sup >= 1 && !act) this.castUlt();
+    else if (I.melee && !act && this.meleeCd <= 0) {
       this.cancelReload();
       this.charge = 0;
       this.burst = 0;
@@ -457,7 +443,7 @@ export class Local {
       dy: clamp((lp / Math.max(dt, 0.004)) * 1.1, -8, 8),
       sun: this.sun,
       sunDir: this.world.sun,
-      over: this.quickT > this.t ? 1 : 0,
+      over: Math.max(this.quickT, this.driveT) > this.t ? 1 : 0,
       mag: this.it.mag,
       trigger: I.fire,
       charge: this.charge / (w.charge || 1),
@@ -508,31 +494,25 @@ export class Local {
     if (ch) this.req({ k: 'push', t: t.id, v: [f.x * 12, 5.5, f.z * 12] });
     this.mv.vel.multiplyScalar(0.35);
   }
-  slam() {
-    const p = this.mv.pos.clone().add(V(0, 0.2, 0)),
-      h = this.world.col.ray(p, V(0, -1, 0), 12);
-    if (h) p.copy(h.point).add(V(0, 0.2, 0));
-    this.G.boomFx(p, 's', this.G.myId);
-    this.req({ k: 'boom', ty: 's', n: -1, p: [p.x, p.y, p.z] });
-    this.G.area(this.me, p, BLAST.s);
-    this.shake = 1;
-    this.flash = 0.8;
-    this.input.rumble(1, 1, 400);
-  }
+
   shakeAt(p, r) {
     const d = this.cam.position.distanceTo(p);
     this.shake = Math.min(1, this.shake + clamp(1.1 - d / (r * 3.2), 0, 0.9));
     if (d < r) this.flash = Math.max(this.flash, 0.5 * (1 - d / r));
   }
+  /** taking damage has to be felt at once: sound, a jolt of the view, colour at the edges, splinters from that side */
   hurt(e, b) {
-    this.hurtV = Math.min(1, this.hurtV + e.d / 110);
-    this.shake = Math.min(1, this.shake + e.d / 260);
-    this.sound.play('hurt', { vol: clamp(0.35 + e.d / 120, 0, 1), wet: 0 });
-    if (e.br) this.sound.play('shieldbreak', { vol: 0.9, wet: 0.1 });
-    if (b && b !== this.me) this.hud.dmgFrom(b.s.p);
-    this.recT[0] += rnd(0.3, 1) * D * Math.min(1, e.d / 50);
-    this.input.rumble(0.5, 0.3, 80);
-    this.vm.sRot.kick(rnd(-60, 60), rnd(-40, 40), rnd(-60, 60));
+    const k = clamp(e.d / 60, 0.3, 1.2),
+      shield = e.sh > 0;
+    this.hurtV = Math.min(1, Math.max(this.hurtV, 0.35) + e.d / 100);
+    this.shake = Math.min(1, this.shake + 0.1 + e.d / 200);
+    this.sound.play(shield ? 'hurtshield' : 'hurt', { vol: clamp(0.6 + e.d / 120, 0, 1.2), wet: 0, vary: 0.06 });
+    if (e.br) this.sound.play('shieldbreak', { vol: 1, wet: 0.1 });
+    this.hud.hurt(e.d, b && b !== this.me ? b.s.p : null);
+    this.recT[0] += rnd(0.5, 1) * D * k;
+    this.recT[1] += rnd(-0.7, 0.7) * D * k;
+    this.input.rumble(0.4 + 0.5 * k, 0.5, 110);
+    this.vm.sRot.kick(rnd(-90, 90) * k, rnd(-60, 60) * k, rnd(-120, 120) * k);
   }
   die(e, b) {
     this.ch?.stop();
@@ -592,4 +572,4 @@ export class Local {
     this.G.req(m);
   }
 }
-Object.assign(Local.prototype, Gunplay, Aim);
+Object.assign(Local.prototype, Gunplay, Aim, Ultimate);

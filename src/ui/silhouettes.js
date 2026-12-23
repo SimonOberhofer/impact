@@ -18,7 +18,6 @@ export function silhouettes(gl) {
   cam.lookAt(0, 0, 0);
   cv.width = W;
   cv.height = H;
-  gl.setRenderTarget(target);
   gl.setClearColor(0, 0);
   for (const id in MODELS) {
     const { group, parts } = MODELS[id]();
@@ -33,6 +32,8 @@ export function silhouettes(gl) {
     cam.top = (k * H) / W;
     cam.bottom = -cam.top;
     cam.updateProjectionMatrix();
+    gl.setRenderTarget(null); // reading pixels leaves the multisampled target unbound, so bind it afresh
+    gl.setRenderTarget(target);
     gl.clear();
     gl.render(scene, cam);
     gl.readRenderTargetPixels(target, 0, 0, W, H, px);

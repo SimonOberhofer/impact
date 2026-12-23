@@ -238,7 +238,7 @@ export class World {
           '#include <map_fragment>',
           `
         vec2 q=vB; float cut=q.y-.12*abs(q.x-.5)*2.; if(cut<.0)discard; float bd=min(min(q.x,1.-q.x),1.-q.y); vec3 cl=mix(bc,bc*vec3(.76,.7,.9),vn(q*vec2(8.,24.),64.));
-        cl=mix(cl,vec3(.86,.62,.34),smoothstep(.012,.0,abs(bd-.09)-.018)); vec2 c=(q-vec2(.5,.66))*vec2(1.,2.4); float r=length(c); float sunM=smoothstep(.012,0.,abs(r-.24)-.03)+smoothstep(.01,0.,r-.1)+smoothstep(.02,0.,abs(c.x)-.02)*step(.0,-c.y)*step(-c.y,1.)*step(.24,r); cl=mix(cl,vec3(.90,.70,.42),clamp(sunM,0.,1.)); diffuseColor.rgb=cl;`
+        float lum=dot(bc,vec3(.3,.6,.1)); vec3 ink=lum>.32?bc*.16:vec3(.86); cl=mix(cl,ink,smoothstep(.012,.0,abs(bd-.09)-.012)); vec2 c=(q-vec2(.5,.62))*vec2(1.,2.4); float mk=0.; for(int i=0;i<3;i++){float y=c.y-float(i)*.2+.2-abs(c.x)*.8; mk=max(mk,smoothstep(.012,0.,abs(y)-.045)*step(abs(c.x),.24));} cl=mix(cl,ink,mk); diffuseColor.rgb=cl;`
         )
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.10;');
     };
@@ -364,9 +364,9 @@ export class World {
       blending: THREE.AdditiveBlending,
       vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:
-        'varying vec2 u;uniform float time;void main(){float b=fract(u.y*2.5-time*1.6);float a=pow(1.-u.y,2.)*(.25+.75*smoothstep(.75,1.,b));gl_FragColor=vec4(vec3(.35,1.5,1.35)*a*.8,1.);}'
+        'varying vec2 u;uniform float time;void main(){float b=fract(u.y*2.5-time*1.6);float a=pow(1.-u.y,2.)*(.25+.75*smoothstep(.75,1.,b));gl_FragColor=vec4(vec3(1.1,1.25,1.4)*a*.8,1.);}'
     }));
-    const im = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.4, 2.1) });
+    const im = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 2.1, 2.4) });
     for (const p of this.map.pads) {
       const g = new THREE.Group();
       g.position.copy(p.a);

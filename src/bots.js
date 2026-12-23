@@ -1,6 +1,6 @@
 import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
 import { Mover } from './physics.js';
-import { WEAPONS, WEAPON_IDS, HEAVY, BLAST } from './weapons/data.js';
+import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, ULTS } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 const NAMES = [
   'Tom',
@@ -285,11 +285,19 @@ export class Bot {
         G.sound.play('throw', { pos: eye });
         this.cd = 0.4;
       }
-      if (this.sup < 0 && d < 6.5 && mv.grounded) {
+      if (this.sup < 0 && p.ult === 'drive' && d < 26) {
+        this.sup = rnd(130, 170);
+        G.castUlt(p, 'drive');
+      }
+      if (this.sup < 0 && p.ult === 'strike' && d > 10 && this.seen > 0.6) {
+        this.sup = rnd(140, 180);
+        G.castUlt(p, 'strike', [T.s.p.x, T.s.p.y, T.s.p.z]);
+        G.strike(p, T.s.p);
+      }
+      if (this.sup < 0 && p.ult === 'slam' && d < 6.5 && mv.grounded) {
         this.sup = rnd(140, 180);
         this.supT = 0.72;
-        G.emit({ k: 'sup', id: p.id }, null);
-        p.superT = G.time + 1.3;
+        G.castUlt(p, 'slam');
         mv.impulse(V(fx * 4, 9, fz * 4));
       }
     } else {
@@ -333,7 +341,7 @@ export class Bot {
     inp.x = wx * cs - wz * sn;
     inp.z = wx * sn + wz * cs;
     if (inp.sprint && inp.z > -0.5) inp.sprint = false;
-    mv.speedMul = w.move;
+    mv.speedMul = w.move * (p.driveT > G.time ? ULTS.drive.speed : 1);
     this.acc += dt;
     let first = true;
     while (this.acc > 1 / 120) {

@@ -78,7 +78,9 @@ export class Lobby {
       host = game.isHost;
     const seg = (name, k, now, list) =>
       `<h2>${name}</h2><div class="seg">${list
-        .map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${String(now) === String(v) ? 'on' : ''}" ${host ? '' : 'disabled'}>${t}</button>`)
+        .map(
+          ([v, t]) => `<button data-k="${k}" data-v="${v}" class="${String(now) === String(v) ? 'on' : ''}" ${host ? '' : 'disabled'}>${t}</button>`
+        )
         .join('')}</div>`;
     $('cfg').innerHTML =
       seg('Mode', 'mode', C.mode, [

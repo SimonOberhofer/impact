@@ -1,19 +1,24 @@
-// node test/hud.mjs   duel start, toast + kill lines together, death with kill lines, scoreboard, end screen, lobby -> /tmp/h_*.jpg
-import { chromium } from 'playwright';
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 500)));
-await p.addInitScript(() => {
-  localStorage.setItem('nachglut', JSON.stringify({ quality: 'low', full: false, name: 'Simon', bots: 1 }));
-  const o = requestAnimationFrame.bind(window);
-  window.__raf = true;
-  window.requestAnimationFrame = f =>
-    o(t => {
-      if (window.__raf) f(t);
-    });
+// node test/hud.mjs [out prefix]   a match in stills: start, fight, damage, death, scoreboard, end -> /tmp/h_*.jpg
+import { open } from './_page.mjs';
+const { b, p } = await open({ w: 1440, h: 810, settings: { quality: 'medium', bots: 5, map: process.env.MAP || 'depot', skill: 0 } });
+await p.evaluate(() => {
+  window.__raf = false;
+  document.getElementById('bSolo').click();
+  NG.show(null);
+  document.getElementById('click').hidden = true;
 });
-await p.goto('file://' + process.cwd() + '/dist/dev.html');
-await p.waitForFunction('window.READY', null, { timeout: 60000 });
+const run = s =>
+  p.evaluate(s => {
+    const N = NG,
+      n = Math.max(1, Math.round(s * 60));
+    for (let i = 0; i < n - 1; i++) {
+      N.world.update(1 / 60);
+      N.step(1 / 60, true);
+      N.fx.update(1 / 60);
+      N.hud.t += 1 / 60;
+    }
+    N.frame(1 / 60);
+  }, s);
 const shot = async n => {
   await p.evaluate(() =>
     document.getAnimations().forEach(a => {
@@ -23,57 +28,52 @@ const shot = async n => {
   );
   await p.screenshot({ path: `/tmp/h_${n}.jpg`, type: 'jpeg', quality: 85 });
 };
-await p.evaluate(() => {
-  document.getElementById('bSolo').click();
-  window.__raf = false;
-  NG.show(null);
-  document.getElementById('click').hidden = true;
-});
-const run = s =>
-  p.evaluate(s => {
-    const N = NG;
-    for (let i = 0; i < s * 60; i++) {
-      N.world.update(1 / 60);
-      N.step(1 / 60, true);
-      N.fx.update(1 / 60);
-    }
-    N.hud.draw(1 / 60);
-    N.R.vmVisible = !!N.game.me?.alive;
-    N.R.render(1 / 60);
-  }, s);
-await run(0.3);
+await run(0.4);
 await shot('start');
-console.log(await p.evaluate(() => JSON.stringify({ n: NG.game.players.size, limit: NG.game.cfg.limit, mode: NG.game.mode?.name || NG.game.mode })));
 await p.evaluate(() => {
   document.getElementById('big').className = '';
+  const G = NG.game,
+    o = [...G.players.values()].find(x => x !== G.me),
+    L = NG.local,
+    e = { w: 'm4', c: 1, m: 2, st: 5 };
+  G.me.safe = 0;
+  L.sup = 1;
+  L.gren = 0.6;
+  NG.hud.kill(e, o);
+  NG.hud.feed(e, o, G.me);
+  NG.hud.feed({ w: 'strike', c: 0 }, G.me, o);
+  NG.hud.feed({ w: 'awm', c: 1 }, o, [...G.players.values()].at(-1));
+  NG.hud.mark('killc');
+  const c = L.cam.position.clone().addScaledVector(L.dir(), 9);
+  NG.hud.hit(o, 34, true, c, false);
 });
-await p.evaluate(() => {
-  const H = NG.hud;
-  H.award([
-    ['Erledigt', 100, 'Opa Horst'],
-    ['Kopfschuss', 50],
-    ['Doppelpack', 50],
-    ['Rechnung beglichen', 25]
-  ]);
-  H.toast('Matchball', 'Einer noch!');
-});
-await p.evaluate(() => {
-  for (let i = 0; i < 30; i++) NG.hud.draw(1 / 60);
-});
-await shot('toast');
+await run(0.02);
 await p.evaluate(() => {
   const G = NG.game,
     o = [...G.players.values()].find(x => x !== G.me);
-  G.me.alive = false;
-  document.getElementById('toast').className = '';
-  NG.hud.award([
-    ['Erledigt', 100, 'Opa Horst'],
-    ['Kopfschuss', 50]
-  ]);
-  NG.hud.died({ w: 'tuer', c: 1, hp: 3, rs: 1.5 }, o);
+  o.s.p.copy(G.me.s.p);
+  o.s.p.x += 6;
+  G.damage(G.me, o, 135, false, 'ak', [0, 0, 0]);
 });
+await run(0.12);
+await shot('hurt');
 await p.evaluate(() => {
-  for (let i = 0; i < 30; i++) NG.hud.draw(1 / 60);
+  const G = NG.game;
+  G.kill(
+    G.me,
+    [...G.players.values()].find(x => x !== G.me),
+    'r870',
+    true
+  );
 });
+await run(0.6);
 await shot('dead');
+await p.evaluate(() => {
+  NG.game.left = 0.01;
+  window.__raf = true;
+  window.__f && requestAnimationFrame(window.__f);
+});
+await p.waitForTimeout(5000);
+await p.screenshot({ path: '/tmp/h_end.jpg', type: 'jpeg', quality: 85 });
+console.log(p.errors.length ? 'FAILED' : 'hud ok');
 await b.close();

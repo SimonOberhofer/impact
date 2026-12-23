@@ -5,7 +5,8 @@ import { MAPS } from '../src/maps/index.js';
 import { buildMap } from '../src/mapkit.js';
 let bad = 0;
 const check = (name, g) => {
-  const n = g.attributes.normal, p = g.attributes.position;
+  const n = g.attributes.normal,
+    p = g.attributes.position;
   let z = 0;
   for (let i = 0; i < n.count; i++) {
     const l = Math.hypot(n.getX(i), n.getY(i), n.getZ(i));

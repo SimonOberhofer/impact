@@ -71,7 +71,7 @@ async function boot() {
   world.load(pick(MAPS).id); // a different view behind the menu every time
 
   const inMatch = () => game.phase === 'play' || game.phase === 'end',
-    me = () => ({ name: S.name.trim().slice(0, 16) || 'Player', color: S.color, pri: S.pri, spe: S.spe });
+    me = () => ({ name: S.name.trim().slice(0, 16) || 'Player', color: S.color, pri: S.pri, spe: S.spe, ult: S.ult });
   let chatOpen = false,
     joining = false,
     result = null,
@@ -86,7 +86,9 @@ async function boot() {
       document.documentElement
         .requestFullscreen?.({ navigationUI: 'hide' })
         .then(() =>
-          navigator.keyboard?.lock?.(['W', 'A', 'S', 'D', 'Q', 'E', 'R', 'F'].map(k => 'Key' + k).concat('Tab', 'ControlLeft', 'Space', 'Digit1', 'Digit2', 'Digit3'))
+          navigator.keyboard?.lock?.(
+            ['W', 'A', 'S', 'D', 'Q', 'E', 'R', 'F'].map(k => 'Key' + k).concat('Tab', 'ControlLeft', 'Space', 'Digit1', 'Digit2', 'Digit3')
+          )
         )
         .catch(() => {});
     capture();
@@ -252,7 +254,12 @@ async function boot() {
         team = game.mode.team,
         won = team ? w === m?.team : w === game.myId;
       const winner = team ? '' : game.players.get(w)?.name || '';
-      result = team && w < 0 ? { text: 'DRAW', sub: 'Nobody wins' } : won ? { text: 'VICTORY', sub: 'You win' } : { text: 'DEFEAT', sub: team ? 'Your team loses' : `${winner} wins` };
+      result =
+        team && w < 0
+          ? { text: 'DRAW', sub: 'Nobody wins' }
+          : won
+            ? { text: 'VICTORY', sub: 'You win' }
+            : { text: 'DEFEAT', sub: team ? 'Your team loses' : `${winner} wins` };
       sound.play(won ? 'win' : 'lose', { vol: 0.9 });
       $('dead').hidden = true;
       menu.announce(result.text);
@@ -354,7 +361,11 @@ async function boot() {
   const menuView = dt => {
     R.final.u.hurt.value = R.final.u.low.value = R.final.u.flash.value = R.final.u.scope.value = R.final.u.kill.value = 0;
     sound.setLow(0);
-    stage.scene(dt, menu.screen === 'home' || menu.screen === 'lobby' ? menu.screen : menu.screen === 'loadout' ? 'loadout' : stage.last || 'home', hud.overlay);
+    stage.scene(
+      dt,
+      menu.screen === 'home' || menu.screen === 'lobby' ? menu.screen : menu.screen === 'loadout' ? 'loadout' : stage.last || 'home',
+      hud.overlay
+    );
     if (menu.screen === 'home' || menu.screen === 'lobby') stage.last = menu.screen;
     sound.listener(cam.position, V(0, 0, -1).applyQuaternion(cam.quaternion));
   };

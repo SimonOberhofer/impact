@@ -26,7 +26,8 @@ export function buildSettings({ set: S, save, sound, R }) {
   const fill = e => e.style.setProperty('--v', (e.value - e.min) / (e.max - e.min));
   $('setl').innerHTML =
     SLIDERS.map(
-      ([k, n, a, b, s, f]) => `<label><span>${n}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${S[k]}"><output>${f(S[k])}</output></label>`
+      ([k, n, a, b, s, f]) =>
+        `<label><span>${n}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${S[k]}"><output>${f(S[k])}</output></label>`
     ).join('') +
     `<label><span>Graphics</span><select id="qual"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>` +
     SWITCHES.map(([k, n]) => `<label><span>${n}</span><input type="checkbox" data-c="${k}" ${S[k] ? 'checked' : ''}></label>`).join('');
@@ -69,7 +70,7 @@ const CONTROLS = [
   ['Switch weapon', k('1', '2', '3') + ' or wheel', k('Y')],
   ['Frag grenade', k('Q'), k('LB')],
   ['Melee, pulls you in', k('E', 'V'), k('RB')],
-  ['Impact slam when charged', k('F'), k('LB') + ' + ' + k('RB')],
+  ['Ultimate when charged', k('F'), k('LB') + ' + ' + k('RB')],
   ['Inspect weapon', k('X'), 'D-pad up'],
   ['Scoreboard', k('Tab'), 'View'],
   ['Chat', k('T'), '']

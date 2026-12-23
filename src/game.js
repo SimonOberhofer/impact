@@ -1,7 +1,7 @@
 // Match state, rules and networking roles. Player 0 is always the host; offline play is simply a host without links.
 import * as THREE from 'three';
 import { V, clamp, rnd, pick } from './util.js';
-import { WEAPONS, PRIMARY, SPECIAL, HEAVY, BLAST, DEFAULT_LOADOUT } from './weapons/data.js';
+import { WEAPONS, PRIMARY, SPECIAL, HEAVY, BLAST, DEFAULT_LOADOUT, KILL_HEAL, ULTS } from './weapons/data.js';
 import { Avatar } from './avatar.js';
 import { Bot, botName } from './bots.js';
 import { Nav } from './nav.js';
@@ -14,7 +14,13 @@ import { Replication } from './game/replication.js';
 
 /** blasts still count after their owner died */
 const LATE = Object.values(BLAST).map(b => b.cause);
-const FORCE = { melee: 13, super: 9, grenade: 9 };
+const FORCE = { melee: 13, slam: 9, strike: 9, grenade: 9 };
+/** a loadout from the network, unknown ids replaced */
+const loadout = m => ({
+  pri: WEAPONS[m.pri]?.slot === 0 ? m.pri : DEFAULT_LOADOUT.pri,
+  spe: WEAPONS[m.spe]?.slot === 1 ? m.spe : DEFAULT_LOADOUT.spe,
+  ult: Object.hasOwn(ULTS, m.ult) ? m.ult : DEFAULT_LOADOUT.ult
+});
 
 export class Game {
   constructor(ctx) {
@@ -116,7 +122,14 @@ export class Game {
       let id = 100;
       while (this.players.has(id)) id++;
       const used = new Set([...this.players.values()].map(p => p.name));
-      const p = this.addPlayer(id, { name: botName(used), color: COLORS[(id - 97) % 10], bot: true, pri: pick(PRIMARY), spe: pick(SPECIAL) });
+      const p = this.addPlayer(id, {
+        name: botName(used),
+        color: COLORS[(id - 97) % 10],
+        bot: true,
+        pri: pick(PRIMARY),
+        spe: pick(SPECIAL),
+        ult: pick(Object.keys(ULTS))
+      });
       p.brain = new Bot(this, p);
       bots.push(p);
       this.emit({ k: 'join', p: p.pub() });
@@ -210,12 +223,7 @@ export class Game {
           .slice(0, 16) || 'Guest';
       const bots = [...this.players.values()].filter(q => q.bot);
       if (this.players.size >= 8 && bots.length) this.drop(bots[bots.length - 1].id);
-      const q = this.addPlayer(id, {
-        name,
-        color: COLORS.includes(m.color) ? m.color : COLORS[id % 10],
-        pri: WEAPONS[m.pri]?.slot === 0 ? m.pri : DEFAULT_LOADOUT.pri,
-        spe: WEAPONS[m.spe]?.slot === 1 ? m.spe : DEFAULT_LOADOUT.spe
-      });
+      const q = this.addPlayer(id, { name, color: COLORS.includes(m.color) ? m.color : COLORS[id % 10], ...loadout(m) });
       this.net.send(id, { ...this.init(), you: id });
       this.net.ready(id);
       this.emit({ k: 'join', p: q.pub() }, id);
@@ -248,15 +256,13 @@ export class Game {
         break;
       }
       case 'sup':
-        p.superT = this.time + 1.4;
-        this.emit({ k: 'sup', id }, id);
+        if (Object.hasOwn(ULTS, m.u)) this.castUlt(p, m.u, vec(m.p) ? m.p : null);
         break;
       case 'fall':
         if (p.alive) this.kill(p, null, 'fall', false);
         break;
       case 'load':
-        if (WEAPONS[m.pri]?.slot === 0) p.pri = m.pri;
-        if (WEAPONS[m.spe]?.slot === 1) p.spe = m.spe;
+        Object.assign(p, loadout(m));
         break;
       case 'take':
         this.take(p, m.i);
@@ -273,13 +279,20 @@ export class Game {
       }
     }
   }
+  /** host: an ultimate starts, for a client or a bot */
+  castUlt(p, u, at) {
+    p.resist = ULTS[u].resist;
+    p.resistT = this.time + ULTS[u].dur;
+    p.driveT = u === 'drive' ? p.resistT : 0;
+    this.emit({ k: 'sup', id: p.id, u, p: at && r3(V(...at)) }, p.bot ? null : p.id);
+  }
   pushPlayer(t, v) {
     if (t.bot) t.brain.mv.impulse(v);
     else this.emit({ k: 'push', id: t.id, v: r3(v) });
   }
   damage(v, by, d, crit, w, q) {
     if (!v || !v.alive || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35)) return;
-    if (v.superT > this.time) d *= 0.4;
+    if (v.resistT > this.time) d *= v.resist;
     if (this.time < (v.safe || 0) && by !== v) d *= 0.2;
     d = Math.round(d);
     if (d <= 0) return;
@@ -326,6 +339,7 @@ export class Game {
       by.streak++;
       by.multi = this.time - by.lastKill < 4.2 ? by.multi + 1 : 1;
       by.lastKill = this.time;
+      if (by.alive) by.heal = { left: KILL_HEAL.steps, at: this.time + KILL_HEAL.every };
       e.m = by.multi;
       e.st = by.streak;
       if (by.nem === v.id) {
@@ -414,8 +428,15 @@ export class Game {
     p.alive = true;
     p.safe = this.time + 1.2;
     p.dmgBy.clear();
-    p.superT = 0;
-    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(c), pri: p.pri, spe: p.spe });
+    p.resistT = 0;
+    p.heal = null;
+    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(c), pri: p.pri, spe: p.spe, u: p.ult });
+  }
+  /** health first, what is left goes into the shield */
+  mend(p, n) {
+    const h = Math.min(n, 100 - p.hp);
+    p.hp += h;
+    p.sh = Math.min(100, p.sh + n - h);
   }
   tickHost(dt) {
     if (this.phase === 'end') {
@@ -438,6 +459,12 @@ export class Game {
         }
         continue;
       }
+      if (p.heal && this.time >= p.heal.at) {
+        this.mend(p, KILL_HEAL.amount);
+        p.heal.at += KILL_HEAL.every;
+        if (--p.heal.left <= 0) p.heal = null;
+      }
+      if (p.driveT > this.time) this.mend(p, ULTS.drive.heal * dt);
       const q = this.time - p.lastHit;
       if (q > 4.2) {
         if (p.hp < 100) p.hp = Math.min(100, p.hp + 60 * dt);
@@ -541,7 +568,7 @@ export class Game {
         p.alive = true;
         p.hp = p.sh = 100;
         p.pend = 0;
-        p.supAt = p.preK = 0;
+        p.resistAt = p.preK = 0;
         p.pri = e.pri;
         p.spe = e.spe;
         p.s.p.set(...e.p);
@@ -555,7 +582,7 @@ export class Game {
         p.s.weapon = e.pri;
         p.spAt = this.now();
         if (p.bot && this.isHost) p.brain.spawn(p.s.p, e.y);
-        if (p.id === this.myId) this.local.spawn(p.s.p, e.y, e.pri, e.spe);
+        if (p.id === this.myId) this.local.spawn(p.s.p, e.y, e.pri, e.spe, e.u);
         else {
           this.avatar(p).revive();
           p.av.setGun(e.pri);
@@ -639,10 +666,14 @@ export class Game {
       }
       case 'sup': {
         const p = P.get(e.id);
-        if (p) p.supAt = this.now();
+        if (p) {
+          p.resist = ULTS[e.u].resist;
+          p.resistAt = this.now() + ULTS[e.u].dur * 1000;
+        }
+        if (e.u === 'strike' && e.p) this.mark(V(...e.p));
         if (p && p.id !== this.myId) {
           this.sound.play('superup', { pos: p.s.p, vol: 1, ref: 10 });
-          p.glowT = 1;
+          p.glowT = Math.max(1, ULTS[e.u].dur);
         }
         break;
       }

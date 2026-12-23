@@ -19,8 +19,8 @@ const PLACES = [
 ];
 
 export class Stage {
-  constructor({ R, world, vm, cam, game, set }) {
-    Object.assign(this, { R, world, vm, cam, game, set });
+  constructor({ R, world, vm, cam, game, set, fx }) {
+    Object.assign(this, { R, world, vm, cam, game, set, fx });
     this.soldiers = new Map();
     this.rack = new THREE.Group();
     R.vmScene.add(this.rack);
@@ -51,12 +51,19 @@ export class Stage {
         const a = (i / 16) * Math.PI * 2,
           f = V(Math.sin(a), 0, Math.cos(a)), // from the soldier to the camera
           r = V().crossVectors(UP, f),
-          free = (o, d, max) => col.ray(o, d, max)?.distance ?? max;
+          free = (o, d, max) => col.ray(o, d, max)?.dist ?? max;
         if (free(eye, f, 6.5) < 6.4) continue;
+        // the floor must be level under the whole line-up and nothing may hide the feet
+        const level = PLACES.filter(([x, z]) => {
+          const o = eye.clone().addScaledVector(r, x).addScaledVector(f, -z),
+            h = col.ray(o, V(0, -1, 0), 1.6);
+          return h && Math.abs(h.point.y - feet.y) < 0.12;
+        }).length;
+        if (free(feet.clone().add(V(0, 0.45, 0)), f, 5) < 4.9) continue;
         const side = Math.min(free(eye, r, 3), free(eye, r.clone().negate(), 3)),
           back = free(eye, f.clone().negate(), 40),
           lit = f.dot(sun.clone().setY(0).normalize());
-        const score = side * 4 + Math.min(back, 28) + (back < 3 ? -20 : 0) + lit * 9;
+        const score = side * 4 + Math.min(back, 28) + (back < 3 ? -20 : 0) + lit * 9 + level * 4;
         if (score > best) {
           best = score;
           this.spot = { feet, f, r };
@@ -115,9 +122,24 @@ export class Stage {
     // turned aside so that the line-up stands right of the menu column
     const wide = innerWidth > 900 ? 0.46 : 0,
       turn = Math.atan(wide * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect),
-      to = feet.clone().add(V(0, lobby ? 1.05 : 1.12, 0)).sub(eye).applyAxisAngle(UP, turn);
+      to = feet
+        .clone()
+        .add(V(0, lobby ? 1.05 : 1.12, 0))
+        .sub(eye)
+        .applyAxisAngle(UP, turn);
     cam.lookAt(eye.add(to));
     cam.updateMatrixWorld();
+    // two lamps from the effects pool: a warm key from the camera side, a cool edge from behind
+    const lamp = (i, side, up, front, c, v) => {
+      const L = this.fx.lights[i];
+      L.l.position.copy(feet).addScaledVector(r, side).addScaledVector(f, front);
+      L.l.position.y += up;
+      L.l.color.setRGB(...c);
+      L.l.distance = 9;
+      L.v = v;
+    };
+    lamp(0, -1.8, 2.6, 2.6, [1, 0.97, 0.92], 26);
+    lamp(1, 1.6, 2.4, -1.9, [0.8, 0.9, 1], 22);
     const cast = guns ? [] : this.cast(screen),
       keep = new Set(cast.map(c => c.key));
     for (const [k, a] of this.soldiers)
@@ -135,7 +157,19 @@ export class Stage {
         drop = Math.max(0, 1 - a.in / 0.22);
       p.y += drop * drop * 2.2; // everyone lands with a thud
       const yaw = Math.atan2(-f.x, -f.z) + (sx ? sx * 0.12 : 0.28);
-      a.update(dt, { p, yaw, pitch: -0.05, vx: 0, vy: 0, vz: 0, grounded: true, crouch: a.in < 0.5 ? smooth(1 - Math.abs(a.in - 0.3) / 0.2) * 0.4 : 0, sliding: 0, sprint: 0, weapon: c.weapon });
+      a.update(dt, {
+        p,
+        yaw,
+        pitch: -0.05,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        grounded: true,
+        crouch: a.in < 0.5 ? smooth(1 - Math.abs(a.in - 0.3) / 0.2) * 0.4 : 0,
+        sliding: 0,
+        sprint: 0,
+        weapon: c.weapon
+      });
       if (c.name) overlay.label(p.clone().add(V(0, 2.12, 0)), c.name, font(700, 15));
     });
   }
@@ -159,7 +193,11 @@ export class Stage {
       len = gun.userData.len;
     gun.position.set(innerWidth > 900 ? 0.215 * wide : 9, 0.02 + (1 - k) * 0.1, -1.25);
     gun.scale.setScalar(Math.min(1.1, (0.5 * Math.min(1, wide / 1.7)) / len) * (0.86 + 0.14 * k));
-    gun.rotation.set(0.1 + this.spin.pitch + Math.sin(this.gunT * 0.6) * 0.04, 1.35 - (1 - k) * 0.8 + this.spin.yaw + Math.sin(this.gunT * 0.35) * 0.35, 0);
+    gun.rotation.set(
+      0.1 + this.spin.pitch + Math.sin(this.gunT * 0.6) * 0.04,
+      1.35 - (1 - k) * 0.8 + this.spin.yaw + Math.sin(this.gunT * 0.35) * 0.35,
+      0
+    );
     this.vm.sun.position.copy(this.world.sun);
     this.vm.sun.intensity = 6;
   }

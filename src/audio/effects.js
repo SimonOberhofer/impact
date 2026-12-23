@@ -270,9 +270,38 @@ export const EFFECTS = {
         Math.sin(6.2832 * (520 * t + 660 * t * t)) * Math.sin((Math.PI * t) / 0.9) * 0.22,
       0.3
     ),
+  /** a round into the vest: slap, thud, a short groan of the plates */
   hurt: () => {
     const l = new LP();
-    return make(0.22, t => Math.tanh((l.go(noise(), 1400) * Math.exp(-t / 0.03) * 3 + ping(t, 110, 0.06, 1.2)) * 1.5), 0.6);
+    return make(
+      0.26,
+      t =>
+        Math.tanh(
+          (noise() * Math.exp(-t / 0.003) * 1.2 +
+            l.go(noise(), 2600 * Math.exp(-t * 16) + 300) * Math.exp(-t / 0.035) * 3.4 +
+            ping(t, 150 - 190 * Math.min(t, 0.3), 0.06, 1.5) +
+            ping(t, 410, 0.02, 0.5)) *
+            1.6
+        ),
+      0.75
+    );
+  },
+  /** the same on the shield: glassy and higher */
+  hurtshield: () => {
+    const l = new LP();
+    return make(
+      0.24,
+      t =>
+        Math.tanh(
+          (noise() * Math.exp(-t / 0.003) * 1.1 +
+            l.go(noise(), 5200) * Math.exp(-t / 0.018) * 1.6 +
+            ping(t, 1240, 0.03, 0.5) +
+            ping(t, 1870, 0.022, 0.4) +
+            ping(t, 175 - 200 * Math.min(t, 0.3), 0.05, 1.2)) *
+            1.5
+        ),
+      0.65
+    );
   },
   step0: () => {
     const l = new LP(),
@@ -326,6 +355,26 @@ export const EFFECTS = {
             1.7
         ),
       0.8
+    );
+  },
+  /** whistle of falling shells */
+  incoming: () =>
+    make(
+      1.2,
+      t =>
+        Math.sin(6.2832 * (1500 * t - 420 * t * t)) * Math.min(1, t * 3) * 0.5 +
+        Math.sin(6.2832 * (1512 * t - 422 * t * t)) * Math.min(1, t * 3) * 0.3,
+      0.32
+    ),
+  /** one step of the healing after a kill */
+  heal: () => make(0.22, t => ping(t, 523, 0.05, 0.5) + ping(t, 784, 0.07, 0.4) + ping(t - 0.03, 1046, 0.06, 0.25), 0.34),
+  /** menu slabs */
+  slab: () => {
+    const l = new LP();
+    return make(
+      0.26,
+      t => Math.tanh((l.go(noise(), 1500 * Math.exp(-t * 14) + 200) * Math.exp(-t / 0.05) * 3.4 + ping(t, 74, 0.05, 1.3)) * 1.4),
+      0.6
     );
   },
   superup: () =>

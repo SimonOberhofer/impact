@@ -1,5 +1,5 @@
 // Peer-to-peer transport. Public relays are used only to swap the WebRTC handshake (encrypted on MQTT, plain PeerJS format on the PeerJS broker); all game traffic is direct.
-const VERSION = 2,
+const VERSION = 3,
   ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
 const BROKERS = [
   ['mqtt', 'wss://broker.emqx.io:8084/mqtt'],
@@ -33,11 +33,11 @@ const b64 = u => {
 async function keys(code) {
   if (!crypto.subtle) {
     let h = 5381;
-    for (const c of 'nachglut' + code) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+    for (const c of 'impact' + code) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
     return { topic: 'x' + h.toString(36), key: null };
   }
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('nachglut-room-' + code))),
-    k = await crypto.subtle.digest('SHA-256', enc.encode('nachglut-key-' + code));
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('impact-room-' + code))),
+    k = await crypto.subtle.digest('SHA-256', enc.encode('impact-key-' + code));
   return {
     topic: [...h.slice(0, 10)].map(b => b.toString(16).padStart(2, '0')).join(''),
     key: await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt', 'decrypt'])
@@ -222,7 +222,7 @@ class PeerBox {
 class Signal {
   constructor(k, me, onMsg) {
     this.k = k;
-    this.base = 'nachglut/' + k.topic + '/';
+    this.base = 'impact/' + k.topic + '/';
     this.seen = new Set();
     this.ch = [];
     const got = async s => {
@@ -409,7 +409,7 @@ export class Net {
         opened(false);
       };
       this._onopen = () => opened(true);
-      say(tr ? 'Neuer Versuch …' : 'Suche den Raum …');
+      say(tr ? 'Trying again' : 'Looking for the room');
       const pend = [];
       this.sig?.close();
       const sig = (this.sig = new Signal(k, 'c' + c, async m => {
@@ -418,7 +418,7 @@ export class Net {
           opened(false);
         } else if (m.t === 'answer' && !answered) {
           answered = true;
-          say('Raum gefunden, verbinde direkt …');
+          say('Room found, connecting');
           try {
             await l.pc.setRemoteDescription(m.d);
             for (const p of pend) l.pc.addIceCandidate(p).catch(() => {});

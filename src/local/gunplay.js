@@ -64,6 +64,7 @@ export const Gunplay = {
       m.addScaledVector(d, -0.35);
       this.fx.smoke(m, V(0, 1, 0), 5, 0.09, 0.9, [0.5, 0.52, 0.55], 0.22);
     } else if (e === 'strike') this.strike();
+    else if (e === 'release' && this.calling) this.callStrike();
     else if (e === 'release') {
       const o = this.cam.position.clone(),
         d = this.dir();
@@ -263,7 +264,7 @@ export const Gunplay = {
     const G = this.G,
       n = G.now();
     if (n - (p.spAt || 0) < 1200) d *= 0.2;
-    if (n - (p.supAt || -1e9) < 1400) d *= 0.4;
+    if (n < (p.resistAt || 0)) d *= p.resist;
     d = Math.round(d);
     if (n - (p.pendT || 0) > 600) p.pend = 0;
     const hp = p.hp + p.sh - (p.pend || 0) - d;

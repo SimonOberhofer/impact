@@ -56,12 +56,14 @@ export class Player {
     this.lastHit = -99;
     this.multi = 0;
     this.lastKill = -99;
-    this.superT = 0;
+    this.resist = 1; // damage scale while an ultimate runs
+    this.resistT = 0;
+    this.heal = null; // steps still to come after a kill
     this.spotT = -9;
   }
   pub() {
-    const { id, name, color, team, bot, alive, k, d, a, score, w, pri, spe } = this;
-    return { id, name, color, team, bot, alive, k, d, a, score, w, pri, spe, p: r3(this.s.p) };
+    const { id, name, color, team, bot, alive, k, d, a, score, w, pri, spe, ult } = this;
+    return { id, name, color, team, bot, alive, k, d, a, score, w, pri, spe, ult, p: r3(this.s.p) };
   }
 }
 export function headOf(s, out = V()) {

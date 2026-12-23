@@ -1,6 +1,6 @@
 // Player settings, kept in localStorage. Unknown or outdated values fall back to the defaults.
 import { COLORS } from './game/player.js';
-import { DEFAULT_LOADOUT, WEAPONS } from './weapons/data.js';
+import { DEFAULT_LOADOUT, ULTS, WEAPONS } from './weapons/data.js';
 import { MAPS } from './maps/index.js';
 import { pick } from './util.js';
 const KEY = 'impact',
@@ -43,6 +43,7 @@ export function loadSettings() {
   for (const k in DEFAULTS) if (typeof raw[k] === typeof DEFAULTS[k]) S[k] = raw[k];
   if (WEAPONS[S.pri]?.slot !== 0) S.pri = DEFAULT_LOADOUT.pri;
   if (WEAPONS[S.spe]?.slot !== 1) S.spe = DEFAULT_LOADOUT.spe;
+  if (!Object.hasOwn(ULTS, S.ult)) S.ult = DEFAULT_LOADOUT.ult;
   if (!COLORS.includes(S.color)) S.color = DEFAULTS.color;
   if (!MAPS.some(m => m.id === S.map)) S.map = '';
   if (S.mode !== 'tdm') S.mode = 'ffa';

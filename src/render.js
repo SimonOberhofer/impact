@@ -53,7 +53,7 @@ class FinalPass extends Pass {
     void main(){vec2 c=v-.5;float r2=dot(c,c);float sd=length(c*vec2(asp,1.)),rimk=scope*smoothstep(.27,.415,sd);float ca=.0012+hurt*.008+flash*.004+kill*.004+rimk*.012;vec2 o=c*r2*ca*8.,w=v-c*rimk*.10;vec3 x;x.r=texture2D(t,w+o).r;x.g=texture2D(t,w).g;x.b=texture2D(t,w-o).b;
      x=clamp(x,0.,40.);x*=expo*(1.+flash*.8);x+=fcol*flash*.12;x=aces(x*1.35);
      x=mix(x,x*x*(3.-2.*x),.22);float l=dot(x,vec3(.3,.59,.11));x=mix(vec3(l),x,1.1-.65*low);x=mix(x,x*vec3(.93,1.,1.05),(1.-l)*.5);
-     x*=1.-r2*.75;float e=smoothstep(.12,.55,r2);x=mix(x,vec3(.62,.05,.02)*(l+.25),e*clamp(hurt*.9+low*.45*(.75+.25*sin(time*7.)),0.,.9));
+     x*=1.-r2*.75;float e=smoothstep(.12,.55,r2);x=mix(x,vec3(.75,.03,.03)*(l+.3),e*clamp(hurt*1.15+low*.45*(.75+.25*sin(time*7.)),0.,.9));
      x=mix(x,x*1.12+vec3(.05),e*kill*.7);
      if(scope>.01){float m=smoothstep(.412,.42,sd);x=mix(x,x*vec3(.93,1.,1.03),scope*(1.-m));float sh=smoothstep(.36,.43,length(c*vec2(asp,1.)-sw));x*=1.-scope*sh*.8;x+=vec3(.10,.16,.2)*scope*smoothstep(.012,.0,abs(sd-.405))*(.35+.65*smoothstep(-.2,.6,dot(normalize(c+1e-4),vec2(-.6,.8))));x=mix(x,vec3(.004),m*scope);x+=vec3(.05,.045,.04)*scope*smoothstep(.006,.0,abs(sd-.424));}
      x=pow(x,vec3(1./2.2));x+=(h(v*917.+fract(time))-.5)*.016;gl_FragColor=vec4(x,1.);}`

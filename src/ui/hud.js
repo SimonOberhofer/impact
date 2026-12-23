@@ -1,6 +1,6 @@
 // The HUD: score, health, ammunition, abilities, kill lines, medals and the kill feed. Canvas parts live in overlay.js.
 import { clamp, damp, esc } from '../util.js';
-import { CAUSE, WEAPONS } from '../weapons/data.js';
+import { CAUSE, ULTS, WEAPONS } from '../weapons/data.js';
 import { TEAMCOL, TEAMNAME } from '../game/player.js';
 import { $, replay } from './dom.js';
 import { icon, iconUrl } from './icons.js';
@@ -20,10 +20,9 @@ export class Hud {
     this.t = 0;
     for (const [id, key, name] of [
       ['ag', 'Q', 'grenade'],
-      ['am', 'E', 'melee'],
-      ['sup', 'F', 'super']
+      ['am', 'E', 'melee']
     ])
-      $(id).innerHTML = `${icon(name)}<kbd>${key}</kbd>`;
+      $(id).innerHTML = icon(name) + `<kbd>${key}</kbd>`;
     this.resize();
   }
   resize() {
@@ -53,6 +52,7 @@ export class Hud {
   // ---------- events
   spawned() {
     this.overlay.dirs = [];
+    this.overlay.vitals.reset();
     $('dead').hidden = true;
   }
   hit(p, d, crit, at, shield) {
@@ -61,8 +61,9 @@ export class Hud {
   mark(k, w) {
     this.overlay.mark(k, w);
   }
-  dmgFrom(p) {
-    this.overlay.dmgFrom(p);
+  /** damage taken; p is where it came from, or null */
+  hurt(d, p) {
+    this.overlay.hurt(d, p);
   }
   /** returns the points, which also charge the super */
   kill(e, v) {
@@ -75,7 +76,8 @@ export class Hud {
     if (e.c) lines.push(['Headshot', 50]);
     if (e.m >= 2) add(MULTI[Math.min(e.m, 6)], 50 * (e.m - 1), 1);
     if (STREAK[e.st]) add(...STREAK[e.st], 1);
-    if (e.w === 'super') add('Ground Zero', 25);
+    if (e.w === 'slam') add('Ground Zero', 25);
+    if (e.w === 'strike') add('Special Delivery', 25);
     if (e.w === 'melee') add('Knockout', 25);
     if (e.w === 'fall') add('Long Way Down', 25);
     if (e.gh) add('Afterlife', 25);
@@ -166,9 +168,9 @@ export class Hud {
       this.cls('points', 'out', this.t - this.ptT > 2.1);
     }
     if (!on || !this.local.it) return;
-    this.vitals(me, dt);
     this.ammo();
     const L = this.local;
+    this.txt('sup', icon(L.ult) + '<kbd>F</kbd>', true);
     this.ability('ag', L.gren);
     this.ability('am', L.mel);
     this.ability('sup', L.sup);
@@ -216,14 +218,6 @@ export class Hud {
     replay($('medal'), 'on' + (big ? ' big' : ''));
     this.sound.play('medal', { vol: big ? 0.7 : 0.45, rate: big ? 1.12 : 1, wet: 0.2, vary: 0 });
   }
-  vitals(me, dt) {
-    this.dsh = damp(this.dsh ?? 100, me.sh, 20, dt);
-    this.dhp = damp(this.dhp ?? 100, me.hp, 20, dt);
-    this.sty('vit', '--s', (this.dsh / 100).toFixed(3));
-    this.sty('vit', '--h', (this.dhp / 100).toFixed(3));
-    this.cls('vit', 'low', me.sh <= 0);
-    this.cls('vit', 'full', me.sh >= 100 && me.hp >= 100);
-  }
   ammo() {
     const L = this.local,
       w = L.w,
@@ -233,7 +227,7 @@ export class Hud {
     this.cls('mag', 'low', it.mag <= w.mag * 0.25);
     this.txt('res', it.res === Infinity ? '' : String(it.res));
     this.txt('wn', w.name);
-    const over = clamp((L.quickT - L.t) / 5, 0, 1);
+    const over = L.driveT > L.t ? (L.driveT - L.t) / ULTS.drive.dur : clamp((L.quickT - L.t) / 5, 0, 1);
     this.cls('ammo', 'over', over > 0);
     this.sty('ovr', '--g', over.toFixed(2));
     const ic = this.icons[L.id];
@@ -243,7 +237,10 @@ export class Hud {
     }
     const other = L.slots
       .filter(s => s && s !== L.id)
-      .map(s => `<div><img src="${this.icons[s] || ''}" alt="${WEAPONS[s].name}"><span>${L.inv[s].mag}${L.inv[s].res === Infinity ? '' : ' / ' + L.inv[s].res}</span></div>`)
+      .map(
+        s =>
+          `<div><img src="${this.icons[s] || ''}" alt="${WEAPONS[s].name}"><span>${L.inv[s].mag}${L.inv[s].res === Infinity ? '' : ' / ' + L.inv[s].res}</span></div>`
+      )
       .join('');
     this.txt('oth', other, true);
   }

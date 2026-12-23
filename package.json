@@ -18,7 +18,6 @@
   },
   "devDependencies": {
     "@fontsource-variable/anybody": "^5.3.1",
-    "@fontsource/barlow": "^5.3.1",
     "prettier": "^3.10.3"
   }
 }

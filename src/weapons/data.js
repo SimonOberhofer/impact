@@ -95,21 +95,29 @@ const inSlot = n => WEAPON_IDS.filter(id => WEAPONS[id].slot === n);
 export const PRIMARY = inSlot(0),
   SPECIAL = inSlot(1),
   HEAVY = 'rpg';
-export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870' };
+export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', ult: 'slam' };
 
 export const ABILITIES = {
   grenade: { name: 'Frag Grenade', cd: 16, dmg: 165, r: 6.2 },
-  melee: { name: 'Melee', cd: 10, dmg: 110, base: 70, range: 3.6 },
-  super: { name: 'Impact', cd: 150, dmg: 400, r: 9.5 }
+  melee: { name: 'Melee', cd: 10, dmg: 110, base: 70, range: 3.6 }
 };
+// Ultimates, one per loadout. cd is the time to charge without kills; `resist` scales damage taken for `dur` seconds.
+export const ULTS = {
+  slam: { name: 'Ground Slam', cd: 150, dmg: 400, r: 9.5, dur: 1.4, resist: 0.4, desc: 'Leap up and crash down. Deadly within nine metres.' },
+  strike: { name: 'Airstrike', cd: 150, dur: 0, resist: 1, range: 70, delay: 1.1, shells: 7, spread: 4.6, desc: 'Seven shells hit the spot you aim at after a second. Roofs protect.' },
+  drive: { name: 'Overdrive', cd: 130, dur: 8, resist: 0.75, speed: 1.2, heal: 22, desc: 'Eight seconds of faster feet and reloads, steady healing and a tougher skin.' }
+};
+/** health given back after a kill, in steps: enough to stay in the fight, not enough to start fresh (200 is full) */
+export const KILL_HEAL = { steps: 3, amount: 30, every: 0.4 };
 /** what can end a life besides the weapons */
-export const CAUSE = { grenade: 'Frag Grenade', melee: 'Melee', super: 'Impact', fall: 'Fall' };
+export const CAUSE = { grenade: 'Frag Grenade', melee: 'Melee', slam: 'Ground Slam', strike: 'Airstrike', fall: 'Fall' };
 /** explosive shots: blast radius, damage, bonus for a direct hit, gravity and size of the hit test */
 export const BLAST = {
   g: { r: ABILITIES.grenade.r, dmg: ABILITIES.grenade.dmg, cause: 'grenade', gravity: 17, reach: 0.5 },
   n: { r: 4.6, dmg: 165, direct: 90, cause: 'm79', gravity: 13, reach: 0.55 },
   r: { r: 7, dmg: 290, cause: 'rpg', gravity: 0, reach: 0.75 },
-  s: { r: ABILITIES.super.r, dmg: ABILITIES.super.dmg, cause: 'super', gravity: 0, reach: 0 }
+  s: { r: ULTS.slam.r, dmg: ULTS.slam.dmg, cause: 'slam', gravity: 0, reach: 0 },
+  a: { r: 5, dmg: 170, cause: 'strike', gravity: 0, reach: 0.6 }
 };
 /** colour of muzzle flash and tracer per ammunition */
 export const FLASHCOL = {

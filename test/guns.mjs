@@ -18,7 +18,10 @@ R.camera.fov=26;R.camera.position.set(0,0,names.length>1?Math.max(2.4,rows*.82):
   write: false,
   format: 'iife'
 });
-fs.writeFileSync('/tmp/g.html', `<body style="margin:0;overflow:hidden"><style>canvas{width:100vw;height:100vh;display:block}</style><script>${r.outputFiles[0].text}</script>`);
+fs.writeFileSync(
+  '/tmp/g.html',
+  `<body style="margin:0;overflow:hidden"><style>canvas{width:100vw;height:100vh;display:block}</style><script>${r.outputFiles[0].text}</script>`
+);
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1500, height: ids.length > 1 ? Math.min(1000, Math.ceil(ids.length / 2) * 250) : 800 } });
 p.on('console', m => /ReadPixels|non-indexed/.test(m.text()) || console.log(m.text().slice(0, 600)));

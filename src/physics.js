@@ -72,8 +72,7 @@ export class Collider {
               out.wall = true;
               out.wn.set(d.x, 0, d.z).normalize();
             }
-          }
-          else if (Math.abs(d.y) < 0.5) {
+          } else if (Math.abs(d.y) < 0.5) {
             out.wall = true;
             out.wn.copy(d);
           }
