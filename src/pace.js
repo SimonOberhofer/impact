@@ -22,7 +22,7 @@ export class Pace {
   }
   /** below this the machine cannot keep up, as opposed to being held back by the limit */
   get slow() {
-    return this.every === 1 ? 48 : Math.min(48, (0.8 * this.rate) / this.every);
+    return this.every === 1 ? 48 : Math.min(48, (0.8 * (this.rate || 60)) / this.every);
   }
   /** called on every refresh; true when it gets a new picture */
   tick(now) {
@@ -31,7 +31,8 @@ export class Pace {
       // the best half second counts, because a busy machine misses refreshes
       const r = (this.ticks * 1000) / (now - this.begun);
       const near = USUAL.reduce((a, b) => (Math.abs(b - r) < Math.abs(a - r) ? b : a));
-      this.rate = Math.max(this.rate, Math.abs(r / near - 1) < 0.04 ? near : Math.round(r));
+      // no monitor is slower than 50: until the machine has shown more, the rate stays unknown
+      if (r > 48) this.rate = Math.max(this.rate, Math.abs(r / near - 1) < 0.04 ? near : Math.round(r));
       this.begun = now;
       this.ticks = 0;
     }

@@ -1534,6 +1534,11 @@ input:not([type='range'], [type='checkbox']):focus {
   gap: 10px;
   max-width: 620px;
 }
+@media (max-height: 820px) {
+  #setl {
+    gap: 4px;
+  }
+}
 #setl label {
   display: grid;
   grid-template-columns: 230px 1fr 56px;
