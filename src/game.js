@@ -18,7 +18,7 @@ import { Replication } from './game/replication.js';
 import { Replay } from './replay.js';
 
 /** events a replay needs besides the positions; blasts and the own shots are noted where they happen */
-const FILMED = new Set(['fire', 'kill', 'dmg', 'slap']);
+const FILMED = new Set(['fire', 'proj', 'kill', 'dmg', 'slap']);
 
 export class Game {
   constructor(ctx) {

@@ -239,7 +239,7 @@ export const Gunplay = {
     this.shake = Math.min(1, this.shake + (heavy ? 0.35 : 0.2));
     this.input.rumble(heavy ? 0.8 : 0.4, 0.5, heavy ? 120 : 70);
     this.predict(t, hit.d, hit.back, c);
-    this.req({ k: 'hit', t: t.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: [d.x, 0.2, d.z] });
+    this.req({ k: 'hit', t: t.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: [d.x, 0.2, d.z], ...this.G.style(this.me) });
   },
   /** steady beam: damage climbs while it stays on somebody and drops off quickly when it slips */
   beam(dt, on) {

@@ -2,26 +2,31 @@
 // so nothing extra goes over the wire.
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
-import { BLADE_CLIPS, WEAPONS, WEAPON_IDS, clipTime } from './weapons/data.js';
-import { FOE, FRIEND, chestOf } from './game/player.js';
+import { BLADE_CLIPS, LAUNCHER, PUNCH, QUICK, WEAPONS, WEAPON_IDS, clipTime } from './weapons/data.js';
+import { FOE, FRIEND, chestOf, headOf, raySeg } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf } from './weapons/clips.js';
 import { eyeHeight } from './physics.js';
 import { CLOSE } from './ui/frame.js';
-import { medals } from './game/medals.js';
-import { worth } from './game/points.js';
+import { MULTI, skill } from './game/medals.js';
+import { show } from './game/points.js';
 
 const EVERY = 1 / 40, // seconds between two pictures
-  LEN = 480, // pictures kept, twelve seconds
+  LEN = 520, // pictures kept, thirteen seconds
   SEATS = 8,
   F = 13, // numbers per player: id + 1, position, velocity, yaw, pitch, crouch, flags, weapon, what the hands do
   ROW = SEATS * F,
   FLAGS = ['grounded', 'sliding', 'sprint', 'ads', 'climb'];
 /** seconds before and after the kill */
 const KILL = { before: 2.2, after: 0.8, longest: 3.6 },
-  BEST = { before: 1.8, after: 0.8, longest: 6.5 };
+  BEST = { before: 1.8, after: 0.8, longest: 8, gap: 4.2 }; // gap: between two kills that belong together
 /** and before a grenade leaves the hand */
 const LEAD = 0.7;
+/** so much of the film is gone through unseen before it starts: a reload or a raised sight is then already on its way */
+const UNSEEN = 3;
+const HUSH = { handle() {} };
+/** longest pause between two bolts of the same pull of a trigger */
+const BOLTS = 0.3;
 /** time slows down towards the last shot and picks up again after it */
 const SLOW = { span: 0.4, rate: 0.3 };
 const pace = (t, kill) => lerp(1, SLOW.rate, smooth(1 - Math.abs(t - kill) / SLOW.span));
@@ -45,6 +50,7 @@ export class Replay {
     this.times = new Float64Array(LEN);
     this.ghosts = new Map();
     this.kick = new Spring(5, 0.6);
+    this.punch = new Spring(5, 0.7);
     this.clip = null;
     this.reset();
   }
@@ -55,7 +61,7 @@ export class Replay {
     this.last = -9;
     this.events = [];
     this.flights = new Map(); // projectile -> its path
-    this.chain = new Map(); // when the running multi-kill of a player began
+    this.runs = new Map(); // player -> the kills of this life that came in quick succession
     this.best = this.next = null; // the best kill so far, and one whose last moments are still being filmed
     this.wait = 0;
   }
@@ -77,13 +83,21 @@ export class Replay {
     const G = this.game,
       at = G.time;
     this.events.push({ at, e });
-    if (e.k !== 'kill' || e.b === e.v) return;
-    if (!(e.m > 1) || !this.chain.has(e.b)) this.chain.set(e.b, Math.min(at, this.thrown(e, at) + BEST.before - LEAD));
-    // somebody falling or an airstrike is nothing to look at through the eyes of the killer
-    if (e.w === 'fall' || e.w === 'strike' || e.gh) return;
-    const score = worth(e);
+    if (e.k === 'kill') this.rate(e, at);
+  }
+  /** is this the best that anybody has done so far? All kills in quick succession count together, each with what it has to show */
+  rate(e, at) {
+    this.runs.delete(e.v);
+    if (e.b === e.v || e.gh) return;
+    const old = this.runs.get(e.b) || [],
+      run = at - old.at(-1)?.at < BEST.gap ? old.filter(k => at - k.at < BEST.longest - BEST.before) : [];
+    run.push({ e, at, from: Math.min(at, this.thrown(e, at) + BEST.before - LEAD) });
+    this.runs.set(e.b, run);
+    // somebody falling or an airstrike is nothing to end on, seen through the eyes of the killer
+    if (e.w === 'fall' || e.w === 'strike') return;
+    const score = run.reduce((n, k) => n + show(k.e), 0);
     if (score < Math.max(this.best?.score ?? 0, this.next?.score ?? 0)) return;
-    this.next = { score, e, kill: at, from: Math.max(this.chain.get(e.b) - BEST.before, at - BEST.longest), to: at + BEST.after };
+    this.next = { score, e, run: run.map(k => k.e), kill: at, from: Math.max(run[0].from - BEST.before, at - BEST.longest), to: at + BEST.after };
   }
   film() {
     const G = this.game,
@@ -114,7 +128,7 @@ export class Replay {
       this.flights.get(q).path.push([t, q.p.clone()]);
     }
     if (this.n % 40 === 0) this.forget(t - LEN * EVERY);
-    if (this.next && t >= this.next.to) this.keep();
+    if (this.next && t >= this.next.to + 0.2) this.keep(); // others arrive a little late
   }
   /** when the grenade of this kill left the hand, Infinity for every other weapon */
   thrown(e, kill) {
@@ -133,20 +147,21 @@ export class Replay {
     this.next = null;
   }
   /** copies a stretch out of the film; null if the killer is not in it */
-  cut({ e, from, to, kill, score = 0 }) {
+  cut({ e, from, to, kill, score = 0, run = [e] }) {
     const at = [];
     for (let i = Math.max(0, this.n - LEN); i < this.n; i++) {
       const t = this.times[i % LEN];
-      if (t >= from - EVERY && t <= to + EVERY) at.push(i % LEN);
+      if (t >= from - UNSEEN && t <= to + 0.3) at.push(i % LEN);
     }
     const data = new Float32Array(at.length * ROW),
       who = new Map(),
       G = this.game;
     at.forEach((i, k) => data.set(this.data.subarray(i * ROW, (i + 1) * ROW), k * ROW));
-    for (const p of G.players.values()) who.set(p.id, { name: p.name, color: p.color, team: p.team });
+    for (const p of G.players.values()) who.set(p.id, { name: p.name, color: p.color, team: p.team, bot: p.bot });
     const clip = {
       e,
       by: e.b,
+      run,
       from,
       to,
       kill,
@@ -154,18 +169,40 @@ export class Replay {
       data,
       who,
       times: at.map(i => this.times[i]),
-      events: this.events.filter(x => x.at >= from && x.at <= to),
+      events: this.events.filter(x => x.at >= from - UNSEEN && x.at <= to),
       flights: [...this.flights.values()].filter(f => f.path.at(-1)[0] >= from && f.path[0][0] <= to),
-      lag: this.lag(e.b)
+      ...this.lag(e.b)
     };
-    return at.length > 8 && who.has(e.b) && this.at(clip, e.b, kill - 0.3, state()) ? clip : null;
+    if (at.length <= 8 || !who.has(e.b) || !this.at(clip, e.b, kill - 0.3, state())) return null;
+    clip.start = this.since(clip, kill - 0.3);
+    clip.from = Math.max(from, clip.start);
+    const by = clip.events.filter(x => x.e.b === e.b || x.e.id === e.b);
+    // when the trigger of a weapon that charges was let go: its bolts leave one after the other
+    clip.pulls = by.filter(x => x.e.k === 'fire' && WEAPONS[x.e.w].charge).map(x => x.at);
+    clip.pulls = clip.pulls.filter((t, i) => !(t - clip.pulls[i - 1] < BOLTS));
+    // the moments in which the aim has to be exact
+    clip.exact = by
+      .filter(({ e: x }) => x.k === 'kill' || x.k === 'proj' || (x.k === 'fire' && !['auto', 'beam'].includes(WEAPONS[x.w].mode)))
+      .map(x => x.at);
+    return clip;
   }
-  /** the killer saw me where I was a moment earlier: one way there, one way back, and the smoothing on both sides */
+  /** since when the killer has been alive without a break */
+  since(c, kill) {
+    const a = state(),
+      b = state();
+    let i = c.times.findIndex(t => t >= kill);
+    this.at(c, c.by, c.times[i], a);
+    while (i > 0 && this.at(c, c.by, c.times[i - 1], b) && a.p.distanceTo(b.p) < 4) (i--, a.p.copy(b.p));
+    return c.times[i];
+  }
+  /** Everybody else arrives here a little late (`late`), while shots and kills are known at once. And the killer saw me where I
+   *  was a moment earlier (`lag`): one way there, one way back, and the smoothing over there */
   lag(by) {
     const G = this.game,
       p = G.players.get(by);
-    if (!p || by === G.myId || (G.isHost && p.bot)) return 0;
-    return clamp((2 * (p.dl || 0) + G.net.rtt(G.isHost ? by : (G.hostId ?? 0))) / 1000, 0, 0.4);
+    if (!p || by === G.myId || (G.isHost && p.bot)) return { late: 0, lag: 0 };
+    const late = Math.min(0.2, (p.dl || 0) / 1000);
+    return { late, lag: Math.min(0.4, late + G.net.rtt(G.isHost ? by : (G.hostId ?? 0)) / 1000) };
   }
 
   // ---------- starting and stopping
@@ -190,7 +227,7 @@ export class Replay {
   play(clip) {
     this.stop();
     this.clip = clip;
-    this.t = clip.from;
+    this.t = clip.start;
     this.age = this.ei = 0;
     this.eye = {
       id: null,
@@ -202,6 +239,12 @@ export class Replay {
       charge: 0,
       range: 99,
       rec: [0, 0],
+      shake: 0,
+      fired: -9,
+      row: 0,
+      quick: -9,
+      full: 1,
+      zoomLag: 1,
       aim: null,
       mv: { vel: V(), grounded: true },
       vm: this.vm,
@@ -213,13 +256,14 @@ export class Replay {
       sun: 1
     };
     this.kick.reset();
+    this.punch.reset();
     this.meshes = [];
     this.vmEvent = this.vm.onEvent;
-    this.vm.onEvent = () => {}; // a punch in the film hits nobody
+    this.vm.onEvent = e => e === 'ammo' && (this.eye.full = 1); // a punch in the film hits nobody
     this.fx.mute = this.sound.mute = true;
     const G = this.game,
       best = clip === this.best;
-    this.game.ui.replay({ best, name: clip.who.get(clip.by).name, weapon: clip.e.w, medals: medals(clip.e).map(m => m[0]) });
+    this.game.ui.replay({ best, name: clip.who.get(clip.by).name, weapon: clip.e.w, medals: this.titles(clip.run) });
     for (const [id, w] of clip.who) {
       if (id === clip.by) continue;
       if (!this.ghosts.has(id)) this.ghosts.set(id, { av: new Avatar(this.world.scene, w.color), s: state() });
@@ -227,6 +271,25 @@ export class Replay {
       this.ghosts.get(id).av.setColor(G.colorOf(p), G.enemy(clip.who.get(clip.by), p) ? FOE : FRIEND);
       this.ghosts.get(id).av.revive();
     }
+    this.warm(clip);
+  }
+  /** what is special about the kills of a clip, the best first */
+  titles(run) {
+    const L = run.flatMap(skill).sort((a, b) => b[1] - a[1]);
+    return [...new Set([MULTI[Math.min(run.length, 6)], ...L.map(m => m[0])])].filter(Boolean);
+  }
+  /** brings hands and weapon to where they were when the film starts */
+  warm(c) {
+    const { vm } = this,
+      { sound } = vm,
+      by = c.events.filter(x => x.at < c.from);
+    vm.sound = HUSH;
+    for (; this.t < c.from; this.t += 1 / 30) {
+      while (by[this.ei]?.at <= this.t) this.hand(by[this.ei++].e);
+      this.look(1 / 30);
+    }
+    vm.sound = sound;
+    this.t = c.from;
   }
   stop() {
     this.wait = 0;
@@ -273,7 +336,7 @@ export class Replay {
       if (there && g.av.debris && g.av.debris.t > 0.6) g.av.revive();
       g.av.update(step, g.s, there);
     }
-    this.fly(c);
+    this.fly(c, step);
     this.look(step);
     this.fx.mute = this.sound.mute = true;
     return true;
@@ -304,7 +367,7 @@ export class Replay {
     return true;
   }
   /** the same, averaged over a few pictures around t: no jitter, and as the film knows the future, no lag either.
-   *  Around the kill it narrows down to what really was, or a quick flick would seem to miss */
+   *  Around kills and single shots it narrows down to what really was, or a quick flick would seem to miss */
   steady(c, id, t, s) {
     if (!this.at(c, id, t, s)) return false;
     const q = (this.probe ||= state()),
@@ -312,7 +375,7 @@ export class Replay {
     let n = 1,
       yaw = 0,
       { pitch, crouch } = s;
-    const wide = 0.025 * clamp(Math.abs(t - c.kill) / 0.25, 0, 1);
+    const wide = 0.025 * clamp(Math.min(...c.exact.map(x => Math.abs(this.t - x)), 9) / 0.25, 0, 1);
     for (const d of [-3, -2, -1, 1, 2, 3]) {
       if (!this.at(c, id, t + d * wide, q) || q.p.distanceTo(s.p) > 2) continue;
       n++;
@@ -328,29 +391,33 @@ export class Replay {
     return true;
   }
   happen(e) {
-    const { fx, sound, vm, game: G, eye: E } = this,
+    const { fx, sound, game: G, eye: E } = this,
       by = this.clip.by,
       g = this.ghosts.get(e.id);
-    if (e.k === 'fire') {
-      if (e.id !== by) {
-        if (!g?.av.g.visible) return;
+    if (e.k === 'boom') G.boomLook(V(...e.p), e.ty);
+    else if (e.k === 'fire' && e.id === by) {
+      const again = this.hand(e), // a later bolt of the same pull
+        w = WEAPONS[e.w],
+        through = E.scoped > 0.5,
+        way = dirFrom(E.s.yaw, E.s.pitch),
+        m = through ? this.cam.position.clone().addScaledVector(way, 0.8) : this.vm.muzzleWorld(this.cam);
+      G.shotFx(m, e, again);
+      if (!through) fx.gunsmoke(m, way, w.shake > 0.8 ? 2.6 : 0.8, Math.min(1, this.vm.fumes / 1.4), this.vm.lit, 1 - 0.45 * E.ads);
+    } else if (e.k === 'fire' || (e.k === 'proj' && LAUNCHER[e.ty])) {
+      if (e.id === by) {
+        this.hand(e);
+        sound.play(LAUNCHER[e.ty], { vol: 1 });
+        fx.smoke(this.vm.muzzleWorld(this.cam), dirFrom(E.s.yaw, E.s.pitch).negate(), 6, 0.5, 0.9);
+      } else if (g?.av.g.visible) {
         g.av.shoot();
-        return G.shotFx(g.av.debris ? chestOf(g.s) : g.av.muzzle(), e);
+        if (e.k === 'fire') G.shotFx(g.av.debris ? chestOf(g.s) : g.av.muzzle(), e);
+        else sound.play(LAUNCHER[e.ty], { pos: g.s.p, vol: 1, ref: 9 });
       }
-      const w = WEAPONS[e.w];
-      if (E.id !== e.w) this.hold(e.w);
-      vm.fire();
-      this.kick.kick(w.kick[0] * 0.35);
-      E.rec[0] += w.kick[0] * 0.012;
-      G.shotFx(E.scoped > 0.5 ? this.cam.position.clone().addScaledVector(dirFrom(E.s.yaw, E.s.pitch), 0.8) : vm.muzzleWorld(this.cam), e);
-    } else if (e.k === 'boom') G.boomLook(V(...e.p), e.ty);
-    else if (e.k === 'slap') {
-      if (e.id !== by) g?.av.punch(e.s);
-      else {
-        if (e.s && E.id !== 'knife') this.hold('knife');
-        vm.play(BLADE_CLIPS[e.s] || 'melee');
-      }
+    } else if (e.k === 'slap') {
+      if (e.id === by) this.hand(e);
+      else g?.av.punch(e.s);
     } else if (e.k === 'dmg') {
+      this.hand(e);
       const v = this.ghosts.get(e.t);
       if (!v) return;
       const dir = V(...e.q),
@@ -362,6 +429,7 @@ export class Replay {
         sound.play(e.c ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: 0.45, wet: 0 });
       }
     } else if (e.k === 'kill') {
+      this.hand(e);
       const v = this.ghosts.get(e.v);
       if (!v) return;
       G.fallApart(v.av, v.s, this.clip.who.get(e.v), e);
@@ -370,10 +438,42 @@ export class Replay {
       sound.play(e.c ? 'critkill' : 'kill', { vol: 0.8, wet: 0.1 });
     }
   }
+  /** the part of an event that the killer has in their hands, the same as in local/gunplay.js. Returns true for one more bolt
+   *  of a pull of the trigger that has already been shown */
+  hand(e) {
+    const { eye: E, vm, clip: c } = this,
+      own = (e.id ?? e.b) === c.by;
+    if (!own) return;
+    if (e.k === 'kill' && e.c) E.quick = this.t + 5;
+    if (e.k === 'dmg' && E.w?.mode === 'beam') E.heat += (2.6 * 60) / E.w.rpm / E.w.rampTime;
+    if (e.k === 'slap') {
+      if (e.s && E.id !== 'knife') this.hold('knife');
+      vm.play(BLADE_CLIPS[e.s] || 'melee');
+    }
+    const id = e.k === 'fire' ? e.w : e.k === 'proj' && LAUNCHER[e.ty];
+    if (!id) return;
+    const w = WEAPONS[id],
+      since = this.t - E.fired;
+    if (E.id !== id) this.hold(id);
+    E.fired = this.t;
+    if (w.charge && since < BOLTS) return true;
+    vm.fire();
+    if (id === 'rpg') E.full = 0;
+    if (c.who.get(c.by).bot) this.kick.kick(w.kick[0] * 0.35); // the recoil of a bot is only for show
+    E.row = since > 0.25 ? 0 : E.row + 1;
+    if (w.steady) E.loose = lerp(1, w.steadyTo, Math.min(1, E.row / w.steady));
+    if (w.mode === 'beam') E.heat -= (1.6 * 60) / w.rpm / w.rampTime;
+    else E.bloom = Math.min(w.bloomMax || 0, E.bloom + (w.bloom || 0));
+    E.shake = Math.min(1, E.shake + 0.24 * w.shake);
+    this.punch.kick(w.shake * -5);
+  }
   hold(id, quiet) {
-    this.eye.id = id;
-    this.eye.w = WEAPONS[id];
-    this.eye.ads = 0;
+    const E = this.eye;
+    if (E.w) E.zoomLag *= lerp(1, E.w.zoom, smooth(E.ads));
+    E.id = id;
+    E.w = WEAPONS[id];
+    E.ads = E.heat = E.bloom = 0;
+    E.loose = 1;
     this.vm.set(id, quiet);
   }
   /** reloads and throws of the killer, as long as they took */
@@ -383,50 +483,71 @@ export class Replay {
       name = actOf(act);
     E.act = act;
     if (!clipOf(E.id, name)) return; // free hands, or something that has no picture of its own
-    this.vm.play(name, clipTime(w, name));
+    const dur = clipTime(w, name),
+      c = this.clip;
+    let i = c.times.findIndex(t => t > this.t + c.late);
+    while (i >= 0 && i < c.times.length && this.at(c, c.by, c.times[i], (this.probe ||= state())) && this.probe.act === act) i++;
+    const took = c.times[i] - c.late - this.t;
+    this.vm.play(name, Math.abs(took - dur * QUICK) < 0.07 ? dur * QUICK : dur);
+  }
+  /** Is the killer going to aim? The film only knows when the sights were halfway up, so it looks as far ahead as that takes */
+  aims(s, w) {
+    const q = (this.probe ||= state()),
+      c = this.clip,
+      ahead = (this.eye.up ? 0.4 : 0.5) * w.ads;
+    return this.at(c, c.by, this.t + c.late + ahead, q) && q.weapon === s.weapon ? q.ads : s.ads;
   }
   /** the camera in the head of the killer, with the weapon in front of it */
   look(dt) {
-    const { eye: E, cam, vm, clip: c } = this,
+    const { eye: E, cam, vm, clip: c, t } = this,
       s = E.s,
-      yaw = s.yaw,
-      pitch = s.pitch,
+      { yaw, pitch } = s,
       u = this.R.final.u;
-    this.steady(c, c.by, this.t, s); // dead in the meantime: the view stays where it was
-    if (E.id === null) Object.assign(E, { dy: 0, dp: 0, act: s.act });
+    this.steady(c, c.by, t + c.late, s); // dead in the meantime: the view stays where it was
+    if (E.id === null) Object.assign(E, { dy: 0, dp: 0 });
     else Object.assign(E, { dy: angDiff(yaw, s.yaw), dp: s.pitch - pitch });
     if (E.id !== s.weapon) this.hold(s.weapon, E.id === null);
     if (E.act !== s.act) this.hands(s.act);
-    const w = E.w;
-    E.ads = clamp(E.ads + ((s.ads ? 1 : -1.25) * dt) / w.ads, 0, 1);
+    const w = E.w,
+      idle = t - E.fired;
+    E.up = this.aims(s, w);
+    E.ads = clamp(E.ads + ((E.up ? 1 : -1.25) * dt) / w.ads, 0, 1);
     E.scoped = w.scoped ? smooth((E.ads - 0.72) / 0.22) : 0;
-    E.rec[0] = damp(E.rec[0], 0, 8, dt);
+    E.bloom = Math.max(0, E.bloom - dt * (w.mode === 'semi' ? 5.5 : 4.2) * (idle > 60 / w.rpm ? 1.4 : 0.4));
+    if (idle > 0.3) E.loose = 1;
+    E.heat = clamp(E.heat - (idle > 0.15 ? dt * 2.5 : 0), 0, 1);
+    this.load(c, w);
     E.mv.vel.copy(s.v);
     E.mv.grounded = s.grounded;
-    const v = this.ghosts.get(c.e.v);
-    E.range = v ? v.s.p.distanceTo(s.p) : 99;
     u.scope.value = E.scoped;
     u.dark.value = w.fullScope ? 1 : 0.9;
     u.sw.value.set(0, 0);
     this.kick.step(dt);
+    this.punch.step(dt);
     cam.position.copy(s.p);
     cam.position.y += eyeHeight(s.crouch);
-    // leaning, bobbing and the wider view of a sprint, as in the match
+    // leaning, bobbing, jolts and the wider view of a sprint, as in the match
     const sin = Math.sin(s.yaw),
       cos = Math.cos(s.yaw),
       side = s.v.x * cos - s.v.z * sin,
       bob = vm.bobA * (1 - E.ads) * 0.0035;
+    E.shake = Math.max(0, E.shake - dt * 2.6);
+    const jolt = (E.shake * E.shake * (this.game.local.set.shake ?? 1)) / Math.max(1, this.R.zoom),
+      n = f => (Math.sin(t * f) * 0.6 + Math.sin(t * f * 1.7 + 2) * 0.4) * jolt;
     E.roll = damp(E.roll, clamp(-side * 0.0022, -0.02, 0.02) + (s.sliding ? 0.045 : 0), 9, dt);
     E.wide = damp(E.wide, s.sprint ? 1 : s.sliding ? 1.4 : 0, 8, dt);
+    E.zoomLag = damp(E.zoomLag, 1, 20, dt);
     cam.rotation.set(
-      clamp(s.pitch + this.kick.x * 0.02 + Math.cos(vm.phase * 2) * bob * 0.5, -1.55, 1.55),
-      s.yaw,
-      E.roll + Math.sin(vm.phase) * bob,
+      clamp(s.pitch + this.kick.x * 0.02 + n(71) * 0.02 + Math.cos(vm.phase * 2) * bob * 0.5, -1.55, 1.55),
+      s.yaw + n(63) * 0.02,
+      E.roll + n(55) * 0.03 + Math.sin(vm.phase) * bob,
       'YXZ'
     );
-    this.R.setFov(lerp(1, w.zoom, smooth(E.ads)) / (1 + 0.07 * E.wide * (1 - E.ads)));
+    const wide = 0.07 * E.wide * (1 - E.ads) + this.punch.x * PUNCH * (1 - 0.5 * E.ads);
+    this.R.setFov((lerp(1, w.zoom, smooth(E.ads)) * E.zoomLag) / (1 + wide));
     cam.updateMatrixWorld();
     this.sound.listener(cam.position, dirFrom(s.yaw, 0));
+    this.sights(c, s, w);
     const rate = 1.1 / Math.max(dt, 0.004);
     vm.update(dt, {
       ads: E.ads,
@@ -440,17 +561,40 @@ export class Replay {
       climb: s.climb,
       dx: clamp(E.dy * rate, -8, 8),
       dy: clamp(E.dp * rate, -8, 8),
-      sun: 1,
+      sun: E.sun,
       sunDir: this.world.sun,
-      over: 0,
-      mag: 1,
-      trigger: false,
-      charge: 0,
+      over: E.quick > t ? 1 : 0,
+      mag: E.full,
+      trigger: idle < 0.1 || E.charge > 0,
+      charge: E.charge / (w.charge || 1),
       hidden: E.scoped > 0.3
     });
   }
+  /** a weapon that charges: the film knows when it is going to fire */
+  load(c, w) {
+    const E = this.eye,
+      { t } = this,
+      at = w.charge ? c.pulls.find(x => x > t && x - t < w.charge) : 0;
+    if (at && !E.charge) this.sound.play('charge', { vol: 0.8, vary: 0, rate: 0.72 / runtime(t, at, c.kill), pos: this.cam.position });
+    E.charge = at ? w.charge - (at - t) : 0;
+    if (at) E.shake = Math.max(E.shake, (0.22 * E.charge) / w.charge);
+  }
+  /** what is under the crosshair, for its colour and for the range finder */
+  sights(c, s, w) {
+    const { eye: E, world, cam } = this,
+      o = cam.position,
+      d = dirFrom(s.yaw, s.pitch),
+      wall = world.col.ray(o, d, 400)?.dist ?? 999,
+      v = this.ghosts.get(c.e.v);
+    let hit = null;
+    if (v?.av.g.visible && !v.av.debris) hit = raySeg(o, d, v.s.p.clone().setY(v.s.p.y + 0.2), headOf(v.s, V()));
+    E.aim = hit && hit.t > 0 && hit.t < wall && hit.dist < 0.35 ? { inR: hit.t < w.r1 * 0.92 } : null;
+    E.range = Math.min(wall, E.aim ? hit.t : 999);
+    E.sun = world.sunAt(o);
+  }
+
   /** grenades and rockets along the paths they took */
-  fly(c) {
+  fly(c, dt) {
     c.flights.forEach((f, i) => {
       const L = f.path,
         m = (this.meshes[i] ||= this.game.projMesh[f.ty].clone());
@@ -463,6 +607,18 @@ export class Replay {
       m.position.lerpVectors(a, b, t1 > t0 ? (this.t - t0) / (t1 - t0) : 1);
       if (f.ty === 'g') m.rotation.set(this.t * 9, this.t * 5, 0);
       else if (t1 > t0) m.lookAt(m.position.clone().sub(b).add(a));
+      if (t1 > t0)
+        this.game.trail(
+          Object.assign(f, {
+            em: f.em || 0,
+            p: m.position,
+            v: b
+              .clone()
+              .sub(a)
+              .divideScalar(t1 - t0)
+          }),
+          dt
+        );
     });
   }
 }

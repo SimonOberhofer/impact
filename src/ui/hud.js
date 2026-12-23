@@ -104,7 +104,17 @@ export class Hud {
       col = p => (p === me ? 'me' : this.game.mode.team ? (p.team === me?.team ? 'al' : 'en') : '');
     const d = document.createElement('div');
     d.className = 'fi' + (v === me || b === me ? ' mine' : '');
-    d.innerHTML = `${b && b !== v ? `<b class="${col(b)}">${esc(b.name)}</b>` : ''}${ic ? `<img src="${ic}" alt="${esc(WEAPONS[e.w]?.name || CAUSE[e.w] || '')}">` : ''}${e.c && e.w !== 'knife' ? icon('headshot') : ''}<b class="${col(v)}">${esc(v.name)}</b>`;
+    // who, how (in the air), with what, how (no scope, headshot), whom
+    d.innerHTML = [
+      b && b !== v && `<b class="${col(b)}">${esc(b.name)}</b>`,
+      e.ai && icon('air'),
+      ic && `<img src="${ic}" alt="${esc(WEAPONS[e.w]?.name || CAUSE[e.w] || '')}">`,
+      e.ns && icon('noscope'),
+      e.c && e.w !== 'knife' && icon('headshot'),
+      `<b class="${col(v)}">${esc(v.name)}</b>`
+    ]
+      .filter(Boolean)
+      .join('');
     $('feed').append(d);
     while ($('feed').children.length > 5) $('feed').firstChild.remove();
     setTimeout(() => d.remove(), 6500);
@@ -147,7 +157,7 @@ export class Hud {
     if (!r) return;
     $('cam').className = r.best ? 'best' : '';
     $('cam').innerHTML = r.best
-      ? `${chip('Play of the Game', 1)}<div><b>${esc(r.name)}</b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 2)].join(', '))}</p><p>${this.skip()}Skip</p></div>`
+      ? `${chip('Play of the Game', 1)}<div><b>${esc(r.name)}</b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 3)].join(', '))}</p><p>${this.skip()}Skip</p></div>`
       : chip('Killcam', 1);
   }
   /** 3, 2, 1, go in the middle of the screen */

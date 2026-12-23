@@ -1,4 +1,4 @@
-// node test/replay.mjs [cam|skip|throw|end] [map]   countdown and killcam (cam), skipping it (skip), a grenade in it (throw), tally, scoreboard and best kill of the round (end), with pictures -> /tmp/r_*.jpg
+// node test/replay.mjs [same|cam|skip|throw|end] [map]   the film of every weapon against the original (same), countdown and killcam (cam), skipping it (skip), a grenade in it (throw), tally, scoreboard and best kill of the round (end), with pictures -> /tmp/r_*.jpg
 import { ok, open, run, solo } from './_page.mjs';
 const { b, p } = await open({
   w: 1440,
@@ -214,6 +214,30 @@ const end = async () => {
     window.__raf = false;
   });
   await get(() => (document.getElementById('board').hidden = true));
+  // ---------- which one is the best
+  const best = await get(() => {
+    const G = NG.game,
+      r = G.replay,
+      [A, B, C] = [...G.players.keys()],
+      t = G.time,
+      out = [],
+      kill = (b, v, more) => r.rate({ k: 'kill', b, v, w: 'm4', ds: 10, ...more }, G.time);
+    const play = f => {
+      r.best = r.next = null;
+      r.runs.clear();
+      G.time = t;
+      f();
+      out.push(`${r.next.e.b}:${r.next.run.length}:${r.titles(r.next.run).join('/')}`);
+    };
+    play(() => (kill(A, B, { w: 'awm', ns: 1, c: 1 }), (G.time += 9), kill(B, C, { st: 8, m: 1 })));
+    play(() => (kill(A, B, { c: 1 }), kill(B, C), (G.time += 2), kill(B, C), (G.time += 2), kill(B, C)));
+    play(() => (kill(A, B), (G.time += 2), kill(B, A), kill(A, C, { gh: 1 }), (G.time += 1), kill(B, C, { ai: 1 })));
+    r.best = r.next = null;
+    r.runs.clear();
+    G.time = t;
+    return [out.join(' '), `${A}:1:No Scope/Headshot ${B}:3:Triple Kill ${B}:2:Double Kill/Airborne`];
+  });
+  ok(best[0] === best[1], 'a no scope beats a plain kill in a long streak, three kills beat a headshot: ' + best[0]);
   // ---------- best kill
   await until('G.replay.best', 40);
   const s = await get(() => {
@@ -239,6 +263,102 @@ const end = async () => {
   await get(() => (window.__raf = false));
   ok(await until('G.phase === "play" && G.wait > 0', 14), 'the next round begins with a countdown');
 };
+/** everything a weapon does, played by me and then compared with the film of it, picture by picture */
+const same = async () => {
+  await solo(p);
+  await run(p, 0.5);
+  const all = await get(() => {
+    const { game: G, local: L, vm, input: I } = NG,
+      r = G.replay,
+      d = 1 / 60,
+      B = [...G.players.values()].find(q => q.bot),
+      out = {},
+      step = () => (NG.world.update(d), NG.step(d, true), NG.hud.draw(d)),
+      look = (eye, dir) => ({
+        dir,
+        fov: NG.R.camera.fov,
+        ads: eye.ads,
+        charge: eye.charge || 0,
+        heat: eye.heat || 0,
+        loose: eye.loose,
+        gun: vm.gun.position.clone(),
+        hands: vm.busy || '',
+        way: vm.main ? vm.main.t / vm.main.dur : 0,
+        bolt: vm.fireC?.t ?? -1
+      });
+    B.brain.update = () => {};
+    G.wait = 0;
+    L.set.killcam = true;
+    for (const id of Object.keys(vm.models)) {
+      const live = [];
+      if (!G.me.alive) G.spawn(G.me);
+      G.me.hp = 100;
+      I.k.clear();
+      L.inv = { ...L.inv, [id]: { mag: 99, res: 99 } };
+      L.slots = [id, null, null, null];
+      L.equip(id);
+      Object.assign(L.it, { mag: id === 'rpg' || id === 'm79' ? 1 : L.w.mag });
+      L.next = 0;
+      let kill = 0;
+      for (let i = 0; i < 300; i++) {
+        const t = i * d;
+        I.k[t < 0.7 ? 'add' : 'delete']('KeyW');
+        I.mb[2] = +(t > 0.9 && t < 2.6);
+        const pull = t > 1.4 && t < 2.5;
+        I.mb[0] = +pull;
+        if (pull && i % 12 === 0) I.edge.add('M0');
+        if (Math.abs(t - 2.8) < d / 2) I.edge.add('KeyR');
+        L.yaw += 0.004;
+        step();
+        live.push({ t: G.time, ...look(L, L.dir()) });
+        if (Math.abs(t - 3.4) < d / 2) kill = G.time;
+      }
+      const e = { k: 'kill', b: G.myId, v: B.id, w: id };
+      r.play(r.cut({ e, kill, from: kill - 3, to: kill + 0.8 }));
+      const o = { aim: 0, fov: 0, ads: 0, charge: 0, heat: 0, loose: 0, gun: 0, way: 0, bolt: 0, hands: 0, n: 0 };
+      while (r.clip) {
+        step();
+        if (!r.clip) break;
+        const f = look(r.eye, L.dir.call({ yaw: r.eye.s.yaw, pitch: r.eye.s.pitch, rec: [0, 0] })),
+          near = live.filter(x => Math.abs(x.t - r.t) < 0.021);
+        if (!near.length) continue;
+        // a picture may be up to one frame off
+        const min = g => Math.min(...near.map(g));
+        o.n++;
+        const aim = (min(x => x.dir.angleTo(f.dir)) * 180) / Math.PI;
+        o.aim = Math.max(o.aim, aim);
+        for (const k of ['fov', 'ads', 'charge', 'heat', 'loose'])
+          o[k] = Math.max(
+            o[k],
+            min(x => Math.abs(x[k] - f[k]))
+          );
+        o.gun = Math.max(
+          o.gun,
+          min(x => x.gun.distanceTo(f.gun))
+        );
+        if (!near.some(x => x.hands === f.hands)) o.hands++;
+        else if (f.hands)
+          o.way = Math.max(
+            o.way,
+            min(x => (x.hands === f.hands ? Math.abs(x.way - f.way) : 9))
+          );
+        o.bolt = Math.max(
+          o.bolt,
+          min(x => Math.abs(x.bolt - f.bolt))
+        );
+      }
+      o.shown = o.n && live.some(x => x.ads === 1 || x.hands) && live.some(x => x.bolt >= 0 || x.hands === 'slash' || x.charge > 0.5);
+      out[id] = o;
+    }
+    return out;
+  });
+  const limit = { aim: 1.6, ads: 0.25, charge: 0.05, heat: 0.1, loose: 0.1, gun: 0.08, bolt: 0.05, hands: 14 };
+  for (const [id, o] of Object.entries(all)) {
+    const bad = Object.keys(limit).filter(k => !(o[k] <= limit[k]));
+    ok(o.shown && !bad.length, `${id}: the film shows what I saw, aim within ${o.aim.toFixed(1)} degrees ${bad.map(k => `${k} ${o[k]}`)}`);
+  }
+};
+if (!part || part === 'same') await same();
 if (!part || part === 'cam') await cam();
 if (!part || part === 'skip') await skipping();
 if (!part || part === 'throw') await throwing();
