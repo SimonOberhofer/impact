@@ -93,7 +93,7 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
   - [ ] Oben mittig zeigen statt alles in der Zeile unter dem Fadenkreuz
   - [ ] Die vielen Medaillen bleiben, auch mehrere pro Kill, zum Beispiel Headshot, Airborne und Afterlife. Es darf ruhig etwas Eye Candy sein.
   - [ ] Namen wie „Nemesis“ verständlich machen
-  - Design: gut gestaltet und von Call of Duty inspiriert, es soll sich natürlich und spaßig anfühlen. Embleme und Sounds machen wir selbst und übernehmen nichts aus Call of Duty.
+  - Design: gut gestaltet und von Call of Duty inspiriert, es soll sich natürlich und spaßig anfühlen. Die Embleme zeichnen wir selbst, Grafiken und Sounds aus Call of Duty übernehmen wir nicht.
 - [ ] **Minimap verbessern**
   - [ ] Umrisse der Umgebung zeigen, damit man Wände und Gebäude erkennt
   - [ ] Größe in den Einstellungen anpassbar
