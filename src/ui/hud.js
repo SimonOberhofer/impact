@@ -69,7 +69,7 @@ export class Hud {
       big = M.some(m => m[2]);
     this.overlay.badge(e.c);
     // the kill itself already says that it was the head
-    if (M.some(m => m[0] !== 'Headshot')) this.sound.play('medal', { vol: big ? 0.7 : 0.4, rate: big ? 1.12 : 1, wet: 0.2, vary: 0, delay: 0.12 });
+    if (M.some(m => m[0] !== 'Headshot')) this.sound.play('medal', { vol: big ? 0.55 : 0.4, rate: big ? 1.12 : 1, wet: 0.2, vary: 0, delay: 0.12 });
     this.award('Eliminated', v.name, worth(e), M);
   }
   /** points under the reticle: what for, whom, and a chip for everything special about it */
@@ -169,7 +169,7 @@ export class Hud {
     replay($('count'), n ? 'on' : 'on go');
     // the music swells for a second and a half and is loudest at the start
     if (n === 2) this.swell = this.sound.tune('start', this.game.wait - 1.47);
-    if (n || !this.swell) this.sound.play(n ? 'beep' : 'start', { vol: 0.8, vary: 0, wet: 0.1 });
+    if (n || !this.swell) this.sound.play(n ? 'beep' : 'start', { vol: n ? 0.8 : 0.6, vary: 0, wet: 0.1 });
     if (!n) this.swell = false;
   }
   /** no points and medals on top of the final scoreboard */

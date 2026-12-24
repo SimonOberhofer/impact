@@ -106,7 +106,7 @@ export const Projectiles = {
             q.v.addScaledVector(h.normal, -1.42 * vn).multiplyScalar(0.72);
             if (q.fuse < 0) q.fuse = 0.7;
             if (Math.abs(vn) > 2) {
-              this.sound.play(surfaceOf(this.world.theme, h.mat) === 'metal' ? 'bouncemetal' : 'bounce', { pos: q.p, vol: 0.6 });
+              this.sound.play(surfaceOf(this.world.theme, h.mat) === 'metal' ? 'bouncemetal' : 'bounce', { pos: q.p, vol: 0.9 });
               this.fx.sparks(q.p, h.normal, 4, [3, 2.6, 2], 3);
             }
           }

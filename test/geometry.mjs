@@ -8,6 +8,7 @@ import { HAND, geos } from '../src/avatar/body.js';
 import { BONES, FORE, INVERSE } from '../src/avatar/skeleton.js';
 import { MAPS } from '../src/maps/index.js';
 import { buildMap } from '../src/mapkit.js';
+import { LANDS } from '../src/backdrop.js';
 let bad = 0;
 const check = (name, g) => {
   const n = g.attributes.normal,
@@ -77,5 +78,6 @@ for (const far of [false, true]) {
     if (reach['fa' + s] > -0.01 || reach['hd' + s + 1] < WRIST.z * HAND + 0.02) (bad++, console.log('FAIL gap at the wrist', s, far));
 }
 for (const m of MAPS) for (const [k, g] of Object.entries(buildMap(m).visual)) check(m.id + ' ' + k, g);
+for (const k in LANDS) check('horizon ' + k, LANDS[k]());
 console.log(bad ? bad + ' broken places' : 'ok   all normals fine, no weapon flickers');
 process.exit(bad ? 1 : 0);

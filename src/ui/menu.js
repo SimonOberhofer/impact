@@ -55,7 +55,7 @@ export class Menu {
     $('title').addEventListener('pointerdown', e => {
       this.title.hit(e.clientX, e.clientY, 1.5);
       this.sound.init();
-      this.sound.play('hit', { vol: 0.7 });
+      this.sound.play('hit', { vol: 0.45 });
     });
     $('title').addEventListener('pointermove', e => this.title.hit(e.clientX, e.clientY, 0.05));
     addEventListener('keydown', e => this.keys(e));

@@ -7,17 +7,17 @@ import { bank } from './recorded.js';
 /** see bank() in recorded.js. After a change: node recordings.mjs <folder with the recordings> */
 export const MOVES = {
   stepstone: [4, 0.16, 0.78], // shoes on concrete
-  stepwood: [4, 0.16, 0.73], // shoes on parquet
-  stepsoft: [4, 0.2, 0.76], // grass
-  stepmetal: [4, 0.18, 0.28], // a metal sheet
+  stepwood: [4, 0.16, 0.95], // shoes on parquet
+  stepsoft: [4, 0.2, 0.58], // grass
+  stepmetal: [4, 0.18, 0.4], // a metal sheet
   onstone: [3, 0.18, 0.8], // breaking rock over a dull knock
-  onmetal: [3, 0.24, 0.76],
+  onmetal: [3, 0.24, 0.68],
   onwood: [3, 0.18, 0.82],
-  onsoft: [3, 0.18, 0.81], // sand over a dull knock
+  onsoft: [3, 0.18, 0.6], // sand over a dull knock
   onglass: [3, 0.22, 0.73],
   onwater: [3, 0.3, 0.79],
   pad: [1, 0.42, 0.68], // compressed air and a blow on wood
-  stepwater: [4, 0.34, 0.6], // shoes in shallow water
+  stepwater: [4, 0.34, 0.24], // shoes in shallow water
   splash: [1, 0.66, 0.8] // something big falls into it
 };
 export const MOVEMENT = bank(DATA, MOVES);

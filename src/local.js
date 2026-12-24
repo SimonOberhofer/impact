@@ -547,7 +547,7 @@ export class Local {
       shield = e.sh > 0;
     this.hurtV = Math.min(1, Math.max(this.hurtV, 0.35) + e.d / 100);
     this.shake = Math.min(1, this.shake + 0.1 + e.d / 200);
-    this.sound.play(shield ? 'hurtshield' : 'hurt', { vol: clamp(0.6 + e.d / 120, 0, 1.2), wet: 0, vary: 0.06 });
+    this.sound.play(shield ? 'hurtshield' : 'hurt', { vol: clamp(0.8 + e.d / 120, 0, 1.3), wet: 0, vary: 0.06 });
     if (e.br) this.sound.play('shieldbreak', { vol: 1, wet: 0.1 });
     this.hud.hurt(e.d, b && b !== this.me ? b.s.p : null);
     this.recT[0] += rnd(0.5, 1) * D * k;

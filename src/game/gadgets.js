@@ -264,7 +264,7 @@ export const GADGET_EVENTS = {
     const g = this.gadgets.get(e.i);
     if (!g) return;
     g.tgt = this.players.get(e.t) || null;
-    if (g.tgt) this.sound.play('beep', { pos: g.s.p, vol: 0.5, rate: 1.9, quiet: 40 });
+    if (g.tgt) this.sound.play('beep', { pos: g.s.p, vol: 1, rate: 1.9, quiet: 40, ref: 10 });
   },
   gf(e) {
     const g = this.gadgets.get(e.i);

@@ -75,6 +75,24 @@ const LOUD = {
   spin: -28,
   dry: -24
 };
+/** corrections by hand for single movements, in dB: in the game they stood out of their reload or got lost in it */
+const TRIM = {
+  ak: { magout: -4, magin: -4, boltback: -3 },
+  fal: { magout: -4, magin: -4, boltback: -3 },
+  mp5: { magout: 4, magin: 0, boltback: -2, boltfwd: 4 },
+  vector: { magout: 3, boltback: -1, boltfwd: 3 },
+  m249: { boltback: -4 },
+  aa12: { boltback: -4 },
+  awm: { magin: -3, cylopen: 2 },
+  r870: { pump1: -3, pump2: 2 },
+  lever: { shell: 3, levershut: 2 },
+  python: { cylopen: 4, cylclose: 3 },
+  m79: { cylopen: 2 },
+  rpg: { magin: -5 },
+  fusion: { cylopen: 2, magout: 3 },
+  beam: { cylopen: 3, magout: 3, magin: -2 },
+  all: { dry: 6 }
+};
 /** a light magazine that clicks in, a bolt that snaps shut by itself */
 const stanag = speed => ({ magout: [speed, 'stanagOut'], magin: [speed, 'stanagIn'], boltback: [speed, 'rifleBack'], boltfwd: [speed, 'rifleShut'] });
 /** a steel magazine: hooked in at the front, then swung back until it locks */
@@ -138,8 +156,7 @@ for (const w in WEAPON)
         layers = parts.map(p => (Array.isArray(p) ? p : [p, 0, 1])).map(([c, at, v]) => [cut(c), Math.round(at * speed * SR), v]),
         b = new Float32Array(Math.max(...layers.map(([x, at]) => at + x.length)));
       for (const [x, at, v] of layers) for (let i = 0; i < x.length; i++) b[at + i] += x[i] * v;
-      // the MP5 is the smallest of them
-      level(b, Math.pow(10, (LOUD[n] - (w === 'mp5' ? 2 : 0)) / 20), 0.05 * speed);
+      level(b, Math.pow(10, (LOUD[n] + (TRIM[w]?.[n] || 0)) / 20), 0.05 * speed);
       b.speed = speed;
       return b;
     };

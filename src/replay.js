@@ -433,7 +433,7 @@ export class Replay {
       fx.blood(chestOf(v.s), dir, e.c, sh);
       if (e.b === by) {
         G.local.hud.mark(e.c ? 'crit' : sh ? 'shield' : 'body', clamp(e.d / 90, 0.25, 1));
-        sound.play(e.c ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: 0.45, wet: 0 });
+        sound.play(e.c ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: e.c ? 0.45 : 0.3, wet: 0 });
       }
     } else if (e.k === 'kill') {
       this.hand(e);
