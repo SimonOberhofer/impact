@@ -388,6 +388,21 @@ const out = await p.evaluate(() => {
   });
   L.id = 'm4';
   ok(loaded.length === 6 && L.gren === 1, 'every weapon is loaded at the start of a life: ' + loaded);
+  // nobody starts a life with the face to a wall
+  const eye = s => s.p.clone().setY(s.p.y + 1.6),
+    ahead = NG.world.map.spawns.map(s => {
+      const y = NG.world.outlook(s);
+      return NG.world.col.ray(eye(s), eye(s).set(-Math.sin(y), 0, -Math.cos(y)), 50)?.dist ?? 50;
+    });
+  ok(Math.min(...ahead) > 4, 'room in front of every spawn: ' + ahead.map(Math.round));
+  // random maps: none of the last few comes again
+  G.played = [];
+  for (let i = 0; i < 40; i++) {
+    const L = G.fitting();
+    G.played.unshift(L[Math.floor(Math.random() * L.length)]);
+  }
+  const again = Math.min(...G.played.map((id, i) => G.played.indexOf(id, i + 1) - i).filter(n => n > 0));
+  ok(again > 3 && new Set(G.played).size > 5, 'rounds until a map comes again: ' + again);
   G.strike(me, home);
   G.emit({ k: 'lobby' });
   ok(!G.strikes.length && !G.beacons.length && !G.projs.length, 'no shells left when the match is over');

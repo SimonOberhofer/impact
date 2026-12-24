@@ -3,16 +3,17 @@ import { clamp, pick } from '../util.js';
 import { MAPS } from '../maps/index.js';
 
 export const Vote = {
-  /** maps that suit the head count, without the one just played; all others if too few of them do */
-  fitting(not) {
+  /** maps that suit the head count, all of them if too few do, without the half that was played last */
+  fitting() {
     const n = this.players.size,
-      other = MAPS.filter(m => m.id !== not),
-      fit = other.filter(m => n >= m.players[0] && n <= m.players[1]);
-    return (fit.length ? fit : other).map(m => m.id);
+      fit = MAPS.filter(m => n >= m.players[0] && n <= m.players[1]),
+      from = (fit.length > 1 ? fit : MAPS).map(m => m.id),
+      last = this.played.filter(id => from.includes(id)).slice(0, from.length >> 1);
+    return from.filter(id => !last.includes(id));
   },
   openVote() {
-    const fit = this.fitting(this.played),
-      rest = MAPS.map(m => m.id).filter(id => id !== this.played && !fit.includes(id)),
+    const fit = this.fitting(),
+      rest = MAPS.map(m => m.id).filter(id => id !== this.played[0] && !fit.includes(id)),
       take = L => L.splice(Math.floor(Math.random() * L.length), 1)[0];
     this.emit({ k: 'vote', m: [0, 1, 2].map(() => take(fit.length ? fit : rest)), by: {} });
   },

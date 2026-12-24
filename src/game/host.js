@@ -3,6 +3,7 @@ import { V, clamp, rnd, pick } from '../util.js';
 import { WEAPONS, BLADE_CLIPS, BLAST, LATE, REGEN, STREAKS, TIERS, punch } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
+import { MAPS } from '../maps/index.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
 import { ranking } from './points.js';
 import { COLORS, MODES, Player, chestOf, limitFor, r2, r3 } from './player.js';
@@ -175,8 +176,8 @@ export const Host = {
     if (this.cfg.anyMode) this.cfg.mode = pick(Object.keys(MODES).filter(m => m !== this.playedMode));
     this.playedMode = this.cfg.mode;
     this.fillBots(); // evens out the teams, so the mode has to be known
-    if (this.cfg.rot) this.cfg.map = this.cfg.rot === 2 && this.vote ? this.countVotes() : pick(this.fitting(this.played));
-    this.played = this.cfg.map;
+    if (this.cfg.rot) this.cfg.map = this.cfg.rot === 2 && this.vote ? this.countVotes() : pick(this.fitting());
+    this.played = [this.cfg.map, ...this.played].slice(0, MAPS.length);
     if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);
     for (const p of this.players.values()) {
       Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, dry: 0, readyAt: 0 }); // the event below clears the rest
@@ -384,14 +385,13 @@ export const Host = {
     return best;
   },
   spawn(p) {
-    const s = this.spawnPoint(p),
-      yaw = Math.atan2(s.p.x, s.p.z); // facing the middle
+    const s = this.spawnPoint(p);
     p.hp = p.sh = 100;
     p.alive = true;
     p.dmgBy.clear();
     p.driveT = 0;
     p.crated = false;
-    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(yaw), ...this.gear(p) });
+    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(this.world.outlook(s)), ...this.gear(p) });
   },
   /** health first, what is left goes into the shield */
   mend(p, n) {

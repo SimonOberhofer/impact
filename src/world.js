@@ -6,7 +6,7 @@ import { MAPS, LIGHT } from './maps/index.js';
 import { Surfaces, NOISE } from './surfaces.js';
 import { Backdrop } from './backdrop.js';
 import { Collider } from './physics.js';
-import { V } from './util.js';
+import { V, dirFrom } from './util.js';
 import { surfaceOf } from './theme.js';
 const DOWN = V(0, -1, 0);
 
@@ -243,6 +243,14 @@ export class World {
   }
   sunAt(p) {
     return this.col.ray(p, this.sun, 90) ? 0 : 1;
+  }
+  /** where to look from a spawn point: the way the map says, or past a wall in front of it to where the view is open */
+  outlook({ p, yaw }) {
+    const eye = V(p.x, p.y + 1.64, p.z),
+      far = a => this.col.ray(eye, dirFrom(a, 0), 25)?.dist ?? 25,
+      open = a => (far(a - 0.3) + far(a) + far(a + 0.3)) / 3 + 8 * Math.cos(a - yaw),
+      ways = Array.from({ length: 16 }, (_, i) => yaw + (i * Math.PI) / 8);
+    return ways.reduce((best, a) => (open(a) > open(best) ? a : best));
   }
   /** what the ground under these feet is made of */
   ground(p) {
