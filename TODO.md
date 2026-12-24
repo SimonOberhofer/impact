@@ -33,6 +33,7 @@ _Gerade leer._
 - [ ] **Mehr Maps** (bisher 15)
 - [ ] **Schießstand:** eine kleine Map mit Zielen, um jede Waffe allein zu testen. Hilft auch beim Balancen und bei den Sounds.
 - [ ] **Mehr Leben auf den Maps:** zum Beispiel ein fahrender Zug auf Terminal, zerbrechendes Glas oder explosive Fässer
+- [ ] **Map-Ereignisse:** einmal pro Match passiert etwas, zum Beispiel fällt auf Terminal der Strom aus oder auf Ferry kommt Seegang auf
 
 ### Waffen und Ausrüstung
 
@@ -52,15 +53,22 @@ _Gerade leer._
   - [ ] Wandernde Zone wie Hardpoint
   - [ ] Search and Destroy, ohne Respawn
   - [ ] Infected
+- [ ] **1-gegen-1-Turnier:** alle in der Lobby spielen kurze Duelle, die anderen schauen zu, bis einer übrig ist
 - [ ] **Verrückte Runden:** optionale Modifikatoren in der Lobby, zum Beispiel wenig Schwerkraft, nur Kopfschüsse, alle mit Revolver oder doppeltes Tempo
 
 ### Im Match
 
 - [ ] **Ping-System:** mit einer Taste Gegner oder Orte für das eigene Team markieren
+- [ ] **Bots verbessern**, zum Beispiel mit Charakter: einer campt, einer rusht, einer wirft ständig Granaten
+- [ ] **Dynamische Musik:** wird es am Ende knapp, zieht die Musik an
 
 ### Match-Ende
 
+Gehört zusammen und wird am besten in einem Zug gebaut.
+
+- [ ] **Final Kill:** endet ein Match mit einem Kill, läuft er kurz in Zeitlupe, bevor das Podium kommt
 - [ ] **Podium** mit den besten drei in Siegerpose, dort, wo jetzt nur Timer und Scoreboard stehen
+- [ ] **Awards am Podium:** kleine Titel wie „Meiste Headshots“, „Weitester Kill“ oder „Am öftesten runtergefallen“, damit jeder etwas abbekommt
 - [ ] **Play of the Game epischer machen**, aber nicht kitschig oder überladen
 
 ### Animationen
