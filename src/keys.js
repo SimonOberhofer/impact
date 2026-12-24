@@ -17,35 +17,40 @@ export const ACTIONS = {
   reload: ['Reload', 'KeyR', '', 'P2'],
   melee: ['Melee, pulls you in', 'KeyV', '', 'P5'],
   grenade: ['Frag grenade', 'KeyQ', 'KeyG', 'P4'],
-  streak1: ['Streak for 3 kills', 'Digit1', '', ''],
-  streak2: ['Streak for 6 kills', 'Digit2', '', ''],
-  streak3: ['Streak for 9 kills', 'Digit3', '', ''],
+  primary: ['Primary weapon', 'Digit1', '', ''],
+  special: ['Special weapon', 'Digit2', '', ''],
+  heavy: ['Heavy weapon', 'Digit3', '', 'P15'],
+  streak1: ['Streak for 3 kills', 'Digit4', '', ''],
+  streak2: ['Streak for 6 kills', 'Digit5', '', ''],
+  streak3: ['Streak for 9 kills', 'Digit6', '', ''],
   super: ['Use streak', '', '', 'P4+P5'],
   streak: ['Choose streak', '', '', 'P11'],
-  primary: ['Primary weapon', 'KeyE', '', ''],
-  special: ['Special weapon', 'KeyF', '', ''],
-  knife: ['Knife', 'KeyZ', '', 'P14'],
-  heavy: ['Heavy weapon', 'Digit4', '', 'P15'],
+  knife: ['Knife', 'KeyF', '', 'P14'],
   next: ['Next weapon', 'WD', '', 'P3'],
   prev: ['Previous weapon', 'WU', '', ''],
-  inspect: ['Inspect weapon', 'KeyX', '', 'P12'],
+  inspect: ['Inspect weapon', 'KeyZ', '', 'P12'],
   loadout: ['Loadout', 'Digit7', '', 'P13'],
   score: ['Scoreboard', 'Tab', '', 'P8'],
   chat: ['Chat', 'KeyT', 'Enter', '']
 };
 /** the actions that draw a weapon, in the order of Local.slots */
 export const SLOTS = ['primary', 'special', 'knife', 'heavy'];
-/** one key per streak, by tier; after the match they vote for the next map */
+/** one key per streak, by tier */
 export const CASTS = ['streak1', 'streak2', 'streak3'];
+/** 1, 2 and 3 vote for the next map */
+export const VOTES = ['primary', 'special', 'heavy'];
 /** a controller has too few buttons for that: one uses the streak, the other goes to the next one that is ready */
 export const PAD_ONLY = ['super', 'streak'];
-/** version of the defaults, and what the keyboard had before: weapons on 1 to 3, streaks on F and E */
-export const KEYSET = 2;
-const BEFORE = { primary: 'Digit1', special: 'Digit2', knife: 'Digit3' };
-/** keys saved with the defaults of before: whatever the player has not changed moves to where it is now */
-export function moveKeys(own) {
+/** version of the defaults, and what the earlier ones had on the keyboard */
+export const KEYSET = 3;
+const BEFORE = {
+  1: { primary: 'Digit1', special: 'Digit2', knife: 'Digit3', heavy: 'Digit4', inspect: 'KeyX' },
+  2: { primary: 'KeyE', special: 'KeyF', knife: 'KeyZ', heavy: 'Digit4', inspect: 'KeyX', streak1: 'Digit1', streak2: 'Digit2', streak3: 'Digit3' }
+};
+/** keys saved with the defaults of an earlier version: whatever the player has not changed moves to where it is now */
+export function moveKeys(own, version = 1) {
   for (const a in own) {
-    if (own[a][0] === BEFORE[a]) own[a][0] = ACTIONS[a][1];
+    if (own[a][0] === BEFORE[version]?.[a]) own[a][0] = ACTIONS[a][1];
     if (PAD_ONLY.includes(a)) own[a] = ['', '', own[a][2]];
   }
 }

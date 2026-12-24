@@ -40,9 +40,9 @@ await p.evaluate(() => {
 const key = k => run(p, 1 / 60, `NG.input.edge.add('${k}')`, false),
   get = js => p.evaluate(js);
 await get('setup(1.9, true)');
-await key('KeyZ');
+await key('KeyF');
 await run(p, 0.9, '', false);
-ok((await get('NG.local.id')) === 'knife', '3 draws the knife');
+ok((await get('NG.local.id')) === 'knife', 'F draws the knife');
 await key('M0');
 await run(p, 0.45, '', false);
 ok((await get('left()')) === 130, 'a slash takes 70: ' + (await get('left()')));
@@ -78,22 +78,30 @@ ok((await get('left()')) === 200, 'nothing happens out of reach');
 await run(p, 0.1, `NG.input.edge.add('KeyV')`, false);
 ok((await get('NG.vm.busy')) === 'melee', 'V still hits with the fist: ' + (await get('NG.vm.busy')));
 await run(p, 1.2, '', false);
-await key('KeyX');
+await key('KeyZ');
 await run(p, 1.5);
-ok((await get('NG.vm.busy')) === 'inspect', 'X looks at the knife');
+ok((await get('NG.vm.busy')) === 'inspect', 'the key next to X looks at the knife');
 if (out) await p.screenshot({ path: out.replace('.jpg', '2.jpg'), type: 'jpeg', quality: 88 });
 await key('M0');
 await run(p, 0.05, '', false);
 ok(/slash/.test(await get('NG.vm.busy')), 'a slash cuts the inspection short');
 await run(p, 0.6, '', false);
-await key('KeyE');
+await key('Digit1');
 await run(p, 0.6, '', false);
-ok(await get('NG.local.id === NG.local.slots[0]'), 'and E goes back to the rifle');
+ok(await get('NG.local.id === NG.local.slots[0]'), 'and 1 goes back to the rifle');
+const wheel = [];
+for (const k of ['WD', 'WD', 'WU', 'KeyF', 'WD', 'KeyF', 'WU']) {
+  await key(k);
+  await run(p, 0.6, '', false);
+  wheel.push(await get('NG.local.id === "knife" ? "knife" : NG.local.slots.indexOf(NG.local.id)'));
+}
+ok(wheel.join() === '1,0,1,knife,1,knife,1', 'the wheel passes over the knife and leads back from it: ' + wheel);
+ok(!/knife/i.test(await get(`document.getElementById('oth').innerHTML`)), 'and the list of weapons does not show it');
 // how fast it runs
 const pace = {};
 for (const [k, id] of [
-  ['KeyZ', 'knife'],
-  ['KeyE', 'm4']
+  ['KeyF', 'knife'],
+  ['Digit1', 'm4']
 ]) {
   await get('setup(20, true); NG.local.mv.pos.set(10, 0.05, 6); NG.input.mb[0] = false');
   await key(k);

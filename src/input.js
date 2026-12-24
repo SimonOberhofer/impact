@@ -1,5 +1,5 @@
 import { clamp } from './util.js';
-import { CASTS, Keys, SLOTS, VOTE_PAD } from './keys.js';
+import { CASTS, Keys, SLOTS, VOTES, VOTE_PAD } from './keys.js';
 /** Keyboard, mouse and gamepad folded into one per-frame state. */
 export class Input {
   constructor(canvas, set) {
@@ -116,12 +116,11 @@ export class Input {
     return c ? 'Press ' + this.keys.name(c) : 'No key set';
   }
   voteHint(i) {
-    return this.usingPad ? this.keys.kbd(VOTE_PAD[i]) : this.hint(CASTS[i]);
+    return this.usingPad ? this.keys.kbd(VOTE_PAD[i]) : this.hint(VOTES[i]);
   }
   poll() {
     const d = a => this.held(a),
       e = a => this.hit(a),
-      cast = CASTS.findIndex(e),
       o = {
         x: d('right') - d('left'),
         z: d('back') - d('forward'),
@@ -139,12 +138,12 @@ export class Input {
         grenadeEdge: e('grenade'),
         super: false, // these two only for the controller
         streak: false,
-        cast,
+        cast: CASTS.findIndex(e),
         inspect: e('inspect'),
         chat: e('chat'),
         loadout: e('loadout'),
         slot: SLOTS.findIndex(e),
-        vote: cast,
+        vote: VOTES.findIndex(e),
         swap: e('next') - e('prev'),
         score: d('score'),
         lx: this.dx,

@@ -63,7 +63,7 @@ export function loadSettings() {
   S.keys = Object.fromEntries(
     Object.entries(S.keys || {}).filter(([a, L]) => Object.hasOwn(ACTIONS, a) && Array.isArray(L) && L.length === 3 && L.every(fits))
   );
-  if (raw.keyset !== KEYSET) moveKeys(S.keys);
+  if (raw.keyset !== KEYSET) moveKeys(S.keys, raw.keyset);
   S.keyset = KEYSET;
   S.labels = Object.fromEntries(Object.entries(S.labels || {}).filter(([, c]) => typeof c === 'string' && [...c].length === 1));
   S.named = !!S.name.trim(); // chosen by the player, not by us

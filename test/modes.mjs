@@ -55,7 +55,7 @@ const gun = async () => {
     check(B.score === 0 && me.score === 2 && L.id === 'r870', 'melee sends the victim one back');
     G.spawn(B);
     check(B.brain.w === 'mp5', 'the victim comes back with the weapon before: ' + B.brain.w);
-    NG.input.edge.add('Digit2');
+    NG.input.edge.add('Digit5');
     NG.input.edge.add('KeyQ');
     run(0.2);
     check(!me.need.length && !L.tied, 'neither streaks nor grenades');

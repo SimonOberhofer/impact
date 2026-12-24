@@ -223,8 +223,9 @@ export class Local {
     const free = !act || this.vm.busy === 'prime'; // what is only in the hand can be put away again
     if (free && I.slot >= 0) this.equip(this.slots[I.slot]);
     else if (free && I.swap) {
-      const L = this.slots.filter(Boolean);
-      this.equip(L[(L.indexOf(this.id) + (I.swap > 0 ? 1 : -1) + L.length) % L.length]);
+      // the knife has its own key; from there the wheel leads back to what was in hand before
+      const L = this.slots.filter(s => s && s !== 'knife');
+      this.equip(this.id === 'knife' ? this.lastId : L[(L.indexOf(this.id) + (I.swap > 0 ? 1 : -1) + L.length) % L.length]);
     }
     const w = this.w,
       it = this.it,

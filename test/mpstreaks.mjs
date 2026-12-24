@@ -54,7 +54,7 @@ await kill(3);
 await C.waitForFunction(() => NG.game.me.got[0] === 'uav', null, { timeout: 5000 })
   .then(() => ok(1, 'three kills bring the guest its UAV'))
   .catch(() => ok(0, 'three kills bring the guest its UAV'));
-await C.evaluate(() => NG.input.edge.add('Digit1'));
+await C.evaluate(() => NG.input.edge.add('Digit4'));
 await C.waitForTimeout(700);
 ok((await C.evaluate(() => NG.game.radarOf(NG.game.me))) === 'uav' && (await C.evaluate(() => !NG.game.me.got[0])), 'and the key uses it');
 ok(await H.evaluate(id => NG.game.radarOf(NG.game.players.get(id)) === 'uav' && !NG.game.players.get(id).got[0], id), 'the host agrees');
@@ -72,7 +72,7 @@ await C.evaluate(() => {
       }
 });
 await C.waitForTimeout(600);
-await C.evaluate(() => NG.input.edge.add('Digit3'));
+await C.evaluate(() => NG.input.edge.add('Digit6'));
 await C.waitForTimeout(1800);
 const sentry = p => p.evaluate(() => [...NG.game.gadgets.values()].map(g => [g.id, g.y, g.owner.name, ...g.s.p.toArray().map(Math.round)]).join());
 const [a, b] = [await sentry(H), await sentry(C)];

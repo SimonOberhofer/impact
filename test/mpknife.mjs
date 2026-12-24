@@ -28,7 +28,7 @@ await C.evaluate(
     NG.local.mv.reset(NG.game.me.s.p.clone().set(at[0], at[1] + 0.05, at[2] + 1.8), 0);
     NG.local.yaw = 0;
     NG.local.pitch = -0.05;
-    NG.input.edge.add('KeyZ');
+    NG.input.edge.add('KeyF');
   },
   [at]
 );

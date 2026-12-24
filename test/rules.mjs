@@ -99,7 +99,7 @@ const out = await p.evaluate(() => {
     me.got[tier] = u;
     L.mv.reset(home, best[1]);
     L.yaw = best[1];
-    NG.input.edge.add('Digit' + (tier + 1));
+    NG.input.edge.add('Digit' + (tier + 4));
     run(1 / 60);
   };
   place(A, 5);
@@ -257,7 +257,7 @@ const out = await p.evaluate(() => {
   Object.assign(L.it, { mag: 0, res: 0 });
   L.next = L.t;
   me.got[1] = 'slam';
-  NG.input.edge.add('Digit2');
+  NG.input.edge.add('Digit5');
   run(1 / 60);
   ok(L.it && L.vm.busy === 'super', 'a shockwave with an empty launcher in hand');
   run(1.5);

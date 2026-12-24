@@ -85,7 +85,7 @@ await p.evaluate(() => {
   T.cast = u => {
     const i = ['s1', 's2', 's3'].findIndex(k => G.me[k] === u);
     G.me.got[Math.max(0, i)] = u;
-    NG.input.edge.add('Digit' + (Math.max(0, i) + 1));
+    NG.input.edge.add('Digit' + (Math.max(0, i) + 4));
     T.run(1 / 60);
   };
 });
@@ -112,12 +112,12 @@ await p.evaluate(() => {
   ok(me.got[1] === 'strike' && L.readyTier() === 1, 'the sixth brings the second');
   L.nextStreak();
   ok(L.readyTier() === 0, 'a controller can go to the other one');
-  NG.input.edge.add('Digit3');
+  NG.input.edge.add('Digit6');
   run(1 / 60);
-  ok(me.got[0] && me.got[1] && !L.calling, '3 does nothing before the ninth');
-  NG.input.edge.add('Digit1');
+  ok(me.got[0] && me.got[1] && !L.calling, '6 does nothing before the ninth');
+  NG.input.edge.add('Digit4');
   run(1 / 60);
-  ok(!me.got[0] && me.got[1] && me.uavT > G.time && G.radarOf(me) === 'uav', '1 uses the first and only that: the radar shows everybody');
+  ok(!me.got[0] && me.got[1] && me.uavT > G.time && G.radarOf(me) === 'uav', '4 uses the first and only that: the radar shows everybody');
   run(1 / 60);
   ok(G.planes.get(me.id + 'uav')?.visible, 'and its plane is in the sky');
   const seen = (v, uav) => {
