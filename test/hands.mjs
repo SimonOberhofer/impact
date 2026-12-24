@@ -5,20 +5,20 @@ import esbuild from 'esbuild';
 import { chromium } from 'playwright';
 import fs from 'fs';
 import { BLADE_CLIPS, WEAPONS, WEAPON_IDS } from '../src/weapons/data.js';
+import { reloadTime } from '../src/weapons/clips.js';
 const [, , out = '/tmp/hands.jpg', kind = 'reload', ...ids] = process.argv,
   N = +(process.env.N || 8),
   W = +(process.env.W || 320),
   H = Math.round((W * 9) / 16),
   over = T => Array.from({ length: N }, (_, i) => +((T * (i + 0.5)) / N).toFixed(3)),
   clip = (g, name) => {
-    const w = WEAPONS[g],
-      T = { reload: w.reload, reloadE: w.reloadE, rin: w.reloadIn, rshell: w.shell, rout: w.reloadOut, routp: w.reloadPump, draw: w.equip }[name];
+    const w = WEAPONS[g];
     // shells go in one by one: two of them, then the pump
     if (w.shell && name.startsWith('reload'))
-      return `{gun:'${g}',at:${JSON.stringify(over(1.75))},go:(t,v,s,n)=>n||v.play('rin',.3,()=>v.play('rshell',.4,()=>v.play('rshell',.4,()=>v.play('routp',.55))))}`;
+      return `{gun:'${g}',at:${JSON.stringify(over(reloadTime(g, 0, 2) * 1.05))},go:(t,v,s,n)=>n||v.play('rin',1,()=>v.play('rshell',1,()=>v.play('rshell',1,()=>v.play('routp'))))}`;
     return name === 'fire'
       ? `{gun:'${g}',at:${JSON.stringify(over(Math.max(0.3, 60 / w.rpm)))},go:(t,v,s,n)=>n||v.fire()}`
-      : `{gun:'${g}',at:${T ? JSON.stringify(over(T * 1.1)) : `T('${g}','${name}')`},go:(t,v,s,n)=>n||v.play('${name}',${T || 0})}`;
+      : `{gun:'${g}',at:T('${g}','${name}'),go:(t,v,s,n)=>n||v.play('${name}')}`;
   },
   STATE = {
     grenade: g => `{gun:'${g}',at:${JSON.stringify(over(1.5))},go:(t,v,s,n)=>n?n===108&&v.play('throw'):v.play('prime')}`,
@@ -48,13 +48,9 @@ if (process.argv.length < 3) {
   const plays = WEAPON_IDS.flatMap(g => {
       const w = WEAPONS[g];
       return [
-        ...(w.mode === 'blade'
-          ? BLADE_CLIPS.slice(1).map(n => [n])
-          : w.shell
-            ? []
-            : [['reload', w.reload], ...(['rpg', 'python', 'm79', 'fusion', 'beam'].includes(g) ? [] : [['reloadE', w.reloadE]])]),
+        ...(w.mode === 'blade' ? BLADE_CLIPS.slice(1).map(n => [n]) : w.shell ? [] : [['reload'], ['reloadE']]),
         ...['melee', 'melee', 'melee', 'prime', 'throw', 'super', 'inspect'].map(n => [n]),
-        ['draw', w.equip]
+        ['draw']
       ].map(q => [g, ...q]);
     }),
     bad = await p.evaluate(q => check(q), plays);

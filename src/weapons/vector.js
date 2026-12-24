@@ -36,7 +36,7 @@ export function vectorModel() {
 
 const HOLD = [-0.05, 0.12, -0.05, 16, 36, -22], OUT = [-0.02, -0.19, -0.03, 10];
 export const VECTOR_CLIPS = {
-  reload: magReload(HOLD, OUT), reloadE: flick(HOLD, OUT, .05, { finish: 'rack', locked: false }),
+  reload: magReload(1.5, HOLD, OUT), reloadE: flick(2.06, HOLD, OUT, .05, { finish: 'rack', locked: false }),
   inspect: look([-.095, .075, 0, 12, 63, -20], [0, .06, -.012, 11, -50, 34], { dur: 2.5 }),
   fire: { dur: .05, parts: { bolt: [[0, ...Z], [.3, 0, 0, .012, 0, 0, 0, 'l'], [1, ...Z]] } }
 };

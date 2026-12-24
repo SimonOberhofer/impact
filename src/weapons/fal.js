@@ -35,7 +35,7 @@ export function falModel() {
 
 const HOLD = [-0.055, 0.098, -0.06, 18, 38, -28], OUT = [-0.025, -0.19, -0.05, 22];
 export const FAL_CLIPS = {
-  reload: magReload(HOLD, OUT), reloadE: flick(HOLD, OUT, .06, { finish: 'rack' }),
+  reload: magReload(2.06, HOLD, OUT), reloadE: flick(2.69, HOLD, OUT, .06, { finish: 'rack' }),
   inspect: look([-.105, .074, -.02, 12, 63, -20], [0, .066, -.01, 14, -50, 34], { dur: 3 }),
   fire: { dur: .1 }
 };

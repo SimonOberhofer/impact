@@ -47,9 +47,9 @@ export function m249Model() {
 
 /** cover up, old box out, new box in, belt over the tray, cover shut; `end` is what follows after the cover, from 0.8 on */
 const T = [-0.06, 0.075, -0.05, 6, 30, -4], UP = -78;
-const feed = (k, extra = []) => { // k: how much of the clip the change of the box takes
+const feed = (dur, k, extra = []) => { // k: how much of the clip the change of the box takes
   const q = L => L.map(([t, ...r]) => [t * k, ...r]);
-  return {
+  return { dur,
     gun: [...q([[0, ...Z], [.05, .004, -.012, .006, -4, -2, 4], [.13, ...by(T, 0, .006, 0, 3, 2, 2), 'o'], [.18, ...T], [.21, ...by(T, 0, .012, 0, 3, 0, -2), 'o'], [.3, ...by(T, .01, .03, 0, 8, 6, -16)], [.35, ...by(T, .008, .012, .004, 4, 6, -14), 'i'], [.47, ...by(T, .01, .03, 0, 8, 8, -15)], [.555, ...by(T, .01, .022, 0, 7, 7, -14)], [.58, ...by(T, .01, .048, -.008, 11, 6, -16), 'o'], [.67, ...by(T, 0, .008, 0, 2, 2, 0)], [.76, ...by(T, 0, .006, 0, 1, 2, 0)], [.795, ...by(T, 0, -.022, .004, -6, 0, 3), 'i'], [.84, ...by(T, 0, .004, 0, 1, 0, 0), 'o']]), ...(extra.gun || [[.94, -.004, -.007, .002, -2, -2, 3]]), [1, ...Z]],
     parts: {
       cover: [...q([[0, ...Z], [.175, ...Z], [.225, 0, 0, 0, UP - 6, 0, 0, 'o'], [.27, 0, 0, 0, UP, 0, 0], [.745, 0, 0, 0, UP, 0, 0], [.79, ...Z, 'i3']]), [1, ...Z]],
@@ -62,9 +62,9 @@ const feed = (k, extra = []) => { // k: how much of the clip the change of the b
   };
 };
 export const M249_CLIPS = {
-  reload: feed(1),
+  reload: feed(3.88, 1),
   // after the last round the handle is pulled as well
-  reloadE: feed(.86, {
+  reloadE: feed(4.5, .86, {
     gun: [[.76, ...by(T, .03, -.02, .01, -2, -14, 8)], [.81, ...by(T, .03, -.02, .03, 3, -14, 8), 'i'], [.86, ...by(T, .03, -.012, 0, -4, -12, 10), 'o'], [.95, -.004, -.007, .002, -2, -2, 3]],
     parts: { bolt: [[0, ...Z], [.765, ...Z], [.81, 0, 0, .075, 0, 0, 0, 'i'], [.83, 0, 0, .075, 0, 0, 0], [.85, ...Z, 'i'], [1, ...Z]] },
     rh: [[0, 'R'], [.69, 'R'], [.755, 'Rb'], [.765, 'Rb'], [.81, 'Rb', 0, 0, .075, 0, 0, 0, 'i'], [.83, 'Rb', .012, .004, .08], [.91, 'R']],

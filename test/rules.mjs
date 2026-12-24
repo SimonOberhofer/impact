@@ -116,7 +116,7 @@ const out = await p.evaluate(() => {
   L.pitch = Math.atan2(-1.6, 9);
   cast('strike');
   A.brain.mv.pos.copy(A.s.p.copy(L.calling.at)); // from a raised spawn the crosshair goes over the edge and lands further away
-  run(0.9);
+  run(1.1);
   ok(G.strikes.length === 1 && G.beacons.length === 1, 'airstrike is on its way');
   me.safe = 1e9;
   run(3.5);
@@ -239,7 +239,7 @@ const out = await p.evaluate(() => {
   NG.input.edge.add('KeyQ');
   run(0.4);
   ok(G.pid === before + 1, 'a short press readies it first');
-  run(0.6);
+  run(1.1);
   ok(G.pid === before + 2, 'and throws it then');
   L.gren = 1;
   NG.input.edge.add('KeyQ');
@@ -247,13 +247,13 @@ const out = await p.evaluate(() => {
   run(1);
   L.equip(L.slots.find(id => id && id !== L.id));
   NG.input.k.delete('KeyQ');
-  run(1);
+  run(1.2);
   ok(G.pid === before + 2 && L.gren === 1, 'another weapon puts it away again');
   // the streak starts in the very frame in which the empty launcher would be put away
   back();
   L.pickup({ y: 'heavy' });
   L.equip('rpg');
-  run(1);
+  run(1.2);
   Object.assign(L.it, { mag: 0, res: 0 });
   L.next = L.t;
   me.got[1] = 'slam';

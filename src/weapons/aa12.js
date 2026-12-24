@@ -36,7 +36,7 @@ export function aa12Model() {
 
 const HOLD = [-0.05, 0.13, -0.06, 14, 36, -24], OUT = [-0.03, -0.22, 0.03, -8];
 export const AA12_CLIPS = {
-  reload: magReload(HOLD, OUT), reloadE: flick(HOLD, OUT, .06, { finish: 'rack' }),
+  reload: magReload(2.19, HOLD, OUT), reloadE: flick(2.75, HOLD, OUT, .06, { finish: 'rack' }),
   inspect: look([-.085, .066, 0, 12, 62, -18], [0, .064, -.012, 11, -50, 34], { dur: 3 }),
   fire: { dur: .16, parts: { bolt: [[0, ...Z], [.3, 0, 0, .05, 0, 0, 0, 'l'], [1, ...Z]], mag: [[0, ...Z], [.3, 0, -.0015, .001, .6, 0, 0, 'l'], [1, ...Z]] } }
 };

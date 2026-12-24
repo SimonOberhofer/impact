@@ -56,9 +56,10 @@ window.gun = (id, clip, t, o = {}, cam) => {
     vm.fire();
     vm.update(0.012, s);
   } else if (clip) {
-    vm.play(clip, 1);
-    const n = Math.round(t * 100);
-    for (let i = 0; i < n; i++) vm.update(0.01, s);
+    // t: how far into the clip, from 0 to 1
+    vm.play(clip);
+    const { dur } = vm.main;
+    for (let i = 0; i < Math.round(t * 100); i++) vm.update(dur / 100, s);
   }
   fx.update(0.01);
   R.render(0.01);

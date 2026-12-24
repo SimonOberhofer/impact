@@ -30,6 +30,7 @@ const carry = ([t, x, y, z, rx, ry, rz, e]) => {
   return [t, 'M', p.x, p.y, p.z, TILT + rx * 0.5, 20, 40 + rz, e];
 };
 export const M79_RELOAD = {
+  dur: 1.94,
   gun: [
     [0, ...Z],
     [0.1, -0.05, 0.045, 0.02, 14, 14, -14, 'o'],

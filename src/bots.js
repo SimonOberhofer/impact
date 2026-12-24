@@ -3,7 +3,7 @@ import { Mover } from './physics.js';
 import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, ABILITIES } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
-import { THROW } from './weapons/clips.js';
+import { THROW, clipTime, reloadSteps, reloadTime } from './weapons/clips.js';
 const NAMES = [
   'Tom',
   'Jack',
@@ -37,6 +37,9 @@ const SK = [
 const COVER = { hp: 45, time: 5.5, calm: [0, 0.35, 0.6] };
 /** distances at which a bot reaches for its special weapon */
 const SPECIAL_RANGE = { r870: [0, 10], aa12: [0, 7], fusion: [4, 17], awm: [24, 99], m79: [9, 20], beam: [4, 24] };
+
+/** shells a bot puts in before it looks up again */
+const SHELLS = 4;
 
 const TIMERS = ['think', 'cd', 'nade', 'slap', 'wait', 'strT', 'repath', 'hop', 'crouchT'];
 const DEG = Math.PI / 180,
@@ -484,27 +487,27 @@ export class Bot {
     G.emit({ k: 'boom', id, ty: 's', n: -1, p: at.toArray() });
     G.area(this.p, at, BLAST.s);
   }
+  /** as long as a player takes, and with the same movements */
   reload(dt, T) {
     const w = WEAPONS[this.w],
       left = this.ammo[this.w],
-      s = this.p.s,
-      start = (sec, act) => {
-        this.rel = sec;
-        this.shellT = w.reloadIn;
-        setAct(s, w.shell ? 'rin' : act);
+      step = () => {
+        const name = this.steps.shift();
+        this.stepT = clipTime(this.w, name);
+        setAct(this.p.s, name);
       };
     if (this.rel > 0) {
       this.rel -= dt;
       if (this.rel <= 0) {
-        this.ammo[this.w] = w.mag;
-        setAct(s, w.shell ? 'rout' : '');
-      } else if (w.shell && (this.shellT -= dt) <= 0) {
-        this.shellT = w.shell;
-        setAct(s, 'rshell'); // one after the other
-      }
-    } else if (w.mode === 'blade') return;
-    else if (left <= 0 && this.w !== HEAVY) start(w.shell ? 4 * w.shell : w.reloadE, 'reloadE');
-    else if (!T && left < w.mag * 0.6) start(w.shell ? 3 * w.shell : w.reload, 'reload');
+        this.ammo[this.w] = Math.min(w.mag, left + this.fill);
+        setAct(this.p.s, '');
+      } else if ((this.stepT -= dt) <= 0 && this.steps.length) step();
+    } else if (w.mode !== 'blade' && (left <= 0 ? this.w !== HEAVY : !T && left < w.mag * 0.6)) {
+      this.fill = w.shell ? Math.min(SHELLS, w.mag - left) : w.mag;
+      this.steps = reloadSteps(this.w, left, this.fill);
+      this.rel = reloadTime(this.w, left, this.fill);
+      step();
+    }
   }
   /** knocked or stepped over an edge: steer back to where there was ground, with the second jump if it is left */
   stayOnMap(inp, go) {

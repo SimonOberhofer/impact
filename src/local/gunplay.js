@@ -1,12 +1,13 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd, times } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, UNMANNED, clipTime, hipSpread } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, UNMANNED, hipSpread } from '../weapons/data.js';
 import { chestOf } from '../game/player.js';
 const D = Math.PI / 180;
 
 export const Gunplay = {
   equip(id) {
     if (!id || id === this.id || !this.inv[id] || this.vm.busy === 'super') return;
+    this.keepMag();
     this.lastId = this.id;
     this.calling = null;
     // the new weapon starts at the hip; the picture glides back from the old zoom instead of jumping
@@ -23,10 +24,22 @@ export const Gunplay = {
   },
   cancelReload() {
     if (['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect'].includes(this.vm.busy)) {
+      this.keepMag();
       this.vm.stop();
       this.vm.rest();
       return true;
     }
+  },
+  /** the magazine is full */
+  load() {
+    const i = this.it,
+      n = Math.min(this.w.mag - i.mag, i.res);
+    i.mag += n;
+    i.res -= n;
+  },
+  /** a reload is broken off: a magazine that is already in stays in */
+  keepMag() {
+    if (this.vm.passed('ammo')) this.load();
   },
   reload() {
     const w = this.w,
@@ -38,31 +51,24 @@ export const Gunplay = {
     if (w.shell) {
       this.empty = i.mag === 0;
       this.stopShell = false;
-      this.vm.play('rin', w.reloadIn * this.quick, () => this.shellIn());
-    } else {
-      const e = i.mag === 0 && WEAPONS[this.id].reloadE !== w.reload;
-      this.vm.play(e ? 'reloadE' : 'reload', (e ? w.reloadE : w.reload) * this.quick);
-    }
+      this.vm.play('rin', this.quick, () => this.shellIn());
+    } else this.vm.play(i.mag ? 'reload' : 'reloadE', this.quick);
   },
   shellIn() {
     const w = this.w,
       i = this.it;
     if (i.mag >= w.mag || i.res <= 0 || this.stopShell) {
       this.stopShell = false;
-      const out = this.empty ? 'routp' : 'rout';
-      this.vm.play(out, clipTime(w, out));
+      this.vm.play(this.empty ? 'routp' : 'rout');
       this.empty = false;
-    } else this.vm.play('rshell', w.shell * this.quick, () => this.shellIn());
+    } else this.vm.play('rshell', this.quick, () => this.shellIn());
   },
   vmEvent(e) {
     const i = this.it,
       w = this.w;
     if (!i) return;
-    if (e === 'ammo') {
-      const n = Math.min(w.mag - i.mag, i.res);
-      i.mag += n;
-      i.res -= n;
-    } else if (e === 'ammo1') {
+    if (/^done:reload/.test(e)) this.load();
+    else if (e === 'ammo1') {
       i.mag++;
       i.res--;
     } else if (e === 'steam') {
@@ -104,7 +110,9 @@ export const Gunplay = {
       press = this.trig > this.t;
     if (act) return;
     if (w.mode === 'blade') return this.blade(I);
-    if (it.mag > 0 && press && busy && busy !== 'draw') {
+    if (press && this.vm.passed('ammo'))
+      this.trig = this.t + 0.14; // the magazine is in: the shot waits for the hands
+    else if (it.mag > 0 && press && busy && busy !== 'draw') {
       if (w.shell && ['rin', 'rshell'].includes(busy)) {
         if (!this.empty) {
           this.cancelReload();

@@ -7,9 +7,9 @@ export const much = (T, k) => T.map(v => v * k);
 /**
  * Reload with rounds left: the weapon comes up in front of the chest with the magazine well towards the eye, the magazine
  * is drawn out, goes to the belt, a full one comes back and is pushed home, which lifts the whole weapon.
- * T: where the weapon is held meanwhile, m: the way the magazine leaves it
+ * dur: seconds, T: where the weapon is held meanwhile, m: the way the magazine leaves it
  */
-export const magReload = (T, m, extra) => ({ ...extra,
+export const magReload = (dur, T, m, extra) => ({ dur, ...extra,
   gun: [[0, ...Z], [.045, .004, -.01, .006, -3, -2, 4], [.15, ...by(T, 0, .006, 0, 3, 2, -3), 'o'], [.2, ...T], [.245, ...by(T, -.002, -.02, .004, -5, 1, -3), 'i'], [.31, ...by(T, 0, .01, 0, 3, 2, 0), 'o'], [.42, ...by(T, .004, .004, 0, 0, 4, 3)], [.56, ...by(T, .004, -.002, .004, -2, 2, 4)], [.63, ...by(T, 0, -.01, 0, -2, 0, 1)], [.67, ...by(T, 0, .03, -.008, 6, -1, -4), 'o'], [.74, ...by(T, 0, -.004, 0, -1, 0, 0)], [.79, ...much(T, .9)], [.93, -.004, -.007, .002, -2, -2, 3], [1, ...Z]],
   parts: { mag: [[0, ...Z], [.205, ...Z], [.245, m[0] * .18, m[1] * .2, m[2] * .18, m[3] * .3, 0, 0, 'i'], [.34, m[0], m[1], m[2], m[3], m[4] || 0, m[5] || 0], [.40, m[0] * 2.2, m[1] * 2.1, m[2] * 2, m[3] * 1.6, 0, 0, 'i'], [.45, m[0] * 2.4, m[1] * 2, m[2] * 1.2, m[3], 0, 0], [.55, m[0] * .7, m[1] * .52, m[2] * .5, m[3] * .8, 0, 0, 'o'], [.605, m[0] * .1, m[1] * .15, m[2] * .1, m[3] * .15, 0, 0], [.655, ...Z, 'i3'], [1, ...Z]] },
   lh: [[0, 'L'], [.05, 'L', -.004, -.006, .004], [.145, 'M', -.03, -.04, .02], [.19, 'M'], [.205, 'M'], [.245, 'M', m[0] * .18, m[1] * .2, m[2] * .18, 0, 0, 0, 'i'], [.34, 'M', m[0], m[1], m[2]], [.40, 'M', m[0] * 2.2, m[1] * 2.1, m[2] * 2, 0, 0, 0, 'i'], [.45, 'M', m[0] * 2.4, m[1] * 2, m[2] * 1.2], [.55, 'M', m[0] * .7, m[1] * .52, m[2] * .5, 0, 0, 0, 'o'], [.605, 'M', m[0] * .1, m[1] * .15, m[2] * .1], [.655, 'M', 0, 0, 0, 0, 0, 0, 'i3'], [.71, 'M'], [.79, 'L', -.05, -.05, .03], [.88, 'L', 0, -.012, 0], [.93, 'L']],
@@ -28,7 +28,7 @@ export const drawClip = { gun: [[0, .04, -.34, .1, -46, -22, 40], [.2, .04, -.34
  * finish: 'rack' pulls the handle back and lets go, 'slap' knocks a locked handle forward from above,
  *         'catch' hits the bolt release on the left side of the receiver.
  */
-export function flick(tilt, m, travel, { far = 0, finish = 'rack', part = 'bolt', locked = true } = {}) {
+export function flick(dur, tilt, m, travel, { far = 0, finish = 'rack', part = 'bolt', locked = true } = {}) {
   const side = by(tilt, .004 - far * .3, -.012, .02 - far, -4, -8, -2), h = q => [m[0] * q, m[1] * q, m[2] * q], back = locked ? travel : 0;
   const open = [[0, 0, 0, back, 0, 0, 0], [.6, 0, 0, back, 0, 0, 0]];
   const act = {
@@ -36,7 +36,7 @@ export function flick(tilt, m, travel, { far = 0, finish = 'rack', part = 'bolt'
     slap: { part: [...open, [.672, 0, 0, back, 0, 0, 0], [.7, ...Z, 'i'], [1, ...Z]], lh: [[.58, 'B', -.03, .07, travel * 1.1], [.63, 'B', -.03, .09, travel], [.675, 'B', 0, .012, travel, 0, 0, 0, 'i3'], [.7, 'B', .004, -.045, travel * .4, 0, 0, 0, 'o']], ev: [[.685, 's', 'boltfwd'], [.69, 'k', 1]] },
     catch: { part: [...open, [.655, 0, 0, back, 0, 0, 0], [.675, ...Z, 'i'], [1, ...Z]], lh: [[.57, 'M', -.075, .085, .03], [.61, 'M', -.08, .088, .03], [.655, 'M', -.034, .078, .02, 0, 0, 0, 'i3'], [.69, 'M', -.04, .078, .02]], ev: [[.66, 's', 'boltfwd'], [.665, 'k', .6]] }
   }[finish];
-  return {
+  return { dur,
     gun: [[0, ...Z], [.035, .004, -.01, .006, -3, -2, 4], [.08, ...by(much(tilt, .8), 0, .01, 0, 8, 0, 10), 'o'], [.12, ...by(tilt, -.02, -.03, .01, -12, 4, -22), 'i'], [.18, ...by(tilt, 0, .004, 0, 0, 3, -8), 'o'], [.3, ...by(tilt, 0, .012, 0, 2, 3, 4)], [.42, ...by(tilt, 0, -.012, .004, -3, 1, 3)], [.46, ...by(tilt, 0, .036, -.01, 8, 0, -5), 'o'], [.53, ...side], [.585, ...side], [.65, ...by(side, 0, 0, .025, 5), 'i'], [.7, ...by(side, 0, .012, -.018, -4, 2, 4), 'o'], [.78, ...much(tilt, .85)], [.93, -.004, -.007, .002, -2, -2, 3], [1, ...Z]],
     parts: { mag: [[0, ...Z], [.105, ...Z], [.106, ...h(1.9), 0, 0, 0], [.27, ...h(1.9), m[3], 0, 0], [.37, ...h(.42), m[3] * .8, 0, 0], [.41, ...h(.13), m[3] * .2, 0, 0], [.44, ...Z, 'i3'], [1, ...Z]], [part]: act.part },
     vis: { mag: [[0, 1], [.106, 0], [.24, 1]] },

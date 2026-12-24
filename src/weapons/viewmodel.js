@@ -5,7 +5,7 @@ import { MAT } from './materials.js';
 import { addReticle } from './reticles.js';
 import { buildHand, anchors, trackHand } from './hands.js';
 import { WEAPONS, FLASHCOL } from './data.js';
-import { clipOf, track, Z } from './clips.js';
+import { clipOf, clipTime, track, Z } from './clips.js';
 import { grenadeMesh } from './projectiles.js';
 import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';
 
@@ -150,7 +150,7 @@ export class ViewModel {
     this.drumA = this.drumT = 0;
     this.rest();
     if (quiet) return;
-    this.play('draw', this.w.equip);
+    this.play('draw');
     this.xf = 0; // it comes from below, not from where the old one was
   }
   /** the old weapon is out of sight */
@@ -178,11 +178,13 @@ export class ViewModel {
       p.visible = n !== 'loader' && n !== 'shell';
     }
   }
-  play(name, dur, then) {
-    const c = clipOf(this.id, name === 'melee' ? PUNCHES[this.punch++ % PUNCHES.length] : name);
+  /** pace: less than 1 is faster */
+  play(name, pace = 1, then) {
+    const key = name === 'melee' ? PUNCHES[this.punch++ % PUNCHES.length] : name,
+      c = clipOf(this.id, key);
     this.snap();
     c.ev?.sort((a, b) => a[0] - b[0]);
-    this.main = { c, name, dur: dur || c.dur || 1, t: 0, ei: 0, then };
+    this.main = { c, name, dur: clipTime(this.id, key) * pace, t: 0, ei: 0, then };
     this.xd = c.cam ? 0.09 : 0.13;
   }
   /** a punch lands: the fist stops dead for a moment and the shock runs through the arms */
@@ -210,6 +212,11 @@ export class ViewModel {
   }
   get busy() {
     return this.main?.name;
+  }
+  /** has the running clip already gone past this event? */
+  passed(kind) {
+    const r = this.main;
+    return !!r?.c.ev?.some((e, i) => i < r.ei && e[1] === kind);
   }
   /** a clip that waits at its end for what comes next: the grenade is ready to be thrown */
   get waiting() {
@@ -354,6 +361,7 @@ export class ViewModel {
       if (k !== 'main') continue;
       this.snap();
       r.then?.();
+      if (r.then && this.main) this.main.t = r.t - r.dur; // clips in a row do not lose time to the frame rate
       if (!this.main) this.onEvent('done:' + r.name);
     }
     this.xf = Math.max(0, this.xf - dt / (this.xd || 0.13));

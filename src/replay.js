@@ -2,10 +2,10 @@
 // so nothing extra goes over the wire.
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
-import { BLADE_CLIPS, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS, clipTime } from './weapons/data.js';
+import { BLADE_CLIPS, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
 import { FOE, FRIEND, chestOf, headOf, raySeg } from './game/player.js';
 import { actOf } from './game/acts.js';
-import { clipOf } from './weapons/clips.js';
+import { clipOf, clipTime } from './weapons/clips.js';
 import { eyeHeight } from './physics.js';
 import { CLOSE } from './ui/frame.js';
 import { MULTI, skill } from './game/medals.js';
@@ -263,7 +263,7 @@ export class Replay {
     this.punch.reset();
     this.meshes = [];
     this.vmEvent = this.vm.onEvent;
-    this.vm.onEvent = e => e === 'ammo' && (this.eye.full = 1); // a punch in the film hits nobody
+    this.vm.onEvent = e => /^done:reload/.test(e) && (this.eye.full = 1); // a punch in the film hits nobody
     this.fx.mute = this.sound.mute = true;
     const G = this.game,
       best = clip === this.best;
@@ -485,17 +485,16 @@ export class Replay {
   /** reloads and throws of the killer, as long as they took */
   hands(act) {
     const E = this.eye,
-      w = E.w,
       name = actOf(act);
     E.act = act;
     if (this.vm.waiting && name !== 'throw') this.vm.stop(); // put away again
     if (!clipOf(E.id, name)) return; // free hands, or something that has no picture of its own
-    const dur = clipTime(w, name),
+    const dur = clipTime(E.id, name),
       c = this.clip;
     let i = c.times.findIndex(t => t > this.t + c.late);
     while (i >= 0 && i < c.times.length && this.at(c, c.by, c.times[i], (this.probe ||= state())) && this.probe.act === act) i++;
     const took = c.times[i] - c.late - this.t;
-    this.vm.play(name, Math.abs(took - dur * QUICK) < 0.07 ? dur * QUICK : dur);
+    this.vm.play(name, Math.abs(took - dur * QUICK) < 0.07 ? QUICK : 1);
   }
   /** Is the killer going to aim? The film only knows when the sights were halfway up, so it looks as far ahead as that takes */
   aims(s, w) {

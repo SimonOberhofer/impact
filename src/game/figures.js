@@ -1,6 +1,7 @@
 // What the loadout page says about a thing in numbers. Everything is read from the balance data, so a changed value or a new
 // weapon or streak shows up by itself. A line: [name, value in words, length of its bar from 0 to 1, longer is better]
 import { ABILITIES, BLAST, GADGETS, STREAKS, TIERS, WEAPONS } from '../weapons/data.js';
+import { reloadTime } from '../weapons/clips.js';
 
 const LEVELS = 200; // life of a player, shield included
 const num = v => String(+v.toFixed(v < 10 ? 1 : 0)),
@@ -18,10 +19,8 @@ const damage = (name, v, n = 1) => [name, n > 1 ? `${n} x ${num(v)}` : num(v), s
 
 /** rounds a minute with the trigger held down */
 const roundsPerMinute = w => (w.mode === 'burst' ? w.rpm * w.burst : w.mode === 'charge' ? 60 / (60 / w.rpm + w.charge) : w.rpm);
-/** seconds to fill an empty magazine */
-const reloadTime = w => (w.shell ? w.reloadIn + w.mag * w.shell + w.reloadPump : w.reloadE);
 
-function weapon(w) {
+function weapon(id, w) {
   if (w.mode === 'blade')
     return [
       damage('Slash', w.body),
@@ -31,7 +30,7 @@ function weapon(w) {
       ['Reach', metres(w.r0), share(w.r0, 4)],
       speed(w.move)
     ];
-  const reload = reloadTime(w);
+  const reload = reloadTime(id);
   return [
     ...(w.shot
       ? blast(BLAST[w.shot])
@@ -61,4 +60,4 @@ function streak(id, s) {
 const grenade = a => [...blast(a), ['Comes back after', seconds(a.cd), Math.max(0.04, 1 - a.cd / 30)]];
 
 /** the lines for a weapon, a streak or the grenade */
-export const figures = id => (WEAPONS[id] ? weapon(WEAPONS[id]) : STREAKS[id] ? streak(id, STREAKS[id]) : grenade(ABILITIES[id]));
+export const figures = id => (WEAPONS[id] ? weapon(id, WEAPONS[id]) : STREAKS[id] ? streak(id, STREAKS[id]) : grenade(ABILITIES[id]));

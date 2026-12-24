@@ -46,14 +46,14 @@ window.film = (rows, w, h) => {
 /** numbers instead of pictures: broken clips, hands that do not find back to the weapon, magazines changed out of sight */
 window.check = plays => {
   const bad = [];
-  for (const [gun, name, dur] of plays) {
+  for (const [gun, name] of plays) {
     vm.set(gun, true);
     vm.stop();
     const s = { ...STILL };
     for (let i = 0; i < 60; i++) vm.update(1 / 60, s);
     const L = vm.hl.position.clone(),
       R = vm.hr.position.clone();
-    vm.play(name, dur);
+    vm.play(name);
     const T = vm.main.dur,
       c = vm.main.c,
       into = c.ev?.find(e => e[1] === 'ammo')?.[0];

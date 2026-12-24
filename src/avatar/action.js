@@ -1,15 +1,13 @@
 // Weapon animations seen from outside. They are the same clips as in the first person: the hands follow the weapon,
 // magazines leave it and come back, pumps and bolts move.
 import * as THREE from 'three';
-import { THROW, clipOf, track, Z } from '../weapons/clips.js';
+import { THROW, clipOf, clipTime, track, Z } from '../weapons/clips.js';
 import { trackHand } from '../weapons/hands.js';
-import { WEAPONS, clipTime } from '../weapons/data.js';
 import { V, damp, ease } from '../util.js';
 
 const D = Math.PI / 180,
   at = V(),
   o = [...Z];
-const lasts = (w, name, c) => clipTime(w, name) || c.dur || 1;
 /** clips that need the weapon in front of the chest instead of at the shoulder */
 const WORK = new Set(['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect']);
 /**
@@ -151,9 +149,9 @@ export class Action {
       if (!name.startsWith('melee')) this.main = null;
       return;
     }
-    const c = clipOf(id, name) || (name === 'reloadE' && clipOf(id, (name = 'reload')));
+    const c = clipOf(id, name);
     if (!c) return;
-    const r = { c, name, t: 0, dur: lasts(WEAPONS[id], name, c) };
+    const r = { c, name, t: 0, dur: clipTime(id, name) };
     if (name === 'fire') this.fire = r;
     else this.main = r;
   }

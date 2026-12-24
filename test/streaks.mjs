@@ -180,7 +180,7 @@ await p.evaluate(() => {
   const at = L.aimPoint(40);
   T.sky = at && G.openSky(at);
   cast('crate');
-  run(0.9);
+  run(1.2);
   const k = [...G.picks.values()].find(k => k.y === 'crate');
   ok(T.sky && k && k.fall > 0, 'a crate is on its way');
   if (!k) return;
