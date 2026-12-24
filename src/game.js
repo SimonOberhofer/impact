@@ -12,6 +12,7 @@ import { Projectiles } from './game/projectiles.js';
 import { Pickups } from './game/pickups.js';
 import { Streaks } from './game/streaks.js';
 import { Gadgets } from './game/gadgets.js';
+import { Planes } from './game/planes.js';
 import { GunGame } from './game/gungame.js';
 import { Zones } from './game/zones.js';
 import { Vote } from './game/vote.js';
@@ -43,6 +44,9 @@ export class Game {
     this.nextIn = 0; // seconds until the next round, once this one is over
     this.teamScore = [0, 0];
     this.projs = [];
+    this.strikes = []; // airstrikes called from this machine
+    this.beacons = []; // and the marks everybody sees
+    this.planes = new Map(); // UAVs in the sky, see planes.js
     this.picks = new Map();
     this.gadgets = new Map(); // sentries and drones, see gadgets.js
     this.zones = [];
@@ -50,7 +54,6 @@ export class Game {
     this.pkid = 1;
     this.nav = new Nav(this.world.col, this.world.map);
     this.snapT = this.pingT = 0;
-    this.mkMeshes();
     this.replay = new Replay({ ...ctx, game: this });
   }
   get me() {
@@ -133,6 +136,7 @@ export class Game {
     for (const k of this.picks.values()) this.world.scene.remove(k.m);
     this.picks.clear();
     this.clearGadgets();
+    this.clearPlanes();
     this.dropZones();
   }
   on(e) {
@@ -175,7 +179,7 @@ export class Game {
       this.stepProj(dt);
       this.stepPicks(dt);
       this.stepGadgets(dt);
-      if (visual) this.showZones(dt);
+      if (visual) (this.stepPlanes(), this.showZones(dt));
       this.replay.film();
     }
     this.sync(dt);
@@ -239,5 +243,5 @@ export class Game {
     }
   }
 }
-for (const part of [Host, Combat, Projectiles, Pickups, Streaks, Gadgets, GunGame, Zones, Replication, Handover, Vote])
+for (const part of [Host, Combat, Projectiles, Pickups, Streaks, Gadgets, Planes, GunGame, Zones, Replication, Handover, Vote])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));

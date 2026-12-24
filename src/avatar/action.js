@@ -80,7 +80,7 @@ const ARM = {
       [0.55, 0.05],
       [1, 0.5]
     ],
-    held: [0.2, 2]
+    held: ['grenade', 0.2, 2]
   },
   throw: {
     dur: 0.56,
@@ -99,7 +99,7 @@ const ARM = {
       [0.58, -0.4],
       [1, 0]
     ],
-    held: [0, THROW.release / 0.56]
+    held: ['grenade', 0, THROW.release / 0.56]
   },
   super: {
     dur: 1.35,
@@ -116,7 +116,24 @@ const ARM = {
       [0.2, 0.2],
       [0.55, -0.2],
       [1, 0]
-    ]
+    ],
+    held: ['slam', 0.05, 0.52]
+  },
+  boost: {
+    dur: 0.8,
+    path: [
+      [0, -0.2, 0.2, -0.3],
+      [0.32, -0.26, 0.34, -0.36, 'o'],
+      [0.5, -0.22, -0.12, -0.2, 'i'],
+      [0.64, -0.22, -0.12, -0.2],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: [
+      [0, 0],
+      [0.5, -0.12],
+      [1, 0]
+    ],
+    held: ['drive', 0.1, 0.68]
   }
 };
 
@@ -125,7 +142,7 @@ export class Action {
     this.gun = [...Z]; // offset of the weapon and its turn, like in the clips
     this.lh = { p: V(), q: new THREE.Quaternion() };
     this.rh = { p: V(), q: new THREE.Quaternion() };
-    this.arm = { p: V(), k: 0, turn: 0, held: false }; // the free hand
+    this.arm = { p: V(), k: 0, turn: 0, held: '' }; // the free hand and what is in it
     this.work = 0;
     this.left = [...Z]; // what an ended clip leaves behind, on its way to nothing
     this.stop();
@@ -209,7 +226,7 @@ export class Action {
   stepArm(dt) {
     const a = this.arm,
       f = this.free;
-    a.held = false;
+    a.held = '';
     if (!f) {
       ease(a, 'k', 0, 14, dt);
       a.turn = damp(a.turn, 0, 14, dt);
@@ -235,7 +252,7 @@ export class Action {
       45,
       dt
     );
-    a.held = !!f.held && t >= f.held[0] && t < f.held[1];
+    a.held = f.held && t >= f.held[1] && t < f.held[2] ? f.held[0] : '';
     ease(a, 'k', t < 0.8 || f.stay ? 1 : 0, 26, dt);
   }
 }

@@ -106,7 +106,7 @@ for (const f of fs.readdirSync(new URL('../src', import.meta.url), { recursive: 
 for (const n of ['stone', 'metal', 'wood', 'soft', 'glass', 'water']) asked.add('on' + n);
 for (const n of ['stone', 'wood', 'soft', 'metal']) asked.add('step' + n);
 for (const w in WEAPONS)
-  for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'super', 'prime', 'throw', 'melee'])
+  for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'super', 'boost', 'prime', 'throw', 'melee'])
     for (const [, kind, n] of clipOf(w, clip)?.ev || []) {
       const name = kind === 's' ? n : { case: 'casing', dropmag: 'magdrop' }[kind];
       if (name) asked.add([`${w}.${name}`, `all.${name}`].find(x => BANK[x]) || name);

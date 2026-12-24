@@ -3,10 +3,7 @@ import * as THREE from 'three';
 import { Build } from './builder.js';
 import { MAT, glowMat } from './materials.js';
 
-const FOE = [7, 0.5, 0.4],
-  FRIEND = [0.5, 1.8, 7];
-
-function sentry(glow) {
+export function sentryMesh(glow) {
   const b = new Build(glow);
   // three legs under a post
   b.cyl('dark', 0, 0.3, 0, 0.055, 0.34, { axis: 'y', b: 0.006 }).cyl('steel', 0, 0.6, 0, 0.085, 0.05, { axis: 'y', b: 0.008 });
@@ -28,9 +25,9 @@ function sentry(glow) {
     .box('glow', 0, 1.034, -0.05, 0.03, 0.01, 0.16, 0.002);
   for (const s of [-1, 1])
     b.cyl('steel', s * 0.042, 0.88, 0.19, 0.021, 0.36, { b: 0.003 }).cyl('dark', s * 0.042, 0.88, 0.5, 0.029, 0.09, { b: 0.004 });
-  return b.done({});
+  return b.done({}).group;
 }
-function drone(glow) {
+export function droneMesh(glow) {
   const b = new Build(glow);
   b.part('head')
     .box('black', 0, 0, 0, 0.26, 0.11, 0.42, 0.03)
@@ -58,22 +55,8 @@ function drone(glow) {
     .box('dark', 0, -0.09, 0.04, 0.09, 0.08, 0.2, 0.01)
     .cyl('steel', 0, -0.095, 0.12, 0.015, 0.24, { b: 0.003 })
     .cyl('dark', 0, -0.095, 0.32, 0.021, 0.06, { b: 0.003 });
-  return b.done({});
+  return b.done({}).group;
 }
-const made = {};
-/** a new one of kind y, with red lamps for an enemy and blue ones for a friend. userData: head and gun turn, rotors spin */
-export function gadgetMesh(y, foe) {
-  const key = y + foe,
-    { group } = (made[key] ||= (y === 'sentry' ? sentry : drone)(glowMat(...(foe ? FOE : FRIEND)))),
-    m = group.clone(),
-    gun = m.getObjectByName('gun'),
-    rotors = [];
-  gun.userData = { rest: gun.position.clone() };
-  m.traverse(o => o.name.startsWith('rotor') && rotors.push(o));
-  m.userData = { head: m.getObjectByName('head'), gun, rotors };
-  return m;
-}
-
 /** crate on a parachute; the canopy is the child named `chute` */
 export function crateMesh() {
   const b = new Build(glowMat(0.5, 3, 1.2));

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { V, rnd } from '../util.js';
 import { HEAVY, STREAKS } from '../weapons/data.js';
 import { weaponModel } from '../weapons/models.js';
+import { prop } from '../weapons/props.js';
 import { r3 } from './player.js';
 
 export const Pickups = {
@@ -38,7 +39,7 @@ export const Pickups = {
       m = weaponModel(HEAVY).group;
       m.scale.setScalar(1.25);
       m.rotation.z = 0.3;
-    } else m = this.pickMesh[e.y].clone();
+    } else m = prop(e.y === 'brick' ? 'ammo' : e.y);
     g.add(m);
     g.position.copy(this.world.afloat(V(...e.p)));
     this.world.scene.add(g);

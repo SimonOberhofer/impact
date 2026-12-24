@@ -6,7 +6,7 @@ import { addReticle } from './reticles.js';
 import { buildHand, anchors, trackHand } from './hands.js';
 import { WEAPONS, FLASHCOL } from './data.js';
 import { clipOf, clipTime, track, Z } from './clips.js';
-import { grenadeMesh } from './projectiles.js';
+import { prop } from './props.js';
 import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';
 
 const D = Math.PI / 180,
@@ -47,6 +47,12 @@ function flashTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+/** what the free hand can hold: in which of the hands, where in it, how it is turned (degrees) and its size */
+const HOLD = {
+  grenade: { hand: 'hb', at: [0.004, 0.012, -0.012], turn: [0, 0, 0], k: 0.66 },
+  slam: { hand: 'ho', at: [-0.012, 0.055, -0.05], turn: [0, 0, 0], k: 0.36 },
+  drive: { hand: 'hl', at: [0, 0, 0], turn: [-90, 0, 0], k: 0.9 }
+};
 export class ViewModel {
   constructor(R, sound) {
     this.R = R;
@@ -63,13 +69,10 @@ export class ViewModel {
     this.root.add(this.hr, this.hl, this.ho, this.hb);
     this.lights();
     this.muzzleFlash();
-    // what the free hand can hold: a grenade, or the charge of the super
-    this.nade = grenadeMesh();
-    this.root.add(this.nade);
-    this.orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.032, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 5, 6) }));
-    this.orbL = new THREE.PointLight(0xdfe8ff, 0, 1.6, 1.5);
-    this.orb.add(this.orbL);
-    this.root.add(this.orb);
+    this.held = {};
+    for (const id in HOLD) this.root.add((this.held[id] = prop(id)));
+    this.glare = new THREE.PointLight(0xffa060, 0, 1.6, 1.5); // the charge of a Shockwave lights up the hand
+    this.root.add(this.glare);
     this.sPos = new Spring3(5.2, 0.42); // recoil position, recoil rotation, look sway, movement
     this.sRot = new Spring3(4.6, 0.38);
     this.sway = new Spring3(3.4, 0.62);
@@ -305,7 +308,7 @@ export class ViewModel {
     const P = this.m.parts,
       add = [...Z],
       o = [...Z],
-      pose = { add, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: null, size: 1, roll: 0 },
+      pose = { add, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: null, t: 0, roll: 0 },
       done = [];
     for (const p of Object.values(P)) {
       p.position.copy(p.userData.rest);
@@ -347,11 +350,8 @@ export class ViewModel {
         pose.cam = track(c.cam, t, [...Z]);
         pose.fist = !!c.fist;
         pose.away = c.back ? 1 - smooth((t - c.back) / (1 - c.back)) : 1;
-        const h = c.grenade || c.orb;
-        if (h && t >= h[0] && t < h[1]) {
-          pose.hold = c.grenade ? 'grenade' : 'orb';
-          pose.size = c.big ? 0.6 + t * 2.2 : 1;
-        }
+        if (c.hold && t >= c.hold[1] && t < c.hold[2]) pose.hold = c.hold[0];
+        pose.t = t;
       }
       if (r.t >= r.dur && !c.stay) done.push(key);
     }
@@ -502,7 +502,7 @@ export class ViewModel {
   placeHands(s, pose) {
     const at = smooth(s.ads),
       cam = pose.cam,
-      left = !cam || pose.fist ? this.hl : pose.hold === 'grenade' ? this.hb : this.ho,
+      left = !cam || pose.fist ? this.hl : this[HOLD[pose.hold]?.hand || 'ho'],
       elbow = [-0.3 + 0.06 * at, -0.44, 0.06];
     this.placeHand(this.hr, pose.rh, 'R');
     this.placeHand(left, pose.lh, 'L');
@@ -526,17 +526,17 @@ export class ViewModel {
       this.freeHand(left, [-0.2 + 0.03 * a, -0.17 + 0.045 * a, -0.27 - 0.07 * a, 34 + 14 * a, -22, 14], smooth(this.pump));
     }
     for (const h of [this.hl, this.ho, this.hb]) h.visible = h === left;
-    this.nade.visible = pose.hold === 'grenade';
-    this.orb.visible = pose.hold === 'orb';
-    this.orbL.intensity = this.orb.visible ? 1.6 * pose.size : 0;
-    const held = this.nade.visible ? this.nade : this.orb.visible ? this.orb : null;
-    if (held) {
-      if (held === this.orb) held.position.set(-0.012, 0.035, -0.05);
-      else held.position.set(0.004, 0.012, -0.012);
-      held.position.applyQuaternion(left.quaternion).add(left.position);
-      held.quaternion.copy(left.quaternion);
-      held.scale.setScalar(held === this.orb ? pose.size * (1 + 0.08 * Math.sin(this.t * 40)) : 0.66);
+    for (const id in HOLD) {
+      const m = this.held[id],
+        { at, turn, k } = HOLD[id];
+      if (!(m.visible = id === pose.hold)) continue;
+      m.position.set(...at).applyQuaternion(left.quaternion).add(left.position); // prettier-ignore
+      m.rotation.set(...turn.map(a => (a * Math.PI) / 180));
+      m.quaternion.premultiply(left.quaternion);
+      m.scale.setScalar(k);
     }
+    this.glare.position.copy(left.position);
+    this.glare.intensity = pose.hold === 'slam' ? 1 + pose.t * 3.5 : 0; // more and more until it goes off
     // a hand that swings about takes its elbow along
     const swing = this.m.guard ? 0.5 : 0;
     this.aimArm(this.hr, 0.3 - 0.1 * at + (this.gun.position.x - this.m.hip[0]) * swing, -0.4 + (this.gun.position.y - this.m.hip[1]) * swing, 0.14);

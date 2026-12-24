@@ -117,6 +117,8 @@ await p.evaluate(() => {
   NG.input.edge.add('KeyF');
   run(1 / 60);
   ok(!me.got[0] && me.uavT > G.time && G.radarOf(me) === 'uav', 'F uses it: the radar shows everybody');
+  run(1 / 60);
+  ok(G.planes.get(me.id + 'uav')?.visible, 'and its plane is in the sky');
   G.castStreak(me, 'uav');
   G.req({ k: 'sup', u: 'drone', p: [0, 0, 0] });
   ok(!G.gadgets.size, 'nobody gets what has not been earned');
@@ -161,7 +163,11 @@ await p.evaluate(() => {
   ok(G.radarOf(me) === 'jam' && G.radarOf(bots[0]) === '', 'an enemy Counter-UAV scrambles the radar, not the one of its owner');
   cast('uav');
   ok(G.radarOf(me) === 'jam', 'and beats a UAV');
+  run(1 / 60);
+  ok([...G.planes.keys()].sort().join() === [me.id + 'uav', bots[0].id + 'jam'].sort().join(), 'a plane for each of them');
   bots[0].jamT = 0;
+  run(1 / 60);
+  ok(!G.planes.has(bots[0].id + 'jam'), 'which leaves with it');
   Object.assign(L.it, { mag: 1 });
   Object.assign(L.inv.awm, { mag: 0, res: 0 });
   L.gren = 0;

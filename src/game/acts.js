@@ -1,6 +1,6 @@
 // What a player's hands are busy with, in one byte, so that everybody else can see it too.
 /** animations of weapons/clips.js that others get to see */
-const ACTS = ['', 'reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect', 'throw', 'super', 'prime'];
+const ACTS = ['', 'reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect', 'throw', 'super', 'prime', 'boost'];
 
 /** writes it into the state of a player: low half what, high half a counter, because the same thing can start twice in a row */
 export function setAct(s, name) {

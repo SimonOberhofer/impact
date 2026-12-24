@@ -34,6 +34,7 @@ const CAST = {
   },
   drive() {
     this.driveT = this.t + STREAKS.drive.dur;
+    this.vm.play('boost');
     this.flash = 0.35;
     this.fovK.kick(16);
     this.use('drive');

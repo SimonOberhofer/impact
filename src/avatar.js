@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { bare, weaponModel } from './weapons/models.js';
 import { anchors, WRIST } from './weapons/hands.js';
 import { BLADE_CLIPS, WEAPONS } from './weapons/data.js';
-import { grenadeMesh } from './weapons/projectiles.js';
+import { prop } from './weapons/props.js';
 import { actOf } from './game/acts.js';
 import { HAND, geos, rimMat } from './avatar/body.js';
 import { BONES, FORE, INVERSE, SHIN, THIGH, UPPER, ik } from './avatar/skeleton.js';
@@ -11,7 +11,6 @@ import { holdOf } from './avatar/holds.js';
 import { Action } from './avatar/action.js';
 import { V, angDiff, clamp, damp, ease, lerp, rnd, times, smooth, Spring } from './util.js';
 
-let NADE;
 const /** ankle above the ground with the sole flat */
   ANKLE = 0.076,
   X = V(1, 0, 0),
@@ -66,12 +65,15 @@ function pump(w, a) {
 }
 /** the most a shoulder comes out towards a hand that is too far away */
 const SHRUG = 0.03;
+/** size of what the free hand can hold */
+const IN_HAND = { grenade: 0.8, slam: 0.45, drive: 1 };
 
 export class Avatar {
   constructor(scene, color) {
     const G = geos();
     geos(true); // not in the middle of a match
     this.scene = scene;
+    this.held = {}; // models in the free hand, see hold()
     this.g = new THREE.Group();
     scene.add(this.g);
     this.u = { rim: { value: new THREE.Color() }, fl: { value: new THREE.Color(0, 0, 0) } };
@@ -625,16 +627,17 @@ export class Avatar {
       o.position.copy(end).sub(wrist);
       this['gap' + n] = end.distanceTo(goal);
     }
-    this.holdNade(A.arm.held);
+    this.hold(A.arm.held);
   }
-  /** the grenade in the hand before it flies */
-  holdNade(on) {
-    if (on && !this.nade) this.b.hdL.add((this.nade = (NADE ||= grenadeMesh()).clone()));
-    if (this.nade) {
-      this.nade.visible = on;
-      this.nade.position.set(-0.008, 0.02, -0.02);
-      this.nade.scale.setScalar(0.8);
+  /** what the free hand holds, by its name in props.js: a grenade before it flies, or a streak. '' for nothing */
+  hold(id) {
+    if (id && !this.held[id]) {
+      const m = (this.held[id] = prop(id));
+      m.position.set(-0.008, 0.02, -0.02);
+      m.scale.setScalar(IN_HAND[id]);
+      this.b.hdL.add(m);
     }
+    for (const q in this.held) this.held[q].visible = q === id;
   }
   /** the pieces of a fallen soldier */
   tumble(dt) {

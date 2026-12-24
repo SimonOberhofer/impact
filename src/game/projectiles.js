@@ -1,22 +1,17 @@
 // Grenades, 40 mm shells and rockets. Whoever fired one simulates it and reports the blast.
 import { V, rnd, times } from '../util.js';
 import { BLAST, STREAKS } from '../weapons/data.js';
-import { ammoMesh, grenadeMesh, rocketMesh, shellMesh } from '../weapons/projectiles.js';
-import { crateMesh } from '../weapons/gadgets.js';
+import { prop } from '../weapons/props.js';
 import { chestOf, headOf, raySeg, r3 } from './player.js';
-const UP = V(0, 1, 0);
+const UP = V(0, 1, 0),
+  LOOKS = { g: 'grenade', n: 'shell', r: 'rocket', a: 'strike' };
+/** the model of a projectile by its type */
+export const projMesh = ty => prop(LOOKS[ty]);
 
 export const Projectiles = {
-  mkMeshes() {
-    this.projMesh = { g: grenadeMesh(), n: shellMesh(), r: rocketMesh() };
-    this.projMesh.a = this.projMesh.r;
-    this.strikes = []; // airstrikes called from this machine
-    this.beacons = []; // and the marks everybody sees
-    this.pickMesh = { brick: ammoMesh(), crate: crateMesh() };
-  },
   /** own: simulated here, so this machine decides when it goes off */
   addProj(ty, id, n, p, v, own) {
-    const m = this.projMesh[ty].clone();
+    const m = projMesh(ty);
     m.position.copy(p);
     this.world.scene.add(m);
     this.projs.push({ ty, id, n, p: p.clone(), v: v.clone(), own, t: 0, fuse: -1, m, em: 0 });

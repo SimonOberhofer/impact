@@ -437,7 +437,7 @@ export class Bot {
       this.supT = STREAKS.slam.dur / 2;
       setAct(p.s, 'super');
       this.mv.impulse(V(fx * 4, 9, fz * 4));
-    }
+    } else if (u === 'drive') setAct(p.s, 'boost');
     const at = this.placeFor(u, T);
     if (!at) return G.castStreak(p, u);
     this.throws(() => {

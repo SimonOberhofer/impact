@@ -2,7 +2,7 @@
 // They look like a player to everything that aims and hits: position in `s`, health, and `owner` for friend or foe.
 import { V, angDiff, clamp, damp, dirFrom, rnd } from '../util.js';
 import { GADGETS, STREAKS } from '../weapons/data.js';
-import { gadgetMesh } from '../weapons/gadgets.js';
+import { prop } from '../weapons/props.js';
 import { POINTS } from './points.js';
 import { chestOf, r2, r3 } from './player.js';
 
@@ -14,6 +14,11 @@ const FIRST = 200, // ids stay clear of those of the players and fit into a byte
 class Gadget {
   constructor({ i, y, p, yaw, hp, left }, owner, mesh) {
     Object.assign(this, { id: i, y, owner, hp, left, m: mesh, gadget: true, alive: true, sh: 0, safe: 0, resistT: 0 });
+    // what moves by itself: head and gun turn, rotors spin
+    this.head = mesh.getObjectByName('head');
+    this.gun = mesh.getObjectByName('gun');
+    this.gunZ = this.gun.position.z;
+    this.rotors = this.head.children.filter(o => o.name.startsWith('rotor'));
     this.G = GADGETS[y];
     this.name = STREAKS[y].name;
     this.s = { p: V(...p), v: V(), yaw, pitch: 0, crouch: 1, grounded: true, sliding: false, sprint: false };
@@ -61,7 +66,7 @@ export const Gadgets = {
   mkGadget(e) {
     const owner = this.players.get(e.b);
     if (!owner) return;
-    const m = gadgetMesh(e.y, !!this.me && this.enemy(this.me, owner)),
+    const m = prop(e.y, !!this.me && this.enemy(this.me, owner)),
       g = new Gadget(e, owner, m);
     m.position.copy(g.s.p);
     this.world.scene.add(m);
@@ -112,7 +117,7 @@ export const Gadgets = {
     const s = g.s,
       T = g.tgt?.alive ? g.tgt : null,
       eye = g.eye(),
-      { head, gun } = g.m.userData;
+      { head, gun } = g;
     let yaw = g.home + Math.sin(g.t * 0.8) * 0.9,
       pitch = -0.04;
     if (T) {
@@ -136,14 +141,14 @@ export const Gadgets = {
         damp(head.rotation.z, clamp(-side * 0.05, -0.35, 0.35), 6, dt),
         'YXZ'
       );
-      for (const r of g.m.userData.rotors) r.rotation.y = g.t * 41;
+      for (const r of g.rotors) r.rotation.y = g.t * 41;
       if ((g.hum -= dt) <= 0) {
         g.hum = 0.36;
         this.sound.play('rotor', { pos: s.p, vol: 0.5, quiet: HEAR, ref: 4, vary: 0.02, wet: 0.1 });
       }
     } else head.rotation.y = s.yaw;
     gun.rotation.x = s.pitch;
-    gun.position.z = damp(gun.position.z, gun.userData.rest.z, 18, dt);
+    gun.position.z = damp(gun.position.z, g.gunZ, 18, dt);
     // one in ruins smokes before it goes
     if (g.hp < g.G.hp * 0.4 && Math.random() < dt * 12) this.fx.smoke(g.eye(), V(0, 1, 0), 1, 0.25, 0.9, [0.2, 0.2, 0.2], 0.3);
   },
@@ -267,9 +272,9 @@ export const GADGET_EVENTS = {
   gf(e) {
     const g = this.gadgets.get(e.i);
     if (!g) return;
-    const { gun } = g.m.userData,
+    const { gun } = g,
       m = g.eye().addScaledVector(dirFrom(g.s.yaw, g.s.pitch), 0.6);
-    gun.position.z = gun.userData.rest.z + 0.05;
+    gun.position.z = g.gunZ + 0.05;
     this.shotFx(m, { w: g.G.gun, h: [e.h] });
   },
   gd(e) {

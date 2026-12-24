@@ -1,0 +1,31 @@
+// Every model that is not a weapon, by name. The match, the hands, the soldiers and the loadout page all get theirs here, so what
+// the loadout shows is what the match has. Weapons come from weaponModel() in the same way.
+import { crateMesh, droneMesh, sentryMesh } from './gadgets.js';
+import { glowMat } from './materials.js';
+import { ammoMesh, grenadeMesh, rocketMesh, shellMesh } from './projectiles.js';
+import { driveMesh, jamMesh, slamMesh, uavMesh } from './streaks.js';
+
+const MODELS = {
+    grenade: grenadeMesh,
+    shell: shellMesh,
+    rocket: rocketMesh,
+    // streaks, by their id
+    uav: uavMesh,
+    jam: jamMesh,
+    ammo: ammoMesh,
+    strike: rocketMesh,
+    crate: crateMesh,
+    slam: slamMesh,
+    sentry: sentryMesh,
+    drive: driveMesh,
+    drone: droneMesh
+  },
+  FOE = [7, 0.5, 0.4],
+  FRIEND = [0.5, 1.8, 7],
+  made = new Map();
+/** a copy to put into a scene, all copies share their geometry. foe: with red lamps instead of blue ones, for what belongs to somebody */
+export function prop(id, foe = false) {
+  const build = MODELS[id],
+    looks = made.get(build) || made.set(build, {}).get(build);
+  return (looks[foe] ||= build(glowMat(...(foe ? FOE : FRIEND)))).clone();
+}

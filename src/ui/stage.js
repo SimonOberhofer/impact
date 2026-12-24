@@ -4,7 +4,7 @@ import { V, clamp, damp, rnd, smooth } from '../util.js';
 import { Avatar } from '../avatar.js';
 import { WEAPONS } from '../weapons/data.js';
 import { bare, weaponModel } from '../weapons/models.js';
-import { showpiece } from '../weapons/showpieces.js';
+import { prop } from '../weapons/props.js';
 import { kitOf } from '../game/loadout.js';
 import { $, font } from './dom.js';
 const UP = V(0, 1, 0),
@@ -89,9 +89,8 @@ export class Stage {
     this.gunId = id;
     this.rack.remove(this.gun);
     const gun = WEAPONS[id] && weaponModel(id),
-      model = gun ? gun.group : showpiece(id);
+      model = gun ? gun.group : prop(id);
     if (gun) bare(gun);
-    model.position.set(0, 0, 0);
     const box = new THREE.Box3().setFromObject(model),
       size = box.getSize(V());
     model.position.sub(box.getCenter(V()));

@@ -103,7 +103,7 @@ export class Local {
   }
   /** the hands or the whole body are busy with something that nothing else may interrupt */
   get tied() {
-    return ['melee', 'prime', 'throw', 'super'].includes(this.vm.busy);
+    return ['melee', 'prime', 'throw', 'super', 'boost'].includes(this.vm.busy);
   }
   /** few rounds left, more in the pocket and the hands free */
   get low() {

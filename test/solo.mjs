@@ -31,7 +31,7 @@ console.log(
     }))
   )
 );
-await run(p, 300, AIM);
+for (let k = 0; k < 15; k++) await run(p, 20, AIM); // in one go it runs out of memory, nothing is let go without a picture
 console.log(
   JSON.stringify(
     await p.evaluate(() => ({

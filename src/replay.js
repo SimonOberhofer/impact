@@ -9,6 +9,7 @@ import { clipOf, clipTime } from './weapons/clips.js';
 import { eyeHeight } from './physics.js';
 import { CLOSE } from './ui/frame.js';
 import { MULTI, skill } from './game/medals.js';
+import { projMesh } from './game/projectiles.js';
 import { show } from './game/points.js';
 
 const EVERY = 1 / 40, // seconds between two pictures
@@ -603,7 +604,7 @@ export class Replay {
   fly(c, dt) {
     c.flights.forEach((f, i) => {
       const L = f.path,
-        m = (this.meshes[i] ||= this.game.projMesh[f.ty].clone());
+        m = (this.meshes[i] ||= projMesh(f.ty));
       this.world.scene.add(m);
       m.visible = this.t >= L[0][0] && this.t <= L.at(-1)[0];
       if (!m.visible) return;
