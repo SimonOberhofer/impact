@@ -66,6 +66,9 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 ### Im Match
 
+- [ ] **Minimap verbessern**
+  - [ ] Umrisse der Umgebung zeigen, damit man Wände und Gebäude erkennt
+  - [ ] Größe in den Einstellungen anpassbar
 - [ ] **Ping-System:** mit einer Taste Gegner oder Orte für das eigene Team markieren
 - [ ] **Bots verbessern**, zum Beispiel mit Charakter: einer campt, einer rusht, einer wirft ständig Granaten
 - [ ] **Dynamische Musik:** wird es am Ende knapp, zieht die Musik an
