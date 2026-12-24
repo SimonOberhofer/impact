@@ -22,15 +22,16 @@ const canvas = document.querySelector('canvas'),
   W = new World(R.gl, R.scene);
 R.vmVisible = false;
 W.time.value = 20;
-window.shoot = (id, [from, to], type, quality, width = canvas.width) => {
+window.shoot = (id, [from, to], type, quality, width) => {
   W.load(id);
   R.camera.position.set(...from);
   R.camera.lookAt(...to);
   R.render(0.01);
   const c = document.createElement('canvas'),
     x = c.getContext('2d');
-  c.width = width;
-  c.height = (width * canvas.height) / canvas.width;
+  // only now, the renderer sets the size of the canvas with the first picture
+  c.width = width || canvas.width;
+  c.height = (c.width * canvas.height) / canvas.width;
   x.imageSmoothingQuality = 'high';
   x.drawImage(canvas, 0, 0, c.width, c.height);
   return c.toDataURL(type, quality).split(',')[1];

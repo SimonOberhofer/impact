@@ -1,8 +1,9 @@
-// node test/world.mjs <map id> ["x,y,z/lookx,looky,lookz" ...]   screenshots to /tmp/w_<id>_<n>.jpg
+// node test/world.mjs <map id> [view | "x,y,z/lookx,looky,lookz" ...]   screenshots to /tmp/w_<id>_<n>.jpg; view: the camera of the map's own picture
 import fs from 'fs';
 import { studio } from '../pictures.mjs';
+import { mapOf } from '../src/maps/index.js';
 const id = process.argv[2] || 'citadel',
-  views = process.argv.slice(3).map(v => v.split('/').map(q => q.split(',').map(Number)));
+  views = process.argv.slice(3).map(v => (v === 'view' ? mapOf(id).view : v.split('/').map(q => q.split(',').map(Number))));
 if (!views.length)
   views.push(
     [
