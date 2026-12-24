@@ -35,6 +35,8 @@ const SK = [
 ];
 /** below this much health a bot looks for cover, for so many seconds; `calm`: how many of them do, by skill */
 const COVER = { hp: 45, time: 5.5, calm: [0, 0.35, 0.6] };
+/** metres by which a bot is wrong about where somebody is whom it cannot see, by what its radar shows (see radarOf) */
+const VAGUE = { uav: 0, '': 9, jam: 25 };
 /** distances at which a bot reaches for its special weapon */
 const SPECIAL_RANGE = { r870: [0, 10], aa12: [0, 7], fusion: [4, 17], awm: [24, 99], m79: [9, 20], beam: [4, 24] };
 
@@ -129,7 +131,10 @@ export class Bot {
     // look where somebody was last seen, but do not wait around once there
     if (this.mem && (G.time - this.mem.t > 7 || this.mem.p.distanceTo(me) < 1.8)) this.mem = null;
     if (this.mem) c(this.mem.p, 40);
-    for (const q of G.players.values()) if (q.alive && G.enemy(p, q)) c(q.s.p, G.time - (q.lastKill || -99) < 5 ? 26 : 16);
+    // it has a rough idea of where everybody is, enough to keep a match going
+    const off = VAGUE[G.radarOf(p)],
+      about = q => q.s.p.clone().add(V(rnd(-off, off), 0, rnd(-off, off)));
+    for (const q of G.players.values()) if (q.alive && G.enemy(p, q)) c(about(q), G.time - (q.lastKill || -99) < 5 ? 26 : 16);
     return Math.random() < 0.25 || !best ? this.somewhere() : best;
   }
   /** weak in front of somebody stronger, or with a grenade at its feet: finds a place out of reach and stays there for a while */

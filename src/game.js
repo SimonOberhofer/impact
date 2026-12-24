@@ -35,6 +35,7 @@ export class Game {
     this.hold = false; // the match stands still while the room changes hands
     this.kept = null; // guests: what the host last told, in case we have to take over
     this.gone = new Map(); // host: people who left during this match
+    this.played = []; // maps of the last rounds, the latest first
     this.vote = null; // { m: three maps, by: { player: 0 to 2 } }
     this.time = 0;
     this.left = 0;
