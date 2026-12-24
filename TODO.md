@@ -43,6 +43,7 @@ _Gerade leer._
   - [ ] Brandgranate
   - [ ] Klebende Granate
   - [ ] Wurfmesser: ein Treffer tötet, und man kann es wieder aufheben
+- [ ] **Granaten zurückwerfen:** liegt eine vor dir, hebst du sie auf und wirfst sie zurück. Darf nicht zu stark sein, Granaten sollen dadurch nicht zu sehr geschwächt werden.
 - [ ] **Mehr Waffen** (bisher 17 mit RPG-7 und Messer)
 - [ ] **Mehr Streaks** (bisher 9)
 
@@ -53,6 +54,7 @@ _Gerade leer._
   - [ ] Wandernde Zone wie Hardpoint
   - [ ] Search and Destroy, ohne Respawn
   - [ ] Infected
+  - [ ] Juggernaut: einer ist riesig und stark, alle anderen jagen ihn. Wer ihn erledigt, wird der nächste.
 - [ ] **1-gegen-1-Turnier:** alle in der Lobby spielen kurze Duelle, die anderen schauen zu, bis einer übrig ist
 - [ ] **Verrückte Runden:** optionale Modifikatoren in der Lobby, zum Beispiel wenig Schwerkraft, nur Kopfschüsse, alle mit Revolver oder doppeltes Tempo
 
