@@ -80,6 +80,12 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 - [ ] **1-gegen-1-Turnier:** alle in der Lobby spielen kurze Duelle, die anderen schauen zu, bis einer übrig ist
 - [ ] **Verrückte Runden:** optionale Modifikatoren in der Lobby, zum Beispiel wenig Schwerkraft, nur Kopfschüsse, alle mit Revolver oder doppeltes Tempo
 
+### Lobby
+
+- [ ] **Bessere Optionen in der Lobby**, aber schlank und nicht überladen
+  - [ ] Alle Kombinationen aus Map und Modus ergeben Sinn, auch bei Zufall
+  - [ ] Team-Modi bleiben bei ungerader Spielerzahl fair, zum Beispiel wenn bei 5 Spielern der Zufall von Free for All auf einen Team-Modus wechselt
+
 ### Im Match
 
 - [ ] **Minimap verbessern**
@@ -169,6 +175,13 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 - **Animationen für die übrigen Streaks:** ein Tablet für UAV und Counter-UAV, die Sentry Gun als Koffer, den man hinstellt und aufklappt, Resupply als Munitionstasche.
 - **Gunplay Waffe für Waffe:** Rückstoß, Kamerawackeln, Mündungsfeuer, Hülsen, Rauch, Trefferanzeige und Sound als ein Ganzes durchgehen, damit sich jede Waffe eigen anfühlt.
 - **Kamera folgt auch anderen Geschossen:** in der Killcam dasselbe wie bei der Granate für M79, RPG und später das Wurfmesser, auch im Play of the Game.
+
+### Lobby und große Maps
+
+- **Passende Modi pro Map:** Jede Map hat eine Liste passender Modi. Zufall zieht zuerst den Modus, dann eine passende Map.
+- **Faire Teams:** Bei Team-Modi werden die Teams bei jedem Matchstart neu ausgeglichen. Bei ungerader Zahl füllt ein Bot auf, im nächsten Free for All verschwindet er wieder.
+- **Schlanke Lobby:** Sichtbar sind nur Modus, Map, Bots und Bot-Stärke, der Rest liegt unter „Mehr“.
+- **Neue große Maps statt gestreckter alter:** Die bestehenden Maps bleiben, wie sie sind. Zuerst wird eine einzige große Map gebaut.
 
 ### Aus der Spielkritik vom 24.12.2026
 
