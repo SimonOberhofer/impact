@@ -280,7 +280,7 @@ async function boot() {
     called(p, what) {
       const foe = game.me && game.enemy(game.me, p);
       ui.note(`${foe ? 'Enemy' : 'Friendly'} ${what}`);
-      if (foe) sound.play('beep', { vol: 0.5, rate: 0.75, wet: 0.2 });
+      if (foe) sound.play('beep', { vol: 0.8, rate: 0.75, wet: 0.2 });
     },
     captured({ z, t, by }) {
       const ours = t === game.me?.team;

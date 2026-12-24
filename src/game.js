@@ -224,7 +224,7 @@ export class Game {
       p.stepD += speed * dt;
       if (landed || p.stepD > 2.5) {
         p.stepD = 0;
-        this.sound.step(this.world.ground(s.p), { pos: s.p, vol: landed || s.sprint ? 1 : 0.75, quiet: 24, ref: 4, wet: 0.15 });
+        this.sound.step(this.world.ground(s.p), { pos: s.p, vol: landed || s.sprint ? 1 : 0.75, quiet: 24, ref: 6, wet: 0.15 });
       }
     }
     if (p.glowT > 0) {

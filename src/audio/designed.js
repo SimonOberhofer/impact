@@ -10,36 +10,36 @@ export const DESIGNS = {
   slam: [1, 2.09, 0.96],
   wreck: [1, 1.16, 0.88], // a machine falls apart
   // streaks
-  incoming: [1, 1.07, 0.4],
-  jet: [1, 1.48, 0.72],
+  incoming: [1, 1.07, 0.26],
+  jet: [1, 1.48, 0.5],
   leap: [1, 0.22, 0.67],
-  crate: [1, 0.71, 0.96],
-  deploy: [1, 0.45, 0.96],
+  crate: [1, 0.71, 0.8],
+  deploy: [1, 0.45, 0.6],
   driveend: [1, 0.76, 0.96],
   drone: [1, 2, 0.32], // goes on without a seam
   // knife, fist and grenade
-  slash: [1, 0.15, 0.43],
+  slash: [1, 0.15, 0.26],
   cut: [1, 0.19, 0.96],
-  stab: [1, 0.16, 0.89],
-  clang: [1, 0.13, 0.58],
-  unsheath: [1, 0.22, 0.3],
-  miss: [1, 0.18, 0.96],
+  stab: [1, 0.16, 0.96],
+  clang: [1, 0.13, 0.9],
+  unsheath: [1, 0.22, 0.26],
+  miss: [1, 0.18, 0.6],
   pin: [1, 0.11, 0.52],
-  throw: [1, 0.14, 0.69],
-  bounce: [1, 0.11, 0.84],
-  bouncemetal: [1, 0.15, 0.57],
+  throw: [1, 0.14, 0.55],
+  bounce: [1, 0.11, 0.96],
+  bouncemetal: [1, 0.15, 0.96],
   low: [1, 0.15, 0.74], // the magazine of a fast weapon runs out
   // the body
   hurt: [1, 0.06, 0.96],
   land: [1, 0.31, 0.59],
-  jump: [1, 0.14, 0.28],
-  flyby: [1, 0.14, 0.35],
+  jump: [1, 0.14, 0.36],
+  flyby: [1, 0.14, 0.6],
   scopein: [1, 0.15, 0.5],
   cloth: [1, 0.18, 0.26],
   heart: [1, 0.5, 0.66],
-  pickup: [1, 0.29, 0.62],
+  pickup: [1, 0.29, 0.34],
   // menu
-  ui: [1, 0.06, 0.24],
+  ui: [1, 0.06, 0.38],
   uiok: [1, 0.17, 0.38],
   page: [1, 0.24, 0.25]
 };

@@ -144,7 +144,7 @@ export const Gunplay = {
           this.boltT = 0;
           this.shot();
           this.kick(1);
-          this.sound.play(this.id, { vol: 1 });
+          this.sound.play(this.id, { vol: 0.85 });
           this.vm.fire();
         }
       } else if (this.charge > 0) {

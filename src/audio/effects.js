@@ -40,7 +40,7 @@ export const EFFECTS = {
     }),
   // hits and kills belong together: a hit is the small version of its kill, and its pitch climbs until it meets it (see predict)
   hit: () =>
-    sound(0.1, -18.5, b => {
+    sound(0.1, -14.5, b => {
       burst(b, 0, 1500, 11000, 0.002, 1.3);
       burst(b, 0, 400, 3200, 0.009, 0.8);
       knock(b, 0, [
@@ -52,7 +52,7 @@ export const EFFECTS = {
     make(
       0.14,
       t => noise() * Math.exp(-t / 0.0014) * 0.6 + ping(t, 2535, 0.0125, 0.6) + ping(t, 4056, 0.017, 0.45) + ping(t - 0.0045, 5655, 0.0215, 0.3),
-      0.5
+      0.62
     ),
   crit: () => head(0.24, -15.5, { ring: 0.7, through: 0.8, blow: 0.6 }),
   kill: () =>
@@ -62,7 +62,7 @@ export const EFFECTS = {
       b => {
         burst(b, 0, 1500, 14000, 0.003, 1.6);
         burst(b, 0, 280, 4600, 0.024, 1.3, 0.5);
-        tone(b, 0, 200, 68, 13, 0.1, 1.4);
+        tone(b, 0, 200, 68, 13, 0.1, 1.2);
         knock(b, 0, [
           [660, 0.05, 0.55],
           [1430, 0.02, 0.6]
@@ -121,7 +121,7 @@ export const EFFECTS = {
     );
   },
   slide: () =>
-    sound(0.7, -20.5, b => {
+    sound(0.7, -25, b => {
       swish(b, 0, 0.69, [720, 540, 300], 1, { peak: 0.1, edge: 0.03 });
       tone(b, 0, 100, 60, 18, 0.05, 0.4);
     }),
@@ -154,7 +154,7 @@ export const EFFECTS = {
           (t > 0.9 ? (1 - t) / 0.1 : 1)
         );
       },
-      0.5
+      0.22
     ),
   /** a weapon charging: the pitch stays put, strength and pulse grow */
   charge: () =>
@@ -166,12 +166,12 @@ export const EFFECTS = {
           pulse = 0.775 - 0.225 * Math.cos(w * (14 + 26 * t));
         return (Math.sin(w * 110) * 0.6 + Math.sin(w * 220 + 1.6 * k * Math.sin(w * 110)) * 0.5 + Math.sin(w * 1100) * 0.14 * k) * k * pulse;
       },
-      0.8
+      0.55
     ),
   heavy: () =>
     chord(
       1.3,
-      0.5,
+      0.36,
       [
         [196, 0],
         [294, 0.11],
@@ -217,7 +217,7 @@ export const EFFECTS = {
   win: () =>
     chord(
       3,
-      0.6,
+      0.45,
       [
         [196, 0],
         [247, 0.14],
@@ -234,7 +234,7 @@ export const EFFECTS = {
   lose: () =>
     chord(
       3,
-      0.6,
+      0.45,
       [
         [196, 0],
         [233, 0],
@@ -248,7 +248,6 @@ export const EFFECTS = {
         [2, 0.4, 0.08]
       ]
     ),
-  // far wind that comes and goes. It runs all the time, so it sings low and leaves pauses instead of hissing along
   // open wind that comes and goes. It runs all the time, so it stays far behind everything else and leaves pauses
   wind: () =>
     loop(10, b => {

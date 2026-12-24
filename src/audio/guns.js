@@ -8,12 +8,12 @@ import { SR, Soft, make, noise, shot } from './synth.js';
 /** weapon: [seconds, peak], and what was recorded: most have more of their own bass and the low end of a firecracker under them. After a change: node recordings.mjs <folder with the recordings> */
 export const SHOTS = {
   m4: [0.5, 0.77], // AR-15
-  m16: [0.45, 0.76], // AR-15, a little faster
+  m16: [0.45, 0.82], // AR-15, a little faster
   ak: [0.6, 0.79], // AK-47
   fal: [0.8, 0.80], // Mosin-Nagant
   m249: [0.5, 0.75], // SKS, slower
-  mp5: [0.35, 0.72], // Carl Gustaf m/45
-  vector: [0.3, 0.66], // Colt 1911
+  mp5: [0.35, 0.88], // Carl Gustaf m/45
+  vector: [0.3, 0.84], // Colt 1911
   python: [0.9, 0.80], // .357 Magnum
   r870: [0.75, 0.79], // Mossberg pump gun
   lever: [0.85, 0.81], // Model 1894
@@ -39,7 +39,7 @@ export const GUNS = {
         const saw = Math.sin(w * 92) + 0.55 * Math.sin(w * 184 + 0.6) + 0.4 * Math.sin(w * 368) + 0.22 * Math.sin(w * 1104 + 2 * Math.sin(w * 46));
         return Math.tanh((saw * 0.8 + l.go(noise(), 3800) * 1.7 * (0.6 + 0.4 * Math.sin(w * 46))) * 1.3) * a;
       },
-      0.36
+      0.27
     );
   },
   boom: () => shot({ bands: [[70, 450, 0.28, 1.7], [400, 1800, 0.17, 1.3], [1700, 6500, 0.075, 1.05], [6000, 16000, 0.018, 0.86]], rough: 0.9, thump: [125, 34, 9, 0.3, 1.9], drive: 2.6, tail: 0.5, tailV: 0.192, rubble: [46, 0.08], len: 2.1, loud: -10.2 })
