@@ -73,7 +73,14 @@ const PAGES = {
       1
     ),
   kit: () => NG.menu.row('loadout'),
-  loadout: () => NG.menu.go('loadout'),
+  loadout: () => (NG.menu.go('loadout'), NG.menu.loadout.open(0)),
+  special: () => NG.menu.loadout.open(1),
+  streaks: () => NG.menu.loadout.open(2),
+  gear: () => NG.menu.loadout.open(3),
+  // up close, with the longest lists of figures and another one equipped
+  nearKnife: () => NG.menu.loadout.inspect('knife'),
+  nearStreak: () => (NG.menu.back(), NG.menu.loadout.open(2), NG.menu.loadout.inspect('sentry')),
+  nearGun: () => (NG.menu.back(), NG.menu.loadout.open(0), NG.menu.loadout.inspect('vector')),
   sett: () => NG.menu.go('sett'),
   help: () => NG.menu.go('help'),
   lobby() {
@@ -123,6 +130,11 @@ const PAGES = {
     for (let i = 0; i < 40; i++) NG.frame(1 / 60);
   },
   menuDead: () => NG.menu.quickLoadout(),
+  nearDead() {
+    NG.menu.loadout.open(1);
+    NG.menu.loadout.inspect('fusion');
+    for (let i = 0; i < 30; i++) NG.frame(1 / 60);
+  },
   pause: () => ((document.getElementById('bInvite').hidden = false), NG.show('pause')),
   board() {
     NG.show(null);
@@ -160,7 +172,7 @@ const run = async size => {
     all.push(...found.map(t => `${size} ${name}: ${t}`));
     if (PICS) await p.evaluate(() => NG.R.draw(0.01));
     if (PICS) await p.screenshot({ path: `/tmp/l_${size}_${name}.jpg`, type: 'jpeg', quality: 80 });
-    if (['loadout', 'sett', 'help'].includes(name)) await p.evaluate(() => NG.show('home'));
+    if (['nearGun', 'sett', 'help'].includes(name)) await p.evaluate(() => NG.show('home'));
   }
   await b.close();
   const bad = all.filter(t => !t.includes('note:'));

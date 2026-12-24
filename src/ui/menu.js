@@ -7,22 +7,17 @@ import { icon } from './icons.js';
 import { NAME } from './logo.js';
 import { Shards } from './shards.js';
 import { Controls } from './controls.js';
-import { Loadout, picture } from './loadout.js';
+import { HEADING, Loadout, picture } from './loadout.js';
 import { buildSettings, drawPace } from './options.js';
 
-const TITLES = { home: NAME, lobby: 'LOBBY', loadout: 'LOADOUT', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
+const TITLES = { home: NAME, lobby: 'LOBBY', loadout: HEADING, pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
 /** [id, name] of every mode, for the pickers */
 export const MODE_LIST = Object.entries(MODES).map(([k, m]) => [k, m.short || m.name]);
 export const SKILLS = ['Easy', 'Normal', 'Hard'];
 
 /** home rows: [key, label, icon, details]. The first button in the details is the action of the row */
 const ROWS = [
-  [
-    'create',
-    'Create room',
-    'room',
-    '<p>Up to eight players.<br>Invite friends with a link or a code.</p><button id="bHost" class="btn">Open room</button>'
-  ],
+  ['create', 'Create room', 'room', '<button id="bHost" class="btn">Open room</button>'],
   [
     'join',
     'Join room',
@@ -31,8 +26,8 @@ const ROWS = [
   ],
   ['bots', 'Play against bots', 'bot', '<div class="opts" id="quick"></div><button id="bSolo" class="btn">Start match</button>'],
   ['loadout', 'Loadout', 'loadout', '<div id="kit"></div><button class="btn" data-go="loadout">Change</button>'],
-  ['sett', 'Settings', 'settings', '<p>Mouse, sound, graphics.</p><button class="btn" data-go="sett">Open</button>'],
-  ['help', 'Controls', 'controls', '<p>Every key and button, yours to change.</p><button class="btn" data-go="help">Open</button>']
+  ['sett', 'Settings', 'settings', '<button class="btn" data-go="sett">Open</button>'],
+  ['help', 'Controls', 'controls', '<button class="btn" data-go="help">Open</button>']
 ];
 
 export class Menu {
@@ -68,6 +63,7 @@ export class Menu {
   }
   /** where the page was opened from: another page, or the running match (null) */
   back() {
+    if (this.loadout.inspect(null)) return; // first out of the close look at a weapon
     const to = this.from[this.screen];
     if (to === null) this.resume();
     else this.show(to || 'home');
@@ -85,7 +81,7 @@ export class Menu {
   show(s) {
     const was = this.screen,
       quick = s === 'loadout' && this.from.loadout === null;
-    if (was === 'loadout' && s !== was) this.loadout.close();
+    if (was === 'loadout' && s !== was) this.loadout.leave();
     this.screen = s;
     this.controls.show(s === 'help');
     for (const q in TITLES) $(q).hidden = q !== s;
@@ -96,7 +92,7 @@ export class Menu {
     if (s) {
       this.title.set(TITLES[s]);
       if (s === 'home') this.refresh();
-      if (s === 'loadout') this.loadout.open(quick);
+      if (s === 'loadout') this.loadout.enter(quick);
       if (s === 'sett') drawPace(this);
     }
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
