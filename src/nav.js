@@ -116,7 +116,8 @@ export class Nav {
       bd = 1e9;
     const x = Math.round(p.x),
       z = Math.round(p.z);
-    for (let r = 0; r < 5 && !best; r++)
+    // ring by ring, until nothing farther out can be nearer: right above there may be a roof while the floor is a step away
+    for (let r = 0; r < 5 && bd > (r - 0.5) ** 2; r++)
       for (let i = -r; i <= r; i++)
         for (let j = -r; j <= r; j++) {
           if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;

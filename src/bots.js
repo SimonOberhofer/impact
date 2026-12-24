@@ -33,6 +33,8 @@ const SK = [
   { react: 0.34, turn: 8, err: 3.2, settle: 2.3, head: 0.24, fire: 1.12, str: 0.8 },
   { react: 0.2, turn: 12, err: 1.7, settle: 3.6, head: 0.48, fire: 1, str: 1 }
 ];
+/** below this much health a bot looks for cover, for so many seconds; `calm`: how many of them do, by skill */
+const COVER = { hp: 45, time: 5.5, calm: [0, 0.35, 0.6] };
 /** distances at which a bot reaches for its special weapon */
 const SPECIAL_RANGE = { r870: [0, 10], aa12: [0, 7], fusion: [4, 17], awm: [24, 99], m79: [9, 20], beam: [4, 24] };
 
@@ -84,6 +86,9 @@ export class Bot {
       crouchT: 0,
       aimHead: false,
       zone: undefined,
+      calm: Math.random(),
+      hide: null, // where to and until when
+      ducked: null, // the grenade it has already run from
       last: pos.clone()
     });
     if (this.G.gunGame) this.give(w);
@@ -124,6 +129,42 @@ export class Bot {
     for (const q of G.players.values()) if (q.alive && G.enemy(p, q)) c(q.s.p, G.time - (q.lastKill || -99) < 5 ? 26 : 16);
     return Math.random() < 0.25 || !best ? this.somewhere() : best;
   }
+  /** weak in front of somebody stronger, or with a grenade at its feet: finds a place out of reach and stays there for a while */
+  seekCover() {
+    const { G, p, tgt: T, sk } = this,
+      me = this.mv.pos;
+    if (this.hide && (G.time > this.hide.till || (!this.hide.nade && p.hp > 70))) this.hide = this.path = null;
+    if (this.hide && T?.alive && !this.path?.[this.pi]) {
+      // found all the same: now it fights to the end
+      this.hide = null;
+      this.calm = 1;
+    }
+    if (this.calm > COVER.calm[SK.indexOf(sk)]) return;
+    const near = q => q.ty === 'g' && q !== this.ducked && q.p.distanceTo(me) < BLAST.g.r,
+      nade = G.projs.find(q => near(q) && (q.id === p.id ? q.fuse >= 0 : G.enemy(p, G.players.get(q.id) || p)));
+    if (nade) {
+      this.ducked = nade;
+      this.runTo(n => n.distanceTo(nade.p) > BLAST.g.r, { till: G.time + 1.5, nade });
+    } else if (!this.hide && T?.alive && !T.gadget && p.hp < COVER.hp && T.hp + T.sh > p.hp + p.sh && T.s.p.distanceTo(me) > 5) {
+      const eye = headOf(T.s);
+      this.runTo(n => !G.world.col.los(eye, n.setY(n.y + 1.2)), { till: G.time + COVER.time });
+    }
+  }
+  /** the nearest of a few places around here that will do */
+  runTo(good, hide) {
+    const me = this.mv.pos;
+    let best = null;
+    for (let i = 0; i < 16; i++) {
+      const a = rnd(6.283),
+        r = rnd(3, 13),
+        n = this.G.nav.near(V(me.x + Math.cos(a) * r, me.y, me.z + Math.sin(a) * r)),
+        at = n && V(n.x, n.y, n.z);
+      if (at && (!best || at.distanceTo(me) < best.distanceTo(me)) && good(at.clone())) best = at;
+    }
+    if (!best) return;
+    this.hide = hide;
+    this.route(best);
+  }
   /** stays on one zone until it is taken, then heads for the next that needs somebody */
   zoneGoal() {
     const { zones, time, players } = this.G,
@@ -154,6 +195,7 @@ export class Bot {
     if (this.think <= 0) {
       this.think = 0.12 + rnd(0.06);
       this.perceive(eye);
+      this.seekCover();
       this.choose();
     }
     const T = this.tgt?.alive ? this.tgt : null,
@@ -207,7 +249,7 @@ export class Bot {
       this.aimHead = Math.random() < sk.head;
     } else if (!best && this.tgt) {
       this.remember(this.tgt);
-      this.path = null;
+      if (!this.hide) this.path = null;
     }
     this.tgt = best;
     const q = best || G.lastHitter(p, 1);
@@ -228,7 +270,7 @@ export class Bot {
   travel(inp, go) {
     const mv = this.mv,
       me = mv.pos;
-    if (!this.path || this.pi >= this.path.length || this.repath <= 0) {
+    if (!this.hide && (!this.path || this.pi >= this.path.length || this.repath <= 0)) {
       this.route(this.goal());
       this.repath = rnd(2.5, 5);
     }
@@ -253,7 +295,7 @@ export class Bot {
       return;
     }
     this.stuck += dt;
-    if (this.stuck <= 0.7 || T) return;
+    if (this.stuck <= 0.7 || T || this.hide) return;
     inp.jump = true;
     if (this.stuck <= 1.6) return;
     this.stuck = 0;
@@ -276,7 +318,7 @@ export class Bot {
     const fx = (c.x - me.x) / d,
       fz = (c.z - me.z) / d;
     const blade = w.mode === 'blade';
-    this.dance(inp, go, fx, fz, blade ? +(d > w.bot[0]) : clamp((d - w.bot[0]) / 5, -1, 1), blade ? null : node);
+    if (!this.hide) this.dance(inp, go, fx, fz, blade ? +(d > w.bot[0]) : clamp((d - w.bot[0]) / 5, -1, 1), blade ? null : node);
     if (blade) inp.sprint = d > 5 && mv.grounded;
     inp.crouch = this.crouchT > 0;
     inp.ads = d > (w.aimOnly ? 3 : 9) && !w.pump && !blade;
