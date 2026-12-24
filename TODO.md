@@ -16,6 +16,10 @@ _Gerade leer._
 
 ## Offen
 
+### Mögliche Bugs
+
+- [ ] Einige Wände auf Gallery und die Busse auf Suburb sind durchsichtig (von Simon gemeldet, noch nicht untersucht)
+
 ### Zuerst: größere Maps
 
 - [ ] **Größere Maps wie in Call of Duty.** Sie sind die Voraussetzung für die neue Spieltiefe: Neue Modi, Throwables, Streaks und Gadgets brauchen Platz, damit sie funktionieren. Auch Capture the Point (im Spiel: Zones) spielt sich dort besser.
