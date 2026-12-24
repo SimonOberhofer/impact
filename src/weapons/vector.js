@@ -3,7 +3,7 @@ import { V } from '../util.js';
 import { Build } from './builder.js';
 import { RED, barrel, grip, mirror, reflex, rim, screws } from './fittings.js';
 import { glowMat } from './materials.js';
-import { Z, flick, look, magReload } from './moves.js';
+import { Z, flick, magReload } from './moves.js';
 
 export function vectorModel() {
   const b = new Build(glowMat(...RED)), y = 0.014;
@@ -37,6 +37,9 @@ export function vectorModel() {
 const HOLD = [-0.05, 0.12, -0.05, 16, 36, -22], OUT = [-0.02, -0.19, -0.03, 10];
 export const VECTOR_CLIPS = {
   reload: magReload(1.5, HOLD, OUT), reloadE: flick(2.06, HOLD, OUT, .05, { finish: 'rack', locked: false }),
-  inspect: look([-.095, .075, 0, 12, 63, -20], [0, .06, -.012, 11, -50, 34], { dur: 2.5 }),
+  inspect: { dur: 3.1, // muzzle up beside the head, a pat on the magazine, then a roll over to the other side
+    gun: [[0, ...Z], [.1, -.05, .05, .02, 34, 14, -10, 'o'], [.24, -.06, .035, .02, 52, 18, -14], [.29, -.06, .03, .02, 52, 18, -14], [.315, -.058, .055, .015, 57, 18, -13, 'o'], [.4, -.06, .036, .02, 52, 20, -15], [.5, -.09, .07, 0, 10, 58, -16], [.64, -.095, .075, 0, 12, 63, -20], [.76, 0, .055, -.01, 12, -44, 28], [.87, 0, .06, -.012, 11, -50, 34], [1, ...Z]],
+    lh: [[0, 'L'], [.12, 'L', -.02, -.04, .02], [.22, 'M', 0, -.13, .02, 30, 0, 0], [.27, 'M', 0, -.15, .02, 30, 0, 0], [.305, 'M', 0, -.085, .01, 30, 0, 0, 'i'], [.38, 'M', -.02, -.12, .02, 30, 0, 0], [.5, 'L']],
+    ev: [[.02, 's', 'cloth'], [.3, 's', 'slapm', .8], [.305, 'k', .6], [.42, 's', 'cloth', .6], [.7, 's', 'cloth']] },
   fire: { dur: .05, parts: { bolt: [[0, ...Z], [.3, 0, 0, .012, 0, 0, 0, 'l'], [1, ...Z]] } }
 };

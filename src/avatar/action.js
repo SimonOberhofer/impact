@@ -219,7 +219,7 @@ export class Action {
       ]) {
         // prettier-ignore
         if (!keys) continue;
-        trackHand(m.a, keys, t, h.p, h.q);
+        trackHand(m, keys, t, h.p, h.q);
         h.fingers = trackFingers(m, keys, t, h.p, []);
         this.moved |= side;
       }

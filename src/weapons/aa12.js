@@ -3,7 +3,7 @@ import { V } from '../util.js';
 import { Build } from './builder.js';
 import { grip, mirror, post, screws } from './fittings.js';
 import { glowMat } from './materials.js';
-import { Z, flick, look, magReload } from './moves.js';
+import { Z, flick, magReload } from './moves.js';
 
 export function aa12Model() {
   const b = new Build(glowMat(6, 3.2, 0.6)), y = 0.056, sy = 0.134;
@@ -37,6 +37,10 @@ export function aa12Model() {
 const HOLD = [-0.05, 0.13, -0.06, 14, 36, -24], OUT = [-0.03, -0.22, 0.03, -8];
 export const AA12_CLIPS = {
   reload: magReload(2.19, HOLD, OUT), reloadE: flick(2.75, HOLD, OUT, .06, { finish: 'rack' }),
-  inspect: look([-.085, .066, 0, 12, 62, -18], [0, .064, -.012, 11, -50, 34], { dur: 3 }),
+  inspect: { dur: 3.6, // the drum gets a spin and clicks to a halt
+    gun: [[0, ...Z], [.1, -.08, .06, .0, 9, 56, -12, 'o'], [.22, -.085, .066, .0, 12, 62, -18], [.33, -.05, .14, -.02, 36, 26, -10], [.38, -.05, .146, -.02, 38, 27, -13, 'o'], [.62, -.05, .142, -.02, 37, 25, -8], [.66, -.05, .15, -.025, 40, 26, -11, 'o'], [.77, .0, .06, -.01, 12, -44, 28], [.88, .0, .064, -.012, 11, -50, 34], [1, ...Z]],
+    parts: { wheel: [[0, ...Z], [.36, ...Z], [.62, 0, 0, 0, 0, 0, -1080, 'o'], [1, 0, 0, 0, 0, 0, -1080]] },
+    lh: [[0, 'L'], [.22, 'L'], [.32, 'M', -.04, -.01, .0], [.35, 'M', -.035, .0, .0], [.385, 'M', .05, -.012, .0, 0, 0, 0, 'i'], [.44, 'M', .02, -.1, .03], [.58, 'M', -.02, -.07, .03], [.63, 'M', 0, -.008, 0, 0, 0, 0, 'i'], [.68, 'M', 0, -.008, 0], [.79, 'L']],
+    ev: [[.02, 's', 'cloth'], [.36, 's', 'spin'], [.44, 's', 'spin', .6], [.52, 's', 'spin', .35], [.63, 's', 'thunk', .6], [.635, 'k', .6], [.72, 's', 'cloth']] },
   fire: { dur: .16, parts: { bolt: [[0, ...Z], [.3, 0, 0, .05, 0, 0, 0, 'l'], [1, ...Z]], mag: [[0, ...Z], [.3, 0, -.0015, .001, .6, 0, 0, 'l'], [1, ...Z]] } }
 };

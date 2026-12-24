@@ -3,7 +3,7 @@ import { V } from '../util.js';
 import { Build } from './builder.js';
 import { mirror, notch, post, screws } from './fittings.js';
 import { glowMat } from './materials.js';
-import { Z, look } from './moves.js';
+import { Z } from './moves.js';
 
 export function leverModel() {
   const b = new Build(glowMat(6, 3.2, 0.6)), y = 0.066, sy = 0.107;
@@ -43,7 +43,7 @@ const cycle = (a, b) => {
       bolt: [[0, ...Z], [at(.1), ...Z], [at(.42), 0, 0, .058, 0, 0, 0, 'o'], [at(.6), 0, 0, .058, 0, 0, 0], [at(.96), ...Z, 'i'], [1.001, ...Z]],
       hammer: [[0, ...Z], [at(.12), ...Z], [at(.42), 0, 0, 0, 52, 0, 0], [at(.6), 0, 0, 0, 52, 0, 0], [at(1), ...Z], [1.001, ...Z]]
     },
-    rh: [[0, 'R'], [at(0), 'R'], [at(.42), 'R', 0, -.046, -.069, 58, 0, 0, 'o'], [at(.56), 'R', 0, -.045, -.067, 56, 0, 0], [at(1), 'R', 0, 0, 0, 0, 0, 0, 'i']],
+    rh: [[0, 'R@lever'], [1, 'R@lever']],
     ev: [[at(.86), 's', 'levershut'], [at(.98), 'k', .4]]
   };
 };
@@ -59,5 +59,6 @@ export const LEVER_CLIPS = {
   routp: { ...pump, dur: .75, gun: [[0, ...SIDE], [.42, -.01, .02, 0, 4, 6, 0], [.6, 0, .024, .01, 13, 0, -10], [.8, 0, .004, .004, 2, 0, -3, 'i'], [.88, 0, .012, -.006, 5, 0, 2, 'o'], [1, ...Z]], lh: [[0, 'M', ...AWAY], [.4, 'L']] },
   // the round is out before the sights are back: down and up in one swing
   fire: (c => ({ ...c, dur: .74, gun: [[0, ...Z], [.2, ...Z], [.42, .002, .012, .012, 9, 1, -9], [.52, .002, .01, .01, 8, 1, -9], [.74, 0, -.004, .002, -2, 0, 1, 'i'], [.82, 0, .003, -.004, 1, 0, 0, 'o'], [1, ...Z]], ev: [...c.ev, [.4, 'case']] }))(cycle(.2, .76)),
-  inspect: look([-.095, .06, .01, 12, 62, -18], [0, .06, -.012, 11, -48, 32])
+  // the side in the light, then the lever slowly down and up again
+  inspect: (c => ({ ...c, dur: 3.3, gun: [[0, ...Z], [.09, -.09, .055, .01, 9, 54, -12, 'o'], [.25, -.095, .06, .01, 12, 62, -18], [.38, -.05, .075, -.03, 14, 40, -22], [.52, -.05, .09, -.02, 18, 40, -26], [.62, -.05, .09, -.02, 18, 42, -27], [.72, -.045, .07, -.03, 12, 36, -20, 'i'], [.84, .0, .058, -.012, 11, -40, 28], [.89, .0, .06, -.012, 11, -44, 30], [1, ...Z]], ev: [[.02, 's', 'cloth'], [.42, 's', 'cloth', .6], ...c.ev, [.76, 's', 'cloth']] }))(cycle(.38, .72))
 };

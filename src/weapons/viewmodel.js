@@ -469,7 +469,7 @@ export class ViewModel {
     const a = this.m.a,
       p = V(),
       q = new THREE.Quaternion();
-    if (tr) trackHand(a, ...tr, p, q);
+    if (tr) trackHand(this.m, ...tr, p, q);
     else {
       p.copy(a[base].p);
       q.copy(a[base].q);

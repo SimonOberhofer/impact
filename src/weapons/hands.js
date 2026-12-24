@@ -133,41 +133,49 @@ export function anchor(a, out = {}) {
 }
 
 const D = Math.PI / 180,
-  E = new THREE.Euler(0, 0, 0, 'YXZ'),
-  q2 = new THREE.Quaternion();
-/** where a hand is at time t of a keyframe track (see clips.js), in gun space; `at` holds the anchors of the weapon by name */
-export function trackHand(at, keys, t, p, q) {
+  E = new THREE.Euler(0, 0, 0, 'YXZ');
+/** takes a point of the resting weapon, and a rotation, along with a part to where that is right now. A part can hang on another one */
+const ride = (part, p, q) => {
+  for (let o = part; o?.userData.rest; o = o.parent) p.sub(o.userData.rest);
+  for (let o = part; o?.userData.rest; o = o.parent) (p.applyQuaternion(o.quaternion).add(o.position), q?.premultiply(o.quaternion));
+  return p;
+};
+/** where a key of a track puts the hand, in gun space */
+const place = (m, [, name, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0]) => {
+  const [n, part] = name.split('@'),
+    p = V(x, y, z).add(m.a[n].p),
+    q = new THREE.Quaternion().setFromEuler(E.set(rx * D, ry * D, rz * D)).multiply(m.a[n].q);
+  if (part) ride(m.parts[part], p, q);
+  return { p, q };
+};
+/** where a hand is at time t of a keyframe track (see clips.js), in gun space. m: the weapon with its anchors in m.a, its parts already moved */
+export function trackHand(m, keys, t, p, q) {
   const i = keyAt(keys, t),
     n = Math.min(i + 1, keys.length - 1),
-    place = (k, axis) => (keys[k][2 + axis] || 0) + at[keys[k][1]].p.getComponent(axis),
-    turn = (k, o) => {
-      const [, a, , , , x = 0, y = 0, z = 0] = keys[k];
-      return o.setFromEuler(E.set(x * D, y * D, z * D)).multiply(at[a].q);
-    };
+    at = {};
+  for (let k = Math.max(0, i - 1); k < Math.min(keys.length, i + 3); k++) at[k] = place(m, keys[k]);
   for (let a = 0; a < 3; a++)
     p.setComponent(
       a,
-      curve(keys, i, t, 8, k => place(k, a))
+      curve(keys, i, t, 8, k => at[k].p.getComponent(a))
     );
   // turning: along the angle covered so far, so that it does not stop at every key either
-  const angle = (a, b) => turn(a, q).angleTo(turn(b, q2)),
+  const angle = (a, b) => at[a].q.angleTo(at[b].q),
     step = angle(i, n),
     before = i > 0 ? angle(i - 1, i) : 0,
     after = n + 1 < keys.length ? angle(n, n + 1) : 0,
     far = k => (k < i ? -before : k === i ? 0 : k === n ? step : step + after),
     u = step > 1e-4 ? curve(keys, i, t, 8, far) / step : 0;
-  turn(i, q).slerp(turn(n, q2), u);
+  q.copy(at[i].q).slerp(at[n].q, u);
 }
-/** what moves along with the hand at an anchor */
+/** what moves along with the hand at an anchor when a key does not name it */
 const HELD = { M: ['shell', 'loader', 'mag'], B: ['bolt', 'charge'], L: ['pump'] },
   spot = V(),
   /** how far a hand at p is from where it could take hold of anchor `n`, wherever that part of the weapon is right now */
-  away = (m, n, p) => {
-    spot.copy(m.a[n].p);
-    const part = HELD[n]?.map(k => m.parts[k]).find(k => k && (k.visible || k === m.parts.mag));
-    for (let q = part; q?.userData.rest; q = q.parent) spot.sub(q.userData.rest); // a part can hang on another one
-    for (let q = part; q?.userData.rest; q = q.parent) spot.applyQuaternion(q.quaternion).add(q.position);
-    return spot.distanceTo(p);
+  away = (m, name, p) => {
+    const [n, part] = name.split('@'),
+      on = part ? m.parts[part] : HELD[n]?.map(k => m.parts[k]).find(k => k && (k.visible || k === m.parts.mag));
+    return ride(on, spot.copy(m.a[n].p)).distanceTo(p);
   };
 /**
  * The fingers of a hand at place p that follows a keyframe track: closed around what it is at, open on the way.
@@ -181,7 +189,8 @@ export function trackFingers(m, keys, t, p, out) {
     db = a === b ? da : away(m, b, p),
     k = a === b ? 0 : da / (da + db + 1e-6),
     open = smooth((Math.min(da, db) - 0.01) / 0.06) * 0.9;
-  for (let j = 0; j < 21; j++) out[j] = lerp(lerp(m.a[a].pose[j], m.a[b].pose[j], k), POSES.open[j], open);
+  const [A, B] = [a, b].map(n => m.a[n.split('@')[0]].pose);
+  for (let j = 0; j < 21; j++) out[j] = lerp(lerp(A[j], B[j], k), POSES.open[j], open);
   return out;
 }
 /** all the places on a weapon that hands go to, each with what the fingers do there */
