@@ -216,7 +216,7 @@ export class Hud {
     if (!on || !this.local.it) return;
     this.ammo();
     const L = this.local;
-    this.ability('ag', L.gren, 'grenade', 'grenade');
+    this.ability('ag', L.gren, 'grenade', 'grenade', Math.floor(L.gren));
     this.ability('am', L.mel, 'melee', 'melee');
     this.streaks(me);
   }
@@ -311,8 +311,9 @@ export class Hud {
       this.cls(id, 'used', !got[i] && left <= 0);
     }
   }
-  ability(id, v, picture, action) {
-    this.txt(id, icon(picture) + this.input.hint(action, true), true);
+  /** n: how many there are, for what can be counted */
+  ability(id, v, picture, action, n) {
+    this.txt(id, `<span>${icon(picture)}${n === undefined ? '' : `<b>${n}</b>`}</span>` + this.input.hint(action, true), true);
     this.sty(id, '--p', v.toFixed(2));
     this.cls(id, 'rdy', v >= 1);
   }

@@ -58,8 +58,12 @@ window.check = plays => {
       c = vm.main.c,
       into = c.ev?.find(e => e[1] === 'ammo')?.[0];
     let seen = !into;
-    for (let t = 0; t < T + 0.25; t += 1 / 60) {
+    for (let t = 0; t < T + (c.stay ? 1 : 0.25); t += 1 / 60) {
       vm.update(1 / 60, s);
+      if (c.stay && vm.main?.c === c && t > T + 0.3) {
+        if (!vm.waiting || !vm.nade.visible) bad.push(`${gun} ${name}: does not wait with the grenade in the hand`);
+        vm.play('throw');
+      }
       if (!isFinite(vm.gun.position.length() + vm.gun.quaternion.length() + vm.hl.position.length() + vm.ho.position.length())) {
         bad.push(`${gun} ${name}: not a number at ${t.toFixed(2)} s`);
         break;

@@ -21,7 +21,7 @@ const EVERY = 1 / 40, // seconds between two pictures
 const KILL = { before: 2.2, after: 0.8, longest: 3.6 },
   BEST = { before: 1.8, after: 0.8, longest: 8, gap: 4.2 }; // gap: between two kills that belong together
 /** and before a grenade leaves the hand */
-const LEAD = 0.7;
+const LEAD = 0.9;
 /** so much of the film is gone through unseen before it starts: a reload or a raised sight is then already on its way */
 const UNSEEN = 3;
 const HUSH = { handle() {} };
@@ -488,6 +488,7 @@ export class Replay {
       w = E.w,
       name = actOf(act);
     E.act = act;
+    if (this.vm.waiting && name !== 'throw') this.vm.stop(); // put away again
     if (!clipOf(E.id, name)) return; // free hands, or something that has no picture of its own
     const dur = clipTime(w, name),
       c = this.clip;

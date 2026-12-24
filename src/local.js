@@ -100,7 +100,7 @@ export class Local {
   }
   /** the hands or the whole body are busy with something that nothing else may interrupt */
   get tied() {
-    return ['melee', 'throw', 'super'].includes(this.vm.busy);
+    return ['melee', 'prime', 'throw', 'super'].includes(this.vm.busy);
   }
   /** few rounds left, more in the pocket and the hands free */
   get low() {
@@ -176,7 +176,10 @@ export class Local {
       this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: WEAPONS[HEAVY].reserve };
       this.slots[3] = HEAVY;
       this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
-      if (k.y === 'crate' && this.slots[1]) this.refill(this.slots[1]);
+      if (k.y === 'crate') {
+        for (const s of this.slots.slice(0, 2)) if (s) this.refill(s);
+        this.gren = 1;
+      }
     }
   }
   /** a headshot kill gives five seconds of faster reloads */
@@ -213,9 +216,10 @@ export class Local {
     if (this.gift && !act) this.unwrap();
     this.walk(dt, { ...I, crouch: S.crouchToggle ? this.duck(I) : I.crouch, ads: this.ads > 0.4, sprint });
     this.abilities(G.phase === 'play' && !G.wait ? dt : 0, dt, I, act);
-    act = this.tied; // a throw or a streak may have started just now
-    if (!act && I.slot >= 0) this.equip(this.slots[I.slot]);
-    else if (!act && I.swap) {
+    act = this.tied; // a streak may have started just now
+    const free = !act || this.vm.busy === 'prime'; // what is only in the hand can be put away again
+    if (free && I.slot >= 0) this.equip(this.slots[I.slot]);
+    else if (free && I.swap) {
       const L = this.slots.filter(Boolean);
       this.equip(L[(L.indexOf(this.id) + (I.swap > 0 ? 1 : -1) + L.length) % L.length]);
     }
@@ -391,6 +395,8 @@ export class Local {
     this.gren = Math.min(1, this.gren + charge / ABILITIES.grenade.cd);
     this.mel = Math.min(1, this.mel + charge / ABILITIES.melee.cd);
     this.meleeCd -= dt;
+    // it stays in the hand as long as the key is down, and so it does after the match
+    if (this.vm.waiting && charge && (this.calling || !I.grenade)) this.vm.play('throw');
     if (act) return;
     if (I.streak) this.nextStreak();
     if (I.super && charge && this.readyTier() >= 0) this.castStreak();
@@ -401,9 +407,9 @@ export class Local {
       this.vm.play('melee');
       this.swing();
       if (t) this.lunge(t);
-    } else if (I.grenade && this.gren >= 1 && !this.G.gunGame) {
+    } else if (I.grenadeEdge && this.gren >= 1 && !this.G.gunGame) {
       this.handsFree();
-      this.vm.play('throw');
+      this.vm.play('prime');
     }
   }
   /** tells everybody, and the own film, about a punch or a swing of the knife (s: see BLADE_CLIPS) */

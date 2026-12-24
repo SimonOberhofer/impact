@@ -503,8 +503,6 @@ export class Avatar {
     q.multiply(turned((o[3] * Math.PI) / 180, (o[4] * Math.PI) / 180, (o[5] * Math.PI) / 180, q1));
     G.updateMatrix();
     const m = this.gun;
-    if (A.spin) m.group.quaternion.copy(A.spin);
-    else m.group.quaternion.identity();
     if (this.spent > 0) {
       this.spent -= dt;
       if (m.parts.mag && !A.busy) m.parts.mag.visible = this.spent <= 0;

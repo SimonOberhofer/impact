@@ -88,7 +88,7 @@ export const EVENTS = {
   },
   lobby() {
     this.phase = 'lobby';
-    this.cfg = { ...this.cfg, limit: 0 };
+    this.cfg = { ...this.cfg, limit: 0, ...(this.cfg.anyMode && { mode: 'ffa' }) };
     this.clearMatch();
     for (const p of this.players.values()) {
       p.alive = false;

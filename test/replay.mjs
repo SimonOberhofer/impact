@@ -1,5 +1,6 @@
 // node test/replay.mjs [same|cam|skip|throw|end] [map]   the film of every weapon against the original (same), countdown and killcam (cam), skipping it (skip), a grenade in it (throw), tally, scoreboard and best kill of the round (end), with pictures -> /tmp/r_*.jpg
 import { ok, open, run, solo } from './_page.mjs';
+import { THROW } from '../src/weapons/clips.js';
 const { b, p } = await open({
   w: 1440,
   h: 810,
@@ -170,10 +171,10 @@ const throwing = async () => {
     const c = G.replay.clip,
       at = c?.flights.find(f => f.by === A.id)?.path[0][0];
     let seen = false;
-    while (G.replay.clip && G.replay.t < at) (step(), (seen ||= NG.vm.busy === 'throw'));
+    while (G.replay.clip && G.replay.t < at) (step(), (seen ||= NG.vm.busy === 'prime'));
     return { wait, seen, lead: at - c?.from };
   });
-  ok(r.wait > 0.12 && r.wait < 0.3, `a bot swings its arm for ${r.wait.toFixed(2)} s before the grenade flies`);
+  ok(Math.abs(r.wait - THROW.prime - THROW.release) < 0.05, `a bot has the grenade in its hand for ${r.wait.toFixed(2)} s before the grenade flies`);
   ok(r.lead > 0.5, `the killcam starts ${r.lead.toFixed(2)} s before the throw`);
   ok(r.seen, 'and shows it through the eyes of the bot');
 };

@@ -392,17 +392,18 @@ export class Bot {
     G.handle(id, { k: 'hit', t: T.id, d: charged ? dmg : base, c: 0, w: 'melee', q: [fx, 0.35, fz], ...G.style(this.p) });
     if (charged) G.pushPlayer(T, V(fx * 11, 5, fz * 11));
   }
-  /** the arm goes back first, as with everybody else; `load` leaves the hand on the way forward */
+  /** the grenade has to be readied first, as with everybody else; `load` leaves the hand on the way forward */
   throws(load) {
-    this.toss = THROW.dur;
+    this.toss = this.cd = THROW.prime + THROW.dur;
     this.load = load;
     this.letGo();
-    this.cd = THROW.dur;
-    setAct(this.p.s, 'throw');
+    setAct(this.p.s, 'prime');
   }
   swingArm(dt, eye) {
     if (this.toss <= 0) return;
+    const ready = this.toss > THROW.dur;
     this.toss -= dt;
+    if (ready && this.toss <= THROW.dur) setAct(this.p.s, 'throw');
     if (!this.load || this.toss > THROW.dur - THROW.release) return;
     this.load(eye);
     this.load = null;

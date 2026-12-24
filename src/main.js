@@ -127,7 +127,8 @@ async function boot() {
 
   // ---------- starting, hosting, joining, leaving
   const config = () => ({
-    mode: S.mode,
+    mode: S.mode || 'ffa',
+    anyMode: !S.mode,
     bots: S.roomBots,
     skill: S.skill,
     map: S.map || pick(MAPS).id,

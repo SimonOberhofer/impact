@@ -84,7 +84,7 @@ export const LocalStreaks = {
   throwTo(u, at, title, hint) {
     if (!at) return this.hud.toast(title, hint);
     this.calling = { u, at };
-    this.vm.play('throw');
+    this.vm.play('prime');
   },
   /** tells the host and takes it off the belt at once; what comes back a moment later says the same */
   use(u, at) {

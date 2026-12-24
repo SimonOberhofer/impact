@@ -133,7 +133,8 @@ export class Input {
         adsEdge: e('ads'),
         reload: e('reload'),
         melee: e('melee'),
-        grenade: e('grenade'),
+        grenade: d('grenade'),
+        grenadeEdge: e('grenade'),
         super: e('super'),
         streak: e('streak'),
         inspect: e('inspect'),
@@ -185,8 +186,8 @@ export class Input {
         if (hit('sprint')) this.ps = true;
         if (Math.hypot(mx, my) < 0.4 || my > -0.2) this.ps = false;
         o.sprint ||= !!this.ps;
-        for (const a of ['jump', 'reload', 'grenade', 'melee', 'inspect', 'loadout', 'streak']) o[a] ||= hit(a);
-        for (const a of ['crouch', 'ads', 'fire']) {
+        for (const a of ['jump', 'reload', 'melee', 'inspect', 'loadout', 'streak']) o[a] ||= hit(a);
+        for (const a of ['crouch', 'ads', 'fire', 'grenade']) {
           o[a] ||= down(a);
           o[a + 'Edge'] ||= hit(a);
         }

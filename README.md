@@ -56,6 +56,7 @@ After changing a cut in `src/audio/handling.js` or a finished recording in `src/
 | `src/bots.js`, `src/nav.js`, `src/physics.js`                   | bots, path finding, collision and movement                                                                                                                                          |
 
 Balance lives in `src/weapons/data.js`: weapons, abilities, streaks (`STREAKS`, `GADGETS`) and healing (`REGEN`).
+How fast everybody moves is in `src/physics.js` (`MOVE`, `FEET`, `SLIDE`).
 
 ## Tests
 
@@ -67,6 +68,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/scope.mjs              # shooting through a scope, also from behind low cover
     node test/kill.mjs               # handling times, hit flashes, the blink before a soldier falls apart, recoil that repeats
     node test/arsenal.mjs            # seconds and shots to a kill with every weapon, what makes each one special
+    node test/moving.mjs             # walking, sprinting and strafing speed, what changing direction costs
     node test/knife.mjs              # slashes, stab, backstabs, running speed, bots with the knife
     node test/sights.mjs out.jpg ads
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes

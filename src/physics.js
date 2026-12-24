@@ -84,11 +84,23 @@ export class Collider {
   }
 }
 
-const MOVE = { walk: 6.3, sprint: 9.0, crouch: 3.6, ads: 4.3, jump: 7.5, jump2: 7.3, g: 18.5, gFall: 22, radius: 0.4, height: 1.8, crouchH: 1.15 };
+const MOVE = { walk: 5.8, sprint: 8.3, crouch: 3.4, ads: 4, jump: 7.5, jump2: 7.3, g: 18.5, gFall: 22, radius: 0.4, height: 1.8, crouchH: 1.15 };
+/**
+ * On the ground. side, back: share of the walking speed sideways and backwards; sprinting only goes forward. start, stop: metres a
+ * second gained or lost each second. turn: the same while the body still moves the other way, so whoever dances from side to side
+ * has to brake first and is an easier target for that moment
+ */
+const FEET = { side: 0.88, back: 0.88, start: 66, stop: 62, turn: 34 };
 /** a slide: speed gained at the start and its limits, seconds, friction and what a slope adds or takes */
-const SLIDE = { boost: 1.2, min: 11.2, max: 12.8, time: 1.05, rub: 5, slope: 16 };
+const SLIDE = { boost: 1.2, min: 10.3, max: 11.8, time: 1.05, rub: 5, slope: 16 };
 /** a jump at an edge of this height above the feet gets the lift it lacks; `over` is the room left above it, `pull` how many seconds it draws ahead */
 const EDGE = { min: 0.25, max: 1.75, over: 0.22, pull: 0.4, again: 0.5 };
+/** share of the walking speed in the direction of the keys */
+const pace = (x, z) => {
+  const L = Math.hypot(x, z) || 1,
+    ahead = z > 0 ? FEET.back : 1;
+  return Math.hypot((x / L) * FEET.side, (z / L) * ahead);
+};
 const tmp = V(),
   tmp2 = V(),
   fwd = V();
@@ -229,7 +241,7 @@ export class Mover {
     this.sprinting = inp.sprint && inp.z < -0.3 && moving && !inp.ads && !this.sliding && this.crouch < 0.5;
 
     // slide
-    if (this.grounded && inp.crouch && !this.sliding && this.slideCd <= 0 && hs > 7.2 && (inp.crouchEdge || this.airT > 0.2 || this.wantSlide)) {
+    if (this.grounded && inp.crouch && !this.sliding && this.slideCd <= 0 && hs > 6.6 && (inp.crouchEdge || this.airT > 0.2 || this.wantSlide)) {
       const s = clamp(hs + SLIDE.boost, SLIDE.min, SLIDE.max) / hs;
       v.x *= s;
       v.z *= s;
@@ -267,12 +279,14 @@ export class Mover {
         v.x += (wx - v.x * along) * 6 * dt;
         v.z += (wz - v.z * along) * 6 * dt;
       } else {
-        const tx = wx * sp,
-          tz = wz * sp,
+        const most = sp * (this.sprinting ? 1 : pace(inp.x, inp.z)),
+          tx = wx * most,
+          tz = wz * most,
           dx = tx - v.x,
           dz = tz - v.z,
           L = Math.hypot(dx, dz),
-          a = (moving ? 82 : 62) * dt;
+          against = v.x * wx + v.z * wz < -0.5,
+          a = (!moving ? FEET.stop : against ? FEET.turn : FEET.start) * dt;
         if (L <= a) {
           v.x = tx;
           v.z = tz;
