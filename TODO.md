@@ -16,6 +16,8 @@ _Gerade leer._
 
 ## Offen
 
+**Updates** dürfen jederzeit live gehen, auch während Simon mit Freunden spielt.
+
 **Regel für alle neuen Sounds:** zuerst öffentliche, frei nutzbare Aufnahmen suchen (am besten CC0). ChatGPT nur, wenn sich nichts Passendes findet.
 
 ### Mögliche Bugs
@@ -66,8 +68,10 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
   - [ ] Klebende Granate
   - [ ] Wurfmesser: ein Treffer tötet, und man kann es wieder aufheben
 - [ ] **Granaten zurückwerfen:** liegt eine vor dir, hebst du sie auf und wirfst sie zurück. Darf nicht zu stark sein, Granaten sollen dadurch nicht zu sehr geschwächt werden.
+  - Taste E, Simons Vorschlag. Sie ist in der Standardbelegung frei.
 - [ ] **Mehr Waffen** (bisher 17 mit RPG-7 und Messer)
 - [ ] 🗺️ **Mehr Streaks** (bisher 9)
+  - Die Stufen mit 3, 6 und 9 Kills bleiben, Menschen schaffen auch die großen.
 
 ### Modi
 
@@ -93,11 +97,14 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
   - [ ] Oben mittig zeigen statt alles in der Zeile unter dem Fadenkreuz
   - [ ] Die vielen Medaillen bleiben, auch mehrere pro Kill, zum Beispiel Headshot, Airborne und Afterlife. Es darf ruhig etwas Eye Candy sein.
   - [ ] Namen wie „Nemesis“ verständlich machen
+  - [ ] Schön gestaltete Abzeichen, passend zum Stil des Spiels und nicht zu groß, der Name in schöner Schrift daneben. Beispiel: ein rotes Abzeichen mit Headshot-Symbol, daneben „Headshot Kill“.
   - Design: gut gestaltet und von Call of Duty inspiriert, es soll sich natürlich und spaßig anfühlen. Die Embleme zeichnen wir selbst, Grafiken und Sounds aus Call of Duty übernehmen wir nicht.
 - [ ] **Minimap verbessern**
   - [ ] Umrisse der Umgebung zeigen, damit man Wände und Gebäude erkennt
   - [ ] Größe in den Einstellungen anpassbar
 - [ ] **Ping-System:** mit einer Taste Gegner oder Orte für das eigene Team markieren
+- [ ] **Gegner besser erkennen:** ein leichter Schein in der Spielerfarbe, so wie bei den alten Modellen
+- [ ] **Übersicht im Kampf prüfen:** Es muss auch dann gut passen, wenn alle Anzeigen gleichzeitig erscheinen
 - [ ] **Bots verbessern**, zum Beispiel mit Charakter: einer campt, einer rusht, einer wirft ständig Granaten
 - [ ] **Dynamische Musik:** wird es am Ende knapp, zieht die Musik an
 
@@ -155,6 +162,7 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
 ### Code, Engine und Materialien
 
 - [ ] **Allgemeine Code-Verbesserungen**
+- [ ] **Leistung im Blick behalten**, vor allem bei neuen Effekten, ohne die Qualität zu senken. Zuerst suchen, was ohne sichtbaren Unterschied schneller geht.
 - [ ] **Materialien klar trennen**, damit so etwas wie die durchsichtigen Wände auf Gallery und Busse auf Suburb nicht wieder passiert
   - [ ] Pro Material eindeutig festlegen: Aussehen, Durchsichtigkeit, Treffersound und Schrittsound
   - [ ] Wasser und Glas als eigene Materialien, die keine Map als bloße Farbe verwenden kann
@@ -200,7 +208,7 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 
 Im Code: `src/game/medals.js`, `kill` und `died` in `src/ui/hud.js`.
 
-- **Emblem:** Jede Medaille bekommt ein eigenes, mit Name und Punkten. Mehrere erscheinen kurz nacheinander nebeneinander.
+- **Punkte und Reihenfolge:** Neben dem Namen stehen die Punkte. Mehrere Medaillen erscheinen kurz nacheinander.
 - **Drei Stufen:** normal, selten und episch, jeweils mit eigener Farbe, Größe und eigenem Ton.
 - **Unter dem Fadenkreuz** bleiben nur Gegnername und Punkte.
 - **Unklare Namen** wie Nemesis bekommen eine kurze Erklärung darunter, zum Beispiel „3 kills on Alex in a row“.
@@ -221,9 +229,7 @@ Im Code: `src/game/medals.js`, `kill` und `died` in `src/ui/hud.js`.
 Das Wichtigste zuerst.
 
 - **Einstieg:** Niemand erklärt Doppelsprung, Sliden, Jump Pads oder Streaks. Kurze Hinweise im ersten Match würden reichen.
-- **Gegner besser erkennen:** Ab etwa 20 Metern sind sie klein und dunkel. Ein heller Rand in Rot würde helfen.
 - **Weniger Explosionen:** In Bot-Spielen kam etwa jeder dritte Kill von Granaten, M79 oder RPG.
-- **Große Streaks kommen kaum vor:** Bei 430 Bot-Leben wurde nur einmal einer ab 6 Kills eingesetzt. Menschen schaffen mehr, aber 3, 6 und 9 Kills könnte zu viel sein. Diese Stufen hat Simon sich so gewünscht.
 - **Handy:** Das Menü überlappt, und es gibt keine Touch-Steuerung.
 - **Grund für „noch ein Match“:** Es fehlt einer, persönliche Rekorde könnten helfen.
 
