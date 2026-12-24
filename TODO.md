@@ -76,6 +76,10 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
 ### Animationen
 
 - [ ] **Animationen verbessern**
+- [ ] **Eigene Animation für jeden Streak-Einsatz**, inspiriert von Call of Duty. Jede Streak soll sich gut anfühlen. Shockwave und Overdrive hält man schon in der Hand.
+  - [ ] Attack Drone: ein kleines Handy, mit dem man sie ruft
+  - [ ] Airstrike: ein Laserpointer
+  - [ ] Supply Drop: eine Rauchfackel
 
 ### Später
 
@@ -83,7 +87,7 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
 
 ## Vorschläge von Claude
 
-_Gerade leer._
+- **Animationen für die übrigen Streaks:** ein Tablet für UAV und Counter-UAV, die Sentry Gun als Koffer, den man hinstellt und aufklappt, Resupply als Munitionstasche.
 
 ## Erledigt
 
