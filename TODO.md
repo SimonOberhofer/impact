@@ -53,6 +53,10 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 - [ ] **Map-Ereignisse:** einmal pro Match passiert etwas, zum Beispiel fällt auf Terminal der Strom aus oder auf Ferry kommt Seegang auf
   - Für diesen Punkt und „Mehr Leben auf den Maps“ gilt: nur einfach Umsetzbares wie der fahrende Zug, nicht übertreiben und nicht zu viel Arbeit hineinstecken.
 
+### Grafik
+
+- [ ] **Grafik verbessern**, Hand in Hand mit dem Map-Overhaul, vor allem das Licht. Der Grafikstil gefällt Simon schon und bleibt, er wird nur einheitlicher. Vorbild ist, warum große Spiele gut aussehen. Welche Techniken sich lohnen, entscheidet Claude. Erst einmal nur Planung, der Plan steht bei den Vorschlägen.
+
 ### Spawns
 
 - [ ] **Bessere Spawns**
@@ -197,6 +201,16 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 - **Animationen für die übrigen Streaks:** ein Tablet für das Counter-UAV, die Sentry Gun als Koffer, den man hinstellt und aufklappt, Resupply als Munitionstasche.
 - **Gunplay Waffe für Waffe:** Rückstoß, Kamerawackeln, Mündungsfeuer, Hülsen, Rauch, Trefferanzeige und Sound als ein Ganzes durchgehen, damit sich jede Waffe eigen anfühlt.
 - **Kamera folgt auch anderen Geschossen:** in der Killcam dasselbe wie bei der Granate für M79, RPG und später das Wurfmesser, auch im Play of the Game.
+
+### Plan für die Grafik
+
+Aus dem Code gelesen (`src/render.js`, `bake.mjs`), noch nichts gemessen.
+
+- **Schon da:** Kantenglättung (MSAA 4x auf High), Bloom, filmische Farben (ACES), PBR-Materialien mit Normal Maps, vorberechnetes Himmels- und Lampenlicht pro Eckpunkt und Sonnenschatten.
+- **Zuerst, fast kostenlos:** ein gemeinsamer Lichtstandard für alle Maps (Belichtung, Sonne gegen Schatten, Dunst, Farbstimmung), feineres Licht beim Backen und mitgebackene Kontaktschatten in Ecken.
+- **Danach, nur wenn die Messung passt:** SMAA oder eine ähnliche Nachglättung gegen Flimmern, Umgebungsverdeckung (SSAO) für Figuren und Objekte, Lichtstrahlen auf einzelnen Maps und vorberechnete lokale Spiegelungen.
+- **Nicht:** Raytracing, Bewegungsunschärfe, starke Tiefenunschärfe und TAA, weil es Gegner beim Bewegen unscharf macht.
+- **Ablauf:** erst eine Muster-Map mit Vorher-Nachher-Bildern und FPS, dann die anderen beim Overhaul.
 
 ### Trefferfeedback
 
