@@ -6,14 +6,43 @@ const GREEN = [0.5, 3, 1.2];
 /** fragmentation grenade with lever and pin */
 export function grenadeMesh() {
   const b = new Build(glowMat(5, 0.6, 0.4));
-  b.cyl('olive', 0, -0.045, 0, 0.034, 0.022, { axis: 'y', r2: 0.046, b: 0.004 })
-    .cyl('olive', 0, -0.024, 0, 0.046, 0.04, { axis: 'y', b: 0.004 })
-    .cyl('olive', 0, 0.015, 0, 0.046, 0.026, { axis: 'y', r2: 0.024, b: 0.004 });
-  for (const y of [-0.018, -0.002, 0.012]) b.tor('dark', 0, y, 0, 0.0458, 0.0012, { rot: [Math.PI / 2, 0, 0] });
-  b.cyl('dark', 0, 0.036, 0, 0.014, 0.026, { axis: 'y' })
-    .box('steel', 0, 0.06, 0.012, 0.012, 0.004, 0.04, 0.001)
-    .box('steel', 0, 0.022, 0.044, 0.012, 0.07, 0.004, 0.001, [0.32, 0, 0]);
-  b.tor('steel', 0.026, 0.05, 0, 0.013, 0.0018).cyl('glow', 0, 0.063, -0.004, 0.004, 0.004, { axis: 'y' });
+  b.cyl('olive', 0, -0.064, 0, 0.031, 0.014, { axis: 'y', r2: 0.0405, b: 0.003 })
+    .cyl('olive', 0, -0.052, 0, 0.0385, 0.076, { axis: 'y' })
+    .cyl('olive', 0, 0.022, 0, 0.0415, 0.022, { axis: 'y', r2: 0.024, b: 0.003 });
+  for (const y of [-0.05, -0.0255, -0.001]) b.cyl('olive', 0, y, 0, 0.0415, 0.0225, { axis: 'y', b: 0.0022, seg: 32 });
+  // the fuze with its lever, which lies over the shoulder on the side of the fingers, and the ring of the pin
+  b.cyl('dark', 0, 0.042, 0, 0.0165, 0.018, { axis: 'y' })
+    .prof(
+      'steel',
+      [
+        [-0.024, 0.06],
+        [-0.026, 0.069],
+        [-0.008, 0.08],
+        [0.018, 0.08],
+        [0.0255, 0.074],
+        [0.02, 0.058],
+        [-0.01, 0.055]
+      ],
+      0.021,
+      0.002
+    ) // prettier-ignore
+    .cyl('dark', -0.0125, 0.0675, 0.004, 0.0042, 0.025, { axis: 'x', b: 0.001 })
+    .prof(
+      'steel',
+      [
+        [0.012, 0.0805],
+        [0.026, 0.0775],
+        [0.05, 0.022, 0.044, 0.05],
+        [0.0495, -0.014],
+        [0.0465, -0.014],
+        [0.0465, 0.022, 0.041, 0.049],
+        [0.022, 0.0725]
+      ],
+      0.0135,
+      0.0008
+    ) // prettier-ignore
+    .tor('steel', 0.026, 0.061, 0.022, 0.0185, 0.0019, { rot: [0, 0.6, 0], seg: 32 })
+    .cyl('glow', 0, 0.079, 0, 0.004, 0.004, { axis: 'y' });
   return b.done({}).group;
 }
 /** 40 mm round of the M79 in flight */

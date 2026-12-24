@@ -9,12 +9,12 @@ export const WRIST = V(0.02, -0.004, 0.078);
 const D = Math.PI / 180;
 /** fingers from the index to the little one: the knuckle, lengths and radii of the three bones, and how far they are spread while the skin is made */
 const FINGERS = [
-  { at: [0.034, 0.0315, -0.006], len: [0.041, 0.0255, 0.0175], r: [0.0111, 0.0101, 0.0094, 0.0082], fan: 9 },
-  { at: [0.0375, 0.0105, -0.011], len: [0.045, 0.0285, 0.0185], r: [0.0113, 0.0104, 0.0096, 0.0083], fan: 2.5 },
-  { at: [0.036, -0.0105, -0.008], len: [0.042, 0.0265, 0.018], r: [0.0109, 0.01, 0.0093, 0.0081], fan: -4 },
-  { at: [0.0315, -0.0305, 0.001], len: [0.034, 0.0205, 0.0165], r: [0.0101, 0.0092, 0.0085, 0.0075], fan: -12 }
+  { at: [0.034, 0.0332, -0.006], len: [0.041, 0.0255, 0.0165], r: [0.012, 0.0115, 0.0109, 0.0099], fan: 9 },
+  { at: [0.0375, 0.0112, -0.011], len: [0.045, 0.0285, 0.0175], r: [0.0122, 0.0117, 0.0111, 0.01], fan: 2.5 },
+  { at: [0.036, -0.011, -0.008], len: [0.042, 0.0265, 0.017], r: [0.0119, 0.0114, 0.0108, 0.0098], fan: -4 },
+  { at: [0.0315, -0.0322, 0.001], len: [0.034, 0.0205, 0.0155], r: [0.0111, 0.0106, 0.01, 0.0091], fan: -12 }
 ];
-const THUMB = { at: [0.0175, 0.02, 0.056], len: [0.043, 0.032, 0.0215], r: [0.0162, 0.0128, 0.0113, 0.0091], turn: [38, 26, -50] };
+const THUMB = { at: [0.0175, 0.02, 0.056], len: [0.043, 0.032, 0.0205], r: [0.0165, 0.0136, 0.0123, 0.0108], turn: [38, 26, -50] };
 /**
  * A pose is a list of angles in degrees: for each finger how far its three joints are bent and how far it is spread towards the index finger,
  * then for the thumb out to the side, up, around itself, and its two joints. The last three numbers move the hand itself, in millimetres.
@@ -265,8 +265,8 @@ function held(x, y, z) {
   return { i, u, w: w.sort((a, c) => c[1] - a[1]).slice(0, 4), palm: P, finger: best };
 }
 /**
- * The skin of a glove. cell: how fine, in metres. The attribute `zone` is what the material draws with: above 0 is leather, along the seams,
- * and how deep in a crease
+ * The skin of a glove. cell: how fine, in metres. The attribute `zone` is what the material draws with: above 0 is the inside of the hand,
+ * how far along, how deep in a crease, and 0 and 1 at the seams across the fingers
  */
 function skinGeo(cell) {
   const { position, index } = net(skin, [-0.055, -0.062, -0.119], [0.064, 0.095, 0.0905], cell),
@@ -288,20 +288,21 @@ function skinGeo(cell) {
     const on = smooth((h.palm - h.finger) / 0.01 + 0.5) * (h.i === 4 ? smooth(h.u[0] * 1.6 - 0.6) : 1),
       side = lerp(-N.x - 0.12 - 1.6 * smooth((z - 0.045) / 0.03), N.dot(pad) + 0.05, on),
       L = LINES[h.i],
-      tip =
-        (q.set(x - L[2][0], y - L[2][1], z - L[2][2]).dot(
-          dir
-            .set(...L[3])
-            .sub(pad.set(...L[2]))
-            .normalize()
-        ) -
-          0.0085) *
-        110,
-      along = [0, 1, 2].reduce((s, j) => s + Math.hypot(x - L[j][0], y - L[j][1], z - L[j][2]), 0);
+      { len } = h.i < 4 ? FINGERS[h.i] : THUMB,
+      // how far along the finger
+      along = [0, 1, 2].reduce((s, j) => {
+        dir
+          .set(...L[j + 1])
+          .sub(pad.set(...L[j]))
+          .normalize();
+        return s + clamp(q.set(x, y, z).sub(pad).dot(dir), 0, len[j]);
+      }, 0),
+      first = len[0] - 0.007;
     zone.push(
-      Math.max(side, lerp(-1, clamp(tip, -1, 1), on)),
-      lerp(z * 2.4, along, on),
-      Math.exp(-(((h.palm - h.finger) / 0.004) ** 2)) * (h.i < 4 ? 1 : 0.35)
+      side,
+      lerp(z, along, on),
+      Math.exp(-(((h.palm - h.finger) / 0.004) ** 2)) * (h.i < 4 ? 1 : 0.35),
+      lerp(-1.3, (along - first) / (len[0] + len[1] - 0.003 - first), on)
     );
     const sum = h.w.reduce((s, k) => s + k[1], 0);
     for (const [k, s] of h.w) (bone.push(k), share.push(s / sum));
@@ -310,9 +311,9 @@ function skinGeo(cell) {
 }
 /**
  * A hard pad that follows the skin: laid out around `at` (a place above it), `w` wide and `l` long, h high. It is `bone`'s.
- * cut: grooves across it
+ * rim: how much higher its edge is
  */
-function padGeo({ at, up, along, w, l, h, bone, cut = 0, sq = 4, n = 7, m = 9 }) {
+function padGeo({ at, up, along, w, l, h, bone, rim = 0, sq = 4, n = 7, m = 9 }) {
   const position = [],
     normal = [],
     index = [],
@@ -326,11 +327,7 @@ function padGeo({ at, up, along, w, l, h, bone, cut = 0, sq = 4, n = 7, m = 9 })
     q = V(),
     high = (s, t) => {
       const e = Math.max(0, 1 - Math.pow(Math.abs(s), sq) - Math.pow(Math.abs(t), sq));
-      return (
-        h *
-          (Math.min(1, Math.pow(e, 0.42) * 1.15) - (cut && Math.abs(t) < 0.75 ? 0.38 * Math.pow(Math.max(0, Math.cos(t * Math.PI * cut)), 10) : 0)) -
-        0.0006
-      );
+      return h * (Math.min(1, Math.pow(e, 0.42) * 1.15) + rim * Math.exp(-(((e - 0.3) / 0.16) ** 2))) - 0.0006;
     },
     spot = (s, t, out) => {
       // rounded outline
@@ -375,69 +372,26 @@ function padGeo({ at, up, along, w, l, h, bone, cut = 0, sq = 4, n = 7, m = 9 })
     }
   return { position, normal, index, bone };
 }
-/** the pads on the back of the hand and of the fingers */
+/** the plates on the back of the hand and on the ball of the thumb */
 function pads(fine) {
-  const L = [],
-    size = fine ? {} : { n: 4, m: 4 };
-  FINGERS.forEach((f, i) => {
-    const b = 1 + i * 6;
-    for (const j of [0, 1]) {
-      const m = REST[b + 1 + j * 2],
-        len = f.len[j],
-        r = f.r[j];
-      L.push({
-        at: V(r + 0.012, 0, -len * (j ? 0.5 : 0.56))
-          .applyMatrix4(m)
-          .toArray(),
-        up: V(1, 0, 0).transformDirection(m).toArray(),
-        along: V(0, 0, -1).transformDirection(m).toArray(),
-        w: r * 1.45,
-        l: len * (j ? 0.62 : 0.54),
-        h: 0.0021,
-        bone: b + 1 + j * 2,
-        ...size
-      });
-    }
-    // over the knuckle
-    L.push({
-      at: [f.at[0] + 0.03, f.at[1] * 0.98, f.at[2] + 0.0075],
-      up: [1, 0, 0],
-      along: [0, f.at[1] * -4, -1],
-      w: 0.0178,
-      l: 0.019,
-      h: 0.0036,
-      bone: 0,
-      sq: 3,
+  const t = REST[1 + 24 + 1],
+    size = fine ? { n: 16, m: 16 } : { n: 7, m: 7 };
+  return [
+    { at: [0.07, 0.001, 0.034], up: [1, 0, 0], along: [0, 0.08, -1], w: 0.05, l: 0.044, h: 0.0026, bone: 0, rim: 0.4, sq: 6, ...size },
+    {
+      at: V(-0.03, 0.002, -THUMB.len[0] * 0.3)
+        .applyMatrix4(t)
+        .toArray(),
+      up: V(-1, 0, 0).transformDirection(t).toArray(),
+      along: V(0, 0, -1).transformDirection(t).toArray(),
+      w: 0.021,
+      l: 0.036,
+      h: 0.0023,
+      bone: 1 + 24 + 1,
+      rim: 0.4,
       ...size
-    });
-  });
-  // the back of the hand
-  L.push({
-    at: [0.07, 0.0, 0.038],
-    up: [1, 0, 0],
-    along: [0, 0, -1],
-    w: 0.047,
-    l: 0.029,
-    h: 0.0022,
-    bone: 0,
-    cut: 2,
-    sq: 6,
-    ...(fine ? { n: 12, m: 16 } : size)
-  });
-  const t = REST[1 + 24 + 3];
-  L.push({
-    at: V(-0.025, 0, -THUMB.len[1] * 0.5)
-      .applyMatrix4(t)
-      .toArray(),
-    up: V(-1, 0, 0).transformDirection(t).toArray(),
-    along: V(0, 0, -1).transformDirection(t).toArray(),
-    w: 0.0165,
-    l: 0.019,
-    h: 0.0021,
-    bone: 1 + 24 + 3,
-    ...size
-  });
-  return L.map(q => padGeo(fine ? q : { ...q, h: q.h * 1.35 + 0.0012 })); // thick enough for the coarse skin below
+    }
+  ].map(q => padGeo(fine ? q : { ...q, h: q.h * 1.35 + 0.0012 })); // thick enough for the coarse skin below
 }
 const made = {};
 /** { skin, pads } of a right hand in the pose it was made in. fine: for the first person */
@@ -458,7 +412,7 @@ const geometry = (g, left) => {
     flip = a => (left ? a.map((v, i) => (i % 3 ? v : -v)) : a);
   r.setAttribute('position', new THREE.Float32BufferAttribute(flip(g.position), 3));
   r.setAttribute('normal', new THREE.Float32BufferAttribute(flip(g.normal), 3));
-  if (g.zone) r.setAttribute('zone', new THREE.Float32BufferAttribute(g.zone, 3));
+  if (g.zone) r.setAttribute('zone', new THREE.Float32BufferAttribute(g.zone, 4));
   r.setIndex(left ? g.index.map((_, i) => g.index[i - (i % 3) + [0, 2, 1][i % 3]]) : g.index);
   return r;
 };

@@ -42,31 +42,68 @@ export function wearMat(o, wear = 1, scale = 1, { edge, grain, finish } = {}) {
   m.customProgramCacheKey = () => 'wear' + [wear, scale, edge, grain, finish];
   return m;
 }
-/** knitted glove with leather inside the hand and over the fingertips. The attribute `zone` comes from handshape.js */
+/** raised lines and grain for a surface: distances to a line, a ridge along it and the dents beside the ridge */
+const RELIEF = `
+  // how far away a line is where f is 0, in metres along the surface
+  float line(float f,vec3 a,vec3 b,float d){return abs(f)/clamp(length(dFdx(f)*a+dFdy(f)*b)/max(d,1e-12),12.,400.);}
+  float pipe(float d){return exp(-pow(d/.00062,2.));}
+  float groove(float d){return exp(-pow((d-.0013)/.0005,2.));}`,
+  /** turns the normal by the slope of `h`, which is in metres */
+  TILT = `{vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition),r1=cross(b,normal),r2=cross(normal,a);float d=dot(a,r1);
+        normal=normalize(abs(d)*normal-sign(d)*(dFdx(h)*r1+dFdy(h)*r2));}`;
+/** glove of one dark cloth with fine grain, held together by raised seams. The attribute `zone` comes from handshape.js */
 function gloveMat() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.9 });
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 zone;varying vec3 vOp,vZone;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 zone;varying vec3 vOp;varying vec4 vZone;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOp=position;vZone=zone;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vOp,vZone;float skin,seam;${OBJN}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vOp;varying vec4 vZone;float h,inner;${OBJN}${RELIEF}`)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-        {float w=max(fwidth(vZone.x),1e-4);skin=smoothstep(-w,w,vZone.x);seam=exp(-pow(vZone.x/max(.07,w*1.2),2.));
-        float px=length(fwidth(vOp)),near=smoothstep(.0013,.0005,px);
-        // knit in small ribs that run askew, leather with a soft grain
-        vec2 k=vec2(vOp.z+vOp.y+vOp.x*.6,vOp.z-vOp.y-vOp.x*.6)*1750.;float knit=mix(.5,.5+.5*sin(k.x)*sin(k.y),near),
-        grain=n3(vOp*420.)*.45+mix(.5,n3(vOp*1300.),near)*.55,dirt=n3(vOp*75.);
-        float stitch=smoothstep(.03+w,.03,abs(vZone.x-.2))*smoothstep(.35,.5,abs(fract(vZone.y*330.)-.5)*2.)*smoothstep(.0009,.0004,px);
-        diffuseColor.rgb=mix(vec3(.078,.083,.092)*(.62+.76*knit),vec3(.03,.0292,.029)*(.7+.6*grain),skin)*(.8+.4*dirt);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.125,.135),stitch*.8);
-        diffuseColor.rgb*=(1.-.6*seam)*(1.-.55*vZone.z);}`
+        {float px=length(fwidth(vOp)),near=smoothstep(.0011,.0004,px),mid=smoothstep(.003,.001,px);
+        vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition),n=normalize(cross(a,b)),r1=cross(b,n),r2=cross(n,a);float d=abs(dot(a,r1)),
+        side=line(vZone.x,r1,r2,d),over=min(line(vZone.w,r1,r2,d),line(vZone.w-1.,r1,r2,d));
+        inner=smoothstep(-.1,.1,vZone.x);
+        float seam=max(pipe(side),pipe(over)*.8),dent=max(groove(side),groove(over)*.8)*(1.-seam),
+        grain=n3(vOp*900.)*.6+n3(vOp*1900.)*.4,dirt=n3(vOp*75.);
+        // the thread beside the long seam
+        float stitch=smoothstep(.0004,.0002,abs(side-.0025))*smoothstep(.25,.4,abs(fract(vZone.y*380.)-.5))*near;
+        diffuseColor.rgb=mix(vec3(.054,.055,.06),vec3(.042,.042,.046),inner)*(.82+.36*dirt)*(1.+(grain-.5)*.7*near);
+        diffuseColor.rgb*=(1.+.6*seam*mid)*(1.-.55*dent*mid)*(1.-.4*stitch)*(1.-.6*vZone.z);
+        h=(seam*.00055-dent*.0003-stitch*.00012)*mid+grain*.00016*near;}`
       )
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.95,.62,skin)-.1*seam;');
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.78,.68,inner);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${TILT}`);
   };
   m.customProgramCacheKey = () => 'glove';
+  return m;
+}
+/** cloth of the sleeve of a hand, with sewn seams: along the arm, at the hem and around the elbow side */
+function sleeveMat(o) {
+  const m = wearMat(o, 0.5, 1.6),
+    wear = m.onBeforeCompile;
+  m.onBeforeCompile = s => {
+    wear(s);
+    s.fragmentShader = s.fragmentShader
+      .replace('float wn,bare;', `float wn,bare,h;${RELIEF}`)
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `{float px=length(fwidth(vOp)),near=smoothstep(.0014,.0005,px),mid=smoothstep(.004,.0015,px);
+        vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition),n=normalize(cross(a,b)),r1=cross(b,n),r2=cross(n,a);float d=abs(dot(a,r1)),
+        hem=line((vOp.z-.05)*20.,r1,r2,d),ring=line((vOp.z-.125-vOp.y*.5)*20.,r1,r2,d),up=line(vOp.x*20.,r1,r2,d)+step(vOp.y,0.)+step(vOp.z,.05),
+        seam=max(max(pipe(hem),pipe(ring)),pipe(up)),dent=max(max(groove(hem),groove(ring)),groove(up))*(1.-seam),
+        thread=smoothstep(.0005,.0003,abs(min(min(hem,ring),up)-.0032))*smoothstep(.2,.35,abs(fract((abs(vOp.z-.05)<.006||min(hem,ring)<.006?atan(vOp.y,vOp.x)*12.:vOp.z*260.))-.5))*near,
+        weave=n3(vOp*1100.);
+        diffuseColor.rgb*=(1.+.12*seam*mid)*(1.-.35*dent*mid)*(1.+.35*thread)*(1.+(weave-.5)*.3*near);
+        h=(seam*.0006-dent*.0004+thread*.0002)*mid+weave*.00014*near;}
+        #include <roughnessmap_fragment>`
+      )
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${TILT}`);
+  };
+  m.customProgramCacheKey = () => 'sleeve';
   return m;
 }
 const STEEL = [0.42, 0.43, 0.45, 0.85],
@@ -90,10 +127,10 @@ export const MAT = {
   wood: wearMat({ color: 0x5a3018, metalness: 0, roughness: 0.42 }, 0.8, 1, { edge: [0.2, 0.1, 0.045, 0.6], grain: true }),
   // hands and clothing
   glove: gloveMat(),
-  cuff: wearMat({ color: 0x33363b, metalness: 0, roughness: 0.9 }, 0.9, 2.2),
-  strap: wearMat({ color: 0x191a1c, metalness: 0, roughness: 0.85 }, 0.8, 2.2),
-  sleeve: wearMat({ color: 0x474b51, metalness: 0, roughness: 0.95, vertexColors: true }, 0.7, 1.6),
-  plate: wearMat({ color: 0x1b1c1f, metalness: 0.05, roughness: 0.52 }, 0.6),
+  cuff: wearMat({ color: 0x393a40, metalness: 0, roughness: 0.8 }, 0.5, 2.2),
+  strap: wearMat({ color: 0x292a2e, metalness: 0, roughness: 0.92 }, 1.4, 9),
+  sleeve: sleeveMat({ color: 0x71747e, metalness: 0, roughness: 0.92, vertexColors: true }),
+  plate: wearMat({ color: 0x4d5058, metalness: 0.05, roughness: 0.4 }, 0.5),
   glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 }),
   // coated window of a sight you look through
   lens: new THREE.MeshStandardMaterial({ color: 0x5f8fa8, metalness: 1, roughness: 0.08, transparent: true, opacity: 0.13, depthWrite: false })

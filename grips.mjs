@@ -120,8 +120,9 @@ function close(P, i, at, start, ratio, max, touch) {
   }
   return touch(joints(P, i));
 }
+/** all ways for a finger to lie on the surface */
 function finger(P, i, dist, how) {
-  let best = null;
+  const all = [];
   const touch = J => [0, 1, 2].map(k => Math.min(gap(dist, J[k], J[k + 1]), k ? gap(palm, J[k], J[k + 1]) + 0.002 : 1));
   for (const m of [0.35, 0.6, 0.85, 1.15])
     for (const d of [0.45, 0.65, 0.9])
@@ -140,10 +141,26 @@ function finger(P, i, dist, how) {
           far = gap(dist, J[2], J[3], 2) * 1.5 + gap(dist, J[1], J[2], 2) + gap(dist, J[0], J[1], 2) * 0.5,
           odd = Math.abs(c - b * 0.6) * 5e-5 + Math.max(0, a - 80) * 1e-4 + Math.max(0, -a) * 1.5e-4 + Math.abs(b - 60) * 1e-5;
         const score = far + odd;
-        if (!best || score < best.score) best = { score, far, a: P.slice(i * 4, i * 4 + 3) };
+        all.push({ score, far, a: P.slice(i * 4, i * 4 + 3) });
       }
-  if (best) best.a.forEach((q, j) => (P[i * 4 + j] = q));
-  return best;
+  return all;
+}
+/** picks one way for each finger so that neighbours are bent alike. all: [[{ score, a }, ...] of every finger] */
+function together(all) {
+  let before = null;
+  for (const L of all) {
+    for (const f of L) {
+      f.sum = f.score;
+      if (!before?.length) continue;
+      const cost = q => q.sum + f.a.reduce((s, v, j) => s + Math.abs(v - q.a[j]), 0) * 6e-5;
+      f.from = before.reduce((x, q) => (cost(q) < cost(x) ? q : x));
+      f.sum += cost(f.from);
+    }
+    if (L.length) before = L;
+  }
+  const best = new Set();
+  for (let f = before?.reduce((x, q) => (q.sum < x.sum ? q : x)); f; f = f.from) best.add(f);
+  return all.map(L => L.find(f => best.has(f)));
 }
 function thumb(P, dist, how) {
   let best = null;
@@ -215,11 +232,12 @@ function grasp(dist, how = {}) {
       d = (x, y, z) => dist(x + at[0], y + at[1], z + at[2]),
       note = [];
     let sum = score * 2;
+    (how.spread || SPREAD).forEach((a, i) => (P[i * 4 + 3] = a));
+    const picked = together([0, 1, 2, 3].map(i => ((i || !how.trigger) && !how.loose?.includes(i) ? finger(P, i, d, how) : [])));
     for (let i = how.trigger ? 1 : 0; i < 4; i++) {
-      P[i * 4 + 3] = (how.spread || SPREAD)[i];
       // a finger that finds nothing hangs loosely
-      const f = !how.loose?.includes(i) && finger(P, i, d, how);
-      if (!f) LOOSE[i].forEach((a, j) => (P[i * 4 + j] = a));
+      const f = picked[i];
+      (f?.a || LOOSE[i]).forEach((a, j) => (P[i * 4 + j] = a));
       sum += f ? f.far : how.loose?.includes(i) ? 0 : 0.05;
       note.push(f ? (f.far * 1000).toFixed(1) : 'loose');
     }
@@ -257,8 +275,8 @@ function pinch(w) {
     tip = [0, 1, 2].map(k => I[2][k] * 0.3 + I[3][k] * 0.7),
     // the pad of the finger looks to where it bends
     n = V(...I[3]).sub(V(...I[2])).cross(V(0, -1, 0)).normalize(), // prettier-ignore
-    at = V(...tip).addScaledVector(n, 0.0085 + w / 2),
-    to = V(...tip).addScaledVector(n, 0.0085 + w + 0.0095);
+    at = V(...tip).addScaledVector(n, 0.0102 + w / 2),
+    to = V(...tip).addScaledVector(n, 0.0102 + w + 0.0112);
   let best = null;
   for (let a = 0; a <= 80; a += 4)
     for (let b = -30; b <= 44; b += 4)

@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { V, lerp, smooth } from '../util.js';
 import { curve, keyAt } from './clips.js';
-import { rbox } from './builder.js';
 import { BONES, POSE, WRIST, bend, mirror, skinned } from './handshape.js';
+import { solid } from './builder.js';
 import { MAT } from './materials.js';
 import { GRIPS } from './grips.js';
-import { folds, loft, wrinkle } from '../avatar/shape.js';
+import { folds, loft, plate, wrinkle } from '../avatar/shape.js';
 
 export { WRIST };
 /** the skeleton of a hand gets its matrices from poseHand(), nothing is worked out per frame for a hand that keeps still */
@@ -21,6 +21,8 @@ class Fingers extends THREE.Skeleton {
     if (this.boneTexture) this.boneTexture.needsUpdate = true;
   }
 }
+/** where the end of the strap lies around the wrist, in degrees */
+const PATCH = [-22, 62];
 /** glove with its forearm. The fingers move with poseHand(), the forearm is aimed at the elbow each frame */
 export function buildHand(left) {
   const grp = new THREE.Group(),
@@ -39,24 +41,20 @@ export function buildHand(left) {
     tube = (keys, o) => loft(keys, { side: left ? -1 : 1, ...o }).rotateX(Math.PI / 2);
   arm.position.copy(WRIST);
   if (left) arm.position.x *= -1;
-  // the cuff of the glove, a strap that closes it, and the sleeve that begins under it
-  add('cuff', tube([[-0.013, 0.0165, 0.027], [-0.01, 0.0232, 0.0345], [0.004, 0.0245, 0.0352], [0.02, 0.0272, 0.0357], [0.036, 0.0325, 0.0375], [0.043, 0.0342, 0.0388], [0.047, 0.0332, 0.0378], [0.0465, 0.0285, 0.033]], { n: 28, m: 26, fold: wrinkle(0.0, 0.02, 0.0011, 260) })); // prettier-ignore
-  add(
-    'strap',
-    tube(
-      [
-        [0.0045, 0.0246, 0.0355],
-        [0.0055, 0.0268, 0.0378],
-        [0.0195, 0.0293, 0.0384],
-        [0.0205, 0.0264, 0.0358]
-      ],
-      { n: 28, m: 9 }
-    )
-  );
-  add('plate', rbox(0.0036, 0.021, 0.0125, 0.0014, (left ? -1 : 1) * 0.0294, 0.001, 0.0125, [0, left ? 0.17 : -0.17, 0]));
+  // the wrist of the glove, a wide strap with hook and loop that closes it, and the hem of the sleeve over its end
+  add('cuff', tube([[-0.013, 0.0165, 0.027], [-0.01, 0.0232, 0.0345], [0.002, 0.0246, 0.0354], [0.016, 0.0262, 0.0362], [0.03, 0.0275, 0.0368], [0.044, 0.0285, 0.0375]], { n: 32, m: 18, fold: wrinkle(-0.004, 0.012, 0.0009, 420) })); // prettier-ignore
+  const strap = (z, d) => {
+    const k = (z + 0.001) / 0.03;
+    return [z, lerp(0.0262, 0.0288, k) + d, lerp(0.0368, 0.0382, k) + d];
+  };
+  add('strap', tube([strap(-0.001, -0.003), strap(-0.0005, 0.0012), strap(0.0012, 0.002), strap(0.0032, 0.0008), strap(0.0258, 0.0008), strap(0.0278, 0.002), strap(0.0295, 0.0012), strap(0.03, -0.003)], { n: 40, m: 28 })); // prettier-ignore
+  // its end, on the side of the thumb: a frame with the rough patch in it
+  const patch = (z0, z1, a0, a1, d, o) => solid(plate([[...strap(z0, d), 0, 0, a0, a1], [...strap((z0 + z1) / 2, d), 0, 0, a0, a1], [...strap(z1, d), 0, 0, a0, a1]], { side: left ? -1 : 1, n: 14, m: 6, ...o })).rotateX(Math.PI / 2); // prettier-ignore
+  add('cuff', patch(-0.002, 0.031, PATCH[0], PATCH[1], 0.0008, { t: 0.0034, bevel: 0.0016 }));
+  add('strap', patch(0.0016, 0.0274, PATCH[0] + 6, PATCH[1] - 6, 0.0022, { t: 0.0026, bevel: 0.0008 }));
   add(
     'sleeve',
-    tube([[0.03, 0.0255, 0.028], [0.04, 0.0285, 0.0315], [0.07, 0.035, 0.0385], [0.11, 0.0405, 0.0435], [0.17, 0.0455, 0.048], [0.24, 0.0505, 0.0525], [0.42, 0.058, 0.06]], { n: 32, m: 54, fold: folds(wrinkle(0.075, 0.05, 0.0035, 150), wrinkle(0.17, 0.09, 0.0042, 82, 1), wrinkle(0.29, 0.1, 0.005, 70)) }) // prettier-ignore
+    tube([[0.05, 0.0275, 0.0365], [0.037, 0.0295, 0.0385], [0.0355, 0.0322, 0.0412], [0.038, 0.0338, 0.0428], [0.05, 0.0345, 0.0436], [0.07, 0.0368, 0.0446], [0.11, 0.0412, 0.0462], [0.17, 0.0462, 0.0492], [0.24, 0.0512, 0.0532], [0.42, 0.0585, 0.0605]], { n: 40, m: 72, fold: folds(wrinkle(0.082, 0.05, 0.003, 150), wrinkle(0.17, 0.09, 0.0042, 82, 1), wrinkle(0.29, 0.1, 0.005, 70)) }) // prettier-ignore
   );
   grp.add(arm);
   grp.userData = { arm, fingers, left, pose: new Float32Array(POSE).fill(1e3) };
@@ -103,7 +101,7 @@ export const POSES = {
 };
 /** what the free hand can hold: where in it, how it is turned (degrees), its size, and hints for grips.mjs */
 export const HOLD = {
-  grenade: { at: [-0.012, 0.004, -0.012], turn: [0, 0, 0], k: 0.66, how: { still: true } },
+  grenade: { at: [-0.01, 0.0, -0.012], turn: [0, 0, 0], k: 0.72, how: { still: true } },
   slam: { at: [0.006, 0, -0.106], turn: [90, 90, 0], k: 0.62, how: { still: true } },
   drive: { at: [0, 0, 0], turn: [-90, 0, 0], k: 0.9, how: { still: true } }
 };
