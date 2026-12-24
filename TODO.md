@@ -80,8 +80,9 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 - [ ] **Bots verbessern**, zum Beispiel mit Charakter: einer campt, einer rusht, einer wirft ständig Granaten
 - [ ] **Dynamische Musik:** wird es am Ende knapp, zieht die Musik an
 
-### Treffer und Explosionen
+### Gunplay, Treffer und Explosionen
 
+- [ ] **Gunplay und Feel verbessern:** vorhandene Effekte aufeinander abstimmen und eventuell neue ergänzen
 - [ ] **Explosionen spüren:** der Bildschirm wackelt, kurz dumpfer Ton und Piepen, Staub und Trümmer fliegen
 - [ ] **Einschusslöcher und Spuren:** passend zum Material und eine Weile sichtbar, auch Brandspuren nach Granaten und Molotows
 - [ ] **Bessere Tode:** Das Zerfallen in Teile bleibt, Simon mag es. Es wird nur feiner animiert, zum Beispiel passend zu Treffer und Waffe.
@@ -107,8 +108,9 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
   - [ ] Airstrike: ein Laserpointer
   - [ ] Supply Drop: eine Rauchfackel
 
-### Engine und Materialien
+### Code, Engine und Materialien
 
+- [ ] **Allgemeine Code-Verbesserungen**
 - [ ] **Materialien klar trennen**, damit so etwas wie die durchsichtigen Wände auf Gallery und Busse auf Suburb nicht wieder passiert
   - [ ] Pro Material eindeutig festlegen: Aussehen, Durchsichtigkeit, Treffersound und Schrittsound
   - [ ] Wasser und Glas als eigene Materialien, die keine Map als bloße Farbe verwenden kann
@@ -138,6 +140,7 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 ## Vorschläge von Claude
 
 - **Animationen für die übrigen Streaks:** ein Tablet für UAV und Counter-UAV, die Sentry Gun als Koffer, den man hinstellt und aufklappt, Resupply als Munitionstasche.
+- **Gunplay Waffe für Waffe:** Rückstoß, Kamerawackeln, Mündungsfeuer, Hülsen, Rauch, Trefferanzeige und Sound als ein Ganzes durchgehen, damit sich jede Waffe eigen anfühlt.
 - **Kamera folgt auch anderen Geschossen:** in der Killcam dasselbe wie bei der Granate für M79, RPG und später das Wurfmesser, auch im Play of the Game.
 
 ### Aus der Spielkritik vom 24.12.2026
