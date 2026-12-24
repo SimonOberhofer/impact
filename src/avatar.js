@@ -1,12 +1,14 @@
 // Third-person character: clothes and armour on a small skeleton. The weapon is placed first, hands and arms follow it.
 import * as THREE from 'three';
 import { bare, weaponModel } from './weapons/models.js';
-import { anchors, WRIST } from './weapons/hands.js';
+import { HOLD, POSES, WRIST, anchors } from './weapons/hands.js';
+import { BONES as SKELETON, bend, few, mirror } from './weapons/handshape.js';
+import { GRIPS } from './weapons/grips.js';
 import { BLADE_CLIPS, WEAPONS } from './weapons/data.js';
 import { prop } from './weapons/props.js';
 import { actOf } from './game/acts.js';
 import { HAND, geos, rimMat } from './avatar/body.js';
-import { BONES, FORE, INVERSE, SHIN, THIGH, UPPER, ik } from './avatar/skeleton.js';
+import { BONES, FINGERS, FORE, INVERSE, SHIN, THIGH, UPPER, ik } from './avatar/skeleton.js';
 import { holdOf } from './avatar/holds.js';
 import { Action } from './avatar/action.js';
 import { V, angDiff, clamp, damp, ease, lerp, rnd, times, smooth, Spring } from './util.js';
@@ -65,8 +67,8 @@ function pump(w, a) {
 }
 /** the most a shoulder comes out towards a hand that is too far away */
 const SHRUG = 0.03;
-/** size of what the free hand can hold */
-const IN_HAND = { grenade: 0.8, slam: 0.45, drive: 1 };
+/** the bones of a hand on their way to the fingers, see bend() */
+const bent = Array.from({ length: SKELETON }, () => new THREE.Matrix4());
 
 export class Avatar {
   constructor(scene, color) {
@@ -79,7 +81,8 @@ export class Avatar {
     this.u = { rim: { value: new THREE.Color() }, fl: { value: new THREE.Color(0, 0, 0) } };
     this.mats = { body: rimMat({}, this.u), team: rimMat({}, this.u) };
     this.b = {};
-    for (const n of BONES) this.g.add((this.b[n] = new THREE.Group()));
+    for (const n of BONES) this.b[n] = new THREE.Group();
+    for (const n of BONES) (this.b[n.slice(0, 3)] === this.b[n] || !n.startsWith('hd') ? this.g : this.b[n.slice(0, 3)]).add(this.b[n]);
     this.skeleton = new THREE.Skeleton(Object.values(this.b), INVERSE);
     this.far = this.broken = false;
     this.meshes = Object.keys(G).map(m => {
@@ -104,7 +107,9 @@ export class Avatar {
     this.back = new Spring(5.5, 0.55);
     this.up = new Spring(5, 0.5);
     this.dip = new Spring(3.2, 0.6);
-    this.hands = { L: { p: V(), q: new THREE.Quaternion() }, R: { p: V(), q: new THREE.Quaternion() } };
+    this.hands = Object.fromEntries(
+      ['L', 'R'].map(n => [n, { p: V(), q: new THREE.Quaternion(), fingers: Array(21).fill(0), shown: Array(21).fill(99) }])
+    );
     this.setGun('m4');
     this.setColor(color);
     this.phase = rnd(6);
@@ -156,10 +161,9 @@ export class Avatar {
     if (!this.guns[id]) {
       const m = (this.guns[id] = weaponModel(id)),
         h = (m.hold = holdOf(id, m));
-      m.a = anchors(m);
+      m.a = anchors(m, id);
       // an arm cannot reach under a long weapon like the gloves of the first person do
       m.a.L.p.add(V(h.L[0], h.L[1], -h.L[2]));
-      if (m.L[3] === 'U') m.a.L.q.premultiply(q1.setFromAxisAngle(Y, h.wrap));
       bare(m);
       this.gunH.add(m.group);
     }
@@ -227,7 +231,7 @@ export class Avatar {
       hold: crit ? 0.07 : 0.04,
       w: world,
       fx: crit ? fx : null,
-      L: [...Object.entries(this.b), ['gun', this.gunH]].map(([n, o]) => {
+      L: [...Object.entries(this.b).filter(([n]) => n.length < 4 || !n.startsWith('hd')), ['gun', this.gunH]].map(([n, o]) => {
         const p = V(),
           q = new THREE.Quaternion(),
           s = V();
@@ -626,15 +630,41 @@ export class Avatar {
       o.quaternion.copy(q);
       o.position.copy(end).sub(wrist);
       this['gap' + n] = end.distanceTo(goal);
+      let P = at.fingers;
+      if (!right) {
+        const busy = A.arm.held ? GRIPS.props[A.arm.held] : POSES.fist;
+        if (free > 0.5) P = POSES.fist;
+        if (A.arm.k > 0.3) P = busy;
+      }
+      this.bend(n, P, hand, k);
     }
     this.hold(A.arm.held);
+  }
+  /** moves the fingers of a hand towards a pose; k: how far in this frame */
+  bend(n, P, { fingers: F, shown }, k) {
+    let off = 0;
+    for (let i = 0; i < 21; i++) {
+      F[i] = lerp(F[i], P[i], k);
+      off = Math.max(off, Math.abs(F[i] - shown[i]));
+    }
+    if (off < 1) return;
+    F.forEach((v, i) => (shown[i] = v));
+    bend(F, bent);
+    FINGERS[n].forEach((name, i) => {
+      const o = this.b[name],
+        m = bent[few(i + 1)];
+      (n === 'L' ? mirror(m) : m).decompose(o.position, o.quaternion, o.scale);
+      o.position.multiplyScalar(HAND);
+    });
   }
   /** what the free hand holds, by its name in props.js: a grenade before it flies, or a streak. '' for nothing */
   hold(id) {
     if (id && !this.held[id]) {
       const m = (this.held[id] = prop(id));
-      m.position.set(-0.008, 0.02, -0.02);
-      m.scale.setScalar(IN_HAND[id]);
+      const { at, turn, k } = HOLD[id]; // written down for a right hand
+      m.position.set(-at[0], at[1], at[2]).multiplyScalar(HAND);
+      m.rotation.set((turn[0] * Math.PI) / 180, (-turn[1] * Math.PI) / 180, (-turn[2] * Math.PI) / 180);
+      m.scale.setScalar(k * HAND);
       this.b.hdL.add(m);
     }
     for (const q in this.held) this.held[q].visible = q === id;

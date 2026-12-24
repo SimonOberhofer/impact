@@ -8,7 +8,7 @@ const OPEN = -46,
   D = Math.PI / 180,
   HINGE = V(0, 0.012, -0.07),
   REST = V(0, 0.044, 0.07), // the grenade in the closed barrel, seen from the hinge
-  HAND = V(0, 0.036, -0.04); // Lm of the model
+  HAND = V(0, 0.056, -0.04); // Lm of the model
 /** the grenade on its way: [t, x, y, z, rx, ry, rz, ease] seen from the open barrel, z along it; 0 is home */
 const SHELL = [
   [0.35, -0.13, -0.23, -0.03, 40, 0, 24],
@@ -17,10 +17,10 @@ const SHELL = [
   [0.52, 0, 0, 0.1, 0, 0, 0],
   [0.585, ...Z, 'i']
 ];
-/** the hand that carries it lies under the case and stays outside while the fingers push it home; it is less steep than the barrel, so that one can see the grenade go in */
+/** the hand that carries it holds the case from below and stays outside while the fingers push it home; it is less steep than the barrel, so that one can see the grenade go in */
 const carry = ([t, x, y, z, rx, ry, rz, e]) => {
   const back = Math.max(0, 0.1 - Math.max(z, 0)) * (t > 0.5 ? 0.46 : 0),
-    p = V(0, -0.036, -0.01 + back)
+    p = V(0, 0, back - 0.04)
       .applyEuler(new THREE.Euler(rx * D, ry * D, rz * D))
       .add(REST)
       .add(V(x, y, z))

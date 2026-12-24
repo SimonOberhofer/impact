@@ -1,5 +1,6 @@
 // Bones of the soldier: their lengths, how a limb bends, and the pose in which clothes and equipment are fitted.
 import * as THREE from 'three';
+import { FEW } from '../weapons/handshape.js';
 import { V, clamp } from '../util.js';
 
 export const THIGH = 0.43,
@@ -52,6 +53,9 @@ for (const [n, s] of SIDES) {
   const end = ik(V(s * 0.222, 1.342, 0.02), V(s * 0.2, 1.17, -0.38), V(s * 0.56, -1, 0.08), UPPER, FORE, at('ua' + n), at('fa' + n), 1);
   at('hd' + n, ...end).quaternion.copy(FIT['fa' + n].quaternion);
 }
+// the fingers lie in the same place as their hand, because poseFingers() moves them from there
+export const FINGERS = Object.fromEntries(SIDES.map(([n]) => [n, Array.from({ length: FEW - 1 }, (_, i) => 'hd' + n + (i + 1))]));
+for (const [n] of SIDES) for (const f of FINGERS[n]) at(f, ...FIT['hd' + n].position).quaternion.copy(FIT['hd' + n].quaternion);
 export const BONES = Object.keys(FIT);
 for (const o of Object.values(FIT)) o.updateMatrix();
 export const INVERSE = BONES.map(n => FIT[n].matrix.clone().invert());
