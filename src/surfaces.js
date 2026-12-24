@@ -1,6 +1,6 @@
 // Procedural surface textures and the level material. A map picks a texture per material slot through theme.tex.
 import * as THREE from 'three';
-import { MATS } from './theme.js';
+import { MATS, LIGHTS } from './theme.js';
 
 export const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -32,7 +32,9 @@ const KIND = {
   marble: [19, 1.2],
   bark: [20, 5],
   siding: [21, 2.6],
-  shingle: [22, 3]
+  shingle: [22, 3],
+  pool: [23, 1.1],
+  deck: [24, 2]
 };
 const TEXFRAG = `precision highp float; varying vec2 vUv; uniform int kind; uniform int outp; uniform float strength; ${NOISE}
 vec2 brick(vec2 uv,vec2 n,out vec2 id){vec2 p=uv*n;float r=floor(p.y);p.x+=mod(r,2.)*.5+floor(h21(vec2(r,7.))*2.)*.25;id=vec2(mod(floor(p.x),n.x),r);return fract(p);}
@@ -66,11 +68,14 @@ vec4 S(vec2 uv){ // height, tone, roughness, second colour
  if(kind==15){float a=fbm(uv*10.+n*1.,10.);return vec4(a*.5,.8+.3*(a-.5),.06,l);}
  if(kind==16){vec2 p=uv*vec2(2.,1.);vec2 f=fract(p);vec2 g=min(f,1.-f)*vec2(2.,4.);float win=smoothstep(.16,.19,g.x)*smoothstep(.55,.60,g.y);return vec4(.5-win*.4,mix(.85+.2*(n-.5),.16,win),mix(.8,.08,win),win);}
  if(kind==17){vec2 id;vec2 f=brick(uv,vec2(4.,6.),id);float e=edge(f,vec2(1.,.67),.03+.03*n);float t=h21(id+5.);return vec4(e*.5+n*.2+t*.10,.74+.28*t+.3*(n-.5)-.28*(1.-e),.80+.15*n-.15*e*t,l*.7+t*.3);}
- if(kind==19){vec2 id;vec2 f=brick(uv,vec2(2.,4.),id);float e=edge(f,vec2(2.,1.),.012);float a=abs(fbm(uv*3.+n*1.6+h21(id)*3.,3.)-.5),c=abs(fbm(uv*7.+m*.7,7.)-.5);float ve=smoothstep(.07,.0,a)*.75+smoothstep(.03,.0,c)*.35;
+ if(kind==19){vec2 id;vec2 f=brick(uv,vec2(2.,2.),id);float e=edge(f,vec2(2.),.028);float a=abs(fbm(uv*3.+n*1.6+h21(id)*3.,3.)-.5),c=abs(fbm(uv*7.+m*.7,7.)-.5);float ve=smoothstep(.022,.0,a)*.55+smoothstep(.09,.0,a)*.14+smoothstep(.012,.0,c)*.3;
   return vec4(e*.4+n*.03,.90+.08*h21(id+2.)+.1*(l-.5)-.35*(1.-e)-.12*ve,.42+.25*n,clamp(ve,0.,1.));}
  if(kind==20){float r=fbm(vec2(uv.x*22.+n*2.4,uv.y*4.),22.),c=fbm(vec2(uv.x*44.,uv.y*8.+n*3.),44.);return vec4(r*1.1+c*.25,.35+.95*r+.25*(c-.5),.95,smoothstep(.45,.7,l*.6+n*.4));}
  if(kind==21){float y=uv.y*20.,f=fract(y);float t=h21(vec2(floor(y),4.));return vec4((1.-f)*.42,.90+.06*t+.08*(n-.5)-.38*smoothstep(.10,.0,f)-.12*smoothstep(.86,1.,f),.72+.15*n,l*.5);}
  if(kind==22){vec2 id;vec2 f=brick(uv,vec2(10.,12.),id);float t=h21(id+7.);float g=smoothstep(.0,.05,min(f.x,1.-f.x));return vec4((1.-f.y)*.5*g+t*.12,.62+.36*t+.2*(m-.5)-.4*smoothstep(.12,.0,f.y)-.25*(1.-g),.85,t*.7+l*.3);}
+ if(kind==23){vec2 q=uv+vec2(n-.5,m-.5)*.05;float a=1.-abs(vn(q*9.,9.)*2.-1.),b=1.-abs(vn(q*13.+5.,13.)*2.-1.);float web=pow(a,7.)*.7+pow(b,7.)*.5;return vec4(n*.5,.68+.3*web+.2*(l-.5),.06,clamp(web,0.,1.));}
+ if(kind==24){vec2 id;vec2 f=brick(uv,vec2(2.,2.),id);float e=edge(f,vec2(2.),.03),t=h21(id+2.);vec2 g=(.5-abs(f-.5))*2.;float bolt=smoothstep(.035,.02,length(g-.13));float seam=smoothstep(.012,.0,abs(g.x-.62))*step(.5,t);
+  return vec4(e*.45+bolt*.2-seam*.2+n*.04,.80+.14*t+.14*(n-.5)-.34*(1.-e)-.16*seam-.12*bolt,.46+.2*n,l);}
  if(kind==18)return vec4(m*.12,.92+.05*(m-.5),.82+.1*m,.4);
  return vec4(n*.15,.85+.4*(n-.5),.3+.3*m,l);
 }
@@ -86,7 +91,7 @@ export class Surfaces {
     this.gl = renderer;
     this.cache = new Map();
     this.u = {};
-    this.mats = { glow: new THREE.MeshBasicMaterial({ fog: false }) };
+    this.mats = {};
     this.lamp = { value: new THREE.Color() };
     this.scene = new THREE.Scene();
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -97,7 +102,7 @@ export class Surfaces {
       depthTest: false
     });
     this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.gen));
-    for (const m of MATS) if (m !== 'glow') this.mats[m] = this.material(m);
+    for (const m of MATS) this.mats[m] = LIGHTS[m] ? new THREE.MeshBasicMaterial({ fog: false }) : this.material(m);
   }
   /** colour data and normal map, rendered on first use */
   texture(name) {
@@ -130,7 +135,7 @@ export class Surfaces {
   /** Switches every slot to a map's colours and textures and frees the ones no longer used. */
   apply(T) {
     const used = new Set();
-    this.mats.glow.color.setRGB(...T.glowCol);
+    for (const m in LIGHTS) this.mats[m].color.setRGB(...T[LIGHTS[m]]);
     this.lamp.value.setRGB(...T.windowCol);
     for (const m in this.u) {
       const t = T.tex[m],
@@ -141,7 +146,7 @@ export class Surfaces {
       mat.map = a.texture;
       mat.normalMap = b.texture;
       mat.metalness = T.metal[m];
-      mat.transparent = t === 'water';
+      mat.transparent = m === 'water';
       mat.opacity = mat.transparent ? T.clear : 1;
       u.cA.value.setRGB(...T.pal[m][0]);
       u.cB.value.setRGB(...T.pal[m][1]);
@@ -155,7 +160,8 @@ export class Surfaces {
   }
   /** water drifts and swells a little; t in seconds */
   flow(t) {
-    for (const rt of this.cache.get('water') || []) rt.texture.offset.set(t * 0.012, t * 0.007 + Math.sin(t * 0.7) * 0.006);
+    for (const k of ['water', 'pool'])
+      for (const rt of this.cache.get(k) || []) rt.texture.offset.set(t * 0.012, t * 0.007 + Math.sin(t * 0.7) * 0.006);
   }
   material(name) {
     const u = (this.u[name] = { cA: { value: new THREE.Color() }, cB: { value: new THREE.Color() }, sharp: { value: 0 } }),

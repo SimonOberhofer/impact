@@ -228,11 +228,15 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     } else along(0, 0, y, len, W, H, mat, { b: 0.04, seg: 1.2 });
     for (const s of [-1, 1]) {
       for (const e of [-1, 1]) along(e * (len / 2 - 0.08), s * (W / 2 - 0.06), y - 0.01, 0.26, 0.22, H + 0.03, 'dark', { b: 0.02, seg: 3, ...deco });
+      // castings on all eight corners, which take the hooks
+      for (const e of [-1, 1])
+        for (const h of [-0.03, H - 0.19])
+          along(e * (len / 2 - 0.13), s * (W / 2 - 0.11), y + h, 0.36, 0.32, 0.24, 'dark', { b: 0.03, seg: 3, ...deco });
       for (const h of [-0.02, H - 0.15]) along(0, s * (W / 2 - 0.04), y + h, len + 0.02, 0.16, 0.17, 'dark', { b: 0.02, seg: 3, ...deco });
     }
     if (!open)
       for (const e of [-1, 1])
-        for (const s of [-0.5, 0.5]) along(e * (len / 2 + 0.03), s, y + 0.2, 0.05, 0.06, H - 0.4, 'trim', { b: 0.01, seg: 3, ...deco });
+        for (const s of [-0.5, 0.5]) along(e * (len / 2 + 0.03), s, y + 0.2, 0.05, 0.06, H - 0.4, 'dark', { b: 0.01, seg: 3, ...deco });
   };
   /** low concrete barrier */
   const barrier = (x, z, axis, len = 2.6, h = 1.05, y = 0, o = {}) => {
@@ -250,6 +254,33 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     f(c, y + 0.95, L, 0.09, 0.12, cap);
     f(c, y + 0.12, L, 0.62, 0.05, 'copper');
     for (let i = 0, n = Math.max(1, Math.round(L / 2)); i <= n; i++) f(a + (L * i) / n, y, 0.09, 0.98, 0.09, 'copper', deco);
+  };
+  /** painted on a floor or a wall: a thin block between two corners that nobody bumps into */
+  const paint = (x0, x1, y0, y1, z0, z1, mat = 'accent', o = {}) => mass(x0, x1, z0, z1, y0, y1, mat, { b: 0.005, seg: 2.4, ...o, ...deco });
+  /** slanted stripe on a wall that runs along `axis` at `at`: from u at the bottom to u + lean at the top */
+  const slash = (axis, at, u, w, lean, y0, y1, mat = 'accent', o = {}) => {
+    const h = y1 - y0,
+      k = w / 2,
+      flip = axis === 'x' ? 1 : -1,
+      s = new THREE.Shape(
+        [
+          [-k, 0],
+          [k, 0],
+          [lean + k, h],
+          [lean - k, h]
+        ].map(([p, q]) => new THREE.Vector2(p * flip, q))
+      ),
+      g = new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: false }).translate(0, 0, -0.02);
+    add(axis === 'x' ? xf(g, u, y0, at) : xf(g, at, y0, u, Math.PI / 2), mat, { ...o, ...deco });
+  };
+  /** flat lamp on a wall that runs along `axis`; `out` is the side it hangs on, 1 or -1 */
+  const sconce = (axis, at, u, y, out, w = 1.2, o = {}) => {
+    const f = (d, y0, l, h, t, mat) =>
+      axis === 'x'
+        ? box(u, y0, at + out * d, l, h, t, mat, { b: 0.02, seg: 3, ...o, ...deco })
+        : box(at + out * d, y0, u, t, h, l, mat, { b: 0.02, seg: 3, ...o, ...deco });
+    f(0.13, y + 0.08, w + 0.12, 0.1, 0.3, 'dark');
+    f(0.14, y, w, 0.09, 0.2, 'lamp');
   };
   const blob = (x, y, z, sx, sy, sz, mat, amp = 0.3, o = {}) => {
     let g = new THREE.IcosahedronGeometry(1, 3);
@@ -281,7 +312,66 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     blob(x, h + 2.4, z, crown * 0.8, crown * 0.5, crown * 0.8, 'leaf', 0.3, o);
   };
   const bush = (x, y, z, r, o = {}) => blob(x, y + r * 0.35, z, r, r * 0.75, r, 'leaf', 0.35, o);
-  return { flat, mass, cover, pillar, panel, wall, facade, car, prism, arch, dome, rock, pool, container, barrier, railing, blob, tree, bush };
+  /** creeper that hangs `drop` metres down a wall from x, y, z; nx, nz point away from that wall */
+  const creeper = (x, y, z, nx, nz, drop, o = {}) => {
+    const pos = [],
+      nor = [],
+      out = V(nx, 0, nz),
+      side = V(nz, 0, -nx),
+      r = (a, b) => a + (b - a) * rk();
+    for (let i = 0, n = Math.round(70 + drop * 70); i < n; i++) {
+      // a third lies in a mound on top, the rest gets sparser towards the tip
+      const top = i % 3 === 0,
+        d = top ? 0 : rk() ** 1.5 * drop,
+        wide = 0.75 * (1 - (0.75 * d) / drop),
+        c = V(x, y - d + (top ? r(0, 0.3) : 0), z)
+          .addScaledVector(side, r(-wide, wide) + Math.sin(d * 2.3 + x) * 0.15)
+          .addScaledVector(out, top ? r(-0.6, 0.2) : r(0.02, 0.22)),
+        n1 = V(r(-1, 1), r(-0.2, 1), r(-1, 1)).addScaledVector(out, 1).normalize(),
+        u = V(r(-0.7, 0.7), -1, r(-0.7, 0.7)).cross(n1).normalize(),
+        v = V().crossVectors(n1, u),
+        l = r(0.12, 0.2),
+        at = (p, q) =>
+          c
+            .clone()
+            .addScaledVector(u, p * l)
+            .addScaledVector(v, q * l),
+        [a, b, e, f] = [at(0, -1), at(0.62, 0), at(0, 1), at(-0.62, 0)];
+      for (const k of [a, b, e, a, e, f, a, e, b, a, f, e]) {
+        pos.push(k.x, k.y, k.z);
+        nor.push(n1.x, n1.y, n1.z);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    add(mergeVertices(g), 'leaf', { ...o, ...deco });
+  };
+  return {
+    flat,
+    mass,
+    cover,
+    pillar,
+    panel,
+    wall,
+    facade,
+    car,
+    prism,
+    arch,
+    dome,
+    rock,
+    pool,
+    container,
+    barrier,
+    railing,
+    paint,
+    slash,
+    sconce,
+    blob,
+    tree,
+    bush,
+    creeper
+  };
 };
 /** [x, y, z, yaw, team] -> spawn entries; mirrored copies go to the other team */
 export const spawns = (list, mirror) =>
