@@ -6,7 +6,7 @@ import { camTime } from '../replay.js';
 import { MAPS } from '../maps/index.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
 import { ranking } from './points.js';
-import { COLORS, MODES, Player, chestOf, limitFor, r2, r3 } from './player.js';
+import { COLORS, MODES, Player, limitFor, r2, r3 } from './player.js';
 
 /** seconds the scoreboard stays up after a match */
 const BOARD_TIME = 8,
@@ -356,34 +356,6 @@ export const Host = {
   gear(p) {
     return this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, ...this.streakGear(p) };
   },
-  spawnPoint(p) {
-    let best = null,
-      bs = -1e9;
-    const foes = this.roster.filter(q => q.alive && this.enemy(p, q)),
-      mates = this.mode.team ? this.roster.filter(q => q.alive && q !== p && q.team === p.team) : [];
-    for (const s of this.world.map.spawns) {
-      let c = rnd(4);
-      if (this.mode.team) c += s.team === p.team ? 14 : 0;
-      let near = 99;
-      for (const f of foes) {
-        const d = f.s.p.distanceTo(s.p);
-        near = Math.min(near, d);
-        if (d < 34 && this.world.col.los(chestOf(f.s), s.p.clone().add(V(0, 1.4, 0)))) c -= 16;
-      }
-      c += Math.min(near, this.mode.duel ? 17 : 30);
-      if (near < 9) c -= 30;
-      for (const q of this.players.values()) if (q.alive && q.s.p.distanceTo(s.p) < 1.5) c -= 60;
-      if (this.recent === s) c -= 5;
-      if (p.d && p.s.p.distanceTo(s.p) < 14) c -= 10; // not back to where it just ended
-      if (mates.some(q => q.s.p.distanceTo(s.p) < 14)) c += 6;
-      if (c > bs) {
-        bs = c;
-        best = s;
-      }
-    }
-    this.recent = best;
-    return best;
-  },
   spawn(p) {
     const s = this.spawnPoint(p);
     p.hp = p.sh = 100;
@@ -391,7 +363,7 @@ export const Host = {
     p.dmgBy.clear();
     p.driveT = 0;
     p.crated = false;
-    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(this.world.outlook(s)), ...this.gear(p) });
+    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(this.nav.outlook(s)), ...this.gear(p) });
   },
   /** health first, what is left goes into the shield */
   mend(p, n) {

@@ -7,6 +7,7 @@ import { MAPS } from './maps/index.js';
 import { FOE, FRIEND, MODES, SIDES, chestOf, limitFor } from './game/player.js';
 import { EVENTS } from './game/events.js';
 import { Host } from './game/host.js';
+import { Spawns } from './game/spawns.js';
 import { Combat } from './game/combat.js';
 import { Projectiles } from './game/projectiles.js';
 import { Pickups } from './game/pickups.js';
@@ -244,5 +245,5 @@ export class Game {
     }
   }
 }
-for (const part of [Host, Combat, Projectiles, Pickups, Streaks, Gadgets, Planes, GunGame, Zones, Replication, Handover, Vote])
+for (const part of [Host, Spawns, Combat, Projectiles, Pickups, Streaks, Gadgets, Planes, GunGame, Zones, Replication, Handover, Vote])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));

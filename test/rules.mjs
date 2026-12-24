@@ -390,7 +390,7 @@ const out = await p.evaluate(() => {
   // nobody starts a life with the face to a wall
   const eye = s => s.p.clone().setY(s.p.y + 1.6),
     ahead = NG.world.map.spawns.map(s => {
-      const y = NG.world.outlook(s);
+      const y = G.nav.outlook(s);
       return NG.world.col.ray(eye(s), eye(s).set(-Math.sin(y), 0, -Math.cos(y)), 50)?.dist ?? 50;
     });
   ok(Math.min(...ahead) > 4, 'room in front of every spawn: ' + ahead.map(Math.round));

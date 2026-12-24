@@ -1,0 +1,62 @@
+// Where a new life begins: out of sight of every enemy, near enough to be back in the fight soon.
+import { V, pick, rnd } from '../util.js';
+
+/** an enemy this near is too near, even behind a wall (metres) */
+const CLOSE = 12,
+  /** farther away nobody minds being seen */
+  SIGHT = 50,
+  /** the best way to the next enemy, and in a duel. Farther is a long walk, nearer has no time to look around */
+  WAY = 26,
+  DUEL = 17,
+  /** when every marked place is in danger, so many others are looked at, until some of them are fine */
+  SPARE = 400,
+  ENOUGH = 8;
+
+export const Spawns = {
+  /** what could shoot somebody at p: the nearest enemy, and how many see that place. `eyes` are the enemies and their sentries */
+  danger(p, eyes) {
+    let near = 99,
+      seen = 0;
+    for (const { at, head } of eyes) {
+      const d = at.distanceTo(p);
+      near = Math.min(near, d);
+      if (d < SIGHT && [1.6, 0.7].some(h => this.world.col.los(head, V(p.x, p.y + h, p.z)))) seen++;
+    }
+    return { near, seen, bad: seen > 0 || near < CLOSE };
+  },
+  spawnPoint(p) {
+    const foes = this.roster.filter(q => q.alive && this.enemy(p, q)),
+      others = this.roster.filter(q => q.alive && q !== p),
+      mates = this.mode.team ? others.filter(q => q.team === p.team) : [],
+      eyes = foes.map(({ s }) => ({ at: s.p, head: V(s.p.x, s.p.y + 1.6 - 0.6 * (s.crouch || 0), s.p.z) }));
+    for (const g of this.gadgets.values()) if (g.y === 'sentry' && this.enemy(p, g)) eyes.push({ at: g.s.p, head: V(g.s.p.x, g.s.p.y + 1, g.s.p.z) });
+    const way = this.mode.duel ? DUEL : WAY;
+    const rate = s => {
+      const { near, seen, bad } = this.danger(s.p, eyes);
+      let c = rnd(4) + Math.min(near, way) - 0.5 * Math.max(0, Math.min(near, 90) - way);
+      if (seen) c -= 60 + 12 * seen - near; // all of them bad: at least far away
+      if (near < CLOSE) c -= 7 * (CLOSE - near);
+      if (this.mode.team && s.team === p.team) c += 14;
+      if (others.some(q => q.s.p.distanceTo(s.p) < 1.5)) c -= 200;
+      if (this.recent === s) c -= 5;
+      if (p.d && p.s.p.distanceTo(s.p) < 14) c -= 10; // not back to where it just ended
+      if (mates.some(q => q.s.p.distanceTo(s.p) < 14)) c += 6;
+      return { s, c, bad };
+    };
+    let best = this.world.map.spawns.map(rate).reduce((a, b) => (b.c > a.c ? b : a));
+    if (best.bad && this.nav.good.length) {
+      // the marked places are all in danger, any open floor may do
+      const spare = [];
+      for (let i = 0, fine = 0; i < SPARE && fine < ENOUGH; i++) {
+        const n = pick(this.nav.good),
+          at = V(n.x, n.y + 0.05, n.z);
+        if (this.world.col.depth(at) || this.world.map.pads.some(q => q.a.distanceTo(at) < 2.5)) continue;
+        spare.push(rate({ p: at }));
+        if (!spare.at(-1).bad) fine++;
+      }
+      best = spare.reduce((a, b) => (b.c > a.c ? b : a), best);
+    }
+    this.recent = best.s;
+    return best.s;
+  }
+};

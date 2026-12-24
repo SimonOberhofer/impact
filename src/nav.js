@@ -1,4 +1,4 @@
-import { V } from './util.js';
+import { V, angDiff, dirFrom } from './util.js';
 /** Walkable grid sampled from the level, with jump, drop and launch-pad links. */
 export class Nav {
   constructor(col, map) {
@@ -9,6 +9,7 @@ export class Nav {
       up = V(0, 1, 0);
     this.N = [];
     this.cells = new Map();
+    this.looks = new Map(); // see outlook()
     const key = (this.key = (i, j) => i * 1000 + j);
     for (let i = -X; i <= X; i++)
       for (let j = -Z; j <= Z; j++) {
@@ -110,6 +111,31 @@ export class Nav {
   }
   clearUp(a, b) {
     return this.col.los(V(a.x, a.y + 1, a.z), V(a.x, b.y + 1.5, a.z)) && this.col.los(V(a.x, b.y + 1.2, a.z), V(b.x, b.y + 1.2, b.z));
+  }
+  /**
+   * Where to look from a spawn point: to where most of the ground is that people can walk on. Counting open space instead led
+   * the eye over the edge of the map, into the sky or the jungle. `yaw` is the way the map suggests, it decides between equals.
+   */
+  outlook(s) {
+    if (this.looks.has(s)) return this.looks.get(s);
+    const eye = V(s.p.x, s.p.y + 1.64, s.p.z),
+      seen = [],
+      ways = Array.from({ length: 32 }, (_, i) => (s.yaw ?? 0) + (i * Math.PI) / 16);
+    for (const n of this.good) {
+      const d = Math.hypot(n.x - eye.x, n.z - eye.z);
+      if ((n.x + n.z) % 2 || d < 3 || d > 32 || !this.col.los(eye, V(n.x, n.y + 1.2, n.z))) continue;
+      seen.push([Math.atan2(eye.x - n.x, eye.z - n.z), Math.min(d, 14)]);
+    }
+    // the picture from there, in steps of the 32 ways: how many of a few rays across the middle of the screen end on the map
+    const solid = ways.map(a => [-0.25, -0.12, -0.04].reduce((k, b) => k + !!this.col.ray(eye, dirFrom(a, b), 45), 0) / 3),
+      ground = ways.map(a => seen.reduce((sum, [b, w]) => sum + w * Math.max(0, Math.cos(2 * Math.min(0.8, Math.abs(angDiff(a, b))))), 0)),
+      most = Math.max(...ground, 1),
+      full = i => [-4, -3, -2, -1, 0, 1, 2, 3, 4].reduce((k, o) => k + solid[(i + o + 32) % 32], 0) / 9,
+      room = a => Math.min(...[-0.2, 0, 0.2].map(o => this.col.ray(eye, dirFrom(a + o, 0), 10)?.dist ?? 10)) / 10,
+      worth = ways.map((a, i) => ground[i] / most + 1.5 * full(i) + room(a) + (s.yaw === undefined ? 0 : 0.12 * Math.cos(a - s.yaw))),
+      best = ways[worth.indexOf(Math.max(...worth))];
+    if (s.yaw !== undefined) this.looks.set(s, best); // one of the map, it will be asked for again
+    return best;
   }
   near(p) {
     let best = null,
