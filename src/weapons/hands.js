@@ -42,7 +42,7 @@ function glove(left, pose, round = [5, 10]) {
   const trigger = !left && pose === 'grip', // the index finger is a part of its own
     Y = [0.03, 0.0085, -0.013, -0.034],
     R = [0.0108, 0.0112, 0.0106, 0.0094],
-    c = pose === 'pinch' ? 0.55 : pose === 'open' ? 0.25 : 1;
+    c = pose === 'pinch' ? 0.55 : pose === 'open' ? 0.25 : pose === 'ball' ? 0.74 : 1;
   for (let i = 0; i < 4; i++) {
     const y = Y[i],
       r = R[i];

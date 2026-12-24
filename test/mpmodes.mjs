@@ -1,4 +1,4 @@
-// node test/mpmodes.mjs   Zones and Gun Game between two real browser pages, with a guest who comes late (servers as in mp.mjs)
+// node test/mpmodes.mjs   Zones, Gun Game and a random mode between two real browser pages, with a guest who comes late (servers as in mp.mjs)
 import { ok } from './_page.mjs';
 import { chooseMap, closeAll, enter, host, join } from './_room.mjs';
 const [H, C, D] = await Promise.all([join('Host'), join('Guest'), join('Late')]);
@@ -43,6 +43,21 @@ await H.evaluate(i => {
 }, id);
 await C.waitForFunction(() => NG.local.id === 'm4', null, { timeout: 5000 }).catch(() => 0);
 ok(await C.evaluate(() => NG.local.id === 'm4' && NG.game.me.score === 1 && !NG.game.zones.length), 'the guest gets the next weapon after a kill');
+// a random mode: the lobby does not give it away, the match is the same for both
+await H.evaluate(() => NG.game.emit({ k: 'lobby' }));
+await H.evaluate(() => document.querySelector('[data-k=mode][data-v=""]').click());
+await C.waitForFunction(() => document.querySelector('[data-k=mode].on')?.textContent === 'Random', null, { timeout: 5000 }).catch(() => 0);
+ok(
+  await C.evaluate(() => document.querySelector('[data-k=mode].on').textContent === 'Random' && !NG.game.mode.team),
+  'the guest sees that the mode is random'
+);
+await H.evaluate(() => document.getElementById('bStart').click());
+await Promise.all([play(H), play(C)]);
+const modes = await Promise.all([H, C].map(p => p.evaluate(() => NG.game.cfg.mode)));
+ok(modes[0] === modes[1] && modes[0] !== 'gun', 'both play the same one, and not the last one again: ' + modes);
+await H.evaluate(() => NG.game.emit({ k: 'lobby' }));
+await C.waitForFunction(() => NG.game.phase === 'lobby', null, { timeout: 5000 });
+ok(await C.evaluate(() => NG.game.cfg.anyMode && NG.game.cfg.mode === 'ffa'), 'back in the lobby it is open again');
 ok(![H, C, D].some(p => p.errors.length), 'no errors');
 await closeAll();
 process.exit(process.exitCode);

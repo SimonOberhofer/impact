@@ -37,11 +37,11 @@ export async function host(p) {
   ok(/^[A-Z0-9]{6}$/.test(code), 'room ' + code);
   return code;
 }
-/** the host fixes the map; the list is behind a button while the room votes. Clicked by script, a small window hides part of the lobby */
+/** the host fixes the map; the list only shows once the map is to be chosen. Clicked by script, a small window hides part of the lobby */
 export const chooseMap = (p, id) =>
   p.evaluate(id => {
     const click = v => document.querySelector(`[data-k=msel][data-v=${v}]`).click();
-    if (NG.game.vote) click('pick');
+    if (NG.game.cfg.rot) click('pick');
     click(id);
   }, id);
 export async function enter(p, code) {

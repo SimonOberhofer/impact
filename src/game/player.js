@@ -5,8 +5,11 @@ import { LADDER } from './gungame.js';
 import { cleanLoadout } from './loadout.js';
 
 export const COLORS = ['#e5484d', '#3e8bff', '#2fb67c', '#f2c230', '#a66bff', '#2cc4c9', '#ff7ab8', '#a3c43a', '#e8eaed', '#6c7583'];
-export const TEAMCOL = ['#3e8bff', '#e5484d'],
-  TEAMNAME = ['Blue', 'Red'];
+/** Everybody sees the own team in blue and the other one in red, whichever of the two it is: [own, other], see Game.side */
+export const SIDES = [
+  { name: 'Your team', color: '#3e8bff' },
+  { name: 'Enemy team', color: '#e5484d' }
+];
 /** the light around a body tells friend from foe */
 export const FOE = '#ff3b3b',
   FRIEND = '#5aa2ff';

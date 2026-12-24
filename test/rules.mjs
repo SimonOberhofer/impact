@@ -116,7 +116,7 @@ const out = await p.evaluate(() => {
   L.pitch = Math.atan2(-1.6, 9);
   cast('strike');
   A.brain.mv.pos.copy(A.s.p.copy(L.calling.at)); // from a raised spawn the crosshair goes over the edge and lands further away
-  run(0.5);
+  run(0.9);
   ok(G.strikes.length === 1 && G.beacons.length === 1, 'airstrike is on its way');
   me.safe = 1e9;
   run(3.5);
@@ -219,6 +219,36 @@ const out = await p.evaluate(() => {
   ok(G.pid === thrown && L.gren === 1, 'a grenade still in the hand of a dead player is not thrown, and not lost either');
   ok(loops.includes('slide'), 'sliding falls silent with the player');
   L.slideS = null;
+  // a grenade: up with it, in the hand while the key is down, off with it when that is let go
+  back();
+  const busy = () => L.vm.busy,
+    before = G.pid;
+  NG.input.edge.add('KeyQ');
+  NG.input.k.add('KeyQ');
+  run(0.3);
+  ok(busy() === 'prime' && !L.vm.waiting, 'getting a grenade ready takes a moment');
+  run(2);
+  ok(busy() === 'prime' && L.vm.waiting && G.pid === before && L.gren === 1, 'it stays in the hand as long as the key is down');
+  ok((me.s.act & 15) === 10, 'and the others see that');
+  NG.input.k.delete('KeyQ');
+  run(0.3);
+  ok(G.pid === before + 1 && L.gren < 1, 'letting go throws it');
+  run(0.5);
+  ok(!busy(), 'and the hand is back at the weapon');
+  L.gren = 1;
+  NG.input.edge.add('KeyQ');
+  run(0.4);
+  ok(G.pid === before + 1, 'a short press readies it first');
+  run(0.6);
+  ok(G.pid === before + 2, 'and throws it then');
+  L.gren = 1;
+  NG.input.edge.add('KeyQ');
+  NG.input.k.add('KeyQ');
+  run(1);
+  L.equip(L.slots.find(id => id && id !== L.id));
+  NG.input.k.delete('KeyQ');
+  run(1);
+  ok(G.pid === before + 2 && L.gren === 1, 'another weapon puts it away again');
   // the streak starts in the very frame in which the empty launcher would be put away
   back();
   L.pickup({ y: 'heavy' });

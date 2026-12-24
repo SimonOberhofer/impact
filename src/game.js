@@ -4,7 +4,7 @@ import { V, rnd, times } from './util.js';
 import { Avatar } from './avatar.js';
 import { Nav } from './nav.js';
 import { MAPS } from './maps/index.js';
-import { FOE, FRIEND, MODES, TEAMCOL, chestOf, limitFor } from './game/player.js';
+import { FOE, FRIEND, MODES, SIDES, chestOf, limitFor } from './game/player.js';
 import { EVENTS } from './game/events.js';
 import { Host } from './game/host.js';
 import { Combat } from './game/combat.js';
@@ -27,7 +27,8 @@ export class Game {
     Object.assign(this, ctx);
     this.players = new Map();
     this.phase = 'menu';
-    this.cfg = { mode: 'ffa', bots: 5, skill: 1, map: MAPS[0].id, rot: 1, streaks: true };
+    // with rot and anyMode the host draws map and mode at every start; until then the room looks like a free-for-all
+    this.cfg = { mode: 'ffa', anyMode: false, bots: 5, skill: 1, map: MAPS[0].id, rot: 1, streaks: true };
     this.myId = 0;
     this.hostId = 0;
     this.isHost = true;
@@ -76,8 +77,16 @@ export class Game {
     b = b.owner || b;
     return a !== b && (!this.mode.team || a.team !== b.team);
   }
+  /** the team at this machine */
+  get own() {
+    return this.me?.team ?? 0;
+  }
+  /** name and colour of team 0 or 1 as seen from this machine */
+  side(t) {
+    return SIDES[t === this.own ? 0 : 1];
+  }
   colorOf(p) {
-    return this.mode.team ? TEAMCOL[p.team] : p.color;
+    return this.mode.team ? this.side(p.team).color : p.color;
   }
   /** the same as numbers, for effects */
   rgb(p) {

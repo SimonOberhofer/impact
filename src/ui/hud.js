@@ -1,7 +1,6 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines with their medals, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { clamp, damp, esc } from '../util.js';
 import { CAUSE, STREAKS, TIERS, WEAPONS } from '../weapons/data.js';
-import { TEAMCOL, TEAMNAME } from '../game/player.js';
 import { NEMESIS, medals } from '../game/medals.js';
 import { ranking, worth } from '../game/points.js';
 import { $, replay } from './dom.js';
@@ -217,7 +216,7 @@ export class Hud {
     if (!on || !this.local.it) return;
     this.ammo();
     const L = this.local;
-    this.ability('ag', L.gren, 'grenade', 'grenade');
+    this.ability('ag', L.gren, 'grenade', 'grenade', Math.floor(L.gren));
     this.ability('am', L.mel, 'melee', 'melee');
     this.streaks(me);
   }
@@ -229,7 +228,7 @@ export class Hud {
     if (!me) return;
     let L, R;
     if (G.mode.team) {
-      const side = (t, own) => ({ n: TEAMNAME[t], v: G.teamScore[t], c: TEAMCOL[t], own });
+      const side = (t, own) => ({ n: G.side(t).name, v: G.teamScore[t], c: G.side(t).color, own });
       L = side(me.team, 1);
       R = side(1 - me.team);
     } else {
@@ -312,8 +311,9 @@ export class Hud {
       this.cls(id, 'used', !got[i] && left <= 0);
     }
   }
-  ability(id, v, picture, action) {
-    this.txt(id, icon(picture) + this.input.hint(action, true), true);
+  /** n: how many there are, for what can be counted */
+  ability(id, v, picture, action, n) {
+    this.txt(id, `<span>${icon(picture)}${n === undefined ? '' : `<b>${n}</b>`}</span>` + this.input.hint(action, true), true);
     this.sty(id, '--p', v.toFixed(2));
     this.cls(id, 'rdy', v >= 1);
   }
