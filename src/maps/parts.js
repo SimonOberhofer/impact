@@ -2,10 +2,17 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { V, rng } from '../util.js';
-/** seed and facets only change the shape of rocks and leaves */
-export const parts = (kit, { seed = 11, facets = false } = {}) => {
+/** seed and facets only change the shape of rocks and leaves; slab: bevel, light grid and thickness of `flat` and `mass` on this map */
+export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
   const { box, ramp, cyl, water, add, xf } = kit,
     deco = { solid: false };
+  const { th: THICK, ...SLAB } = { b: 0.05, seg: 1.1, th: 0.4, ...slab };
+  /** solid block between two corners */
+  const mass = (x0, x1, z0, z1, y0, y1, mat = 'stone', o = {}) =>
+    box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, mat, { ...SLAB, ...o });
+  /** floor, deck or roof whose upper side is at `top` */
+  const flat = (x0, x1, z0, z1, top, th = THICK, mat = 'stone', o = {}) =>
+    box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, mat, { ...SLAB, ...o });
   /** waist-high cover with a metal cap, h is the total height. It reaches a little into the floor, which hides the bevel at its foot */
   const cover = (x, z, w, d, h = 1.15, y = 0, o = {}) => {
     box(x, y - 0.08, z, w, h - 0.02, d, o.mat || 'stone', { b: 0.07, seg: 0.6, ...o });
@@ -234,17 +241,15 @@ export const parts = (kit, { seed = 11, facets = false } = {}) => {
     f(len, 0.7, y, 0.4);
     f(len - 0.04, 0.4, y + 0.34, h - 0.34);
   };
-  /** railing with posts, solid as one thin panel */
-  const railing = (axis, at, a, b, y, o = {}) => {
+  /** railing with posts, solid as one thin panel. cap: material of the handrail */
+  const railing = (axis, at, a, b, y, { cap = 'copper', ...o } = {}) => {
     const c = (a + b) / 2,
       L = b - a,
-      f = (p, y0, l, hh, t, e) =>
-        axis === 'x'
-          ? box(p, y0, at, l, hh, t, 'copper', { b: 0.02, seg: 3, ...o, ...e })
-          : box(at, y0, p, t, hh, l, 'copper', { b: 0.02, seg: 3, ...o, ...e });
-    f(c, y + 0.95, L, 0.09, 0.12, {});
-    f(c, y + 0.12, L, 0.62, 0.05, {});
-    for (let i = 0, n = Math.max(1, Math.round(L / 2)); i <= n; i++) f(a + (L * i) / n, y, 0.09, 0.98, 0.09, deco);
+      f = (p, y0, l, hh, t, m, e) =>
+        axis === 'x' ? box(p, y0, at, l, hh, t, m, { b: 0.02, seg: 3, ...o, ...e }) : box(at, y0, p, t, hh, l, m, { b: 0.02, seg: 3, ...o, ...e });
+    f(c, y + 0.95, L, 0.09, 0.12, cap);
+    f(c, y + 0.12, L, 0.62, 0.05, 'copper');
+    for (let i = 0, n = Math.max(1, Math.round(L / 2)); i <= n; i++) f(a + (L * i) / n, y, 0.09, 0.98, 0.09, 'copper', deco);
   };
   const blob = (x, y, z, sx, sy, sz, mat, amp = 0.3, o = {}) => {
     let g = new THREE.IcosahedronGeometry(1, 3);
@@ -276,7 +281,7 @@ export const parts = (kit, { seed = 11, facets = false } = {}) => {
     blob(x, h + 2.4, z, crown * 0.8, crown * 0.5, crown * 0.8, 'leaf', 0.3, o);
   };
   const bush = (x, y, z, r, o = {}) => blob(x, y + r * 0.35, z, r, r * 0.75, r, 'leaf', 0.35, o);
-  return { cover, pillar, panel, wall, facade, car, prism, arch, dome, rock, pool, container, barrier, railing, blob, tree, bush };
+  return { flat, mass, cover, pillar, panel, wall, facade, car, prism, arch, dome, rock, pool, container, barrier, railing, blob, tree, bush };
 };
 /** [x, y, z, yaw, team] -> spawn entries; mirrored copies go to the other team */
 export const spawns = (list, mirror) =>

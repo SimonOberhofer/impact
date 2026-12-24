@@ -31,6 +31,7 @@ export default {
     fog: { col: [0.78, 0.64, 0.7], density: 0.0032 },
     glowCol: [3.8, 2.5, 1.3],
     bannerCol: [0.6, 0.06, 0.08],
+    land: 'mountains',
     far: [0.5, 0.42, 0.52],
     ember: [1.5, 0.75, 0.95],
     tex: {
@@ -116,11 +117,9 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { facade, tree, bush, rock, prism, pool } = parts(kit, { seed: 21 }),
+      { flat, facade, tree, bush, rock, prism, pool } = parts(kit, { seed: 21, slab: { b: 0.04, seg: 1.1 } }),
       C = { sym: false },
       deco = { solid: false };
-    const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
-      box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.04, seg: 1.1, ...o });
     /** hipped roof with a wide edge, cut off at the top */
     const roof = (x, y, z, w, d, h, o = {}) => {
       const g = new THREE.CylinderGeometry(0.28, 0.7071, 1, 4, 3);
@@ -237,12 +236,12 @@ export default {
     flat(-21.8, -4.2, -17, -11.6, T + 0.04, 0.1, 'cloth', { seg: 1.2 });
     for (const x of [-19.8, -17, -14.2]) torii(x, -14.2, 'x', T, 3.2, 3.5);
     ramp(1.6, -14.4, 0, -4, -14.4, T, 3, 'stone', { filled: true });
-    ramp(-23.4, -6.2, 0, -23.4, -11.4, T, 2.2, 'stone', { filled: true });
+    ramp(-23.1, -6.2, 0, -23.1, -11.4, T, 2.2, 'stone', { filled: true });
     flat(-24.6, -21.9, -17.2, -11.4, T, T, 'stone', { b: 0.1 });
     // rock garden on the terrace
-    box(-9.6, T, -15.4, 2.2, 1.3, 1.4, 'stone', { b: 0.35, seg: 0.8, ry: 0.3 });
-    box(-7.2, T, -13, 1.2, 0.8, 1, 'stone', { b: 0.25, seg: 0.8, ry: 0.8 });
-    box(-11.8, T, -12.2, 1.5, 1.1, 0.8, 'stone', { b: 0.22, seg: 0.8, ry: 0.1 });
+    box(-9.6, T - 0.3, -15.4, 2.2, 1.6, 1.4, 'stone', { b: 0.35, seg: 0.8, ry: 0.3 });
+    box(-7.2, T - 0.3, -13, 1.2, 1.1, 1, 'stone', { b: 0.25, seg: 0.8, ry: 0.8 });
+    box(-11.8, T - 0.3, -12.2, 1.5, 1.4, 0.8, 'stone', { b: 0.22, seg: 0.8, ry: 0.1 });
     // ---------- tea house on a wooden platform
     flat(13, 23, -16.4, -7.4, F, F + 0.1, 'wood', { b: 0.03 });
     ramp(11.4, -11.8, 0, 13.1, -11.8, F, 3, 'wood', { filled: true });
@@ -295,14 +294,14 @@ export default {
       bush(x, 0, z, r);
     // bamboo: thin enough to shoot through, thick enough to hide
     for (let i = 0; i < 16; i++)
-      cyl(23.2 + ((i * 0.61) % 1.4), 0, 9.6 + i * 0.34, 0.07, 0.05, 5 + ((i * 1.7) % 1.6), 6, 'paint2', {
+      cyl(4.8 + i * 0.32, 0, -16.7 + ((i * 0.61) % 0.9), 0.07, 0.05, 5 + ((i * 1.7) % 1.6), 6, 'paint2', {
         rz: (((i * 7) % 5) - 2) * 0.02,
         solid: false
       });
     // cover on the lawn: moss-grown boulders
-    box(16.6, 0, 4.8, 2.4, 1.3, 1.5, 'stone', { b: 0.38, seg: 0.8, ry: -0.3 });
-    box(15.2, 0, -4.4, 1.6, 1.15, 1.2, 'stone', { b: 0.3, seg: 0.8, ry: 0.5 });
-    box(-19, 0, -8.8, 1.8, 1.2, 1.3, 'stone', { b: 0.32, seg: 0.8, ry: 0.2 });
+    box(16.6, -0.3, 4.8, 2.4, 1.6, 1.5, 'stone', { b: 0.38, seg: 0.8, ry: -0.3 });
+    box(15.2, -0.3, -4.4, 1.6, 1.45, 1.2, 'stone', { b: 0.3, seg: 0.8, ry: 0.5 });
+    box(-19, -0.3, -8.8, 1.8, 1.5, 1.3, 'stone', { b: 0.32, seg: 0.8, ry: 0.2 });
     // ---------- garden wall with a tiled cap along the edge
     const edge = (axis, at, a, b, y = 0) => {
       const c = (a + b) / 2,

@@ -30,7 +30,7 @@ export default {
     fog: { col: [0.56, 0.72, 0.82], density: 0.0032 },
     lamps: 1.6,
     glowCol: [3.5, 3.2, 2.6],
-    islands: false,
+    land: null,
     tex: {
       stone: 'smooth',
       floor: 'plate',
@@ -102,14 +102,11 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, water, add, xf } = kit,
-      { cover, facade, car, prism, blob } = parts(kit, { seed: 8 }),
+      { flat, cover, facade, car, prism, blob, railing } = parts(kit, { seed: 8, slab: { b: 0.03, seg: 1.1 } }),
       C = { sym: false },
       deco = { solid: false };
-    const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
-      box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.03, seg: 1.1, ...o });
-    // ---------- sea with a wake
+    // ---------- sea, foam around the hull
     water(-210, 210, -210, 210, -4.9, { sym: false, seg: 14 });
-    for (const s of [-1, 1]) box(4, -4.9, s * 9.4, 56, 0.03, 0.9, 'copper', { ...C, ...deco, b: 0.01, seg: 6 });
     // ---------- hull: the same at both ends, as ferries are
     const outline = g => {
       const h = [
@@ -121,6 +118,7 @@ export default {
       return [...h, ...h.map(([x, z]) => [x, -z]).reverse(), ...h.map(([x, z]) => [-x, -z]), ...h.map(([x, z]) => [-x, z]).reverse()];
     };
     prism(outline(0), -5.2, -0.1, 'paint2', C);
+    prism(outline(0.5), -4.92, -4.88, 'copper', { ...C, ...deco });
     prism(outline(0.14), -1.1, -0.75, 'copper', { ...C, ...deco });
     prism(outline(0.02), -5.2, -4.2, 'paint', { ...C, ...deco });
     prism(outline(-0.02), -0.3, -0.012, 'floor', { ...C, ...deco });
@@ -188,17 +186,9 @@ export default {
     // ---------- promenade deck with the saloon
     flat(-14.3, 14.3, -8.5, 8.5, D2, 0.3, 'wood', C);
     flat(-14.1, 14.1, -8.15, 8.15, D2 - 0.3, 0.03, 'stone', { ...C, ...deco, b: 0.005 });
-    box(14.35, D2 - 0.34, 0, 0.16, 0.4, 17.2, 'copper', { b: 0.03, seg: 3 });
+    box(14.35, D2 - 0.34, 1.36, 0.16, 0.4, 14.48, 'copper', { b: 0.03, seg: 3 });
     for (const s of [-1, 1]) box(0, D2 - 0.34, s * 8.55, 28.8, 0.4, 0.16, 'copper', { ...C, b: 0.03, seg: 3 });
-    const reling = (axis, at, a, b, y) => {
-      const c = (a + b) / 2,
-        L = b - a,
-        f = (p, y0, l, h, t, m, e) =>
-          axis === 'x' ? box(p, y0, at, l, h, t, m, { b: 0.02, seg: 3, ...e }) : box(at, y0, p, t, h, l, m, { b: 0.02, seg: 3, ...e });
-      f(c, y + 1, L, 0.08, 0.14, 'wood', {});
-      f(c, y + 0.12, L, 0.66, 0.04, 'copper', {});
-      for (let i = 0, n = Math.round(L / 2.2); i <= n; i++) f(a + (L * i) / n, y, 0.08, 1, 0.08, 'copper', deco);
-    };
+    const reling = (...a) => railing(...a, { cap: 'wood' });
     reling('x', -8.4, -14.2, 14.2, D2);
     reling('z', 14.2, -5.9, 8.3, D2);
     facade(
@@ -237,7 +227,7 @@ export default {
     // benches and life rafts on the promenade
     box(11.2, D2, 3.2, 1, 0.8, 3.4, 'cloth', { b: 0.06, seg: 1.4 });
     box(11.2, D2, -3, 1, 0.8, 3.4, 'cloth', { b: 0.06, seg: 1.4 });
-    box(1.6, D2, 7.6, 2.8, 1.15, 1, 'trim', { b: 0.16, seg: 1.4 });
+    box(-7.4, D2, 7.6, 2.8, 1.15, 1, 'trim', { b: 0.16, seg: 1.4 });
     // ---------- sun deck, reached from the promenade
     flat(-9.4, 9.4, -5.4, 5.4, D3, 0.3, 'wood', C);
     ramp(-3.4, -6.45, D2, 2.4, -6.45, D3, 1.7, 'copper');

@@ -29,6 +29,7 @@ export default {
     sea: { lo: [0.4, 0.52, 0.52], hi: [1.05, 1.0, 0.86] },
     fog: { col: [0.66, 0.7, 0.62], density: 0.0034 },
     glowCol: [3.6, 3.0, 2.0],
+    land: 'city',
     far: [0.36, 0.42, 0.42],
     ember: [1, 0.9, 0.65],
     tex: { stone: 'brick', floor: 'pavers', copper: 'copper', dark: 'cast', rock: 'asphalt', paint: 'plate', paint2: 'smooth', trim: 'smooth' },
@@ -83,11 +84,9 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { cover, wall, railing, pillar } = parts(kit),
+      { mass, cover, wall, railing, pillar } = parts(kit, { slab: { b: 0.04, seg: 1.2 } }),
       C = { sym: false },
       deco = { solid: false };
-    const mass = (x0, x1, z0, z1, y0, y1, m, o = {}) =>
-      box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, m, { b: 0.04, seg: 1.2, ...o });
     // ---------- track bed, platforms, rails
     box(0, -1.5, 0, 56, 1.5, 35, 'rock', { ...C, seg: 1.4 });
     mass(-27.5, 27.5, -3.5, 3.5, 0, P, 'floor', C);
@@ -181,7 +180,7 @@ export default {
       pillar(x, 0, P, 7.6, 0.7, {});
       box(x, P + 2.9, 0, 0.16, 0.7, 3, 'dark', { ...deco, b: 0.02, seg: 3 });
       for (const s of [-1, 1]) glow(x + s * 0.09, P + 3.15, 0, 0.03, 0.2, 2.2);
-      box(x, P, 0, 3.2, 0.5, 1.6, 'wood', { b: 0.04, seg: 1.2 });
+      box(x, P, 0, x < 10 ? 3.2 : 2, 0.5, 1.6, 'wood', { b: 0.04, seg: 1.2 });
     }
     cover(12, 1.4, 2.6, 0.9, 1.1, P);
     cover(21.6, 0, 0.9, 2.6, 1.1, P);

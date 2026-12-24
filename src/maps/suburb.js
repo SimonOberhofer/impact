@@ -29,7 +29,7 @@ export default {
     fog: { col: [0.68, 0.78, 0.84], density: 0.0022 },
     lamps: 2,
     glowCol: [3.4, 2.9, 2.1],
-    islands: false,
+    land: 'mountains',
     tex: {
       stone: 'siding',
       floor: 'pavers',
@@ -114,11 +114,9 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow } = kit,
-      { cover, facade, car, tree, bush } = parts(kit, { seed: 4 }),
+      { flat, cover, facade, car, tree, bush } = parts(kit, { seed: 4, slab: { b: 0.03, seg: 1 } }),
       deco = { solid: false },
       C = { sym: false };
-    const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
-      box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.03, seg: 1, ...o });
     // ---------- ground: street with pavements, lawns, a path around the houses
     flat(-5, 5, -16, 16, 0, 1.5, 'cloth', C);
     flat(5, 7.2, -16, 16, 0.07, 1.5, 'floor');

@@ -134,8 +134,8 @@ const THEME = {
   far: [0.3, 0.31, 0.33],
   ember: [1, 1, 1],
   windowCol: [2.2, 1.5, 0.8],
-  /** floating islands on the horizon */
-  islands: true,
+  /** what stands on the horizon, see LANDS in backdrop.js: islands, mountains, mesas, city, town or null */
+  land: 'islands',
   pal: {},
   albedo: {},
   tex: {},

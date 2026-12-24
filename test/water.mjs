@@ -39,7 +39,7 @@ const wet = await p.evaluate(() => {
       return Math.hypot(mv.vel.x, mv.vel.z);
     },
     r = { water: speed(new V(-2, 0.05, 2.6)), land: speed(new V(3, 2.45, 5)) };
-  mv.reset(new V(2, 3, 2.6), 0);
+  mv.reset(new V(3.4, 3, 1), 0);
   T.heard.length = 0;
   T.run(1);
   r.jump = T.heard.filter(n => n === 'splash').length;

@@ -1,4 +1,4 @@
-// Everything beyond the map: sky, sea of clouds, far islands and drifting embers. Colours come from the theme of the map.
+// Everything beyond the map: sky, sea of clouds, the land on the horizon and drifting embers. Colours come from the theme of the map.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE } from './surfaces.js';
@@ -32,6 +32,158 @@ const colour = () => ({ value: new THREE.Color() });
 /** uniform of the sky shader for each colour of a theme's sky */
 const SKY = { kH: 'horizon', kM: 'mid', kZ: 'zenith', kG: 'ground', kS: 'glow', kA: 'halo', kL: 'cloudLo', kU: 'cloudHi' };
 
+/** a ring of land around the map: `rise(distance 0..1, noise)` is its height above a foot that is hidden below the clouds */
+const range = (near, far, rise) => {
+  const n = 180,
+    rows = 14,
+    g = new THREE.PlaneGeometry(1, 1, n, rows),
+    p = g.attributes.position,
+    // whole multiples of the angle, so that both ends of the ring meet
+    bumps = (a, k) =>
+      Math.sin(a * 5 + k * 3) * 0.3 +
+      Math.sin(a * 11 + k * 7 + 2) * 0.26 +
+      Math.sin(a * 23 - k * 9 + 1) * 0.2 +
+      Math.sin(a * 47 + k * 17) * 0.13 +
+      Math.sin(a * 83 - k * 31 + 4) * 0.08;
+  g.deleteAttribute('uv');
+  for (let i = 0; i < p.count; i++) {
+    const a = ((i % (n + 1)) / n) * Math.PI * 2,
+      k = Math.floor(i / (n + 1)) / rows,
+      R = near + (far - near) * k + Math.sin(a * 7) * 14;
+    p.setXYZ(i, Math.cos(a) * R, rise(k, bumps(a, k)) - 50, Math.sin(a) * R);
+  }
+  // triangles face up
+  const x = g.index;
+  for (let i = 0; i < x.count; i += 3) {
+    const a = x.getX(i);
+    x.setX(i, x.getX(i + 1));
+    x.setX(i + 1, a);
+  }
+  g.computeVertexNormals();
+  const N = g.attributes.normal;
+  for (let j = 0, m = n + 1; j <= rows; j++) N.setXYZ(j * m + n, N.getX(j * m), N.getY(j * m), N.getZ(j * m));
+  return g;
+};
+/** `n` places around the map, each handed to `put` with x, z, a random number generator and its distance */
+const around = (n, near, far, seed, put) => {
+  const r = rng(seed);
+  for (let i = 0; i < n; i++) {
+    const a = ((i + r() * 0.7) / n) * Math.PI * 2,
+      R = near + (far - near) * r();
+    put(Math.cos(a) * R, Math.sin(a) * R, r, R);
+  }
+};
+/** upright block with its foot below the clouds */
+const block = (geos, x, z, w, d, top) => geos.push(new THREE.BoxGeometry(w, top + 60, d).translate(x, top / 2 - 30, z));
+const pyramid = (geos, x, z, w, y, h) => {
+  const g = new THREE.ConeGeometry(w * Math.SQRT1_2, h, 4, 1, true, Math.PI / 4).toNonIndexed();
+  g.computeVertexNormals();
+  geos.push(g.translate(x, y + h / 2, z));
+};
+const merged = geos => mergeGeometries(geos.map(g => (g.deleteAttribute('uv'), g.index ? g.toNonIndexed() : g)));
+const LANDS = {
+  /** rocks that float above the clouds, with ruins on them */
+  islands() {
+    const r = rng(21),
+      geos = [];
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * 6.28 + r() * 0.2,
+        R = 95 + r() * 190,
+        s = 6 + r() * 17,
+        y = -22 + r() * 40 - s * 0.2,
+        cx = Math.cos(a) * R,
+        cz = Math.sin(a) * R;
+      const k = new THREE.IcosahedronGeometry(1, 3);
+      const p = k.attributes.position,
+        o = r() * 9;
+      for (let j = 0; j < p.count; j++) {
+        const v = V().fromBufferAttribute(p, j);
+        const n = Math.sin(v.x * 6 + o) * Math.sin(v.y * 5) * Math.sin(v.z * 6 + o) * 0.28;
+        v.multiplyScalar(1 + n);
+        if (v.y > 0.18) v.y = 0.18 + (v.y - 0.18) * 0.12;
+        const w = v.y < 0 ? 1 + v.y * 0.55 : 1;
+        p.setXYZ(j, cx + v.x * s * w, y + v.y * s * 1.7, cz + v.z * s * w);
+      }
+      k.computeVertexNormals();
+      k.deleteAttribute('uv');
+      geos.push(k);
+      const nT = 1 + Math.floor(r() * 4);
+      for (let q = 0; q < nT; q++) {
+        const h = s * (0.5 + r() * 1.6),
+          w = s * (0.06 + r() * 0.12),
+          c = new THREE.CylinderGeometry(w * 0.62, w, h, 6).toNonIndexed();
+        c.computeVertexNormals();
+        c.translate(cx + (r() - 0.5) * s, y + s * 0.2 + h / 2, cz + (r() - 0.5) * s);
+        c.deleteAttribute('uv');
+        geos.push(c);
+      }
+      if (r() > 0.55) {
+        const c = new THREE.TorusGeometry(s * 0.5, s * 0.05, 5, 20, Math.PI * (1 + r())).toNonIndexed();
+        c.rotateY(r() * 6);
+        c.translate(cx, y + s * 0.35, cz);
+        c.deleteAttribute('uv');
+        geos.push(c);
+      }
+    }
+    return merged(geos);
+  },
+  mountains: () => range(130, 420, (k, b) => Math.sin(Math.min(1, k * 1.25) * 1.57) * (78 + b * 74)),
+  /** dunes with flat-topped rocks */
+  mesas() {
+    const geos = [range(110, 420, (k, b) => 30 + k * 12 + b * 9)];
+    around(34, 130, 340, 12, (x, z, r, R) => {
+      const w = 12 + r() * 26,
+        put = (r0, r1, y0, y1) => {
+          const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, 11, 3),
+            p = g.attributes.position;
+          // the wall is worn differently all the way round
+          for (let i = 0; i < p.count; i++) {
+            const f = 1 + Math.sin(Math.atan2(p.getX(i), p.getZ(i)) * 3 + x) * 0.22;
+            p.setX(i, p.getX(i) * f);
+            p.setZ(i, p.getZ(i) * f);
+          }
+          const n = g.toNonIndexed();
+          n.computeVertexNormals();
+          geos.push(n.translate(x, (y0 + y1) / 2, z));
+        },
+        top = 12 + (R / 8) * (0.5 + r());
+      put(w * 1.5, w, -30, top * 0.45);
+      put(w * 0.92, w * 0.8, top * 0.45, top);
+    });
+    return merged(geos);
+  },
+  /** towers, the taller the further away */
+  city() {
+    const geos = [];
+    around(90, 90, 330, 5, (x, z, r, R) => {
+      const w = 12 + r() * 14,
+        d = 12 + r() * 14,
+        top = 4 + (R / 5) * (0.35 + r());
+      block(geos, x, z, w, d, top);
+      if (r() < 0.6) block(geos, x, z, w * 0.6, d * 0.6, top + 5 + r() * 9);
+      if (r() < 0.25) block(geos, x, z, 0.7, 0.7, top + 24);
+    });
+    return merged(geos);
+  },
+  /** roofs of an old town with a few bell towers */
+  town() {
+    const geos = [];
+    around(120, 80, 260, 9, (x, z, r) => {
+      const w = 12 + r() * 9,
+        top = 4 + r() * 9;
+      block(geos, x, z, w, w, top);
+      pyramid(geos, x, z, w * 1.08, top, 4 + r() * 2);
+    });
+    around(9, 85, 190, 4, (x, z, r) => {
+      const h = 34 + r() * 16;
+      block(geos, x, z, 6, 6, h);
+      block(geos, x, z, 7, 7, h - 7);
+      pyramid(geos, x, z, 6.6, h, 11);
+    });
+    return merged(geos);
+  }
+};
+
 export class Backdrop {
   /** time and sun are shared with the rest of the world */
   constructor(scene, time, sun) {
@@ -43,7 +195,7 @@ export class Backdrop {
     this.embers = colour();
     this.addSky(scene);
     this.addSea(scene);
-    this.addIslands(scene);
+    this.addLand(scene);
     this.addEmbers(scene);
   }
   apply(T) {
@@ -59,7 +211,8 @@ export class Backdrop {
     set(this.seaU.glow, K.halo);
     set(this.embers, T.ember);
     this.far.material.color.setRGB(...T.far);
-    this.far.visible = T.islands;
+    this.far.visible = !!T.land;
+    if (T.land) this.far.geometry = this.lands[T.land] ||= LANDS[T.land]();
   }
   /** the visible sky, and a scene with only the sky in it for reflections */
   addSky(scene) {
@@ -109,49 +262,10 @@ export class Backdrop {
       scene.add(c);
     }
   }
-  addIslands(scene) {
-    const r = rng(21),
-      geos = [];
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * 6.28 + r() * 0.2,
-        R = 95 + r() * 190,
-        s = 6 + r() * 17,
-        y = -22 + r() * 40 - s * 0.2,
-        cx = Math.cos(a) * R,
-        cz = Math.sin(a) * R;
-      const k = new THREE.IcosahedronGeometry(1, 3);
-      const p = k.attributes.position,
-        o = r() * 9;
-      for (let j = 0; j < p.count; j++) {
-        const v = V().fromBufferAttribute(p, j);
-        const n = Math.sin(v.x * 6 + o) * Math.sin(v.y * 5) * Math.sin(v.z * 6 + o) * 0.28;
-        v.multiplyScalar(1 + n);
-        if (v.y > 0.18) v.y = 0.18 + (v.y - 0.18) * 0.12;
-        const w = v.y < 0 ? 1 + v.y * 0.55 : 1;
-        p.setXYZ(j, cx + v.x * s * w, y + v.y * s * 1.7, cz + v.z * s * w);
-      }
-      k.computeVertexNormals();
-      k.deleteAttribute('uv');
-      geos.push(k);
-      const nT = 1 + Math.floor(r() * 4);
-      for (let q = 0; q < nT; q++) {
-        const h = s * (0.5 + r() * 1.6),
-          w = s * (0.06 + r() * 0.12),
-          c = new THREE.CylinderGeometry(w * 0.62, w, h, 6).toNonIndexed();
-        c.computeVertexNormals();
-        c.translate(cx + (r() - 0.5) * s, y + s * 0.2 + h / 2, cz + (r() - 0.5) * s);
-        c.deleteAttribute('uv');
-        geos.push(c);
-      }
-      if (r() > 0.55) {
-        const c = new THREE.TorusGeometry(s * 0.5, s * 0.05, 5, 20, Math.PI * (1 + r())).toNonIndexed();
-        c.rotateY(r() * 6);
-        c.translate(cx, y + s * 0.35, cz);
-        c.deleteAttribute('uv');
-        geos.push(c);
-      }
-    }
-    this.far = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.8 }));
+  /** the land on the horizon, built when a map first asks for it */
+  addLand(scene) {
+    this.far = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.8 }));
+    this.lands = {};
     scene.add(this.far);
   }
   addEmbers(scene) {

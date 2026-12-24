@@ -73,7 +73,8 @@ export default {
     },
     glowCol: [3.6, 2.6, 1.5],
     bannerCol: [0.06, 0.36, 0.42],
-    far: [0.52, 0.47, 0.4]
+    land: 'mesas',
+    far: [0.62, 0.42, 0.28]
   },
   build(kit) {
     const N = { sym: false },
@@ -84,10 +85,8 @@ export default {
       glow = (x, y, z, w, h, d, o) => raw.glow(x, y, z, w, h, d, { ...o, ...N }),
       ramp = (a, b, c, d, e, f, w, m = 'stone', o) => raw.ramp(a, b, c, d, e, f, w, m, { ...o, ...N }),
       add = (g, m, o) => raw.add(g, m, { ...o, ...N });
-    const { cover, pillar, wall, arch, dome, rock } = parts({ ...raw, box, cyl, glow, add }),
+    const { flat, cover, pillar, wall, arch, dome, rock } = parts({ ...raw, box, cyl, glow, add }, { slab: { b: 0.05, seg: 0.9 } }),
       deco = { solid: false };
-    const flat = (x0, x1, z0, z1, top, th = 0.4, m = 'stone', o = {}) =>
-      box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.05, seg: 0.9, ...o });
     /** roof rim made of low blocks with gaps, so roofs give cover but stay easy to enter */
     const rim = (axis, at, y, list, h = 0.95) => {
       for (const [a, b] of list)
@@ -230,8 +229,8 @@ export default {
     cyl(0, 5.1, 0, 2.7, 2.7, 0.7, 8, 'stone');
     dome(0, 5.8, 0, 2.5);
     cyl(0, 1, 0, 1.2, 1.1, 0.12, 28, 'trim');
-    cover(-2.9, 0.1, 0.55, 2.6, 1.0, 1);
-    cover(2.9, -0.1, 0.55, 2.6, 1.0, 1);
+    cover(-2.9, -1.35, 0.55, 1.7, 1.0, 1);
+    cover(2.9, 1.35, 0.55, 1.7, 1.0, 1);
     for (const s of [-1, 1]) {
       glow(0, 4.42, s * 3.72, 4.6, 0.07, 0.05);
       glow(s * 3.72, 4.42, 0, 0.05, 0.07, 4.6);
@@ -243,7 +242,7 @@ export default {
     for (const x of [-15.6, -11.6, -7.6]) for (const z of [6.6, 12.4]) pillar(x, z, 0, 3.15, 0.8);
     wall('x', 9.6, -13.8, -9.6, 0, 3.25, 0.5);
     for (const [x, z] of [
-      [-14.2, 9.6],
+      [-14.9, 9.6],
       [-8.6, 10.2]
     ]) {
       cyl(x, 0, z, 0.75, 0.85, 0.95, 16, 'copper');

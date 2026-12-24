@@ -69,17 +69,16 @@ export default {
     tex: { floor: 'snow', rock: 'snow', stone: 'brick' },
     glowCol: [0.55, 3.4, 2.0],
     bannerCol: [0.7, 0.27, 0.05],
+    land: 'mountains',
     far: [0.4, 0.46, 0.56]
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { cover, pillar, wall, arch, rock } = parts(kit),
+      { flat, cover, pillar, wall, arch, rock } = parts(kit, { slab: { b: 0.06, seg: 1, th: 0.45 } }),
       C = { sym: false },
       deco = { solid: false };
     const D = 4.6,
       R = 3.6;
-    const flat = (x0, x1, z0, z1, top, th = 0.45, m = 'stone', o = {}) =>
-      box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.06, seg: 1, ...o });
     /** faceted ice column, h tall, flat top to stand on */
     const ice = (x, z, r, h, ry = 0, y = -0.1) => cyl(x, y, z, r * 1.12, r * 0.9, h - y, 6, 'rock', { ry });
     // ---------- ground plates with a crevasse on each side of the keep

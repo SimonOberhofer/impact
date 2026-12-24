@@ -29,6 +29,7 @@ export default {
     sea: { lo: [0.4, 0.58, 0.68], hi: [1.05, 1.1, 1.12] },
     fog: { col: [0.6, 0.72, 0.78], density: 0.0026 },
     glowCol: [3.4, 3.0, 2.2],
+    land: 'mountains',
     far: [0.62, 0.66, 0.68],
     ember: [0.9, 0.95, 1],
     tex: { stone: 'marble', floor: 'asphalt', copper: 'plate', dark: 'cast', trim: 'plate', paint: 'smooth' },
@@ -75,12 +76,9 @@ export default {
   },
   build(kit) {
     const { box, ramp, glow, add, xf } = kit,
-      { rock, railing, pool } = parts(kit),
+      { mass, rock, railing, pool } = parts(kit, { slab: { b: 0.07, seg: 1.3 } }),
       C = { sym: false },
       deco = { solid: false };
-    /** solid block from x0..x1, z0..z1, y0..y1 */
-    const mass = (x0, x1, z0, z1, y0, y1, m = 'stone', o = {}) =>
-      box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, m, { b: 0.07, seg: 1.3, ...o });
     for (const [x0, x1, z0, z1, o] of [
       [-26, 26, -21, -8.8],
       [-26, 3.8, -8.8, -3],
@@ -94,7 +92,7 @@ export default {
     mass(-5, 17, -19, -14, T2 - 0.6, T2);
     mass(17, 25, -19, -14, 0, T2);
     mass(18, 25, -14, 14, 0, T2);
-    for (const x of [-0.6, 3.8, 8.2, 12.6]) box(x, T1, -14.9, 1.3, T2 - T1 - 0.6, 1.3, 'stone', { b: 0.06, seg: 0.9 });
+    for (const x of [-0.6, 3.4, 7.4, 11.2]) box(x, T1, -14.9, 1.3, T2 - T1 - 0.6, 1.3, 'stone', { b: 0.06, seg: 0.9 });
     for (const x of [1.6, 10.4]) glow(x, T2 - 0.7, -17, 3, 0.1, 0.14);
     // ---------- lower terrace. The east side stands on pillars over a hall at pit level, a cut with stairs links both halls.
     mass(-18, 12, -14, -9, 0, T1);
@@ -139,8 +137,7 @@ export default {
       [6, -15.6, T2, 1.2, 2.4, 2.4],
       [14.4, -15.2, T2, 2.4, 1.2, 1.2],
       [21.4, -8.4, T2, 2.4, 2.4, 1.2],
-      [19.8, 1.4, T2, 1.2, 1.2, 2.4],
-      [22, 8.4, T2, 2.4, 1.2, 1.2]
+      [19.8, 1.4, T2, 1.2, 1.2, 2.4]
     ])
       box(x, y, z, w, h, d, 'stone', { b: 0.05, seg: 1 });
     // ---------- water in the deep corners
