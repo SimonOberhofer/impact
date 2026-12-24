@@ -17,6 +17,7 @@ const SLIDERS = [
 ];
 const SWITCHES = [
   ['adsToggle', 'Toggle aim'],
+  ['crouchToggle', 'Toggle crouch'],
   ['autoSprint', 'Always sprint'],
   ['showFps', 'Show FPS'],
   ['killcam', 'Killcam'],

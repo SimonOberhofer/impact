@@ -22,6 +22,7 @@ const DEFAULTS = {
   pace: 1, // a new picture on every, every second, third or fourth refresh of the monitor
   showFps: false,
   adsToggle: false,
+  crouchToggle: false,
   autoSprint: false,
   invert: false,
   rumble: true,

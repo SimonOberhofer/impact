@@ -134,7 +134,7 @@ export class Local {
     this.bloom = 0;
     this.loose = 1;
     this.next = this.burst = this.bolts = this.charge = this.trig = 0;
-    this.wantR = this.adsOn = false;
+    this.wantR = this.adsOn = this.ducked = false;
     this.quickT = 0;
     this.gift = null;
     this.inv = { [pri]: { mag: WEAPONS[pri].mag, res: Infinity } };
@@ -211,7 +211,7 @@ export class Local {
       sprint = (I.sprint || (S.autoSprint && I.z < -0.5)) && !wantAds && !I.fire && this.t > this.sprintLock && !act && !this.charge,
       turned = this.look(dt, I);
     if (this.gift && !act) this.unwrap();
-    this.walk(dt, { ...I, ads: this.ads > 0.4, sprint });
+    this.walk(dt, { ...I, crouch: S.crouchToggle ? this.duck(I) : I.crouch, ads: this.ads > 0.4, sprint });
     this.abilities(G.phase === 'play' && !G.wait ? dt : 0, dt, I, act);
     act = this.tied; // a throw or a streak may have started just now
     if (!act && I.slot >= 0) this.equip(this.slots[I.slot]);
@@ -320,6 +320,15 @@ export class Local {
     this.mv.yaw = this.yaw += yaw;
     this.mv.pitch = this.pitch = clamp(this.pitch + pitch, -1.53, 1.53);
     return { yaw, pitch };
+  }
+  /** crouching with a key that is tapped: until the next tap, a jump, a sprint or the end of a slide */
+  duck(I) {
+    const { mv } = this,
+      slid = this.slid && !mv.sliding;
+    this.slid = mv.sliding;
+    if (I.crouchEdge) this.ducked = !this.ducked;
+    else if (I.jump || slid || (I.sprint && mv.crouch >= 1 && !mv.sliding)) this.ducked = false;
+    return this.ducked;
   }
   walk(dt, inp) {
     const mv = this.mv,

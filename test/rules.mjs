@@ -255,6 +255,17 @@ const out = await p.evaluate(() => {
     punches.map(q => q[0]).join() === '30,45,60,60' && punches.map(q => q[1]).join() === 'true,true,true,false',
     'a punch is a finisher: ' + punches.join(' | ')
   );
+  // crouching with a tap: down, up again with the next one or with a jump
+  back();
+  L.set.crouchToggle = true;
+  const tap = key => {
+    NG.input.edge.add(key);
+    run(0.4);
+    return L.mv.crouch;
+  };
+  const ducks = [tap('KeyC'), tap('KeyC'), tap('KeyC'), tap('Space')];
+  L.set.crouchToggle = false;
+  ok(ducks.join() === '1,0,1,0', 'crouching with a tap: ' + ducks);
   // one rocket, then the launcher is gone, also for whoever switches away at once
   for (const quick of [false, true]) {
     back();
