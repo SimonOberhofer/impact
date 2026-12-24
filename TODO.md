@@ -122,6 +122,18 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 
 - **Animationen für die übrigen Streaks:** ein Tablet für UAV und Counter-UAV, die Sentry Gun als Koffer, den man hinstellt und aufklappt, Resupply als Munitionstasche.
 
+### Aus der Spielkritik vom 24.12.2026
+
+Das Wichtigste zuerst.
+
+- **Einstieg:** Niemand erklärt Doppelsprung, Sliden, Jump Pads oder Streaks. Kurze Hinweise im ersten Match würden reichen.
+- **Blick beim Spawnen:** An etwa jedem fünften Spawn schaut man ins Leere, vor allem auf Skyline und Overgrowth.
+- **Gegner besser erkennen:** Ab etwa 20 Metern sind sie klein und dunkel. Ein heller Rand in Rot würde helfen.
+- **Weniger Explosionen:** In Bot-Spielen kam etwa jeder dritte Kill von Granaten, M79 oder RPG.
+- **Große Streaks kommen kaum vor:** Bei 430 Bot-Leben wurde nur einmal einer ab 6 Kills eingesetzt. Menschen schaffen mehr, aber 3, 6 und 9 Kills könnte zu viel sein. Diese Stufen hat Simon sich so gewünscht.
+- **Handy:** Das Menü überlappt, und es gibt keine Touch-Steuerung.
+- **Grund für „noch ein Match“:** Es fehlt einer, persönliche Rekorde könnten helfen.
+
 ## Erledigt
 
 - [x] Map-Overhaul für Quarry, Citadel, Orbit und Depot (24.12.2026)
