@@ -102,6 +102,7 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 ### Sound
 
+- [ ] **Stumm im Hintergrund:** kein Ton, wenn das Spiel minimiert oder nicht im Fokus ist, in den Einstellungen abschaltbar
 - [ ] **Gegner besser hören.** Die verschiedenen Schritte je Material waren ein guter erster Schritt.
   - [ ] Richtung, Höhe und Entfernung der Schritte klar unterscheidbar machen
   - [ ] Lautstärke organisch nach Bewegung, passend zum Boden: Sprinten laut, Gehen leiser, Schleichen und Ducken kaum hörbar
