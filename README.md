@@ -3,6 +3,8 @@
 A fast arena shooter in a single HTML file. Up to eight players, bots for empty seats, no game server:
 the players' browsers connect to each other directly.
 
+What is still to do, and ideas for later, are in [TODO.md](TODO.md) (in German).
+
 ## Playing
 
 Open `impact.html` in a current Chrome, Edge or Firefox.
