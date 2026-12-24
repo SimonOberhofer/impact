@@ -321,10 +321,10 @@ export const Gunplay = {
       this.beamT = this.t;
       if (this.sound.hold('beam', id, { wet: 0.1, keep: 0.2 })) this.sound.play('beamstart', { wet: 0.1 });
     } else this.sound.play(id, { vol: 0.95, wet: 0.45, vary: 0.025 });
-    // the magazine runs out: fast weapons tell it for the last third of a second, the others with their last two shots
-    const rate = w.burstRpm || w.rpm;
-    if (rate >= 500) {
-      if (this.it.mag < rate / 170) this.sound.play('low', { vol: 0.8, wet: 0, vary: 0.02 });
+    // the magazine runs out: fast weapons sound more and more hollow over its last 40 percent, at most 15 shots, the others click with their last two shots
+    if ((w.burstRpm || w.rpm) >= 500) {
+      const empty = 1 - this.it.mag / Math.min(15, w.mag * 0.4);
+      if (empty > 0) this.sound.play('low', { vol: 0.85 * empty ** 1.6, rate: 0.9 + 0.1 * empty, wet: 0, vary: 0.02 });
     } else if (this.it.mag <= 2 && w.mag > 5) this.sound.play('all.dry', { vol: 0.6, rate: 1.2 });
     this.vm.fire();
     this.kick(1);
