@@ -1,4 +1,4 @@
-// node test/modes.mjs   Gun Game, Zones, a random mode every round and edges, stepped by hand
+// node test/modes.mjs   Gun Game, Zones, team colours, a random mode every round and edges, stepped by hand
 import { open, ok, solo } from './_page.mjs';
 const start = async (mode, map, bots = 3) => {
   const o = await open({ w: 480, h: 270, settings: { mode, map, bots }, init: () => (window.Worker = undefined) });
@@ -131,6 +131,37 @@ const zones = async () => {
   await done(o);
 };
 
+const sides = async () => {
+  const o = await start('zones', 'northwatch');
+  await o.p.evaluate(() => {
+    const { game: G } = NG,
+      $ = id => document.getElementById(id),
+      BLUE = 'rgb(62, 139, 255)',
+      RED = 'rgb(229, 72, 77)',
+      hex = c => '#' + c.getHexString();
+    for (const t of [0, 1]) {
+      G.setTeam(G.me.id, t);
+      G.zones.forEach((z, i) => Object.assign(z, { o: i % 2, c: (i % 2) * 2 - 1 }));
+      for (const q of G.players.values()) if (!q.alive) G.spawn(q);
+      run(0.2);
+      const right = q => (q.team === t ? '#3e8bff' : '#e5484d'),
+        as = `in team ${t} `;
+      check(
+        G.roster.every(q => G.colorOf(q) === right(q)),
+        as + 'the own side is blue, the other one red'
+      );
+      const seen = G.roster.filter(q => q.av);
+      check(seen.length > 1 && seen.every(q => hex(q.av.color) === right(q)), as + 'so are the soldiers: ' + seen.length);
+      check(
+        G.zones.every(z => hex(z.mat.color) === right({ team: z.o })),
+        as + 'and the zones'
+      );
+      check($('ba').style.backgroundColor === BLUE && $('bb').style.backgroundColor === RED, as + 'and the score');
+    }
+  });
+  await done(o);
+};
+
 const moves = async () => {
   const o = await start('ffa', 'skyline');
   await o.p.evaluate(() => {
@@ -184,4 +215,4 @@ const random = async () => {
   });
   await done(o);
 };
-await Promise.all([gun(), zones(), moves(), random()]);
+await Promise.all([gun(), zones(), sides(), moves(), random()]);
