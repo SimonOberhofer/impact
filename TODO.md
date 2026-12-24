@@ -80,6 +80,10 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 - [ ] **Bots verbessern**, zum Beispiel mit Charakter: einer campt, einer rusht, einer wirft ständig Granaten
 - [ ] **Dynamische Musik:** wird es am Ende knapp, zieht die Musik an
 
+### Killcam
+
+- [ ] **Granate verfolgen:** tötet eine Granate, folgt die Kamera in der Killcam der Granate
+
 ### Match-Ende
 
 Gehört zusammen und wird am besten in einem Zug gebaut.
@@ -128,6 +132,7 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 ## Vorschläge von Claude
 
 - **Animationen für die übrigen Streaks:** ein Tablet für UAV und Counter-UAV, die Sentry Gun als Koffer, den man hinstellt und aufklappt, Resupply als Munitionstasche.
+- **Kamera folgt auch anderen Geschossen:** in der Killcam dasselbe wie bei der Granate für M79, RPG und später das Wurfmesser, auch im Play of the Game.
 
 ### Aus der Spielkritik vom 24.12.2026
 
