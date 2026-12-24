@@ -7,7 +7,7 @@ import { HANDLING } from './audio/handling.js';
 import { MOVEMENT, MOVES } from './audio/movement.js';
 const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
-const TAKES = { cloth: 2, whoosh: 2, slash: 2, onstone: 3, onmetal: 2, onwood: 2, onsoft: 2, flyby: 2 };
+const TAKES = { cloth: 2, whoosh: 2, slash: 2, flyby: 2 };
 
 export class Sound {
   constructor() {

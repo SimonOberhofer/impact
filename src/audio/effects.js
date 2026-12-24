@@ -7,11 +7,6 @@ const chord = (len, gain, notes, overtones) => {
   for (const [f, at] of notes) for (const [k, d, v] of overtones) tone(b, at, f * k, f * k, 0, d, v * gain);
   return fadeOut(b);
 };
-/** a bullet hits: dull noise and a knock, `more` adds what the material does by itself */
-const impact = (f, d, knocks, more = () => 0) => {
-  const l = new Soft();
-  return make(0.2, t => l.go(noise(), f) * Math.exp(-t / d) * 2.6 + ping(t, 82, 0.02, knocks) + more(t), 0.4);
-};
 /** through the helmet: steel rings, then the bullet is out on the other side. How long it rings, how hard it goes through, how heavy the blow is */
 const head = (len, loud, { ring, through, blow }) =>
   sound(
@@ -143,13 +138,6 @@ export const EFFECTS = {
       0.65
     );
   },
-  // what a bullet sounds like on each surface (see surfaceOf in theme.js)
-  onstone: () => impact(1900, 0.017, 0.7),
-  onmetal: () => impact(2600, 0.012, 0.5, t => ping(t, 1240, 0.045, 0.2) + ping(t, 2090, 0.03, 0.14) + ping(t, 3350, 0.02, 0.08)),
-  onwood: () => impact(1500, 0.01, 0.5, t => ping(t, 310, 0.024, 0.8) + ping(t, 540, 0.014, 0.4)),
-  onsoft: () => impact(900, 0.022, 0.9),
-  onglass: () => impact(3000, 0.008, 0.3, t => ping(t, 2650, 0.035, 0.18) + ping(t, 4100, 0.025, 0.12)),
-  onwater: () => impact(1300, 0.03, 0.3, t => ping(t, 380 + 900 * t, 0.035, 0.45)),
   jump: () => {
     const l = new Soft(),
       l2 = new Soft();
