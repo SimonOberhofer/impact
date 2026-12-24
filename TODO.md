@@ -83,6 +83,7 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 ### Lobby
 
 - [ ] **Bessere Optionen in der Lobby**, aber schlank und nicht überladen
+  - [ ] Der Host hat die volle Kontrolle: Es taucht nie ein Bot auf, den niemand wollte
   - [ ] Alle Kombinationen aus Map und Modus ergeben Sinn, auch bei Zufall
   - [ ] Team-Modi bleiben bei ungerader Spielerzahl fair, zum Beispiel wenn bei 5 Spielern der Zufall von Free for All auf einen Team-Modus wechselt
 
@@ -179,7 +180,10 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 ### Lobby und große Maps
 
 - **Passende Modi pro Map:** Jede Map hat eine Liste passender Modi. Zufall zieht zuerst den Modus, dann eine passende Map.
-- **Faire Teams:** Bei Team-Modi werden die Teams bei jedem Matchstart neu ausgeglichen. Bei ungerader Zahl füllt ein Bot auf, im nächsten Free for All verschwindet er wieder.
+- **Bots mit drei Stufen:** Aus, feste Anzahl oder Teams auffüllen. Nur bei „Teams auffüllen“ kommt ein Bot dazu.
+- **Ungerade Zahl ohne Bots:** Der zufällige Modus zieht dann nur Modi ohne Teams. Wählt der Host selbst einen Team-Modus, wird er auch gespielt, mit einem kurzen Hinweis wie „3 gegen 2“ in der Lobby.
+- **Vorschau:** Die Lobby zeigt vor dem Start, was herauskommt.
+- Schon im Code vorhanden: Teams werden beim Start ausgeglichen (`balance` in `src/game/host.js`), und zufällige Maps richten sich nach der Spielerzahl (`fitting` in `src/game/vote.js`).
 - **Schlanke Lobby:** Sichtbar sind nur Modus, Map, Bots und Bot-Stärke, der Rest liegt unter „Mehr“.
 - **Neue große Maps statt gestreckter alter:** Die bestehenden Maps bleiben, wie sie sind. Zuerst wird eine einzige große Map gebaut.
 
