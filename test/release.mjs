@@ -5,7 +5,10 @@ const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-un
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 const log = [];
 p.on('pageerror', e => log.push(e.message));
-p.on('console', m => /error|warning/.test(m.type()) && !/ReadPixels|GPU stall|sound\/|load resource/.test(m.text()) && log.push(m.text().slice(0, 200)));
+p.on(
+  'console',
+  m => /error|warning/.test(m.type()) && !/ReadPixels|GPU stall|sound\/|load resource/.test(m.text()) && log.push(m.text().slice(0, 200))
+);
 await p.addInitScript(() =>
   localStorage.setItem('nachglut', JSON.stringify({ quality: 'low', full: false, name: 'Old', pri: 'sonntag', map: 'abendwacht', color: '#e8622c' }))
 );
