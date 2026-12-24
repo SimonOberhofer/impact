@@ -287,7 +287,7 @@ async function boot() {
       if (by.includes(game.myId)) {
         hud.award('Captured', `Zone ${LETTERS[z]}`, POINTS.capture);
       } else hud.toast(`${ours ? 'We have' : 'They have'} ${LETTERS[z]}`, '');
-      sound.play(ours ? 'medal' : 'heavy', { vol: 0.45, wet: 0.2, vary: 0 });
+      sound.play(ours ? 'captured' : 'lost', { vol: 0.45, wet: 0.2, vary: 0 });
     },
     feed: (e, v, b) => hud.feed(e, v, b),
     /** a replay begins (see Hud.replay) or ends (null) */

@@ -38,9 +38,15 @@ export const DESIGNS = {
   cloth: [1, 0.18, 0.26],
   heart: [1, 0.5, 0.66],
   pickup: [1, 0.29, 0.34],
-  // menu
+  shieldhit: [1, 0.13, 0.96], // on the shield of somebody else
+  shieldbreak: [1, 0.37, 0.96],
+  shieldup: [1, 0.84, 0.71], // the own one begins to charge
+  // menu and messages
   ui: [1, 0.06, 0.38],
   uiok: [1, 0.17, 0.38],
-  page: [1, 0.24, 0.25]
+  page: [1, 0.24, 0.25],
+  medal: [1, 0.46, 0.66],
+  captured: [1, 0.63, 0.96],
+  lost: [1, 0.63, 0.96] // the same notes, downwards
 };
 export const DESIGNED = bank(DATA, DESIGNS);
