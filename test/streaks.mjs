@@ -121,7 +121,8 @@ await p.evaluate(() => {
   ok(G.planes.get(me.id + 'uav')?.visible, 'and its plane is in the sky');
   const seen = (v, uav) => {
     const e = T.bots[0],
-      was = [e.s.p.clone(), e.s.v.clone(), e.spotT, me.uavT];
+      was = [e.s.p.clone(), e.s.v.clone(), e.spotT, me.uavT, e.alive];
+    e.alive = true; // the kills above were his
     e.s.p.copy(me.s.p).x += 8;
     e.s.v.set(v, 0, 0);
     e.spotT = -1e9;
@@ -130,10 +131,10 @@ await p.evaluate(() => {
     NG.hud.overlay.radar(me);
     e.s.p.copy(was[0]);
     e.s.v.copy(was[1]);
-    [, , e.spotT, me.uavT] = was;
+    [, , e.spotT, me.uavT, e.alive] = was;
     return !!e.rad;
   };
-  ok(!seen(5.8) && seen(8.3) && seen(0, true), 'without one it shows who sprints, not who walks');
+  ok(!seen(5.8) && seen(8.3) && seen(0, true), 'without one it shows who sprints, not who walks: ' + [seen(5.8), seen(8.3), seen(0, true)]);
   G.castStreak(me, 'uav');
   G.req({ k: 'sup', u: 'drone', p: [0, 0, 0] });
   ok(!G.gadgets.size, 'nobody gets what has not been earned');
