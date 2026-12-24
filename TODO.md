@@ -132,6 +132,7 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
 
 - [ ] **Animationen verbessern**
 - [ ] **Eigene Animation für jeden Streak-Einsatz**, inspiriert von Call of Duty. Jede Streak soll sich gut anfühlen. Shockwave und Overdrive hält man schon in der Hand.
+  - [ ] UAV: ein Handy, mit dem man es ruft
   - [ ] Attack Drone: ein kleines Handy, mit dem man sie ruft
   - [ ] Airstrike: ein Laserpointer
   - [ ] Supply Drop: eine Rauchfackel
@@ -150,6 +151,7 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
 
 ### Später
 
+- [ ] **Relay-Server für den Multiplayer:** Bei strengen Netzen kann der Beitritt scheitern, ein Relay würde das lösen. Kann laut Simon warten.
 - [ ] **Skins für Waffen und Messer.** Problem: Das Spiel speichert alles nur im Browser, Freigeschaltetes wäre also schnell wieder weg. Mögliche Lösung: Standard-Skins, die von Anfang an für alle frei sind.
 
 ## Lose Ideen
@@ -173,7 +175,7 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 
 ## Vorschläge von Claude
 
-- **Animationen für die übrigen Streaks:** ein Tablet für UAV und Counter-UAV, die Sentry Gun als Koffer, den man hinstellt und aufklappt, Resupply als Munitionstasche.
+- **Animationen für die übrigen Streaks:** ein Tablet für das Counter-UAV, die Sentry Gun als Koffer, den man hinstellt und aufklappt, Resupply als Munitionstasche.
 - **Gunplay Waffe für Waffe:** Rückstoß, Kamerawackeln, Mündungsfeuer, Hülsen, Rauch, Trefferanzeige und Sound als ein Ganzes durchgehen, damit sich jede Waffe eigen anfühlt.
 - **Kamera folgt auch anderen Geschossen:** in der Killcam dasselbe wie bei der Granate für M79, RPG und später das Wurfmesser, auch im Play of the Game.
 
@@ -200,7 +202,6 @@ Das Wichtigste zuerst.
 
 ### Rund ums Spiel
 
-- **Relay-Server für den Multiplayer:** Bei strengen Netzen kann der Beitritt scheitern, ein Relay würde das lösen. Claude hält das für den wichtigsten Punkt hier.
 - **Leistung:** automatische Grafikeinstellung beim ersten Start für schwächere Rechner, besonders vor den großen Maps.
 - **Ladezeit:** Maps erst laden, wenn man sie spielt.
 - **Einstellungen für alle:** Farben für Farbenblinde, eigenes Fadenkreuz und weniger Kamerawackeln.
