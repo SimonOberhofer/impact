@@ -41,6 +41,7 @@ _Gerade leer._
   - [ ] Blendgranate
   - [ ] Brandgranate
   - [ ] Klebende Granate
+  - [ ] Wurfmesser: ein Treffer tötet, und man kann es wieder aufheben
 - [ ] **Mehr Waffen** (bisher 17 mit RPG-7 und Messer)
 - [ ] **Mehr Streaks** (bisher 9)
 
@@ -51,6 +52,16 @@ _Gerade leer._
   - [ ] Wandernde Zone wie Hardpoint
   - [ ] Search and Destroy, ohne Respawn
   - [ ] Infected
+- [ ] **Verrückte Runden:** optionale Modifikatoren in der Lobby, zum Beispiel wenig Schwerkraft, nur Kopfschüsse, alle mit Revolver oder doppeltes Tempo
+
+### Im Match
+
+- [ ] **Ping-System:** mit einer Taste Gegner oder Orte für das eigene Team markieren
+
+### Match-Ende
+
+- [ ] **Podium** mit den besten drei in Siegerpose, dort, wo jetzt nur Timer und Scoreboard stehen
+- [ ] **Play of the Game epischer machen**, aber nicht kitschig oder überladen
 
 ### Animationen
 
