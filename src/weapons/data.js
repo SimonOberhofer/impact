@@ -31,7 +31,7 @@ export const WEAPONS = {
   vector: {
     name: 'KRISS Vector', type: 'Submachine Gun', slot: 0, desc: 'Nothing kills faster up close, and nothing is empty sooner.',
     mode: 'auto', rpm: 1100, mag: 25,
-    body: 14, crit: 17, r0: 9, r1: 21, min: 0.55, zoom: 1.3, ads: 0.11, spread: 0.95, adsSpread: 0.3, bloom: 0.09, bloomMax: 1.3, magnet: 1.3,
+    body: 15, crit: 18, r0: 9, r1: 21, min: 0.5, zoom: 1.3, ads: 0.11, spread: 0.95, adsSpread: 0.3, bloom: 0.09, bloomMax: 1.3, magnet: 1.3,
     kick: [0.13, 0.2], kickRet: 12, vm: { z: 0.012, up: 0.8, roll: 1, y: 0.001 }, move: 1.06, shake: 0.2, equip: 0.42,
     tracer: 'pistol', flash: 0.55, eject: 0.85, reticle: 'cross', bot: [6, 0], force: 3.5
   },
@@ -148,7 +148,7 @@ export const PRIMARY = inSlot(0),
 export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', s1: 'uav', s2: 'strike', s3: 'drone' };
 
 export const ABILITIES = {
-  grenade: { name: 'Frag Grenade', cd: 18, dmg: 205, r: 6.2 },
+  grenade: { name: 'Frag Grenade', cd: 16, dmg: 205, r: 6.2 },
   /** a finisher: whoever has no more than `dmg` left goes down, somebody untouched only takes the share `fresh` of it. base: before it is charged again */
   melee: { name: 'Melee', cd: 10, dmg: 60, base: 40, fresh: 0.5, range: 3.6 }
 };
