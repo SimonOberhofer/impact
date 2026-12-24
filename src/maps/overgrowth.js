@@ -29,6 +29,7 @@ export default {
     fog: { col: [0.52, 0.62, 0.55], density: 0.0075 },
     glowCol: [0.5, 3.2, 2.6],
     bannerCol: [0.62, 0.3, 0.04],
+    land: 'mountains',
     far: [0.24, 0.34, 0.24],
     ember: [1.5, 1.8, 0.6],
     tex: { stone: 'brick', floor: 'grass', copper: 'brick', dark: 'pavers', trim: 'smooth', wood: 'bark' },
@@ -82,11 +83,9 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow } = kit,
-      { cover, wall, rock, pool, tree, bush, arch } = parts(kit),
+      { flat, cover, wall, rock, pool, tree, bush, arch } = parts(kit, { slab: { b: 0.08, seg: 1 } }),
       C = { sym: false },
       deco = { solid: false };
-    const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
-      box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.08, seg: 1, ...o });
     const column = (x, z, h, y = 0) => {
       cyl(x, y, z, 0.55, 0.48, h, 10, 'stone');
       box(x, y - 0.02, z, 1.4, 0.3, 1.4, 'copper', { b: 0.06, seg: 2, ...deco });
@@ -113,9 +112,9 @@ export default {
     flat(-4.2, 4.2, -3.1, 3.1, 4.8, 1.6, 'stone', { ...C, b: 0.1 });
     box(0, 4.48, -3.12, 8.3, 0.22, 0.16, 'copper', { b: 0.04, seg: 2, ...deco });
     box(4.22, 4.48, 0, 0.16, 0.22, 6.2, 'copper', { b: 0.04, seg: 2, ...deco });
-    ramp(15.4, 0, 0, 11, 0, 1.55, 4, 'stone', { filled: true });
+    ramp(15.4, 0, 0, 11, 0, 1.55, 3, 'stone', { filled: true });
     ramp(10.7, 0, 1.55, 7.5, 0, 3.2, 3, 'stone', { filled: true });
-    ramp(7.3, 0, 3.2, 4.2, 0, 4.8, 2.2, 'stone', { filled: true });
+    ramp(7.3, 0, 3.2, 4.2, 0, 4.8, 3, 'stone', { filled: true });
     for (const s of [-1, 1]) {
       glow(1.56, 1.7, s * 2.6, 0.05, 0.1, 3.4);
       box(1.72, 0, s * 7.5, 0.7, 2.6, 0.7, 'copper', { b: 0.06, seg: 1 });

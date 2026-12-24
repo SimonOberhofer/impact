@@ -29,6 +29,7 @@ export default {
     fog: { col: [0.56, 0.62, 0.68], density: 0.0045 },
     glowCol: [3.2, 3.5, 3.8],
     bannerCol: [0.75, 0.55, 0.05],
+    land: 'city',
     far: [0.28, 0.32, 0.37],
     ember: [0.35, 0.38, 0.42],
     tex: { stone: 'concrete', floor: 'asphalt', copper: 'ribbed', dark: 'smooth', trim: 'plate' },

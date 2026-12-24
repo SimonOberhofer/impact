@@ -35,6 +35,7 @@ export default {
     fog: { col: [0.74, 0.66, 0.72], density: 0.0022 },
     glowCol: [3.6, 2.7, 1.7],
     bannerCol: [0.06, 0.36, 0.4],
+    land: 'town',
     far: [0.5, 0.45, 0.55],
     ember: [1, 0.85, 0.7],
     tex: {
@@ -116,11 +117,9 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, water, add, xf } = kit,
-      { cover, wall, railing } = parts(kit),
+      { mass, cover, wall, railing } = parts(kit, { slab: { b: 0.05, seg: 1.1 } }),
       C = { sym: false },
       deco = { solid: false };
-    const mass = (x0, x1, z0, z1, y0, y1, m, o = {}) =>
-      box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, m, { b: 0.05, seg: 1.1, ...o });
     // ---------- canal bed and water: a main canal along x, a side canal on each bank
     box(0, -1.5, 0, 52, 1.5, 34, 'rock', { ...C, seg: 1.4 });
     water(-25, 25, -3.51, 3.51, W, C);
@@ -182,7 +181,7 @@ export default {
     // stairs up to the roofs, planks from roof to roof
     ramp(-8.55, -14, Q, -8.55, -8.2, R, 2, 'stone');
     mass(-9.6, -7.3, -8.2, -6, R - 0.4, R, 'stone');
-    mass(-13, -9.4, -11.6, -10, R - 0.12, R + 0.06, 'wood', { b: 0.03 });
+    mass(-13, -9.8, -11.6, -10, R - 0.12, R + 0.06, 'wood', { b: 0.03 });
     // roof parapets and chimneys
     cover(-1, -6.8, 6, 0.4, 0.95, R, { mat: 'paint' });
     cover(3, -10.6, 1.3, 1.3, 1.9, R, { mat: 'rock', cap: 'dark' });
@@ -217,7 +216,7 @@ export default {
       box(x, W + 0.52, z, L - 0.4, 0.06, 1.2, 'wood', { b: 0.02, seg: 1.4 });
       box(x - L * 0.12, W + 0.55, z, L * 0.42, 1, 1.2, 'copper', { b: 0.08, seg: 1.2 });
     };
-    boat(-8.4, 1.1, 5, 'cloth');
+    boat(-8.4, 0.65, 5, 'cloth');
     boat(-18.6, -1.6, 4.4, 'paint');
     // striped mooring posts
     for (const [x, z] of [

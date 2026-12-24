@@ -31,6 +31,7 @@ export default {
       planet: 0,
       stars: 0
     },
+    land: 'city',
     fog: { col: [0.68, 0.74, 0.8], density: 0.0015 },
     glowCol: [3.6, 3.4, 3.1],
     tex: {
@@ -112,11 +113,9 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { cover, panel, railing } = parts(kit),
+      { flat, cover, panel, railing } = parts(kit, { slab: { b: 0.03, seg: 1.1 } }),
       C = { sym: false },
       deco = { solid: false };
-    const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
-      box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.03, seg: 1.1, ...o });
     /** piece of wall between p and q on the running axis, offset across it */
     const slab = (axis, at, p, q, y, h, t, m, o = {}) => {
       if (q - p < 0.02 || h < 0.02) return;
@@ -199,7 +198,7 @@ export default {
     ])
       if (b - a > 1) railing('z', 1.2, a, b, UP);
     // ---------- stairs: atrium to bridge, side room to the upper floor
-    ramp(8.7, 4.6, 0, 1.3, 4.6, UP, 2.1, 'stone');
+    ramp(7.2, 4.6, 0, 1.3, 4.6, UP, 2.1, 'stone');
     ramp(22.6, 2.2, 0, 22.6, -5.8, UP, 2.4, 'stone');
     // ---------- roof: open but for the bars, so that airstrikes and supply drops find their way in
     for (const [x0, x1] of [

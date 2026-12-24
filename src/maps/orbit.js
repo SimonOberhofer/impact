@@ -35,7 +35,7 @@ export default {
     glowCol: [0.7, 2.7, 4.0],
     far: [0.2, 0.18, 0.2],
     ember: [0.5, 0.8, 1.1],
-    islands: false,
+    land: null,
     tex: {
       stone: 'tile',
       floor: 'plate',
@@ -99,11 +99,9 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { cover, facade, prism, railing } = parts(kit),
+      { flat, cover, facade, prism, railing } = parts(kit, { slab: { b: 0.04, seg: 1.1 } }),
       C = { sym: false },
       deco = { solid: false };
-    const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
-      box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.04, seg: 1.1, ...o });
     const octagon = r => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(((i + 0.5) * Math.PI) / 4) * r, Math.sin(((i + 0.5) * Math.PI) / 4) * r]);
     // ---------- decks
     prism(octagon(12.6), -0.7, -0.02, 'copper', C);
@@ -265,7 +263,7 @@ export default {
       ])
         box(x + u, 0, z + v, 0.26, 0.6, 0.26, 'dark', { b: 0.03, seg: 2 });
     }
-    cover(-8.6, -14, 1, 2.4, 1.15, 0, { mat: 'cloth', cap: 'dark' });
+    cover(-8.6, -14.4, 1, 2.4, 1.15, 0, { mat: 'cloth', cap: 'dark' });
     // low edges where a slide would end in space
     const kerb = (axis, at, a, b) =>
       axis === 'x'

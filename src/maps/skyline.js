@@ -34,7 +34,7 @@ export default {
     far: [0.2, 0.12, 0.24],
     ember: [0.4, 0.9, 1.4],
     windowCol: [2.6, 1.7, 0.85],
-    islands: false,
+    land: null,
     tex: { stone: 'concrete', floor: 'asphalt', copper: 'plate', dark: 'cast', trim: 'smooth' },
     metal: { copper: 0.5 },
     pal: {
@@ -90,11 +90,9 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { cover, wall, railing } = parts(kit),
+      { flat, cover, wall, railing } = parts(kit, { slab: { b: 0.06, seg: 1 } }),
       C = { sym: false },
       deco = { solid: false };
-    const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
-      box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.06, seg: 1, ...o });
     /** tower body with a roof slab and a bright cornice */
     const tower = (x0, x1, z0, z1) => {
       flat(x0, x1, z0, z1, 0, 0.8, 'floor', { seg: 1.05 });

@@ -116,6 +116,8 @@ const SLIDE = { boost: 1.2, min: 10.3, max: 11.8, time: 1.05, rub: 5, slope: 16 
 const WADE = { deep: 0.6, slow: 0.2, swim: 0.3 };
 /** a jump at an edge of this height above the feet gets the lift it lacks; `over` is the room left above it, `pull` how many seconds it draws ahead */
 const EDGE = { min: 0.25, max: 1.75, over: 0.22, pull: 0.4, again: 0.5 };
+/** a kerb up to this high is walked over: `reach` metres ahead of the body it is looked for, `rise` is the speed upwards */
+const KERB = { max: 0.4, reach: 0.06, rise: 4 };
 /** share of the walking speed in the direction of the keys */
 const pace = (x, z) => {
   const L = Math.hypot(x, z) || 1,
@@ -237,6 +239,22 @@ export class Mover {
     this.vel.y = Math.max(this.vel.y, Math.sqrt(2 * MOVE.g * (h + EDGE.over)));
     this.edgeCd = EDGE.again;
     this.pullT = EDGE.pull;
+  }
+  /** walking against a kerb, the head of a stair or the edge of a deck lifts the body over it. Returns whether it does */
+  overKerb(dt) {
+    const p = this.pos,
+      w = this.world,
+      reach = MOVE.radius + KERB.reach;
+    fwd.set(this.wishX, 0, this.wishZ).normalize();
+    tmp.set(p.x, p.y + KERB.max + 0.06, p.z);
+    if (w.ray(tmp, fwd, reach + 0.05)) return false;
+    tmp.addScaledVector(fwd, reach);
+    const top = w.ray(tmp, tmp2.set(0, -1, 0), KERB.max + 0.04);
+    if (!top || top.back || top.normal.y < 0.7) return false;
+    tmp.y = top.point.y + 0.05;
+    if (w.ray(tmp, tmp2.set(0, 1, 0), this.height - 0.05)) return false;
+    p.y += Math.min(top.point.y - p.y, KERB.rise * dt);
+    return true;
   }
   /** inp: {x,z (local wish), jump (edge), sprint, crouch, crouchEdge, ads} */
   step(inp, dt) {
@@ -402,6 +420,10 @@ export class Mover {
       h = this.height,
       r = this.res;
     w.resolve(p, h, MOVE.radius, r);
+    if (was && r.wall && moving && wx * r.wn.x + wz * r.wn.z < -0.2 && this.overKerb(dt)) {
+      r.n.set(0, 1, 0);
+      return;
+    }
     if (r.wall) {
       const q = v.x * r.wn.x + v.z * r.wn.z;
       if (q < 0) {

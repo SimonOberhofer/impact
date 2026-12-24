@@ -7,6 +7,8 @@ k.box(0, -1, 0, 40, 1, 40, 'floor', { sym: false });
 k.ramp(0, 6, 0, 0, -6, 6, 3, 'stone', { sym: false });
 k.ramp(-14, 4.3, 0, -14, 0, 4.3, 3, 'stone', { sym: false });
 k.ramp(20, 0, 0, 20, -14, 7, 6, 'stone', { sym: false });
+k.box(-17.6, 0, 12, 3, 0.3, 4, 'stone', { sym: false });
+k.box(-17.6, 0, 19, 3, 0.5, 2, 'stone', { sym: false });
 const col = new Collider(k.finish().collide);
 let bad = 0;
 const ok = (c, t) => (c || bad++, console.log(c ? 'ok  ' : 'FAIL', t));
@@ -45,6 +47,12 @@ for (const [name, x, slope] of [
   for (let i = 0; i < 1200; i++) m.step(idle, 1 / 120);
   ok(m.grounded && m.pos.distanceTo(at) < 0.01, `stands still on the ${name}: ${m.pos.distanceTo(at).toFixed(3)} m in ten seconds`);
 }
+// kerbs
+let over = 0;
+for (let i = 0; i < 20; i++) over += walk(V(-17.6, 0.05, 16.5 + i * 0.0137), 0, 0.8).p.z < 13;
+ok(over === 20, `walks over a kerb of 30 cm: ${over} of 20 times`);
+r = walk(V(-17.6, 0.05, 16.5), Math.PI, 0.8);
+ok(r.p.z < 18 && r.p.y < 0.05, 'but not over half a metre: ' + r.p.toArray().map(x => x.toFixed(2)));
 // a slide: a little further than running on the flat, short uphill, and no taking off
 const slide = (x, z) => {
   const m = new Mover(col);
