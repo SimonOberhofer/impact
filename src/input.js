@@ -1,5 +1,5 @@
 import { clamp } from './util.js';
-import { Keys, SLOTS, VOTE_PAD } from './keys.js';
+import { CASTS, Keys, SLOTS, VOTE_PAD } from './keys.js';
 /** Keyboard, mouse and gamepad folded into one per-frame state. */
 export class Input {
   constructor(canvas, set) {
@@ -116,12 +116,12 @@ export class Input {
     return c ? 'Press ' + this.keys.name(c) : 'No key set';
   }
   voteHint(i) {
-    return this.usingPad ? this.keys.kbd(VOTE_PAD[i]) : this.hint(SLOTS[i]);
+    return this.usingPad ? this.keys.kbd(VOTE_PAD[i]) : this.hint(CASTS[i]);
   }
   poll() {
     const d = a => this.held(a),
       e = a => this.hit(a),
-      slot = SLOTS.findIndex(e),
+      cast = CASTS.findIndex(e),
       o = {
         x: d('right') - d('left'),
         z: d('back') - d('forward'),
@@ -137,13 +137,14 @@ export class Input {
         melee: e('melee'),
         grenade: d('grenade'),
         grenadeEdge: e('grenade'),
-        super: e('super'),
-        streak: e('streak'),
+        super: false, // these two only for the controller
+        streak: false,
+        cast,
         inspect: e('inspect'),
         chat: e('chat'),
         loadout: e('loadout'),
-        slot,
-        vote: slot < 3 ? slot : -1,
+        slot: SLOTS.findIndex(e),
+        vote: cast,
         swap: e('next') - e('prev'),
         score: d('score'),
         lx: this.dx,
@@ -197,6 +198,7 @@ export class Input {
         if (hit('next')) o.swap = 1;
         if (hit('prev')) o.swap = -1;
         SLOTS.forEach((a, i) => hit(a) && (o.slot = i));
+        CASTS.forEach((a, i) => hit(a) && (o.cast = i));
         VOTE_PAD.forEach((c, i) => all(c, b) && !all(c, j => P[j]) && (o.vote = i));
         if (b(9) && !P[9]) this.onPadStart?.();
       }
@@ -209,7 +211,7 @@ export class Input {
   }
   /** the same state with everything released, for menus and chat; the scoreboard key stays */
   idle(o) {
-    const n = { slot: -1, vote: -1, swap: 0, score: o.score, pad: o.pad };
+    const n = { slot: -1, cast: -1, vote: -1, swap: 0, score: o.score, pad: o.pad };
     for (const k in o) if (!(k in n)) n[k] = typeof o[k] === 'number' ? 0 : false;
     return n;
   }

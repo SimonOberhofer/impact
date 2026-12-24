@@ -73,7 +73,7 @@ export class Local {
     this.id = DEFAULT_LOADOUT.pri;
     this.gren = 1;
     this.mel = 1;
-    this.pick = 0; // tier of the streak the key uses, as long as that one is ready
+    this.pick = 0; // tier of the streak the controller uses, as long as that one is ready
     this.dead = null;
     this.vm.onEvent = e => this.vmEvent(e);
     this.killV = 0;
@@ -406,7 +406,8 @@ export class Local {
     if (this.vm.waiting && charge && (this.calling || !I.grenade)) this.vm.play('throw');
     if (act) return;
     if (I.streak) this.nextStreak();
-    if (I.super && charge && this.readyTier() >= 0) this.castStreak();
+    const tier = I.super ? this.readyTier() : I.cast;
+    if (charge && this.me.got[tier]) this.castStreak(tier);
     else if (I.melee && this.meleeCd <= 0) {
       this.handsFree();
       this.meleeCd = 0.75;

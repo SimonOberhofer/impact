@@ -40,7 +40,7 @@ await p.evaluate(() => {
 const key = k => run(p, 1 / 60, `NG.input.edge.add('${k}')`, false),
   get = js => p.evaluate(js);
 await get('setup(1.9, true)');
-await key('Digit3');
+await key('KeyZ');
 await run(p, 0.9, '', false);
 ok((await get('NG.local.id')) === 'knife', '3 draws the knife');
 await key('M0');
@@ -86,14 +86,14 @@ await key('M0');
 await run(p, 0.05, '', false);
 ok(/slash/.test(await get('NG.vm.busy')), 'a slash cuts the inspection short');
 await run(p, 0.6, '', false);
-await key('Digit1');
+await key('KeyE');
 await run(p, 0.6, '', false);
-ok(await get('NG.local.id === NG.local.slots[0]'), 'and 1 goes back to the rifle');
+ok(await get('NG.local.id === NG.local.slots[0]'), 'and E goes back to the rifle');
 // how fast it runs
 const pace = {};
 for (const [k, id] of [
-  ['Digit3', 'knife'],
-  ['Digit1', 'm4']
+  ['KeyZ', 'knife'],
+  ['KeyE', 'm4']
 ]) {
   await get('setup(20, true); NG.local.mv.pos.set(10, 0.05, 6); NG.input.mb[0] = false');
   await key(k);

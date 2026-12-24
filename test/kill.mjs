@@ -24,7 +24,7 @@ const r = await p.evaluate(() => {
   wait(1.5);
 
   // how long after pressing the key the next weapon shoots, and how long an empty magazine takes
-  I.edge.add('Digit2');
+  I.edge.add('KeyF');
   step();
   const mag = L.it.mag;
   let t = 0;
@@ -34,7 +34,7 @@ const r = await p.evaluate(() => {
     t += 1 / 60;
   }
   out.swap = [t, L.w.equip];
-  I.edge.add('Digit1');
+  I.edge.add('KeyE');
   wait(1.5);
   L.it.mag = 0;
   t = 0;

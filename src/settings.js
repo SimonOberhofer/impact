@@ -2,7 +2,7 @@
 import { COLORS, MODES } from './game/player.js';
 import { readKits } from './game/loadout.js';
 import { mapOf } from './maps/index.js';
-import { ACTIONS, RESERVED } from './keys.js';
+import { ACTIONS, KEYSET, RESERVED, moveKeys } from './keys.js';
 import { pick } from './util.js';
 const KEY = 'impact',
   OLD = 'nachglut';
@@ -37,6 +37,7 @@ const DEFAULTS = {
   mapVote: true, // in a room: everybody chooses the next map (called `vote` while it was off by default)
   map: '', // empty: a different one every round
   keys: {}, // see keys.js
+  keyset: KEYSET,
   labels: {}
 };
 
@@ -62,6 +63,8 @@ export function loadSettings() {
   S.keys = Object.fromEntries(
     Object.entries(S.keys || {}).filter(([a, L]) => Object.hasOwn(ACTIONS, a) && Array.isArray(L) && L.length === 3 && L.every(fits))
   );
+  if (raw.keyset !== KEYSET) moveKeys(S.keys);
+  S.keyset = KEYSET;
   S.labels = Object.fromEntries(Object.entries(S.labels || {}).filter(([, c]) => typeof c === 'string' && [...c].length === 1));
   S.named = !!S.name.trim(); // chosen by the player, not by us
   S.name = S.name.trim().slice(0, 16) || pick(['Ace', 'Viper', 'Echo', 'Nova', 'Ghost', 'Maverick']);

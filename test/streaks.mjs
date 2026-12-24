@@ -84,9 +84,8 @@ await p.evaluate(() => {
   };
   T.cast = u => {
     const i = ['s1', 's2', 's3'].findIndex(k => G.me[k] === u);
-    G.me.got[i < 0 ? 0 : i] = u;
-    L.pick = i < 0 ? 0 : i;
-    NG.input.edge.add('KeyF');
+    G.me.got[Math.max(0, i)] = u;
+    NG.input.edge.add('Digit' + (Math.max(0, i) + 1));
     T.run(1 / 60);
   };
 });
@@ -98,7 +97,7 @@ await p.evaluate(() => {
     me = G.me;
   G.req({ k: 'load', pri: 'm4', spe: 'awm', s1: 'uav', s2: 'strike', s3: 'drone' });
   life();
-  ok(me.need.join() === '3,5,8' && me.str.join() === 'uav,strike,drone', 'three tiers: ' + me.str + ' at ' + me.need);
+  ok(me.need.join() === '3,6,9' && me.str.join() === 'uav,strike,drone', 'three tiers: ' + me.str + ' at ' + me.need);
   kill('m4', 2);
   ok(me.run === 2 && !me.got.some(Boolean), 'two kills are not enough');
   kill();
@@ -109,14 +108,16 @@ await p.evaluate(() => {
   ok(me.run === 3, 'kills by streaks and with the weapon out of a crate do not count');
   me.crated = false;
   kill('rpg');
-  kill();
-  ok(me.got[1] === 'strike' && L.readyTier() === 1, 'the fifth brings the second, and it lies on the key');
-  NG.input.edge.add('KeyE');
+  kill('m4', 2);
+  ok(me.got[1] === 'strike' && L.readyTier() === 1, 'the sixth brings the second');
+  L.nextStreak();
+  ok(L.readyTier() === 0, 'a controller can go to the other one');
+  NG.input.edge.add('Digit3');
   run(1 / 60);
-  ok(L.readyTier() === 0, 'E goes to the other one');
-  NG.input.edge.add('KeyF');
+  ok(me.got[0] && me.got[1] && !L.calling, '3 does nothing before the ninth');
+  NG.input.edge.add('Digit1');
   run(1 / 60);
-  ok(!me.got[0] && me.uavT > G.time && G.radarOf(me) === 'uav', 'F uses it: the radar shows everybody');
+  ok(!me.got[0] && me.got[1] && me.uavT > G.time && G.radarOf(me) === 'uav', '1 uses the first and only that: the radar shows everybody');
   run(1 / 60);
   ok(G.planes.get(me.id + 'uav')?.visible, 'and its plane is in the sky');
   const seen = (v, uav) => {
@@ -156,14 +157,14 @@ await p.evaluate(() => {
   G.advance(me);
   ok(me.run === 1, 'zones count through the same door');
   // ending a streak pays
-  T.bots[0].streak = 5;
+  T.bots[0].streak = 6;
   const was = me.pts;
   me.multi = 0;
   me.lastKill = -99;
   T.place(T.bots[0], 6);
   me.vs.clear();
   G.kill(T.bots[0], me, 'm4', false);
-  ok(me.pts - was >= 175, 'ending a streak of five pays extra: ' + (me.pts - was));
+  ok(me.pts - was >= 175, 'ending a streak of six pays extra: ' + (me.pts - was));
   me.got = [null, null, null];
 });
 // ---------- the first tier
@@ -283,7 +284,7 @@ await p.evaluate(() => {
   const was = q.pts;
   G.handle(q.id, { k: 'hit', t: g.id, d: 200, c: 0, w: 'm4', q: [0, 0, 1] });
   G.handle(me.id, { k: 'hit', t: g.id, d: 200, c: 0, w: 'm4', q: [0, 0, 1] });
-  ok(Math.round(g.hp) === 250, 'damage counts, but not from its owner: ' + g.hp);
+  ok(Math.round(g.hp) === 350, 'damage counts, but not from its owner: ' + g.hp);
   G.area(q, g.s.p.clone().add(new V(0.5, 0.3, 0)), { r: 6, dmg: 400, cause: 'grenade' });
   ok(!G.gadgets.size && q.pts === was + 50, 'an explosion ends it and pays points');
 });

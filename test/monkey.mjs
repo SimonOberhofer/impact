@@ -33,7 +33,7 @@ const r = await p.evaluate(
         ['m16', 'fusion', 'uav', 'slam', 'drone'],
         ['python', 'beam', 'jam', 'crate', 'sentry']
       ],
-      edges = ['Space', 'KeyR', 'KeyV', 'KeyQ', 'KeyF', 'KeyF', 'KeyE', 'KeyX', 'KeyC', 'M0', 'M2', 'Digit1', 'Digit2', 'Digit3', 'Digit4'],
+      edges = ['Space', 'KeyR', 'KeyV', 'KeyQ', 'KeyF', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'M0', 'M2', 'Digit1', 'Digit2', 'Digit3', 'Digit4'],
       held = ['KeyW', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'KeyC'];
     // no pointer lock without a person, so keep the overlay out of the way
     const play = () => {

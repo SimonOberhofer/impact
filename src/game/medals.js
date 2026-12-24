@@ -4,7 +4,7 @@ const STREAK = { 5: ['Killing Spree', 100], 8: ['Unstoppable', 150], 12: ['Untou
 
 /** unanswered kills after which somebody is your nemesis */
 export const NEMESIS = 3;
-/** kill: 'kill' event with `sd`, 1 or 2 for ending a streak of five or eight, `rv`, the unanswered kills it pays back, and `run`, the killer's own. Returns [name, points, big]. */
+/** kill: 'kill' event with `sd`, 1 or 2 for ending a streak of six or nine, `rv`, the unanswered kills it pays back, and `run`, the killer's own. Returns [name, points, big]. */
 export function medals(e) {
   const L = [];
   if (e.m >= 2) L.push([MULTI[Math.min(e.m, 6)], 50 * (e.m - 1), e.m > 2]);

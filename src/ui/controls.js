@@ -1,6 +1,6 @@
 // The page for the keys: a table of all actions, and the wait for the next key.
 import { esc } from '../util.js';
-import { ACTIONS, RESERVED } from '../keys.js';
+import { ACTIONS, PAD_ONLY, RESERVED } from '../keys.js';
 import { $ } from './dom.js';
 
 const HELP = 'Pick a field, then press the new key. Delete empties it, Esc cancels.';
@@ -139,11 +139,13 @@ export class Controls {
       Object.entries(ACTIONS)
         .map(([a, [name]]) => {
           const L = K.map[a],
-            none = !L[0] && !L[1];
+            pad = PAD_ONLY.includes(a),
+            none = !pad && !L[0] && !L[1];
           return (
             `<span class="${none ? 'none' : ''}">${name}</span>` +
             L.map((c, i) => {
               if (i === 2 && STICK.includes(a)) return `<span>${a === STICK[0] ? 'Left stick' : ''}</span>`;
+              if (i < 2 && pad) return '<span></span>';
               const t = K.name(c) || (none && !i ? 'None' : '');
               return `<button data-a="${a}" data-i="${i}" class="${c ? '' : 'free'}" aria-label="${label(a)}, ${COLUMNS[i]}: ${esc(t || 'empty')}">${esc(t)}</button>`;
             }).join('')

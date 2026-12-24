@@ -155,7 +155,7 @@ export const ABILITIES = {
 /** what a punch of d damage does to somebody with that much life, shield included */
 export const punch = (d, life) => d * (1 - (1 - ABILITIES.melee.fresh) * Math.min(1, Math.max(0, life - d) / (200 - d)));
 /** kills in one life, or zones taken, that earn a streak; one is chosen per tier. A duel stops after the first */
-export const TIERS = [3, 5, 8];
+export const TIERS = [3, 6, 9];
 /** kills for the first one after so many lives without any */
 export const MERCY = { lives: 3, kills: 2 };
 // Streaks. dur: how long they last in seconds, `resist` scales damage taken meanwhile, call: what everybody else reads
@@ -164,25 +164,25 @@ export const STREAKS = {
   jam: { tier: 0, name: 'Counter-UAV', dur: 20, call: 'Counter-UAV overhead', desc: 'Scrambles the radar of every enemy for twenty seconds.' },
   ammo: { tier: 0, name: 'Resupply', dur: 0, desc: 'Fills up everything: weapons, grenade, health and shield.' },
   strike: {
-    tier: 1, name: 'Airstrike', dur: 0, call: 'airstrike incoming', range: 70, delay: 1.1, shells: 7, spread: 4.6,
-    desc: 'Seven shells hit the spot you aim at after a second. Roofs protect.'
+    tier: 1, name: 'Airstrike', dur: 0, call: 'airstrike incoming', range: 70, delay: 1.1, shells: 8, spread: 4.8,
+    desc: 'Eight shells hit the spot you aim at after a second. Roofs protect.'
   },
   crate: {
     tier: 1, name: 'Supply Drop', dur: 0, call: 'supply drop incoming', range: 40, fall: 2.6, height: 34, stay: 60, r: 1.3,
     desc: 'A rocket launcher, all your ammunition, a grenade and full health, out of the sky. Anyone can take it.'
   },
   slam: { tier: 1, name: 'Shockwave', dur: 1.4, resist: 0.4, dmg: 460, r: 9.5, desc: 'Leap up and crash down. Deadly within seven metres, painful up to nine.' },
-  sentry: { tier: 2, name: 'Sentry Gun', dur: 45, call: 'sentry gun deployed', desc: 'Guards the place where you put it until somebody shoots it to pieces.' },
-  drive: { tier: 2, name: 'Overdrive', dur: 12, resist: 0.65, speed: 1.2, heal: 30, desc: 'Twelve seconds of faster feet and reloads, steady healing and a tougher skin.' },
-  drone: { tier: 2, name: 'Attack Drone', dur: 30, call: 'attack drone in the air', desc: 'Hunts down enemies on its own. It can be shot out of the sky.' }
+  sentry: { tier: 2, name: 'Sentry Gun', dur: 60, call: 'sentry gun deployed', desc: 'Guards the place where you put it until somebody shoots it to pieces.' },
+  drive: { tier: 2, name: 'Overdrive', dur: 15, resist: 0.65, speed: 1.2, heal: 30, desc: 'Fifteen seconds of faster feet and reloads, steady healing and a tougher skin.' },
+  drone: { tier: 2, name: 'Attack Drone', dur: 40, call: 'attack drone in the air', desc: 'Hunts down enemies on its own. It can be shot out of the sky.' }
 };
 /**
  * The two that fight by themselves. hp; core [bottom, top, radius] of what bullets hit, above its feet; eye: height of the muzzle;
  * react: seconds between seeing somebody and the first shot; turn: radians a second; gun: the weapon it sounds and looks like
  */
 export const GADGETS = {
-  sentry: { hp: 450, core: [0.2, 0.9, 0.36], eye: 0.92, range: 34, rpm: 500, dmg: 11, spread: 2, react: 0.55, turn: 5, gun: 'm249' },
-  drone: { hp: 280, core: [0.72, 0.78, 0.42], eye: 0.66, range: 20, rpm: 420, dmg: 12, spread: 2.2, react: 0.45, turn: 7, gun: 'mp5', speed: 6.5, keep: 8 }
+  sentry: { hp: 550, core: [0.2, 0.9, 0.36], eye: 0.92, range: 34, rpm: 500, dmg: 11, spread: 2, react: 0.55, turn: 5, gun: 'm249' },
+  drone: { hp: 340, core: [0.72, 0.78, 0.42], eye: 0.66, range: 20, rpm: 420, dmg: 12, spread: 2.2, react: 0.45, turn: 7, gun: 'mp5', speed: 6.5, keep: 8 }
 };
 /** what comes back by itself: seconds without a hit until it starts, and points a second. The shield waits until the health is
  *  full. A kill fills it at once, which makes that the fast way */

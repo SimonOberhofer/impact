@@ -73,7 +73,7 @@ await run(p, 1, aim(1.1), 0);
 await setup(26);
 await run(p, 0.1, '', 0);
 await p.evaluate(() => {
-  NG.input.edge.add('Digit2');
+  NG.input.edge.add('KeyF');
 });
 await run(p, 0.9, aim(1.4), 0);
 await p.evaluate(() => {

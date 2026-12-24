@@ -1,6 +1,7 @@
-// Streaks as the local player triggers them: which one the key uses, and what happens at this machine. Numbers live in weapons/data.js,
+// Streaks as the local player triggers them: which one a key uses, and what happens at this machine. Numbers live in weapons/data.js,
 // the count and everything the others see in game/streaks.js.
 import { V, dirFrom } from '../util.js';
+import { CASTS } from '../keys.js';
 import { BLAST, STREAKS, WEAPONS } from '../weapons/data.js';
 
 /** what the key does, called with the local player as `this`. Whatever needs a place leaves the hand first, see callIn() */
@@ -53,7 +54,7 @@ const CAST = {
 };
 
 export const LocalStreaks = {
-  /** the tier the key uses: the one picked last, else the best one that is ready; -1 without any */
+  /** the tier the controller uses: the one picked last, else the best one that is ready; -1 without any */
   readyTier() {
     const { got } = this.me;
     return got[this.pick] ? this.pick : got.findLastIndex(Boolean);
@@ -63,26 +64,26 @@ export const LocalStreaks = {
     const S = STREAKS[this.me.got[tier]];
     this.pick = tier;
     this.sound.play('heavy', { vol: 0.5, rate: 1.5 });
-    this.hud.toast(`${S.name} ready`, this.input.press('super'));
+    this.hud.toast(`${S.name} ready`, this.input.press(this.input.usingPad ? 'super' : CASTS[tier]));
   },
-  /** the one the other key goes to, -1 unless several are ready */
+  /** the one the other button goes to, -1 unless several are ready */
   otherTier() {
     const { got } = this.me,
       now = this.readyTier();
     for (let i = 1; i < got.length; i++) if (got[(now + i) % got.length]) return now < 0 ? -1 : (now + i) % got.length;
     return -1;
   },
-  /** the key of another one of those that are ready */
+  /** the controller chooses another one of those that are ready */
   nextStreak() {
     const i = this.otherTier();
     if (i < 0) return;
     this.pick = i;
     this.sound.play('cloth', { vol: 0.5 });
   },
-  castStreak() {
+  castStreak(tier) {
     this.cancelReload();
     this.charge = 0;
-    CAST[this.me.got[this.readyTier()]].call(this);
+    CAST[this.me.got[tier]].call(this);
   },
   throwTo(u, at, title, hint) {
     if (!at) return this.hud.toast(title, hint);

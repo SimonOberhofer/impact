@@ -96,10 +96,10 @@ const out = await p.evaluate(() => {
   const cast = u => {
     run(1.6); // the previous animation has to end
     const tier = u === 'drive' ? 2 : 1;
-    me.got[(L.pick = tier)] = u;
+    me.got[tier] = u;
     L.mv.reset(home, best[1]);
     L.yaw = best[1];
-    NG.input.edge.add('KeyF');
+    NG.input.edge.add('Digit' + (tier + 1));
     run(1 / 60);
   };
   place(A, 5);
@@ -257,8 +257,7 @@ const out = await p.evaluate(() => {
   Object.assign(L.it, { mag: 0, res: 0 });
   L.next = L.t;
   me.got[1] = 'slam';
-  L.pick = 1;
-  NG.input.edge.add('KeyF');
+  NG.input.edge.add('Digit2');
   run(1 / 60);
   ok(L.it && L.vm.busy === 'super', 'a shockwave with an empty launcher in hand');
   run(1.5);

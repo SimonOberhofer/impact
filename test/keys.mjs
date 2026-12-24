@@ -1,5 +1,6 @@
 // node test/keys.mjs   changing keys: every way to bind one, swaps, storage, and the hints in menu and match -> /tmp/k_*.jpg
 import { ok, open, run, solo } from './_page.mjs';
+import { moveKeys } from '../src/keys.js';
 const pad = () => {
   // a controller in the hands of the test
   window.__pad = null;
@@ -120,7 +121,17 @@ const load = keys =>
     K.resolve();
     return m;
   }, keys);
-ok((await load({ melee: ['Digit1', '', ''] })).primary[0] === '', 'a default gives way to the choice of the player');
+ok((await load({ melee: ['KeyF', '', ''] })).special[0] === '', 'a default gives way to the choice of the player');
+
+// what older versions have stored: the player's own choice stays, the rest moves on
+const old = { knife: ['Digit3', '', 'P9'], super: ['KeyF', 'M4', 'P11'], primary: ['Digit1', 'KeyB', ''], melee: ['Digit2', '', 'P5'] };
+const now = (moveKeys(old), await load(old));
+ok(
+  [now.knife, now.super, now.primary, now.melee].join(' ') === 'KeyZ,,P9 ,,P11 KeyE,KeyB, Digit2,,P5' &&
+    now.streak1[0] === 'Digit1' &&
+    !now.streak2[0],
+  'keys stored by older versions'
+);
 
 // ---------- the match
 await solo(p);
@@ -128,7 +139,10 @@ await p.evaluate(() => (NG.input.usingPad = false));
 await p.evaluate(() => (NG.game.me.got[1] = 'strike'));
 await run(p, 0.3);
 const tile = id => p.locator(`#${id} kbd`).textContent();
-ok((await tile('ag')) === 'LMB' && (await tile('am')) === 'R' && (await tile('st1')) === 'F', 'the plates of the abilities');
+ok(
+  (await tile('ag')) === 'LMB' && (await tile('am')) === 'R' && (await tile('st0')) === '1' && (await tile('st1')) === '2',
+  'the plates of the abilities'
+);
 await shot('hud');
 let I = await poll('I.mb[0] = 1; I.edge.add("M0")');
 ok(I.grenade && I.grenadeEdge && !I.fire, 'left mouse readies a grenade');
@@ -166,13 +180,13 @@ ok(wheel[2] === 'true,WU', 'the wheel also works while Shift is held');
 ok(wheel[3] === 'false', 'menus still scroll');
 ok((await p.evaluate(() => NG.hud.skip())) === '<kbd>Space</kbd> or <kbd>Q</kbd>: ', 'the keys that skip a replay');
 await p.evaluate(() => {
-  NG.input.keys.bind('super', 0, 'KeyZ');
+  NG.input.keys.bind('streak2', 0, 'KeyZ');
   NG.local.earned(1);
 });
 await run(p, 0.2);
 ok((await p.locator('#toast span').textContent()) === 'Press Z', 'a streak names its key');
 await p.evaluate(() => NG.input.keys.set.labels = { KeyZ: 'y' }); // prettier-ignore
-ok((await p.evaluate(() => ((NG.input.keys.layout = null), NG.input.press('super')))) === 'Press Y', 'the letter printed on a German keyboard');
+ok((await p.evaluate(() => ((NG.input.keys.layout = null), NG.input.press('streak2')))) === 'Press Y', 'the letter printed on a German keyboard');
 await p.evaluate(() => __press(3));
 await run(p, 0.05);
 ok((await tile('am')) === 'Y' && (await tile('st1')) === 'LB+RB', 'with a controller in hand the plates show its buttons');

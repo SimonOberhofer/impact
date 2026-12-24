@@ -55,8 +55,8 @@ const look = () =>
   });
 const share = (a, f) => a.filter(f).length / a.length;
 for (const [gun, key] of [
-  ['m16', 'Digit1'],
-  ['awm', 'Digit2']
+  ['m16', 'KeyE'],
+  ['awm', 'KeyF']
 ]) {
   await p.evaluate(
     ([s, key]) => {
@@ -138,7 +138,7 @@ const r = await p.evaluate(() => {
   // scoped with one weapon, then the other: how far does the zoom move within one frame
   let last = R.zoom,
     jump = 1;
-  I.edge.add('Digit1');
+  I.edge.add('KeyE');
   for (let i = 0; i < 40; i++) {
     step();
     jump = Math.max(jump, last / R.zoom, R.zoom / last);

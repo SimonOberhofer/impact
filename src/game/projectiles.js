@@ -31,7 +31,7 @@ export const Projectiles = {
     this.replay.note({ ...m, id: p.id });
     this.req(m);
   },
-  /** seven shells out of the sky around a point, called by the local player or a bot */
+  /** eight shells out of the sky around a point, called by the local player or a bot */
   strike(p, at) {
     this.strikes.push({ p, at: at.clone(), t: STREAKS.strike.delay, n: STREAKS.strike.shells });
     if (p.id === this.myId) this.mark(at);
