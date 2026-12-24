@@ -25,12 +25,12 @@ function at(keys, t, i) {
 }
 const round = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
 /** a point on a cross-section at angle a (0 front, 90 degrees right); sq: 2 round, higher is boxier */
-const rim = (keys, t, a, d, sq, get = at) => {
+const rim = (keys, t, a, d, sq) => {
   const e = 2 / sq;
   return [
-    get(keys, t, 3) + round(Math.sin(a), e) * (get(keys, t, 1) + d),
-    get(keys, t, 0),
-    get(keys, t, 4) - round(Math.cos(a), e) * (get(keys, t, 2) + d)
+    at(keys, t, 3) + round(Math.sin(a), e) * (at(keys, t, 1) + d),
+    at(keys, t, 0),
+    at(keys, t, 4) - round(Math.cos(a), e) * (at(keys, t, 2) + d)
   ];
 };
 function build(pos, col, idx, side) {
@@ -76,50 +76,36 @@ export function loft(keys, { n = 16, m = 14, sq = 2, side = 1, fold, dark } = {}
   g.computeVertexNormals();
   return g;
 }
-/** the same along straight lines, for outlines with corners */
-const line = (keys, t, i) => {
-  const u = t * (keys.length - 1),
-    k = Math.min(keys.length - 2, Math.floor(u));
-  return (keys[k][i] ?? 0) + ((keys[k + 1][i] ?? 0) - (keys[k][i] ?? 0)) * (u - k);
-};
 /**
  * A plate with bevelled edges on a body: cross-sections like in loft() followed by the angles (in degrees) it covers there.
- * t: how thick it is, bevel: width of the slope at its edge, cut: with corners at the cross-sections instead of curves,
- * well: [width of a raised frame, how thick the rest is compared to it], bend(p): moves every point
+ * t: how thick it is, bevel: width of the slope at its edge, bend(p): moves every point
  */
-export function plate(keys, { t = 0.01, bevel = 0.006, n = 8, m = 6, sq = 2, side = 1, crease = 0.5, cut, well, bend } = {}) {
+export function plate(keys, { t = 0.01, bevel = 0.006, n = 8, m = 6, sq = 2, side = 1, crease = 0.5, bend } = {}) {
   if (detail < 1) [n, m] = [fine(n, 3), fine(m, 1)];
   const pos = [],
     idx = [],
     p = new THREE.Vector3(),
     D = Math.PI / 180,
-    get = cut ? line : at,
     mid = keys[keys.length >> 1],
     len = keys.at(-1)[0] - keys[0][0],
     wide = (mid[6] - mid[5]) * D * ((mid[1] + mid[2]) / 2),
-    // along both directions: the edge on the body, the edge raised, the start of the flat part. [place, height, inside the frame]
-    steps = (k, size, corners = []) => {
+    // along both directions: the edge on the body, the edge raised, the start of the flat part
+    steps = (k, size) => {
       const b = Math.min(0.3, bevel / size),
-        f = well ? b + well[0] / size : b,
-        i = well ? f + (0.4 * bevel) / size : b,
-        flat = Array.from({ length: k + 1 }, (_, j) => i + ((1 - 2 * i) * j) / k);
-      // a row through every corner, in place of the one next to it
-      for (const c of corners) {
-        const near = flat.reduce((a, x, j) => (Math.abs(x - c) < Math.abs(flat[a] - c) ? j : a), 0);
-        if (near > 0 && near < k) flat[near] = c;
-        else if (c > i && c < 1 - i) flat.splice(near ? k : 1, 0, c);
-      }
-      const L = [[0, -0.3], [0, 0.55], ...(well ? [[b, 1], [f, 1]] : [])]; // prettier-ignore
-      return [...L, ...flat.map(x => [x, 1, 1]), ...L.reverse().map(([x, h]) => [1 - x, h])];
+        L = [
+          [0, -0.3],
+          [0, 0.55]
+        ];
+      for (let i = 0; i <= k; i++) L.push([b + ((1 - 2 * b) * i) / k, 1]);
+      return [...L, [1, 0.55], [1, -0.3]];
     },
     U = steps(n, wide),
-    W = steps(m, len, !cut ? [] : keys.slice(1, -1).map((_, i) => (i + 1) / (keys.length - 1)));
-  for (const [v, hv, iv] of W)
-    for (const [u, hu, iu] of U) {
-      const a0 = get(keys, v, 5),
-        a1 = get(keys, v, 6),
-        h = well && iu && iv ? well[1] : Math.min(hu, hv);
-      p.set(...rim(keys, v, (a0 + (a1 - a0) * u) * D, t * h, sq, get));
+    W = steps(m, len);
+  for (const [v, hv] of W)
+    for (const [u, hu] of U) {
+      const a0 = at(keys, v, 5),
+        a1 = at(keys, v, 6);
+      p.set(...rim(keys, v, (a0 + (a1 - a0) * u) * D, t * Math.min(hu, hv), sq));
       bend?.(p);
       pos.push(p.x, p.y, p.z);
     }
