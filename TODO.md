@@ -18,6 +18,8 @@ _Gerade leer._
 
 **Updates** dürfen jederzeit live gehen, auch während Simon mit Freunden spielt.
 
+**Regel fürs Testen:** Einzelne Features werden mit automatischen Tests geprüft, also mit Skripten und Testcode. Von Hand und mit Bildern wird erst einmal nach jedem großen Paket getestet. Keine doppelten Tests, das spart Tokens.
+
 **Regel für alle neuen Sounds:** zuerst öffentliche, frei nutzbare Aufnahmen suchen (am besten CC0). ChatGPT nur, wenn sich nichts Passendes findet.
 
 ### Mögliche Bugs
