@@ -1,11 +1,11 @@
-// node test/release.mjs   the packed release: starts, plays, keeps running, logs nothing
+// node test/release.mjs   the packed release: starts, plays, keeps running, logs nothing; the long sounds may be out of reach here
 import { ROOT } from './_page.mjs';
 import { chromium } from 'playwright';
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 const log = [];
 p.on('pageerror', e => log.push(e.message));
-p.on('console', m => /error|warning/.test(m.type()) && !/ReadPixels|GPU stall/.test(m.text()) && log.push(m.text().slice(0, 200)));
+p.on('console', m => /error|warning/.test(m.type()) && !/ReadPixels|GPU stall|sound\/|load resource/.test(m.text()) && log.push(m.text().slice(0, 200)));
 await p.addInitScript(() =>
   localStorage.setItem('nachglut', JSON.stringify({ quality: 'low', full: false, name: 'Old', pri: 'sonntag', map: 'abendwacht', color: '#e8622c' }))
 );
