@@ -50,6 +50,12 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 - [ ] **Mehr Leben auf den Maps:** zum Beispiel ein fahrender Zug auf Terminal, zerbrechendes Glas oder explosive Fässer
 - [ ] **Map-Ereignisse:** einmal pro Match passiert etwas, zum Beispiel fällt auf Terminal der Strom aus oder auf Ferry kommt Seegang auf
 
+### Spawns
+
+- [ ] **Bessere Spawns**
+  - [ ] Blick beim Spawnen: an etwa jedem fünften Spawn schaut man ins Leere, vor allem auf Skyline und Overgrowth
+  - [ ] Auf großen Maps nie direkt vor Gegnern, aber auch ohne ewige Laufwege
+
 ### Waffen und Ausrüstung
 
 - [ ] 🗺️ **Mehr Throwables** neben der Splittergranate, der bisher einzigen
@@ -121,6 +127,10 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
   - [ ] Airstrike: ein Laserpointer
   - [ ] Supply Drop: eine Rauchfackel
 
+### Menü
+
+- [ ] **Knopf „Bug melden“**, der <https://github.com/SimonOberhofer/trigger-impact/issues/new> öffnet. Zum Absenden braucht man ein GitHub-Konto.
+
 ### Code, Engine und Materialien
 
 - [ ] **Allgemeine Code-Verbesserungen**
@@ -161,7 +171,6 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 Das Wichtigste zuerst.
 
 - **Einstieg:** Niemand erklärt Doppelsprung, Sliden, Jump Pads oder Streaks. Kurze Hinweise im ersten Match würden reichen.
-- **Blick beim Spawnen:** An etwa jedem fünften Spawn schaut man ins Leere, vor allem auf Skyline und Overgrowth.
 - **Gegner besser erkennen:** Ab etwa 20 Metern sind sie klein und dunkel. Ein heller Rand in Rot würde helfen.
 - **Weniger Explosionen:** In Bot-Spielen kam etwa jeder dritte Kill von Granaten, M79 oder RPG.
 - **Große Streaks kommen kaum vor:** Bei 430 Bot-Leben wurde nur einmal einer ab 6 Kills eingesetzt. Menschen schaffen mehr, aber 3, 6 und 9 Kills könnte zu viel sein. Diese Stufen hat Simon sich so gewünscht.
@@ -173,9 +182,8 @@ Das Wichtigste zuerst.
 - **Relay-Server für den Multiplayer:** Bei strengen Netzen kann der Beitritt scheitern, ein Relay würde das lösen. Claude hält das für den wichtigsten Punkt hier.
 - **Leistung:** automatische Grafikeinstellung beim ersten Start für schwächere Rechner, besonders vor den großen Maps.
 - **Ladezeit:** Maps erst laden, wenn man sie spielt.
-- **Spawns auf großen Maps:** nie direkt vor Gegnern, aber auch ohne ewige Laufwege.
 - **Einstellungen für alle:** Farben für Farbenblinde, eigenes Fadenkreuz und weniger Kamerawackeln.
-- **Knopf „Bug melden“**, der Map und Version gleich mitkopiert.
+- **„Bug melden“ vorausfüllen:** Map, Modus, Version und Browser stehen über den Link schon im Issue.
 
 ### Reihenfolge
 
