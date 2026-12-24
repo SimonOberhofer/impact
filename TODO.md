@@ -4,6 +4,7 @@ Hier sammeln Simon und Claude, was noch zu tun ist, auch spontane Ideen.
 
 - **Neue Idee:** einfach unter „Eingang“ schreiben, ein Stichwort reicht. Oder Claude im Chat sagen, dann trägt Claude sie ein.
 - **Offen:** hat Simon sich gewünscht. Was weiter oben steht, ist eher dran.
+- **Lose Ideen:** spontane Sammlung, noch nichts davon ist entschieden.
 - **Vorschläge:** Ideen von Claude, die Simon noch nicht bestätigt hat. Sagt Simon ja, wandern sie nach „Offen“, sagt er nein, fliegen sie raus.
 - **Erledigt:** Haken setzen und mit Datum nach unten verschieben.
 
@@ -84,6 +85,23 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
 ### Später
 
 - [ ] **Skins für Waffen und Messer.** Problem: Das Spiel speichert alles nur im Browser, Freigeschaltetes wäre also schnell wieder weg. Mögliche Lösung: Standard-Skins, die von Anfang an für alle frei sind.
+
+## Lose Ideen
+
+Spontan gesammelt, noch nichts davon ist entschieden.
+
+- **Spezial-Gadgets auf Taste X**, wie in Call of Duty: ein Platz im Loadout für ein Gadget, das sich nach einiger Zeit wieder auflädt, so wie die Granate.
+  - Von Simon:
+    - Mine: an Türen oder auf den Boden, piept kurz, bevor sie hochgeht
+  - Von Claude:
+    - C4: werfen und selbst zünden, auch an Wänden
+    - Mobile Deckung: kleine Schildwand, die ein paar Sekunden hält
+    - Trophy System: fängt anfliegende Granaten und Raketen ab
+    - Greifhaken: zieht dich schnell an Kanten und Dächer (macht viel Spaß, ist aber am schwersten fair zu bekommen)
+    - Herzschlagsensor: zeigt kurz Gegner in deiner Nähe
+    - Köder: macht Schussgeräusche und taucht auf dem Radar auf
+    - Stim: heilt dich sofort ein Stück
+    - Tragbares Jumppad: hinstellen, und das ganze Team kann springen
 
 ## Vorschläge von Claude
 
