@@ -129,7 +129,8 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 Gehört zusammen und wird am besten in einem Zug gebaut.
 
 - [ ] **Final Kill:** endet ein Match mit einem Kill, läuft er kurz in Zeitlupe, bevor das Podium kommt
-- [ ] **Podium** mit den besten drei in Siegerpose, dort, wo jetzt nur Timer und Scoreboard stehen
+- [ ] **Podium** mit den besten drei, dort, wo jetzt nur Timer und Scoreboard stehen. Ohne Siegerpose: Sie stehen nur lässig mit Aura da.
+- [ ] **Guter Ablauf:** Direkt danach kann man für die nächste Map stimmen, und das Podium bleibt dabei sichtbar
 - [ ] **Awards am Podium:** kleine Titel wie „Meiste Headshots“, „Weitester Kill“ oder „Am öftesten runtergefallen“, damit jeder etwas abbekommt
 - [ ] **Play of the Game epischer machen**, aber nicht kitschig oder überladen
 
@@ -193,6 +194,12 @@ Im Code: `src/game/medals.js`, `kill` und `died` in `src/ui/hud.js`.
 - **Unter dem Fadenkreuz** bleiben nur Gegnername und Punkte.
 - **Unklare Namen** wie Nemesis bekommen eine kurze Erklärung darunter, zum Beispiel „3 kills on Alex in a row“.
 - **Todesbildschirm:** Klartext wie „Killed you 3 times in a row“ statt „Nemesis“.
+
+### Ablauf am Match-Ende
+
+- **Reihenfolge:** Final Kill, Play of the Game, dann das Podium als Hintergrund bis zum nächsten Match. Nach etwa 3 Sekunden schieben sich Awards und Map-Voting an den Rand, das Scoreboard kommt auf Tastendruck.
+- **Ort:** Das Podium steht auf der gespielten Map vor ihrem Wahrzeichen, die Kamera fährt langsam. Bei Team-Modi stehen dort die besten drei des Siegerteams.
+- **Awards:** Jeder Spieler bekommt genau einen, und zwar den, bei dem er am meisten heraussticht. Bots nur, wenn Plätze frei sind.
 
 ### Lobby und große Maps
 
