@@ -53,7 +53,7 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 - [ ] 🗺️ **Mehr Throwables** neben der Splittergranate, der bisher einzigen
   - [ ] Rauchgranate (würde auf großen Maps am meisten verändern)
   - [ ] Blendgranate
-  - [ ] Brandgranate
+  - [ ] Brandgranate oder Molotow
   - [ ] Klebende Granate
   - [ ] Wurfmesser: ein Treffer tötet, und man kann es wieder aufheben
 - [ ] **Granaten zurückwerfen:** liegt eine vor dir, hebst du sie auf und wirfst sie zurück. Darf nicht zu stark sein, Granaten sollen dadurch nicht zu sehr geschwächt werden.
@@ -79,6 +79,12 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 - [ ] **Ping-System:** mit einer Taste Gegner oder Orte für das eigene Team markieren
 - [ ] **Bots verbessern**, zum Beispiel mit Charakter: einer campt, einer rusht, einer wirft ständig Granaten
 - [ ] **Dynamische Musik:** wird es am Ende knapp, zieht die Musik an
+
+### Treffer und Explosionen
+
+- [ ] **Explosionen spüren:** der Bildschirm wackelt, kurz dumpfer Ton und Piepen, Staub und Trümmer fliegen
+- [ ] **Einschusslöcher und Spuren:** passend zum Material und eine Weile sichtbar, auch Brandspuren nach Granaten und Molotows
+- [ ] **Bessere Tode:** Das Zerfallen in Teile bleibt, Simon mag es. Es wird nur feiner animiert, zum Beispiel passend zu Treffer und Waffe.
 
 ### Killcam
 
