@@ -178,7 +178,7 @@ const moves = async () => {
       t = 0;
     run(1.2, () => {
       top = Math.max(top, m.pos.y);
-      busy ||= !!L.vm.main || L.tied || L.vm.ho.visible;
+      busy ||= !!L.vm.main || L.tied || L.vm.held.grenade.visible;
       if (!m.grounded || m.pos.y < 1) t++;
       else input.k.clear();
     });

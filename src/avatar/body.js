@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { wearMat } from '../weapons/materials.js';
-import { gloveGeo, knuckleGeo, WRIST } from '../weapons/hands.js';
+import { WRIST, plain } from '../weapons/handshape.js';
 import { band, box, cable, folds, loft, plate, sculpt, setDetail, strap, wrinkle } from './shape.js';
 import { occlude } from './occlude.js';
 import { BONES, FIT, FORE, SIDES, UPPER } from './skeleton.js';
@@ -20,7 +20,7 @@ const STUFF = {
   gear: [0x191b1e, 0.75, 0.05, 0.6],
   hard: [0x25282c, 0.5, 0.15, 0],
   mask: [0x26292d, 0.95, 0, 1],
-  glove: [0x24262a, 0.85, 0, 0.6],
+  glove: [0x30333a, 0.85, 0, 0.6],
   boot: [0x17181a, 0.8, 0, 0.3],
   sole: [0x0e0f10, 0.9, 0, 0],
   lace: [0x17181a, 0.9, 0, 1],
@@ -36,9 +36,10 @@ function clean(g, mat) {
   const P = g.attributes.position.array,
     N = g.attributes.normal.array,
     C = g.attributes.color?.array,
+    H = g.attributes.hold?.array,
     [hex, ...surf] = STUFF[mat],
     tint = new THREE.Color(hex).toArray(),
-    out = { position: [], normal: [], color: [], surf: [] },
+    out = { position: [], normal: [], color: [], surf: [], ...(H && { hold: [] }) },
     a = new THREE.Vector3(),
     b = new THREE.Vector3();
   for (let i = 0; i < P.length; i += 9) {
@@ -47,9 +48,10 @@ function clean(g, mat) {
     if (a.cross(b).length() < 1e-9) continue;
     for (let k = i; k < i + 9; k++) (out.position.push(P[k]), out.normal.push(N[k]), out.color.push((C ? C[k] : 1) * tint[k % 3]));
     out.surf.push(...surf, ...surf, ...surf);
+    if (H) out.hold.push(...H.slice((i / 3) * 4, (i / 3) * 4 + 12));
   }
   const o = new THREE.BufferGeometry();
-  for (const n in out) o.setAttribute(n, new THREE.Float32BufferAttribute(out[n], 3));
+  for (const n in out) o.setAttribute(n, new THREE.Float32BufferAttribute(out[n], n === 'hold' ? 4 : 3));
   return o;
 }
 
@@ -81,6 +83,24 @@ function attach(g, hold) {
   g.setAttribute('torn', new THREE.Uint16BufferAttribute(torn, 4));
   return g;
 }
+/** the same for a hand: its corners know which fingers hold them */
+function attachHand(g, n) {
+  const H = g.attributes.hold.array,
+    bone = k => BONES.indexOf('hd' + n + (k || '')),
+    index = [],
+    weight = [],
+    torn = [];
+  for (let i = 0; i < H.length; i += 4) {
+    index.push(bone(H[i]), bone(H[i + 2]), 0, 0);
+    weight.push(H[i + 1], H[i + 3], 0, 0);
+    torn.push(bone(H[i - (i % 12)]), 0, 0, 0);
+  }
+  g.deleteAttribute('hold');
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+  g.setAttribute('torn', new THREE.Uint16BufferAttribute(torn, 4));
+  return g;
+}
 /** shares of two bones that meet: all of `a` from place `from` on, all of `b` from `to` on */
 const blend = (x, from, to, a, b) => {
   const k = smooth((x - from) / (to - from));
@@ -101,13 +121,22 @@ export function geos(far = false) {
       for (const g of L) group(mat).push(attach(clean(g, mat).applyMatrix4(FIT[bone].matrix), () => [[bone, 1]]));
     },
     cloth = (mat, g, hold) => group(mat).push(attach(clean(g, mat), hold));
+  const hand = (n, left) => {
+    const { skin, pads } = plain(left, far);
+    for (const [mat, g] of [
+      ['glove', skin],
+      ['hard', pads]
+    ])
+      // prettier-ignore
+      if (g) B.body.push(attachHand(clean(g.scale(HAND, HAND, HAND), mat).applyMatrix4(FIT['hd' + n].matrix), n));
+  };
   setDetail(far ? 0.5 : 1);
   hips(add);
   torso(add, cloth);
   head(add, cloth);
   for (const [n, s] of SIDES) {
     sleeve(cloth, n, s);
-    arm(add, n, s);
+    arm(add, hand, n, s);
     trouser(cloth, n, s);
     leg(add, cloth, n, s);
   }
@@ -373,7 +402,7 @@ function sleeve(cloth, n, s) {
     return blend(-a.copy(p).sub(A.position).dot(up), -0.05, 0.085, 'chest', 'ua' + n);
   });
 }
-function arm(add, n, s) {
+function arm(add, hand, n, s) {
   const o = { side: s };
   // elbow pad
   add(
@@ -391,11 +420,11 @@ function arm(add, n, s) {
   // a band around the upper arm in the colour of the player
   const y = -0.135;
   add('ua' + n, 'teamCloth', loft([[y - 0.034, 0.05, 0.055], [y - 0.033, 0.066, 0.072], [y, 0.0685, 0.075], [y + 0.033, 0.069, 0.076], [y + 0.034, 0.055, 0.06]], { ...o, n: 20, m: 8 })); // prettier-ignore
-  // the glove goes over the joint and the cuff ends inside it, so that no bend of the wrist opens a gap
-  const wrist = loft([[0.024, 0.014, 0.026, 0.029, 0.004], [0.046, 0.0255, 0.0335, 0.0245, 0.004], [0.07, 0.029, 0.031, 0.021, 0.004], [0.092, 0.0275, 0.0285, WRIST.x, 0.004], [0.107, 0.012, 0.013, WRIST.x, 0.004]], { ...o, n: 16, m: 10 }).rotateX(Math.PI / 2); // prettier-ignore
-  add('hd' + n, 'glove', gloveGeo(s < 0).scale(HAND, HAND, HAND), wrist.scale(HAND, HAND, HAND));
-  add('hd' + n, 'hard', knuckleGeo(s < 0).scale(HAND, HAND, HAND));
-  add('fa' + n, 'gear', loft([[-0.279, 0.012, 0.013], [-0.268, 0.029, 0.03], [-0.25, 0.036, 0.037], [-0.215, 0.041, 0.043], [-0.207, 0.036, 0.038]], { ...o, n: 18, m: 9 })); // prettier-ignore
+  // the glove goes over the joint and its lining reaches into the sleeve, so that no bend of the wrist opens a gap
+  const wrist = loft([[0.05, 0.01, 0.02, 0.0205, 0.002], [0.07, 0.0148, 0.0255, 0.0205, 0.002], [0.088, 0.0162, 0.0268, 0.0205, 0.002], [0.107, 0.012, 0.013, WRIST.x, 0.004]], { ...o, n: 16, m: 8 }).rotateX(Math.PI / 2); // prettier-ignore
+  add('hd' + n, 'glove', wrist.scale(HAND, HAND, HAND));
+  hand(n, s < 0);
+  add('fa' + n, 'gear', loft([[-0.279, 0.012, 0.013], [-0.275, 0.0345, 0.0365], [-0.263, 0.0385, 0.0405], [-0.24, 0.042, 0.044], [-0.21, 0.048, 0.05], [-0.202, 0.047, 0.049], [-0.199, 0.038, 0.04]], { ...o, n: 18, m: 9 })); // prettier-ignore
 }
 
 /** one leg of the trousers: half of the hips from the belt to the crotch, then a tube down to the boot */

@@ -42,6 +42,33 @@ export function wearMat(o, wear = 1, scale = 1, { edge, grain, finish } = {}) {
   m.customProgramCacheKey = () => 'wear' + [wear, scale, edge, grain, finish];
   return m;
 }
+/** knitted glove with leather inside the hand and over the fingertips. The attribute `zone` comes from handshape.js */
+function gloveMat() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.9 });
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 zone;varying vec3 vOp,vZone;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOp=position;vZone=zone;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vOp,vZone;float skin,seam;${OBJN}`)
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        {float w=max(fwidth(vZone.x),1e-4);skin=smoothstep(-w,w,vZone.x);seam=exp(-pow(vZone.x/max(.07,w*1.2),2.));
+        float px=length(fwidth(vOp)),near=smoothstep(.0013,.0005,px);
+        // knit in small ribs that run askew, leather with a soft grain
+        vec2 k=vec2(vOp.z+vOp.y+vOp.x*.6,vOp.z-vOp.y-vOp.x*.6)*1750.;float knit=mix(.5,.5+.5*sin(k.x)*sin(k.y),near),
+        grain=n3(vOp*420.)*.45+mix(.5,n3(vOp*1300.),near)*.55,dirt=n3(vOp*75.);
+        float stitch=smoothstep(.03+w,.03,abs(vZone.x-.2))*smoothstep(.35,.5,abs(fract(vZone.y*330.)-.5)*2.)*smoothstep(.0009,.0004,px);
+        diffuseColor.rgb=mix(vec3(.078,.083,.092)*(.62+.76*knit),vec3(.03,.0292,.029)*(.7+.6*grain),skin)*(.8+.4*dirt);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.125,.135),stitch*.8);
+        diffuseColor.rgb*=(1.-.6*seam)*(1.-.55*vZone.z);}`
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.95,.62,skin)-.1*seam;');
+  };
+  m.customProgramCacheKey = () => 'glove';
+  return m;
+}
 const STEEL = [0.42, 0.43, 0.45, 0.85],
   PLASTIC = [0.16, 0.165, 0.175, 0.7];
 export const MAT = {
@@ -62,9 +89,11 @@ export const MAT = {
   // wood with a long grain
   wood: wearMat({ color: 0x5a3018, metalness: 0, roughness: 0.42 }, 0.8, 1, { edge: [0.2, 0.1, 0.045, 0.6], grain: true }),
   // hands and clothing
-  glove: wearMat({ color: 0x1c1d20, metalness: 0, roughness: 0.8 }, 1.4, 2.2),
-  cloth: wearMat({ color: 0x3f4348, metalness: 0, roughness: 0.95 }, 1.5, 2),
-  plate: wearMat({ color: 0x3a3d42, metalness: 0.1, roughness: 0.5 }, 0.7),
+  glove: gloveMat(),
+  cuff: wearMat({ color: 0x33363b, metalness: 0, roughness: 0.9 }, 0.9, 2.2),
+  strap: wearMat({ color: 0x191a1c, metalness: 0, roughness: 0.85 }, 0.8, 2.2),
+  sleeve: wearMat({ color: 0x474b51, metalness: 0, roughness: 0.95, vertexColors: true }, 0.7, 1.6),
+  plate: wearMat({ color: 0x1b1c1f, metalness: 0.05, roughness: 0.52 }, 0.6),
   glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 }),
   // coated window of a sight you look through
   lens: new THREE.MeshStandardMaterial({ color: 0x5f8fa8, metalness: 1, roughness: 0.08, transparent: true, opacity: 0.13, depthWrite: false })

@@ -64,7 +64,7 @@ window.check = plays => {
         if (!vm.waiting || !vm.held.grenade.visible) bad.push(`${gun} ${name}: does not wait with the grenade in the hand`);
         vm.play('throw');
       }
-      if (!isFinite(vm.gun.position.length() + vm.gun.quaternion.length() + vm.hl.position.length() + vm.ho.position.length())) {
+      if (!isFinite(vm.gun.position.length() + vm.gun.quaternion.length() + vm.hl.position.length())) {
         bad.push(`${gun} ${name}: not a number at ${t.toFixed(2)} s`);
         break;
       }
@@ -80,6 +80,21 @@ window.check = plays => {
     if (vm.busy) bad.push(`${gun} ${name}: does not end`);
     if (vm.hl.position.distanceTo(L) > 0.012 || !vm.hl.visible) bad.push(`${gun} ${name}: left hand does not come back`);
     if (vm.hr.position.distanceTo(R) > 0.012) bad.push(`${gun} ${name}: right hand does not come back`);
+  }
+  // running with one hand: the free one stays out of the picture
+  for (const gun of ['knife', 'python']) {
+    vm.set(gun, true);
+    vm.stop();
+    const s = { ...STILL, sprint: true, speed: 9 };
+    for (let t = 0; t < 2; t += 1 / 60) {
+      vm.update(1 / 60, s);
+      vm.root.updateMatrixWorld(true);
+      const top = V(0, 0.09, 0).add(vm.hl.position).applyMatrix4(vm.root.matrixWorld).project(R_.vmCamera);
+      if (t > 0.6 && top.y > -1) {
+        bad.push(`${gun}: the free hand swings through the picture while running`);
+        break;
+      }
+    }
   }
   return bad;
 };

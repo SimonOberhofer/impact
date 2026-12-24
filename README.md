@@ -33,6 +33,7 @@ The build also takes a picture of every map for the map screen, the lobby and th
 for that, once: `npx playwright install --only-shell chromium`. Only maps that changed are taken again. Where the camera stands is the `view` of a map.
 
 After changing a map, bake its light again: `node bake.mjs <map id> 160`.
+After changing a weapon, one of its hand anchors or the shape of the hand, work out the grips again: `node grips.mjs [weapon ...]`. It closes the fingers around the model and writes `src/weapons/grips.js`.
 After changing a cut in `src/audio/handling.js` or a finished recording in `src/audio/guns.js` or `src/audio/movement.js`, pack the recordings again: `node recordings.mjs <folder>`.
 
 ## Where things are

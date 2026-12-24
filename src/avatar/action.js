@@ -2,7 +2,7 @@
 // magazines leave it and come back, pumps and bolts move.
 import * as THREE from 'three';
 import { THROW, clipOf, clipTime, track, Z } from '../weapons/clips.js';
-import { trackHand } from '../weapons/hands.js';
+import { trackFingers, trackHand } from '../weapons/hands.js';
 import { V, damp, ease } from '../util.js';
 
 const D = Math.PI / 180,
@@ -140,8 +140,8 @@ const ARM = {
 export class Action {
   constructor() {
     this.gun = [...Z]; // offset of the weapon and its turn, like in the clips
-    this.lh = { p: V(), q: new THREE.Quaternion() };
-    this.rh = { p: V(), q: new THREE.Quaternion() };
+    this.lh = { p: V(), q: new THREE.Quaternion(), fingers: [] }; // place, turn and what the fingers do
+    this.rh = { p: V(), q: new THREE.Quaternion(), fingers: [] };
     this.arm = { p: V(), k: 0, turn: 0, held: '' }; // the free hand and what is in it
     this.work = 0;
     this.left = [...Z]; // what an ended clip leaves behind, on its way to nothing
@@ -191,6 +191,8 @@ export class Action {
     this.lh.q.copy(m.a.L.q);
     this.rh.p.copy(m.a.R.p);
     this.rh.q.copy(m.a.R.q);
+    this.lh.fingers = m.a.L.pose;
+    this.rh.fingers = m.a.R.pose;
     this.moved = 0; // 1 left, 2 right hand away from its resting place
     for (const key of ['fire', 'main']) {
       const r = this[key];
@@ -211,8 +213,16 @@ export class Action {
         P[n].rotation.set(P[n].rotation.x + o[3] * D, P[n].rotation.y + o[4] * D, P[n].rotation.z + o[5] * D);
       }
       for (const n in c.vis) if (P[n]) P[n].visible = !!c.vis[n].findLast(k => t >= k[0])?.[1];
-      if (c.lh) (trackHand(m.a, c.lh, t, this.lh.p, this.lh.q), (this.moved |= 1));
-      if (c.rh) (trackHand(m.a, c.rh, t, this.rh.p, this.rh.q), (this.moved |= 2));
+      for (const [keys, h, side] of [
+        [c.lh, this.lh, 1],
+        [c.rh, this.rh, 2]
+      ]) {
+        // prettier-ignore
+        if (!keys) continue;
+        trackHand(m.a, keys, t, h.p, h.q);
+        h.fingers = trackFingers(m, keys, t, h.p, []);
+        this.moved |= side;
+      }
       // the clip stays on its last picture until the next one or stop() if that comes soon
       if (r.t >= r.dur + (key === 'main' && r.name !== 'draw' ? 0.1 : 0)) this[key] = null;
     }
