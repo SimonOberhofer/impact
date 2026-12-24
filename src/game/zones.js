@@ -1,7 +1,6 @@
 // Zones: three circles on the ground. Standing in one alone takes it, every zone held brings points.
 import * as THREE from 'three';
 import { clamp, damp } from '../util.js';
-import { TEAMCOL } from './player.js';
 
 /** r radius, take seconds for one player from neutral to owned, crew speed-up per extra player, fade seconds back when left alone, every seconds per point */
 export const ZONE = { r: 3.2, take: 3.5, crew: 0.5, most: 3, fade: 7, every: 2, worth: 2 };
@@ -18,7 +17,7 @@ const shapes = () =>
   });
 
 /**
- * zones[i]: p centre, o owner (-1 nobody, 0 or 1 a team), c hold from -1 (all blue) to 1 (all red), x contested.
+ * zones[i]: p centre, o owner (-1 nobody, 0 or 1 a team), c hold from -1 (all team 0) to 1 (all team 1), x contested.
  * Everybody has them; only the host changes them.
  */
 export const Zones = {
@@ -114,7 +113,7 @@ export const Zones = {
     const me = this.me;
     for (const z of this.zones) {
       z.g.visible = this.phase === 'play' || this.phase === 'end';
-      const col = z.o < 0 ? '#ffffff' : TEAMCOL[z.o];
+      const col = z.o < 0 ? '#ffffff' : this.side(z.o).color;
       if (z.col !== col) z.mat.color.set((z.col = col));
       // the disc fills up while somebody takes the zone
       z.fill = damp(z.fill || 0, Math.abs(z.c), 10, dt);
@@ -126,4 +125,4 @@ export const Zones = {
 };
 /** letter, colour and hold of every zone, for HUD and radar */
 export const zoneView = G =>
-  G.zones.map((z, i) => ({ z, l: LETTERS[i], own: z.o < 0 ? '#f5f6f7' : TEAMCOL[z.o], to: TEAMCOL[z.c > 0 ? 1 : 0], k: Math.abs(z.c) }));
+  G.zones.map((z, i) => ({ z, l: LETTERS[i], own: z.o < 0 ? '#f5f6f7' : G.side(z.o).color, to: G.side(z.c > 0 ? 1 : 0).color, k: Math.abs(z.c) }));

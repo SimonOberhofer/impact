@@ -1,6 +1,5 @@
 // The room before a match: invite code, who is in, and the rules (host only).
 import { esc } from '../util.js';
-import { TEAMCOL, TEAMNAME } from '../game/player.js';
 import { MAPS } from '../maps/index.js';
 import { $, swatch } from './dom.js';
 import { icon } from './icons.js';
@@ -79,10 +78,10 @@ export class Lobby {
     const line = p =>
       `<div class="pl">${swatch(game.colorOf(p))}<b>${esc(p.name)}</b>${p.id === game.myId ? icon('you') : ''}${p.id === game.hostId ? icon('host') : p.bot ? icon('bot') : ''}</div>`;
     $('roster').innerHTML = team
-      ? [0, 1]
+      ? [game.own, 1 - game.own]
           .map(
             t =>
-              `<h4 style="color:${TEAMCOL[t]}">${TEAMNAME[t]}</h4>` +
+              `<h4 style="color:${game.side(t).color}">${game.side(t).name}</h4>` +
               L.filter(p => p.team === t)
                 .map(line)
                 .join('')

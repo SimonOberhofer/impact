@@ -4,7 +4,7 @@ import { V, rnd, times } from './util.js';
 import { Avatar } from './avatar.js';
 import { Nav } from './nav.js';
 import { MAPS } from './maps/index.js';
-import { FOE, FRIEND, MODES, TEAMCOL, chestOf, limitFor } from './game/player.js';
+import { FOE, FRIEND, MODES, SIDES, chestOf, limitFor } from './game/player.js';
 import { EVENTS } from './game/events.js';
 import { Host } from './game/host.js';
 import { Combat } from './game/combat.js';
@@ -76,8 +76,16 @@ export class Game {
     b = b.owner || b;
     return a !== b && (!this.mode.team || a.team !== b.team);
   }
+  /** the team at this machine */
+  get own() {
+    return this.me?.team ?? 0;
+  }
+  /** name and colour of team 0 or 1 as seen from this machine */
+  side(t) {
+    return SIDES[t === this.own ? 0 : 1];
+  }
   colorOf(p) {
-    return this.mode.team ? TEAMCOL[p.team] : p.color;
+    return this.mode.team ? this.side(p.team).color : p.color;
   }
   /** the same as numbers, for effects */
   rgb(p) {
