@@ -1,13 +1,12 @@
 // Weapon animations seen from outside. They are the same clips as in the first person: the hands follow the weapon,
 // magazines leave it and come back, pumps and bolts move.
 import * as THREE from 'three';
-import { clipOf, track, Z } from '../weapons/clips.js';
+import { THROW, clipOf, track, Z } from '../weapons/clips.js';
 import { trackHand } from '../weapons/hands.js';
 import { WEAPONS, clipTime } from '../weapons/data.js';
 import { V, damp, ease } from '../util.js';
 
 const D = Math.PI / 180,
-  E = new THREE.Euler(0, 0, 0, 'YXZ'),
   at = V(),
   o = [...Z];
 const lasts = (w, name, c) => clipTime(w, name) || c.dur || 1;
@@ -69,25 +68,40 @@ const ARM = {
       [1, 0]
     ]
   },
-  throw: {
-    dur: 0.6,
+  prime: {
+    dur: THROW.prime,
+    stay: true, // until the throw
     path: [
       [0, -0.2, 0.2, -0.3],
-      [0.16, -0.36, 0.64, 0.12, 'o'],
-      [0.22, -0.36, 0.68, 0.1],
-      [0.32, -0.12, 0.68, -0.48, 'i'],
-      [0.52, -0.04, 0.26, -0.52, 'o'],
-      [0.7, -0.05, 0.22, -0.48],
-      [1, -0.1, 0.2, -0.35]
+      [0.35, -0.12, 0.36, -0.4],
+      [0.62, -0.14, 0.38, -0.4],
+      [1, -0.36, 0.64, 0.08]
     ],
     turn: [
       [0, 0],
-      [0.2, 0.55],
-      [0.34, -0.45],
-      [0.6, -0.4],
+      [0.55, 0.05],
+      [1, 0.5]
+    ],
+    held: [0.2, 2]
+  },
+  throw: {
+    dur: 0.56,
+    path: [
+      [0, -0.36, 0.64, 0.08],
+      [0.12, -0.36, 0.68, 0.12],
+      [0.27, -0.12, 0.68, -0.48, 'i'],
+      [0.48, -0.04, 0.26, -0.52, 'o'],
+      [0.68, -0.05, 0.22, -0.48],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: [
+      [0, 0.5],
+      [0.12, 0.55],
+      [0.3, -0.45],
+      [0.58, -0.4],
       [1, 0]
     ],
-    held: [0, 0.3] // as long as in clips.js
+    held: [0, THROW.release / 0.56]
   },
   super: {
     dur: 1.35,
@@ -123,6 +137,7 @@ export class Action {
   }
   /** the hands are done: whatever has not finished by now is broken off */
   release() {
+    if (this.free?.stay) this.free = null;
     if (this.main && this.main.name !== 'draw' && this.main.t < this.main.dur * 0.8) this.main = null;
   }
   get busy() {
@@ -130,6 +145,7 @@ export class Action {
   }
   play(id, name) {
     if (name === 'melee') name = ['melee', 'melee2', 'melee3'][(this.punches = (this.punches || 0) + 1) % 3];
+    if (this.free?.stay) this.free = null;
     if (ARM[name]) {
       this.free = { ...ARM[name], t: 0 };
       if (!name.startsWith('melee')) this.main = null;
@@ -160,7 +176,6 @@ export class Action {
     this.lh.q.copy(m.a.L.q);
     this.rh.p.copy(m.a.R.p);
     this.rh.q.copy(m.a.R.q);
-    this.spin = null;
     this.moved = 0; // 1 left, 2 right hand away from its resting place
     for (const key of ['fire', 'main']) {
       const r = this[key];
@@ -183,7 +198,6 @@ export class Action {
       for (const n in c.vis) if (P[n]) P[n].visible = !!c.vis[n].findLast(k => t >= k[0])?.[1];
       if (c.lh) (trackHand(m.a, c.lh, t, this.lh.p, this.lh.q), (this.moved |= 1));
       if (c.rh) (trackHand(m.a, c.rh, t, this.rh.p, this.rh.q), (this.moved |= 2));
-      if (c.sp) (track(c.sp, t, o), (this.spin = new THREE.Quaternion().setFromEuler(E.set(o[3] * D, o[4] * D, o[5] * D))));
       // the clip stays on its last picture until the next one or stop() if that comes soon
       if (r.t >= r.dur + (key === 'main' && r.name !== 'draw' ? 0.1 : 0)) this[key] = null;
     }
@@ -203,8 +217,8 @@ export class Action {
       a.turn = damp(a.turn, 0, 14, dt);
       return;
     }
-    const t = (f.t += dt) / f.dur;
-    if (t >= 1) return void (this.free = null);
+    const t = f.stay ? Math.min(1, (f.t += dt) / f.dur) : (f.t += dt) / f.dur;
+    if (t >= 1 && !f.stay) return void (this.free = null);
     track(
       f.path.map(([k, x, y, z, e]) => [k, x, y, z, 0, 0, 0, e]),
       t,
@@ -224,6 +238,6 @@ export class Action {
       dt
     );
     a.held = !!f.held && t >= f.held[0] && t < f.held[1];
-    ease(a, 'k', t < 0.8 ? 1 : 0, 26, dt);
+    ease(a, 'k', t < 0.8 || f.stay ? 1 : 0, 26, dt);
   }
 }

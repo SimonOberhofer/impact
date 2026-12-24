@@ -224,6 +224,16 @@ body.m #notes {
   width: calc(26 * var(--u));
   height: calc(26 * var(--u));
 }
+.ab span {
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--u));
+}
+.ab b {
+  font-size: calc(19 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+}
 .ab kbd {
   border: 0;
   padding: 0;

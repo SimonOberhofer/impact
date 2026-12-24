@@ -1,6 +1,6 @@
 // node test/hands.mjs                                  checks every clip of every weapon
 // node test/hands.mjs out.jpg <kind> [weapon ...]     film strips of the first-person weapon, time runs from left to right
-// kinds: any clip by its name (draw, reload, reloadE, inspect, fire, melee, throw ...), swap, sprint, walk, slide, jump, aim, or rows for film() as code
+// kinds: any clip by its name (draw, reload, reloadE, inspect, fire, melee, throw ...), grenade, swap, sprint, walk, slide, jump, aim, or rows for film() as code
 import esbuild from 'esbuild';
 import { chromium } from 'playwright';
 import fs from 'fs';
@@ -21,6 +21,7 @@ const [, , out = '/tmp/hands.jpg', kind = 'reload', ...ids] = process.argv,
       : `{gun:'${g}',at:${T ? JSON.stringify(over(T * 1.1)) : `T('${g}','${name}')`},go:(t,v,s,n)=>n||v.play('${name}',${T || 0})}`;
   },
   STATE = {
+    grenade: g => `{gun:'${g}',at:${JSON.stringify(over(1.5))},go:(t,v,s,n)=>n?n===108&&v.play('throw'):v.play('prime')}`,
     swap: g => `{gun:'m4',at:${JSON.stringify(over(0.6))},go:(t,v,s,n)=>n||v.set('${g}')}`,
     sprint: g => `{gun:'${g}',at:${JSON.stringify(over(1.2))},go:(t,v,s)=>{s.sprint=t<.85;s.speed=t<.85?9:5}}`,
     walk: g => `{gun:'${g}',at:${JSON.stringify(over(1))},go:(t,v,s)=>{s.speed=6}}`,
@@ -52,7 +53,7 @@ if (process.argv.length < 3) {
           : w.shell
             ? []
             : [['reload', w.reload], ...(['rpg', 'python', 'm79', 'fusion', 'beam'].includes(g) ? [] : [['reloadE', w.reloadE]])]),
-        ...['melee', 'melee', 'melee', 'throw', 'super', 'inspect'].map(n => [n]),
+        ...['melee', 'melee', 'melee', 'prime', 'throw', 'super', 'inspect'].map(n => [n]),
         ['draw', w.equip]
       ].map(q => [g, ...q]);
     }),

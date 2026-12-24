@@ -3,7 +3,7 @@ import { V } from '../util.js';
 import { Build } from './builder.js';
 import { RED, barrel, grip, mirror, rim, screws, swivel } from './fittings.js';
 import { glowMat } from './materials.js';
-import { Z, flick, magReload } from './moves.js';
+import { flick, look, magReload } from './moves.js';
 
 export function falModel() {
   const b = new Build(glowMat(...RED)), y = 0.058, sy = 0.114;
@@ -36,10 +36,6 @@ export function falModel() {
 const HOLD = [-0.055, 0.098, -0.06, 18, 38, -28], OUT = [-0.025, -0.19, -0.05, 22];
 export const FAL_CLIPS = {
   reload: magReload(HOLD, OUT), reloadE: flick(HOLD, OUT, .06, { finish: 'rack' }),
-  inspect: { dur: 3.5, // the left side with its handle: back, a look into the chamber, let go; then along the barrel
-    gun: [[0, ...Z], [.1, .0, .06, -.01, 12, -42, 26, 'o'], [.24, .0, .066, -.01, 14, -50, 34], [.32, -.02, .08, .0, 16, -34, 38], [.38, -.02, .078, .02, 19, -34, 40], [.5, -.02, .084, .02, 21, -36, 43], [.54, -.02, .082, -.012, 13, -32, 36, 'o'], [.68, -.1, .07, -.02, 10, 58, -16], [.8, -.105, .074, -.02, 12, 63, -20], [.87, -.06, .085, .02, 24, 24, -10], [1, ...Z]],
-    parts: { bolt: [[0, ...Z], [.335, ...Z], [.385, 0, 0, .06, 0, 0, 0], [.5, 0, 0, .06, 0, 0, 0], [.52, ...Z, 'i'], [1, ...Z]] },
-    lh: [[0, 'L'], [.08, 'L', -.04, -.08, .02], [.22, 'L', -.06, -.1, .02], [.31, 'B'], [.335, 'B'], [.385, 'B', 0, 0, .06], [.5, 'B', 0, 0, .06], [.525, 'B', -.014, .004, .075], [.64, 'L'], [.95, 'L']],
-    ev: [[.02, 's', 'cloth'], [.365, 's', 'boltback'], [.515, 's', 'boltfwd'], [.52, 'k', .5], [.6, 's', 'cloth']] },
+  inspect: look([-.105, .074, -.02, 12, 63, -20], [0, .066, -.01, 14, -50, 34], { dur: 3 }),
   fire: { dur: .1 }
 };

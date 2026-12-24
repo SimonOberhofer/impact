@@ -58,7 +58,7 @@ const gun = async () => {
     NG.input.edge.add('KeyF');
     NG.input.edge.add('KeyQ');
     run(0.2);
-    check(!me.need.length && L.vm.busy !== 'throw', 'neither streaks nor grenades');
+    check(!me.need.length && !L.tied, 'neither streaks nor grenades');
     G.kill(me, A, 'mp5', false);
     run(2.6);
     check(me.alive && L.id === 'r870', 'the rung survives a death: ' + L.id);

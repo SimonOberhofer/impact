@@ -9,6 +9,7 @@ export const Gunplay = {
   equip(id) {
     if (!id || id === this.id || !this.inv[id] || this.vm.busy === 'super') return;
     this.lastId = this.id;
+    this.calling = null;
     // the new weapon starts at the hip; the picture glides back from the old zoom instead of jumping
     this.zoomLag *= lerp(1, this.w.zoom, smooth(this.ads));
     this.ads = 0;
