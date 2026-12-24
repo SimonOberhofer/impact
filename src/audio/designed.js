@@ -28,8 +28,8 @@ export const DESIGNS = {
   throw: [1, 0.14, 0.69],
   bounce: [1, 0.11, 0.84],
   bouncemetal: [1, 0.15, 0.57],
+  low: [1, 0.15, 0.74], // the magazine of a fast weapon runs out
   // the body
-  shieldhit: [1, 0.15, 0.74],
   hurt: [1, 0.06, 0.96],
   land: [1, 0.31, 0.59],
   jump: [1, 0.14, 0.28],

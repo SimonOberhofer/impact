@@ -312,7 +312,11 @@ export const Gunplay = {
     }
     this.ray(0);
     this.sound.play(id, { vol: 0.95, wet: 0.45, vary: 0.025 });
-    if (this.it.mag <= 2 && w.mag > 5) this.sound.play('all.dry', { vol: 0.6, rate: 1.2 });
+    // the magazine runs out: fast weapons tell it for the last third of a second, the others with their last two shots
+    const rate = w.burstRpm || w.rpm;
+    if (rate >= 500) {
+      if (this.it.mag < rate / 170) this.sound.play('low', { vol: 0.8, wet: 0, vary: 0.02 });
+    } else if (this.it.mag <= 2 && w.mag > 5) this.sound.play('all.dry', { vol: 0.6, rate: 1.2 });
     this.vm.fire();
     this.kick(1);
     this.bloom = Math.min(w.bloomMax, this.bloom + w.bloom);

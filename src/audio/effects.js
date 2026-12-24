@@ -48,6 +48,12 @@ export const EFFECTS = {
         [285, 0.013, 0.7]
       ]);
     }),
+  shieldhit: () =>
+    make(
+      0.14,
+      t => noise() * Math.exp(-t / 0.0014) * 0.6 + ping(t, 2535, 0.0125, 0.6) + ping(t, 4056, 0.017, 0.45) + ping(t - 0.0045, 5655, 0.0215, 0.3),
+      0.5
+    ),
   crit: () => head(0.24, -15.5, { ring: 0.7, through: 0.8, blow: 0.6 }),
   kill: () =>
     sound(
