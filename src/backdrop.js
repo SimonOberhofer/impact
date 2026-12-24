@@ -190,7 +190,7 @@ const garden = (geos, cx, y, cz, s, r) => {
     fall = new THREE.PlaneGeometry(w, h, 1, 6),
     p = fall.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    const d = (h / 2 - p.getY(i)) / h;
+    const d = Math.max(0, h / 2 - p.getY(i)) / h; // rounding may put the top edge a hair above h / 2
     p.setX(i, p.getX(i) * (1 + d * 0.5));
     p.setZ(i, Math.sqrt(d) * s * 0.12);
   }
@@ -240,7 +240,7 @@ const crane = (geos, x, z, turn, s) => {
   for (const u of [-1.6, 1.6]) put(0.22, 11, 0.22, u, 28.6, 33, [0.5, 0.5, 0.5]);
   put(3, 3, 8, 0, 21.6, 33, [0.3, 1.1, 2.1]);
 };
-const LANDS = {
+export const LANDS = {
   /** rocks that float above the clouds, with ruins on them */
   islands: () => merged(floating(ruins)),
   /** the same rocks with red trees, white gates and waterfalls */
