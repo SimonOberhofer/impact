@@ -17,6 +17,10 @@ export const DESIGNS = {
   deploy: [1, 0.45, 0.6],
   driveend: [1, 0.76, 0.96],
   drone: [1, 2, 0.32], // goes on without a seam
+  // the Beam Rifle: begins, goes on without a seam, ends
+  beamstart: [1, 0.3, 0.74],
+  beam: [1, 6, 0.54, 4],
+  beamstop: [1, 0.4, 0.71],
   // knife, fist and grenade
   slash: [1, 0.15, 0.26],
   cut: [1, 0.19, 0.96],
