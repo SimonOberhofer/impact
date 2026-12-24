@@ -6,7 +6,7 @@
 //          bots, the loadout page, the sounds and what others see all go by it, see clipTime() and reloadTime()
 // Without an ease a key is passed without stopping, see curve().
 //   ev     [t, kind, value, volume]  s sound, k knock, ammo, dropmag, case ...
-import { clamp, lerp, smooth } from '../util.js';
+import { clamp, smooth } from '../util.js';
 import { Z, drawClip, flick, look, magReload } from './moves.js';
 import { WEAPONS } from './data.js';
 import { KNIFE_CLIPS } from './knife.js';

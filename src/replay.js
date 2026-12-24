@@ -38,7 +38,7 @@ function runtime(from, to, kill) {
   return n / 120;
 }
 /** the result stands alone for so long before the best kill starts */
-export const INTRO = 1.8;
+const INTRO = 1.8;
 /** from the death to the start of the killcam */
 export const CAM_DELAY = 1;
 /** how long people are left with the killcam: a grenade is shown from the throw on */

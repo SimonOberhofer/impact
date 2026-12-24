@@ -1,10 +1,11 @@
 // node test/mpknife.mjs <broker>   a guest slashes and stabs the host in the back, over WebRTC
 import { ok } from './_page.mjs';
-import { closeAll, enter, host, join } from './_room.mjs';
+import { chooseMap, closeAll, enter, host, join } from './_room.mjs';
 const [H, C] = await Promise.all([join('Hostine'), join('Clemens')]);
 const code = await host(H);
 await enter(C, code);
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
+await chooseMap(H, 'depot');
 await H.click('#bStart');
 await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive && !NG.game.wait, null, { timeout: 15000 });
 for (const p of [H, C])

@@ -13,7 +13,7 @@ export const noise = () => {
   dice ^= dice << 5;
   return dice / 0x80000000;
 };
-export const among = (a, b) => a + (b - a) * (noise() * 0.5 + 0.5);
+const among = (a, b) => a + (b - a) * (noise() * 0.5 + 0.5);
 const buffer = s => new Float32Array(Math.ceil(s * SR));
 
 /** two-pole filter that may be retuned while it runs; `go` returns the lows, `band` and `high` hold the rest */
@@ -136,7 +136,7 @@ export function swish(b, at, len, path, v, { peak = 0.5, edge = 0.09 } = {}) {
   });
 }
 /** grit: `n` tiny taps spread over the length, thinning out as `thin` grows, each with a pitch between lo and hi */
-export function grit(b, at, len, n, lo, hi, d, v, thin = 1) {
+function grit(b, at, len, n, lo, hi, d, v, thin = 1) {
   for (let i = 0; i < n; i++) {
     const k = Math.pow(among(0, 1), thin),
       f = lo * Math.pow(hi / lo, among(0, 1));

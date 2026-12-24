@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, damp } from '../util.js';
 
 /** r radius, take seconds for one player from neutral to owned, crew speed-up per extra player, fade seconds back when left alone, every seconds per point */
-export const ZONE = { r: 3.2, take: 3.5, crew: 0.5, most: 3, fade: 7, every: 2, worth: 2 };
+const ZONE = { r: 3.2, take: 3.5, crew: 0.5, most: 3, fade: 7, every: 2, worth: 2 };
 export const LETTERS = ['A', 'B', 'C'];
 
 const inside = (z, p) => p.alive && Math.hypot(p.s.p.x - z.p.x, p.s.p.z - z.p.z) < ZONE.r && p.s.p.y > z.p.y - 1 && p.s.p.y < z.p.y + 2.4;

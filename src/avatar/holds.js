@@ -26,7 +26,7 @@ const LONG = {
   rest: [0.13, 0.16, -0.29, -0.62, 0.72, -0.1],
   work: [0.08, 0.24, -0.3, 0.2, 0.26, 0.12]
 };
-export const HOLDS = {
+const HOLDS = {
   m4: { butt: 0.262 },
   mp5: { butt: 0.256, blade: 0.32 },
   ak: { butt: 0.318 },

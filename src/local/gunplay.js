@@ -1,5 +1,5 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
-import { V, clamp, lerp, smooth, rnd, times } from '../util.js';
+import { V, clamp, lerp, smooth, rnd } from '../util.js';
 import { WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, UNMANNED, hipSpread } from '../weapons/data.js';
 import { chestOf } from '../game/player.js';
 const D = Math.PI / 180;

@@ -45,7 +45,10 @@ const before = await C.evaluate(() => ({
   left: NG.game.left,
   line: NG.game.kept.heirs,
   t: NG.game.kept.t,
-  zones: NG.game.zones.map(z => z.o).join()
+  zones: NG.game.zones
+    .slice(0, 2)
+    .map(z => z.o)
+    .join() // a bot may take the third one meanwhile
 }));
 ok(before.line.length === 2, 'line of succession ' + before.line);
 const heirIs = ids.indexOf(before.line[0]),
@@ -112,7 +115,7 @@ if (mode === 'zones')
   for (const p of [N, O]) {
     const z = await p.evaluate(() => ({ o: NG.game.zones.map(z => z.o), ts: NG.game.teamScore }));
     ok(
-      z.o.join() === before.zones && z.o[1] === 1 && z.ts[0] >= 30 && z.ts[1] > 60 && z.ts[1] < 80,
+      z.o.slice(0, 2).join() === before.zones && z.o[1] === 1 && z.ts[0] >= 30 && z.ts[1] > 60 && z.ts[1] < 80,
       `zones and points kept ${before.zones} -> ${JSON.stringify(z)}`
     );
   }

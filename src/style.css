@@ -1520,7 +1520,8 @@ input:not([type='range'], [type='checkbox']):focus {
   right: 4vw;
   bottom: 1.3vh;
   font-size: 13px;
-  color: var(--dim);
+  color: var(--grey);
+  text-shadow: 0 0 4px var(--black);
 }
 /* name and colour, under the soldier */
 #tag {
@@ -2272,7 +2273,7 @@ body.near #shN {
 }
 @media (max-height: 820px) {
   #setl {
-    gap: 4px;
+    gap: 2px;
   }
 }
 #setl label {

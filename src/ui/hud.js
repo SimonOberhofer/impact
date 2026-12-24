@@ -269,7 +269,9 @@ export class Hud {
     this.cls('mag', 'low', !blade && it.mag <= w.mag * 0.25);
     this.txt('res', blade || it.res === Infinity ? '' : String(it.res));
     this.txt('wn', w.name);
-    const over = L.driveT > L.t ? (L.driveT - L.t) / STREAKS.drive.dur : clamp((L.quickT - L.t) / 5, 0, 1);
+    const drive = L.driveT > L.t,
+      over = drive ? (L.driveT - L.t) / STREAKS.drive.dur : clamp((L.quickT - L.t) / 5, 0, 1);
+    this.txt('ovrT', drive ? STREAKS.drive.name : 'Fast reload');
     this.cls('ammo', 'over', over > 0);
     this.sty('ovr', '--g', over.toFixed(2));
     const ic = this.icons[L.id];
@@ -278,10 +280,10 @@ export class Hud {
       $('wi').src = ic || '';
     }
     const other = L.slots
-      .filter(s => s && s !== L.id)
+      .filter(s => s && s !== L.id && WEAPONS[s].mode !== 'blade')
       .map(
         s =>
-          `<div><img src="${this.icons[s] || ''}" alt="${WEAPONS[s].name}"><span>${WEAPONS[s].mode === 'blade' ? '' : L.inv[s].mag + (L.inv[s].res === Infinity ? '' : ' / ' + L.inv[s].res)}</span></div>`
+          `<div><img src="${this.icons[s] || ''}" alt="${WEAPONS[s].name}"><span>${L.inv[s].mag}${L.inv[s].res === Infinity ? '' : ' / ' + L.inv[s].res}</span></div>`
       )
       .join('');
     this.txt('oth', other, true);
