@@ -19,6 +19,7 @@ await H.waitForTimeout(3000); // three software renderers on one machine need a 
 await Promise.all([H, C, D].map(playing));
 const ids = await Promise.all([C, D].map(p => p.evaluate(() => NG.game.myId)));
 // a score worth keeping, and nobody who changes it by accident
+for (const p of [H, C, D]) await p.evaluate(() => (NG.game.guard = () => {})); // the sentry holds its fire
 await H.evaluate(ids => {
   const G = NG.game,
     [c, d] = ids.map(i => G.players.get(i));
