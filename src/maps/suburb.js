@@ -45,8 +45,9 @@ export default {
       paint: 'siding',
       paint2: 'siding',
       facade: 'shingle',
-      water: 'matte'
+      paint3: 'matte'
     },
+    sound: { paint3: 'metal' }, // the bus
     metal: { copper: 0.3, dark: 0.1, trim: 0, paint: 0, paint2: 0, facade: 0 },
     pal: {
       stone: [
@@ -97,7 +98,7 @@ export default {
         [0.12, 0.3, 0.07],
         [0.24, 0.42, 0.1]
       ],
-      water: [
+      paint3: [
         [0.95, 0.6, 0.04],
         [0.88, 0.53, 0.03]
       ]
@@ -113,7 +114,7 @@ export default {
       paint2: [1.2, 0.72, 0.62],
       facade: [0.35, 0.32, 0.32],
       wood: [0.9, 0.65, 0.42],
-      water: [1.1, 0.75, 0.15]
+      paint3: [1.1, 0.75, 0.15]
     }
   },
   build(kit) {
@@ -242,8 +243,8 @@ export default {
       const L = 8.6,
         W = 2.7,
         f = (u, v, y, w, h, l, m, e) => box(x + u, y, z + v, w, h, l, m, { b: 0.05, seg: 1.4, ...e });
-      f(0, 0, 0.35, W, 0.45, L, 'water');
-      f(0, 0, 2.95, W, 0.2, L, 'water', { b: 0.09 });
+      f(0, 0, 0.35, W, 0.45, L, 'paint3');
+      f(0, 0, 2.95, W, 0.2, L, 'paint3', { b: 0.09 });
       f(0, 0, 3.12, W - 0.5, 0.08, L - 0.6, 'trim', deco);
       for (const s of [-1, 1]) {
         const u = s * (W / 2 - 0.06);
@@ -256,12 +257,12 @@ export default {
               [-4.3, -3.7],
               [-1.6, 4.3]
             ]) {
-          f(u, (a + b) / 2, 0.8, 0.12, 0.85, b - a, 'water', { b: 0.02 });
+          f(u, (a + b) / 2, 0.8, 0.12, 0.85, b - a, 'paint3', { b: 0.02 });
           for (let q = a + 0.06; q <= b; q += (b - a - 0.12) / Math.max(1, Math.round((b - a) / 1.5)))
-            f(u, q, 1.65, 0.12, 1.3, 0.12, 'water', { b: 0.01, seg: 3 });
+            f(u, q, 1.65, 0.12, 1.3, 0.12, 'paint3', { b: 0.01, seg: 3 });
         }
         f(s * (W / 2 + 0.01), 0, 1.3, 0.03, 0.09, L - 1, 'dark', { ...deco, b: 0.005, seg: 4 });
-        f(0, s * (L / 2 - 0.06), 0.8, W - 0.2, 0.85, 0.12, 'water', { b: 0.02 });
+        f(0, s * (L / 2 - 0.06), 0.8, W - 0.2, 0.85, 0.12, 'paint3', { b: 0.02 });
         for (const v of [-0.5, 0.5]) f(v * 1.6, s * (L / 2 + 0.01), 0.95, 0.3, 0.2, 0.06, 'glow', { ...deco, b: 0.01, seg: 3 });
         for (const v of [-2.7, 2.7]) cyl(x + s * 1.18, 0.37, z + v, 0.48, 0.48, 0.24, 14, 'dark', { ...deco, rz: Math.PI / 2 });
       }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { V } from '../util.js';
 import { parts, spawns } from './parts.js';
 /** wall colour of a room -> colour of the room on the opposite side */
-const OTHER = { paint: 'paint2', leaf: 'cloth', rock: 'water' };
+const OTHER = { paint: 'paint2', leaf: 'cloth', rock: 'paint3' };
 const UP = 3.8,
   TOP = 9.1;
 export default {
@@ -44,10 +44,11 @@ export default {
       leaf: 'matte',
       cloth: 'matte',
       rock: 'matte',
-      water: 'matte',
+      paint3: 'matte',
       trim: 'smooth'
     },
-    metal: { copper: 0.4, paint: 0, paint2: 0, water: 0, trim: 0.8 },
+    sound: { cloth: 'stone', leaf: 'stone' }, // painted walls
+    metal: { copper: 0.4, paint: 0, paint2: 0, paint3: 0, trim: 0.8 },
     pal: {
       stone: [
         [0.84, 0.82, 0.78],
@@ -93,7 +94,7 @@ export default {
         [0.36, 0.16, 0.5],
         [0.3, 0.13, 0.42]
       ],
-      water: [
+      paint3: [
         [0.05, 0.46, 0.5],
         [0.04, 0.38, 0.42]
       ]
@@ -108,7 +109,7 @@ export default {
       leaf: [1.35, 1.0, 0.36],
       cloth: [0.4, 1.0, 0.7],
       rock: [0.85, 0.55, 1.15],
-      water: [0.35, 1.0, 1.05]
+      paint3: [0.35, 1.0, 1.05]
     }
   },
   build(kit) {
@@ -164,7 +165,7 @@ export default {
     outer(-24, -9, -17.2, 'leaf', 0, TOP);
     outer(-9, 9, -17.2, 'paint', 0, TOP);
     outer(9, 24, -17.2, 'rock', 0, TOP);
-    outer(-24, -9, 17.2, 'water', 0, TOP);
+    outer(-24, -9, 17.2, 'paint3', 0, TOP);
     outer(-9, 9, 17.2, 'paint2', 0, TOP);
     outer(9, 24, 17.2, 'cloth', 0, TOP);
     for (const [x, z0, z1, m] of [
@@ -173,7 +174,7 @@ export default {
       [24.2, 6, 17, 'cloth'],
       [-24.2, -17, -6, 'leaf'],
       [-24.2, -6, 6, 'stone'],
-      [-24.2, 6, 17, 'water']
+      [-24.2, 6, 17, 'paint3']
     ])
       slab('z', x, z0, z1, 0, TOP, 0.4, m, C);
     // ---------- inner walls, lower floor
@@ -243,7 +244,7 @@ export default {
     partition(0, -12.4, 6, UP, 'stone');
     for (const s of [-1, 1]) {
       picture('x', -11.4, s, 0, 0.75, 3.4, 1.4, s > 0 ? ['stone', 'paint', 'dark'] : ['dark', 'leaf', 'paint']);
-      picture('x', -12.4, s, 0, UP + 0.75, 3.4, 1.4, s > 0 ? ['paint2', 'stone', 'leaf'] : ['stone', 'water', 'dark']);
+      picture('x', -12.4, s, 0, UP + 0.75, 3.4, 1.4, s > 0 ? ['paint2', 'stone', 'leaf'] : ['stone', 'paint3', 'dark']);
     }
     cover(-5.6, -14, 1.3, 1.3, 1.1);
     cover(5.6, -9.4, 1.3, 1.3, 1.1);
@@ -283,7 +284,7 @@ export default {
     // ---------- pictures on the long walls
     picture('x', -17, 1, 0, 1, 4.4, 1.9, ['stone', 'dark', 'leaf']);
     picture('x', -17, 1, -4.6, UP + 1, 2.4, 2, ['leaf', 'stone', 'paint2']);
-    picture('x', -17, 1, 4.6, UP + 1, 2.4, 2, ['stone', 'water', 'dark']);
+    picture('x', -17, 1, 4.6, UP + 1, 2.4, 2, ['stone', 'paint3', 'dark']);
     picture('x', -17, 1, -16.5, 2, 6, 3.4, ['paint2', 'stone', 'paint']);
     picture('z', -24, 1, -11.5, 2, 4.4, 3.4, ['stone', 'paint', 'dark']);
     picture('z', 24, -1, -11.5, 1, 3.6, 1.8, ['stone', 'rock', 'leaf']);

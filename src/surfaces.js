@@ -1,6 +1,6 @@
 // Procedural surface textures and the level material. A map picks a texture per material slot through theme.tex.
 import * as THREE from 'three';
-import { MATS, LIGHTS } from './theme.js';
+import { MATS, LIGHTS, MATERIALS, isClear } from './theme.js';
 
 export const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -8,34 +8,7 @@ float vn(vec2 p,float per){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  float a=h21(mod(i,per)),b=h21(mod(i+vec2(1,0),per)),c=h21(mod(i+vec2(0,1),per)),d=h21(mod(i+vec2(1,1),per));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 float fbm(vec2 p,float per){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*vn(p,per);p*=2.;per*=2.;a*=.5;}return s;}`;
 
-/** name -> [shader branch, normal strength]. Every texture tiles once per 4 metres. */
-const KIND = {
-  brick: [0, 3],
-  tile: [1, 2.4],
-  copper: [2, 3],
-  cast: [3, 3],
-  rock: [4, 3.2],
-  smooth: [5, 3],
-  concrete: [6, 2.2],
-  ribbed: [7, 5],
-  asphalt: [8, 2.6],
-  plate: [9, 2.6],
-  grass: [10, 4],
-  planks: [11, 3],
-  leaves: [12, 3],
-  plaster: [13, 2.4],
-  snow: [14, 2.6],
-  water: [15, 1.1],
-  facade: [16, 2.4],
-  pavers: [17, 3],
-  matte: [18, 0.6],
-  marble: [19, 1.2],
-  bark: [20, 5],
-  siding: [21, 2.6],
-  shingle: [22, 3],
-  pool: [23, 1.1],
-  deck: [24, 2]
-};
+/** The `kind` of every entry in MATERIALS is a branch in here. Every texture tiles once per 4 metres. */
 const TEXFRAG = `precision highp float; varying vec2 vUv; uniform int kind; uniform int outp; uniform float strength; ${NOISE}
 vec2 brick(vec2 uv,vec2 n,out vec2 id){vec2 p=uv*n;float r=floor(p.y);p.x+=mod(r,2.)*.5+floor(h21(vec2(r,7.))*2.)*.25;id=vec2(mod(floor(p.x),n.x),r);return fract(p);}
 float edge(vec2 f,vec2 sz,float w){vec2 d=min(f,1.-f)*sz;return smoothstep(0.,w,min(d.x,d.y));}
@@ -107,7 +80,7 @@ export class Surfaces {
   /** colour data and normal map, rendered on first use */
   texture(name) {
     if (this.cache.has(name)) return this.cache.get(name);
-    const [kind, strength] = KIND[name],
+    const { kind, bump } = MATERIALS[name],
       pair = [],
       old = this.gl.getRenderTarget();
     for (let o = 0; o < 2; o++) {
@@ -123,7 +96,7 @@ export class Surfaces {
       const u = this.gen.uniforms;
       u.kind.value = kind;
       u.outp.value = o;
-      u.strength.value = strength;
+      u.strength.value = bump;
       this.gl.setRenderTarget(rt);
       this.gl.render(this.scene, this.cam);
       pair.push(rt);
@@ -146,7 +119,7 @@ export class Surfaces {
       mat.map = a.texture;
       mat.normalMap = b.texture;
       mat.metalness = T.metal[m];
-      mat.transparent = m === 'water';
+      mat.transparent = isClear(T, m);
       mat.opacity = mat.transparent ? T.clear : 1;
       u.cA.value.setRGB(...T.pal[m][0]);
       u.cB.value.setRGB(...T.pal[m][1]);

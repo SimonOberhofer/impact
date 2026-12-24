@@ -95,5 +95,5 @@ const roof = await p.evaluate(() => {
 ok(roof.sky, 'open sky above the floor of Gallery');
 ok(roof.top < 7.6, `nobody gets out through the roof, feet no higher than ${roof.top.toFixed(1)} m`);
 ok(roof.spot, 'below the upper floor it finds the nearest open spot');
-ok(roof.shells === 28 && roof.inside > 16, `${roof.inside} of ${roof.shells} shells come through the roof`);
+ok(roof.shells === 32 && roof.inside > 16, `${roof.inside} of ${roof.shells} shells come through the roof`);
 await b.close();

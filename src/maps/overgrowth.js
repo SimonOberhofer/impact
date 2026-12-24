@@ -82,7 +82,7 @@ export default {
     }
   },
   build(kit) {
-    const { box, ramp, cyl, glow } = kit,
+    const { box, ramp, cyl, glow, fall } = kit,
       { flat, cover, wall, rock, pool, tree, bush, arch } = parts(kit, { slab: { b: 0.08, seg: 1 } }),
       C = { sym: false },
       deco = { solid: false };
@@ -96,7 +96,7 @@ export default {
     flat(-24, -9, -14, -11, 0, 2, 'floor');
     flat(-24, 24, -20.5, -14, 0, 2, 'floor', { seg: 1.1 });
     pool(-9, 24.1, -14, -11, { bank: 0.95, banks: ['x0', 'z0', 'z1'] });
-    box(24.16, -9, -12.5, 0.1, 8.92, 2.7, 'water', { ...deco, b: 0.02, seg: 1.5 });
+    fall(24.16, -9, -12.5, 0.1, 8.92, 2.7);
     for (let i = 0; i < 6; i++) for (const z of [-14.05, -10.95]) box(-7 + i * 5.6, -0.3, z, 2.6, 0.38, 0.5, 'copper', { b: 0.05, seg: 2, ...deco });
     // ---------- pyramid: three tiers of 1.6 m, tunnel along z through the core
     for (const [x1, z1, y0, y1] of [

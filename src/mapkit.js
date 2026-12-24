@@ -241,7 +241,8 @@ export function makeKit(detail = 1) {
     waters = [];
   const M = new THREE.Matrix4(),
     R = new THREE.Matrix4().makeRotationY(Math.PI);
-  const add = (g, mat, { solid = true, collide = null, sym = true, show = true, open = false } = {}) => {
+  const add = (g, mat, { solid = true, collide = null, sym = true, show = true, open = false, wet = false } = {}) => {
+    if (mat === 'water' && !wet) throw new Error('water is no colour: use water() or fall(), or another slot for something solid');
     for (let s = 0; s < (sym ? 2 : 1); s++) {
       const f = x => {
         const c = x.clone();
@@ -328,10 +329,13 @@ export function makeKit(detail = 1) {
 
   /** a sheet of water people wade through, its surface at y. What is below it has to be built as well */
   const water = (x0, x1, z0, z1, y, { sym = true, seg = 1.4 } = {}) => {
-    box((x0 + x1) / 2, y - 0.02, (z0 + z1) / 2, x1 - x0, 0.02, z1 - z0, 'water', { sym, seg, b: 0.005, solid: false });
+    box((x0 + x1) / 2, y - 0.02, (z0 + z1) / 2, x1 - x0, 0.02, z1 - z0, 'water', { sym, seg, b: 0.005, solid: false, wet: true });
     waters.push({ x0, x1, z0, z1, y });
     if (sym) waters.push({ x0: -x1, x1: -x0, z0: -z1, z1: -z0, y });
   };
+
+  /** water that falls: only to look at, everything goes through it */
+  const fall = (x, y, z, w, h, d, o = {}) => box(x, y, z, w, h, d, 'water', { b: 0.02, seg: 1.5, ...o, solid: false, wet: true });
 
   /** launch pad from a to b; peak = height above the higher end */
   const pad = (a, b, peak = 2.5) => ({ a, b, v: launchVel(a, b, peak), r: 1.05 });
@@ -356,7 +360,7 @@ export function makeKit(detail = 1) {
       );
     return { visual, collide: solid(col), bars: bars.length ? solid(bars) : null, waters };
   };
-  return { detail, add, xf, box, ramp, cyl, glow, water, pad, finish };
+  return { detail, add, xf, box, ramp, cyl, glow, water, fall, pad, finish };
 }
 export function buildMap(def) {
   const kit = makeKit(def.detail),

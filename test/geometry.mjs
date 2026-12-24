@@ -1,5 +1,5 @@
 // node test/geometry.mjs   finds broken normals, which turn into black or blinking pixels on some graphics cards,
-// gaps between glove and sleeve, and faces of a weapon that lie in the same plane, which flicker
+// walls one can see through, water that is none, gaps between glove and sleeve, and faces of a weapon that lie in the same plane, which flicker
 import * as THREE from 'three';
 import { MODELS } from '../src/weapons/models.js';
 import { MAT } from '../src/weapons/materials.js';
@@ -8,6 +8,8 @@ import { HAND, geos } from '../src/avatar/body.js';
 import { BONES, FORE, INVERSE } from '../src/avatar/skeleton.js';
 import { MAPS } from '../src/maps/index.js';
 import { buildMap } from '../src/mapkit.js';
+import { MATS, LIGHTS, MATERIALS, isClear, soundOf, themeOf } from '../src/theme.js';
+import { Surfaces } from '../src/surfaces.js';
 import { LANDS } from '../src/backdrop.js';
 let bad = 0;
 const check = (name, g) => {
@@ -77,7 +79,23 @@ for (const far of [false, true]) {
   for (const s of ['L', 'R'])
     if (reach['fa' + s] > -0.01 || reach['hd' + s + 1] < WRIST.z * HAND + 0.02) (bad++, console.log('FAIL gap at the wrist', s, far));
 }
-for (const m of MAPS) for (const [k, g] of Object.entries(buildMap(m).visual)) check(m.id + ' ' + k, g);
+// the materials as the game sets them up, only without a graphics card
+const surf = new Surfaces({ getRenderTarget() {}, setRenderTarget() {}, render() {} }),
+  SOUNDS = ['stone', 'metal', 'wood', 'soft', 'glass', 'water'];
+for (const m of MAPS) {
+  const { visual } = buildMap(m),
+    T = themeOf(m),
+    fail = t => (bad++, console.log('FAIL', m.id, t));
+  surf.apply(T);
+  for (const [k, g] of Object.entries(visual)) check(m.id + ' ' + k, g);
+  for (const k of MATS) {
+    const wet = k === 'water';
+    if (!LIGHTS[k] && !MATERIALS[T.tex[k]]) fail(`${k} has the unknown texture ${T.tex[k]}`);
+    if (isClear(T, k) !== wet) fail(`${k} looks like ${T.tex[k]}: only water may be clear, and it has to be`);
+    if ((surf.mats[k].transparent || surf.mats[k].opacity < 1) !== wet) fail(`one can see through ${k}`);
+    if (!SOUNDS.includes(soundOf(T, k)) || (soundOf(T, k) === 'water') !== wet) fail(`${k} sounds like ${soundOf(T, k)}`);
+  }
+}
 for (const k in LANDS) check('horizon ' + k, LANDS[k]());
-console.log(bad ? bad + ' broken places' : 'ok   all normals fine, no weapon flickers');
+console.log(bad ? bad + ' broken places' : 'ok   all normals fine, only water is clear, no weapon flickers');
 process.exit(bad ? 1 : 0);

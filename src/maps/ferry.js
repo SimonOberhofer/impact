@@ -46,6 +46,7 @@ export default {
       rock: 'rock',
       cloth: 'matte'
     },
+    sound: { stone: 'metal', copper: 'metal', dark: 'metal', trim: 'metal', paint: 'metal', paint2: 'metal' }, // a ship and its cars
     metal: { copper: 0.1, floor: 0.2, dark: 0.1, trim: 0.05, paint: 0.1, paint2: 0.1 },
     pal: {
       stone: [

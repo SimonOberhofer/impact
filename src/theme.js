@@ -17,10 +17,43 @@ export const MATS = [
   'water',
   'facade',
   'lamp',
-  'accent'
+  'accent',
+  'paint3'
 ];
 /** Slots that shine by themselves, and the colour a theme gives them. `glow` is the signal light of a map, `lamp` its warm light over doors and walls. */
 export const LIGHTS = { glow: 'glowCol', lamp: 'lampCol' };
+
+/**
+ * Every texture a map can put on a slot, and all that follows from it: `kind` and `bump` for its look (see surfaces.js), `sound` for steps and hits,
+ * `clear` for a liquid one can see through. Without `sound` it is a bare colour, then the slot decides, see soundOf.
+ */
+export const MATERIALS = {
+  brick: { kind: 0, bump: 3, sound: 'stone' },
+  tile: { kind: 1, bump: 2.4, sound: 'stone' },
+  copper: { kind: 2, bump: 3, sound: 'metal' },
+  cast: { kind: 3, bump: 3, sound: 'metal' },
+  rock: { kind: 4, bump: 3.2, sound: 'stone' },
+  smooth: { kind: 5, bump: 3 },
+  concrete: { kind: 6, bump: 2.2, sound: 'stone' },
+  ribbed: { kind: 7, bump: 5, sound: 'metal' },
+  asphalt: { kind: 8, bump: 2.6, sound: 'stone' },
+  plate: { kind: 9, bump: 2.6, sound: 'metal' },
+  grass: { kind: 10, bump: 4, sound: 'soft' },
+  planks: { kind: 11, bump: 3, sound: 'wood' },
+  leaves: { kind: 12, bump: 3, sound: 'soft' },
+  plaster: { kind: 13, bump: 2.4, sound: 'stone' },
+  snow: { kind: 14, bump: 2.6, sound: 'soft' },
+  water: { kind: 15, bump: 1.1, sound: 'water', clear: true },
+  facade: { kind: 16, bump: 2.4, sound: 'stone' },
+  pavers: { kind: 17, bump: 3, sound: 'stone' },
+  matte: { kind: 18, bump: 0.6 },
+  marble: { kind: 19, bump: 1.2, sound: 'stone' },
+  bark: { kind: 20, bump: 5, sound: 'wood' },
+  siding: { kind: 21, bump: 2.6, sound: 'wood' },
+  shingle: { kind: 22, bump: 3, sound: 'stone' },
+  pool: { kind: 23, bump: 1.1, sound: 'water', clear: true },
+  deck: { kind: 24, bump: 2, sound: 'metal' }
+};
 
 /** Bounce colour per slot for the light bake. Values above 1 brighten interiors. */
 const ALBEDO = {
@@ -39,7 +72,8 @@ const ALBEDO = {
   water: [0.15, 0.25, 0.25],
   facade: [0.2, 0.22, 0.28],
   lamp: [0.9, 0.9, 0.9],
-  accent: [0.5, 0.5, 0.5]
+  accent: [0.5, 0.5, 0.5],
+  paint3: [0.5, 0.45, 0.2]
 };
 
 /** Two colours per slot, mixed by the texture. */
@@ -99,9 +133,13 @@ const PAL = {
   accent: [
     [0.7, 0.7, 0.72],
     [0.6, 0.6, 0.62]
+  ],
+  paint3: [
+    [0.6, 0.5, 0.12],
+    [0.5, 0.4, 0.1]
   ]
 };
-/** Texture (see surfaces.js) and metalness per slot. */
+/** Texture, one of MATERIALS, and metalness per slot. */
 const TEX = {
   stone: 'brick',
   floor: 'tile',
@@ -116,7 +154,8 @@ const TEX = {
   leaf: 'leaves',
   water: 'water',
   facade: 'facade',
-  accent: 'matte'
+  accent: 'matte',
+  paint3: 'matte'
 };
 const METAL = {
   stone: 0,
@@ -132,8 +171,12 @@ const METAL = {
   leaf: 0,
   water: 0.1,
   facade: 0.3,
-  accent: 0
+  accent: 0,
+  paint3: 0
 };
+
+/** What a slot sounds like while it is a bare colour; a map says so where it means something else. */
+const SOUND = { cloth: 'soft', leaf: 'soft', wood: 'wood', glow: 'glass', lamp: 'glass' };
 
 const THEME = {
   sun: [0.62, 0.4, 0.36],
@@ -167,7 +210,8 @@ const THEME = {
   pal: {},
   albedo: {},
   tex: {},
-  metal: {}
+  metal: {},
+  sound: {}
 };
 export const themeOf = def => {
   const t = def.theme || {},
@@ -177,23 +221,16 @@ export const themeOf = def => {
     ['pal', PAL],
     ['albedo', ALBEDO],
     ['tex', TEX],
-    ['metal', METAL]
+    ['metal', METAL],
+    ['sound', SOUND]
   ])
     out[k] = { ...base, ...t[k] };
   return out;
 };
 
-const MADE_OF = {
-    copper: 'metal',
-    ribbed: 'metal',
-    plate: 'metal',
-    cast: 'metal',
-    planks: 'wood',
-    bark: 'wood',
-    siding: 'wood',
-    snow: 'soft',
-    grass: 'soft'
-  },
-  ALWAYS = { cloth: 'soft', leaf: 'soft', water: 'water', glow: 'glass', lamp: 'glass', wood: 'wood' };
-/** what a bullet hits on this map, for the sound of it: stone, metal, wood, soft, glass or water. `mat` is an index in MATS */
-export const surfaceOf = (theme, mat) => ALWAYS[MATS[mat]] || MADE_OF[theme.tex[MATS[mat]]] || 'stone';
+/** Slots one can see through. Nothing but the sheets of water of the kit may use them, and no other slot may have a clear texture. */
+export const isClear = (theme, slot) => !!MATERIALS[theme.tex[slot]]?.clear;
+/** what a slot sounds like on this map, to feet and to bullets: stone, metal, wood, soft, glass or water */
+export const soundOf = (theme, slot) => MATERIALS[theme.tex[slot]]?.sound || theme.sound[slot] || (theme.metal[slot] >= 0.5 ? 'metal' : 'stone');
+/** the same for `mat`, an index in MATS */
+export const surfaceOf = (theme, mat) => soundOf(theme, MATS[mat]);
