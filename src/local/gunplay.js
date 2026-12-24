@@ -1,7 +1,6 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd, times } from '../util.js';
 import { WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, UNMANNED, clipTime, hipSpread } from '../weapons/data.js';
-import { surfaceOf } from '../theme.js';
 import { chestOf } from '../game/player.js';
 const D = Math.PI / 180;
 
@@ -345,7 +344,7 @@ export const Gunplay = {
       }
     }
     const { wall, hit } = r.ends[0].s;
-    if (wall && !hit) this.sound.play('on' + surfaceOf(this.G.world.theme, wall.mat), { pos: wall.point, vol: 0.5, quiet: 30 });
+    if (wall && !hit) this.G.bulletHole(wall, 1, 50);
     this.onTarget = r.hits.length > 0;
     if (this.onTarget) this.hitOnce();
     for (const h of r.hits) this.predict(h.p, h.d, h.crit, h.pt, h.dir);
