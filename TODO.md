@@ -31,16 +31,26 @@ _Gerade leer._
   - [ ] Terminal
 - [ ] **Größere Maps**, auf denen Modi wie Capture the Point (im Spiel: Zones) besser funktionieren, inspiriert von den Maps aus Call of Duty
 - [ ] **Mehr Maps** (bisher 15)
+- [ ] **Schießstand:** eine kleine Map mit Zielen, um jede Waffe allein zu testen. Hilft auch beim Balancen und bei den Sounds.
+- [ ] **Mehr Leben auf den Maps:** zum Beispiel ein fahrender Zug auf Terminal, zerbrechendes Glas oder explosive Fässer
 
 ### Waffen und Ausrüstung
 
 - [ ] **Mehr Throwables** neben der Splittergranate, der bisher einzigen
+  - [ ] Rauchgranate (würde auf großen Maps am meisten verändern)
+  - [ ] Blendgranate
+  - [ ] Brandgranate
+  - [ ] Klebende Granate
 - [ ] **Mehr Waffen** (bisher 17 mit RPG-7 und Messer)
 - [ ] **Mehr Streaks** (bisher 9)
 
 ### Modi
 
 - [ ] **Mehr Spielmodi** (bisher Free for All, Gun Game, Team Deathmatch und Zones)
+  - [ ] Kill Confirmed
+  - [ ] Wandernde Zone wie Hardpoint
+  - [ ] Search and Destroy, ohne Respawn
+  - [ ] Infected
 
 ### Animationen
 
@@ -52,18 +62,7 @@ _Gerade leer._
 
 ## Vorschläge von Claude
 
-Noch nicht bestätigt.
-
-- **Schießstand:** eine kleine Map mit Zielen, um jede Waffe allein zu testen. Hilft auch beim Balancen und bei den Sounds.
-- **Attachments:** Visier, Schalldämpfer oder größeres Magazin, immer mit Vor- und Nachteil.
-- **Perks:** pro Loadout ein kleiner Vorteil, etwa leisere Schritte oder unsichtbar fürs UAV.
-- **Konkrete Throwables:** Rauch, Blendgranate, Brandgranate und eine klebende Granate. Rauch würde auf großen Maps am meisten verändern.
-- **Konkrete Modi:** Kill Confirmed, eine wandernde Zone wie Hardpoint, Search and Destroy ohne Respawn und Infected.
-- **Koop gegen Bots:** Wellen, die immer schwerer werden.
-- **Mehr Leben auf den Maps:** zum Beispiel ein fahrender Zug auf Terminal, zerbrechendes Glas oder explosive Fässer.
-- **Fortschritt im Browser:** Statistiken und Herausforderungen pro Waffe, mit einem Code zum Mitnehmen auf ein anderes Gerät. Das würde auch das Speicherproblem bei den Skins lösen.
-
-Reihenfolge, die Claude vorschlägt: erst Rauch- und Blendgranate, dann eine große Map für Zones, danach Attachments.
+_Gerade leer._
 
 ## Erledigt
 
