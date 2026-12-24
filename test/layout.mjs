@@ -102,7 +102,9 @@ const PAGES = {
   vote() {
     NG.menu.back();
     NG.game.emit({ k: 'cfg', cfg: { ...NG.game.cfg, mode: 'zones', rot: 2 } });
+    NG.game.vote.m = ['overgrowth', 'northwatch', 'terminal']; // the longest names
     NG.game.balance();
+    NG.ui.lobby();
   },
   // the match, everything at once
   match() {

@@ -968,6 +968,16 @@ body:has(#vote:not([hidden])) #chat {
 }
 .vote .map {
   flex: 0 1 200px;
+  min-width: 0;
+}
+/* three side by side leave no room for the figure, a long name needs it */
+.vote .map:not(:only-child) small svg {
+  display: none;
+}
+.vote .map:not(:only-child) > span {
+  flex-wrap: wrap;
+  gap: 0 5px;
+  padding-right: 14px;
 }
 .vote img {
   height: min(80px, 8.6vh);
