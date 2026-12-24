@@ -16,9 +16,9 @@ export default {
     sun: [0.62, 0.52, 0.36],
     sunCol: [2.25, 2.0, 1.7],
     sky: {
-      horizon: [0.74, 0.8, 0.86],
-      mid: [0.36, 0.52, 0.72],
-      zenith: [0.07, 0.18, 0.38],
+      horizon: [0.7, 0.79, 0.9],
+      mid: [0.24, 0.44, 0.74],
+      zenith: [0.04, 0.15, 0.4],
       ground: [0.44, 0.48, 0.56],
       glow: [0.95, 0.88, 0.8],
       halo: [0.9, 0.75, 0.55],
@@ -28,24 +28,26 @@ export default {
       stars: 0.3
     },
     sea: { lo: [0.42, 0.5, 0.62], hi: [1.05, 1.05, 1.08] },
-    fog: { col: [0.6, 0.67, 0.76], density: 0.0034 },
+    fog: { col: [0.6, 0.67, 0.76], density: 0.0013 },
     glowCol: [3.4, 3.0, 2.3],
     bannerCol: [0.5, 0.04, 0.06],
-    far: [0.42, 0.46, 0.52],
+    land: 'gardens',
+    far: [0.3, 0.32, 0.33],
     ember: [0.9, 0.9, 1.0],
-    tex: { stone: 'pavers' },
+    tex: { stone: 'marble', floor: 'pavers', copper: 'smooth', trim: 'smooth' },
+    metal: { copper: 0.75, trim: 0.75 },
     pal: {
       stone: [
-        [0.62, 0.55, 0.44],
-        [0.5, 0.43, 0.35]
+        [0.5, 0.465, 0.415],
+        [0.28, 0.25, 0.225]
       ],
       floor: [
-        [0.5, 0.5, 0.49],
-        [0.34, 0.37, 0.42]
+        [0.44, 0.435, 0.43],
+        [0.3, 0.32, 0.36]
       ],
       copper: [
-        [0.36, 0.27, 0.16],
-        [0.12, 0.38, 0.33]
+        [0.86, 0.45, 0.11],
+        [0.66, 0.32, 0.07]
       ],
       dark: [
         [0.2, 0.21, 0.24],
@@ -56,15 +58,23 @@ export default {
         [0.28, 0.3, 0.34]
       ],
       trim: [
-        [0.86, 0.66, 0.32],
-        [0.7, 0.5, 0.24]
+        [0.88, 0.48, 0.13],
+        [0.7, 0.36, 0.09]
+      ],
+      leaf: [
+        [0.62, 0.05, 0.07],
+        [0.4, 0.02, 0.05]
+      ],
+      accent: [
+        [0.4, 0.03, 0.05],
+        [0.3, 0.02, 0.04]
       ]
     },
-    albedo: { stone: [1.1, 0.98, 0.8], floor: [0.85, 0.86, 0.9], copper: [0.35, 0.5, 0.48], dark: [0.4, 0.42, 0.46] }
+    albedo: { stone: [1.1, 0.98, 0.8], floor: [0.85, 0.86, 0.9], copper: [0.75, 0.55, 0.28], leaf: [0.45, 0.08, 0.08], dark: [0.4, 0.42, 0.46] }
   },
   build(kit) {
     const { add, xf, box, ramp, cyl, glow } = kit,
-      { cover, wall, rock } = parts(kit, { seed: 7, facets: true }),
+      { cover, wall, rock, paint, creeper } = parts(kit, { seed: 7, facets: true }),
       C = { sym: false };
     // ---------- floor plates
     box(0, -2, 0, 64, 2, 32, 'floor', { ...C, b: 0.12, seg: 0.8 });
@@ -78,6 +88,46 @@ export default {
     glow(-14, -0.9, -24.13, 19, 0.08, 0.1);
     glow(14, -0.9, -24.13, 19, 0.08, 0.1);
     glow(-32.05, -0.9, 0, 0.1, 0.08, 31);
+    // red enamel in the golden edges
+    for (let i = 0; i < 9; i++) for (const x of [-14, 14]) paint(x - 9.9 + i * 2.2, x - 8 + i * 2.2, -0.42, 0.22, -24.4, -24);
+    for (let i = 0; i < 14; i++) paint(-32.35, -31.95, -0.42, 0.22, -15.2 + i * 2.2, -13.3 + i * 2.2);
+    // ---------- gold: lines and circles in the floor, pointed frames on pillars and walls
+    paint(-23.4, 23.4, 0, 0.014, 15.3, 15.4, 'trim');
+    paint(-23.4, 23.4, 0, 0.014, 6.2, 6.3, 'trim', { seg: 1.2 });
+    for (const [x, z, r] of [
+      [0, 11, 2.6],
+      [20.6, 6.2, 2.1],
+      [-14, -20, 2.6]
+    ])
+      for (const q of [r, r - 0.5]) add(xf(new THREE.RingGeometry(q - 0.1, q, 48), x, 0.015, z, 0, -Math.PI / 2), 'trim', { solid: false });
+    const lancet = (x, y, z, w, h, ry) => {
+      const line = k => [
+          [-w / 2 + k, k],
+          [w / 2 - k, k],
+          [w / 2 - k, h * 0.62],
+          [0, h - k * 1.6],
+          [-w / 2 + k, h * 0.62]
+        ],
+        path = k => line(k).map(q => new THREE.Vector2(...q)),
+        s = new THREE.Shape(path(0));
+      s.holes.push(new THREE.Path(path(0.07)));
+      add(xf(new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false }), x, y, z, ry), 'trim', { solid: false });
+    };
+    for (const e of [0, Math.PI]) lancet(16.5, 0.8, 9.4 + Math.cos(e) * 0.83, 0.9, 2.9, e);
+    lancet(16.5, 0.8, -10.43, 0.9, 4.4, Math.PI);
+    for (const s of [-1, 1]) lancet(s * 5.6, 0.5, 4.23, 0.8, 1.5, 0);
+    for (const z of [-4, -0.4]) for (const s of [-1, 1]) lancet(18.6 + s * 0.43, 0.35, z, 1.2, 2.2, (s * Math.PI) / 2);
+    for (const z of [-5.97, 5.97]) lancet(24.92, 3, z, 0.6, 3.4, -Math.PI / 2);
+    for (const z of [-7.2, -4.2, 4.2, 7.2]) lancet(24.22, 0.3, z, 1, 1.3, -Math.PI / 2);
+    // ---------- red creepers, out of the way on heads and faces of the masonry
+    creeper(16.5, 4.75, 10.4, 0, 1, 1.9);
+    creeper(17.5, 6.55, -9.4, 1, 0, 3);
+    creeper(31.05, 7.8, 7.2, -1, 0, 2.6);
+    creeper(31.05, 7.8, -7.2, -1, 0, 1.8);
+    creeper(9.8, 5.6, -24.75, 0, 1, 2.6);
+    creeper(12.7, 4.5, 16.9, 0, -1, 1.6);
+    creeper(32.45, 8, -12.5, -1, 0, 4.4);
+    creeper(32.3, 5.6, 13, -1, 0, 3.6);
     // ---------- centre: raised sundial
     box(0, 2.55, 0, 14, 0.65, 9.4, 'stone', { ...C, b: 0.08, seg: 0.7 });
     box(0, 2.35, 4.45, 14.2, 0.35, 0.5, 'copper', { b: 0.05 });
@@ -104,7 +154,7 @@ export default {
       const g = new THREE.TorusGeometry(5.6, 0.34, 8, 56);
       g.scale(1, 1, 1.5);
       add(xf(g, 0, 11.6, 0, Math.PI / 2), 'copper', C);
-      const i = new THREE.TorusGeometry(5.22, 0.07, 6, 64);
+      const i = new THREE.TorusGeometry(5.2, 0.14, 6, 64);
       add(xf(i, 0, 11.6, 0, Math.PI / 2), 'glow', { ...C, solid: false });
       for (let a = 0; a < 12; a++) {
         if (a === 9) continue;

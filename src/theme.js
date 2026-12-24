@@ -1,7 +1,26 @@
 // Look of a map: material slots, default colours and light. Maps only name what differs.
 
 /** Material slots. The collider stores the index, so only append. */
-export const MATS = ['stone', 'floor', 'copper', 'dark', 'rock', 'glow', 'cloth', 'trim', 'paint', 'paint2', 'wood', 'leaf', 'water', 'facade'];
+export const MATS = [
+  'stone',
+  'floor',
+  'copper',
+  'dark',
+  'rock',
+  'glow',
+  'cloth',
+  'trim',
+  'paint',
+  'paint2',
+  'wood',
+  'leaf',
+  'water',
+  'facade',
+  'lamp',
+  'accent'
+];
+/** Slots that shine by themselves, and the colour a theme gives them. `glow` is the signal light of a map, `lamp` its warm light over doors and walls. */
+export const LIGHTS = { glow: 'glowCol', lamp: 'lampCol' };
 
 /** Bounce colour per slot for the light bake. Values above 1 brighten interiors. */
 const ALBEDO = {
@@ -18,7 +37,9 @@ const ALBEDO = {
   wood: [0.4, 0.28, 0.18],
   leaf: [0.2, 0.32, 0.12],
   water: [0.15, 0.25, 0.25],
-  facade: [0.2, 0.22, 0.28]
+  facade: [0.2, 0.22, 0.28],
+  lamp: [0.9, 0.9, 0.9],
+  accent: [0.5, 0.5, 0.5]
 };
 
 /** Two colours per slot, mixed by the texture. */
@@ -74,6 +95,10 @@ const PAL = {
   facade: [
     [0.2, 0.22, 0.28],
     [0.2, 0.22, 0.28]
+  ],
+  accent: [
+    [0.7, 0.7, 0.72],
+    [0.6, 0.6, 0.62]
   ]
 };
 /** Texture (see surfaces.js) and metalness per slot. */
@@ -90,7 +115,8 @@ const TEX = {
   wood: 'planks',
   leaf: 'leaves',
   water: 'water',
-  facade: 'facade'
+  facade: 'facade',
+  accent: 'matte'
 };
 const METAL = {
   stone: 0,
@@ -105,7 +131,8 @@ const METAL = {
   wood: 0,
   leaf: 0,
   water: 0.1,
-  facade: 0.3
+  facade: 0.3,
+  accent: 0
 };
 
 const THEME = {
@@ -126,6 +153,7 @@ const THEME = {
   sea: { lo: [0.35, 0.37, 0.4], hi: [0.9, 0.9, 0.92] },
   fog: { col: [0.62, 0.64, 0.67], density: 0.004 },
   glowCol: [3.2, 3.2, 3.2],
+  lampCol: [4, 2.7, 1.3],
   /** opacity of water */
   clear: 0.78,
   /** how much light the lamps throw on their surroundings, only for the bake */
@@ -134,7 +162,7 @@ const THEME = {
   far: [0.3, 0.31, 0.33],
   ember: [1, 1, 1],
   windowCol: [2.2, 1.5, 0.8],
-  /** what stands on the horizon, see LANDS in backdrop.js: islands, mountains, mesas, city, town or null */
+  /** what stands on the horizon, see LANDS in backdrop.js: islands, gardens, mountains, mesas, city, harbour, town or null */
   land: 'islands',
   pal: {},
   albedo: {},
@@ -166,6 +194,6 @@ const MADE_OF = {
     snow: 'soft',
     grass: 'soft'
   },
-  ALWAYS = { cloth: 'soft', leaf: 'soft', water: 'water', glow: 'glass', wood: 'wood' };
+  ALWAYS = { cloth: 'soft', leaf: 'soft', water: 'water', glow: 'glass', lamp: 'glass', wood: 'wood' };
 /** what a bullet hits on this map, for the sound of it: stone, metal, wood, soft, glass or water. `mat` is an index in MATS */
 export const surfaceOf = (theme, mat) => ALWAYS[MATS[mat]] || MADE_OF[theme.tex[MATS[mat]]] || 'stone';

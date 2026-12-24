@@ -1,5 +1,4 @@
 // Quarry: an open marble pit. Terraces step down to the middle, pillared halls are cut under them, a block with two bridges stands in the centre.
-import * as THREE from 'three';
 import { V } from '../util.js';
 import { parts, spawns, face } from './parts.js';
 /** terrace heights */
@@ -11,8 +10,8 @@ export default {
   desc: 'Marble terraces around a deep pit. High ground is outside.',
   players: [3, 8],
   view: [
-    [12, 10, 10],
-    [-6, 0, -4]
+    [-14, 12, 12],
+    [4, 1, -6]
   ],
   detail: 1.3,
   theme: {
@@ -36,12 +35,12 @@ export default {
     land: 'mountains',
     far: [0.62, 0.66, 0.68],
     ember: [0.9, 0.95, 1],
-    tex: { stone: 'marble', floor: 'asphalt', copper: 'plate', dark: 'cast', trim: 'plate', paint: 'smooth' },
-    metal: { copper: 0.4, trim: 0.5 },
+    tex: { stone: 'marble', floor: 'asphalt', copper: 'smooth', dark: 'cast', trim: 'smooth', paint: 'smooth', water: 'pool' },
+    metal: { copper: 0.4, trim: 0.3, paint: 0.15 },
     pal: {
       stone: [
-        [0.74, 0.7, 0.63],
-        [0.56, 0.53, 0.5]
+        [0.62, 0.595, 0.555],
+        [0.34, 0.33, 0.32]
       ],
       floor: [
         [0.5, 0.47, 0.4],
@@ -60,8 +59,12 @@ export default {
         [0.62, 0.36, 0.06]
       ],
       paint: [
-        [0.04, 0.4, 0.42],
-        [0.05, 0.3, 0.33]
+        [0.035, 0.24, 0.27],
+        [0.03, 0.19, 0.22]
+      ],
+      accent: [
+        [0.04, 0.26, 0.29],
+        [0.035, 0.21, 0.24]
       ],
       wood: [
         [0.56, 0.4, 0.24],
@@ -72,17 +75,18 @@ export default {
         [0.48, 0.5, 0.5]
       ],
       water: [
-        [0.03, 0.44, 0.46],
-        [0.05, 0.56, 0.54]
+        [0.02, 0.4, 0.43],
+        [0.3, 0.95, 0.9]
       ]
     },
     albedo: { stone: [0.82, 0.81, 0.79], floor: [0.85, 0.83, 0.78], water: [0.2, 0.7, 0.7], trim: [0.8, 0.5, 0.1], wood: [0.6, 0.42, 0.26] }
   },
   build(kit) {
-    const { box, ramp, glow, add, xf } = kit,
-      { mass, rock, railing, pool } = parts(kit, { slab: { b: 0.07, seg: 1.3 } }),
+    const { box, ramp, glow } = kit,
+      { mass, rock, railing, pool, paint, slash, sconce } = parts(kit, { slab: { b: 0.07, seg: 1.3 } }),
       C = { sym: false },
-      deco = { solid: false };
+      deco = { solid: false },
+      steps = { filled: true, cheek: 'paint' };
     for (const [x0, x1, z0, z1, o] of [
       [-26, 26, -21, -8.8],
       [-26, 3.8, -8.8, -3],
@@ -102,16 +106,16 @@ export default {
     mass(-18, 12, -14, -9, 0, T1);
     mass(15, 18, -14, -9, 0, T1);
     mass(12, 18, -9, 9, T1 - 0.6, T1);
-    ramp(13.5, -8.6, 0, 13.5, -14, T1, 2.55, 'stone', { filled: true });
+    ramp(13.5, -8.6, 0, 13.5, -14, T1, 2.55, 'stone', steps);
     for (const z of [-5.4, -1.8, 1.8, 5.4]) box(12.75, 0, z, 1.3, T1 - 0.6, 1.3, 'stone', { b: 0.06, seg: 0.9 });
     for (const z of [-5.4, 0, 5.4]) glow(15.6, T1 - 0.7, z, 0.14, 0.1, 3);
     box(16, 0, 3.6, 1.5, 1.2, 2.6, 'stone', { b: 0.05 });
     box(16, 0, -3.6, 1.5, 1.2, 2.6, 'stone', { b: 0.05 });
     // ---------- stairs between the levels
-    ramp(-7, -2.4, 0, -7, -9, T1, 2.8, 'stone', { filled: true });
-    ramp(-16.4, -12.65, T1, -10, -12.65, T2, 2.4, 'stone', { filled: true });
+    ramp(-7, -2.4, 0, -7, -9, T1, 2.8, 'stone', steps);
+    ramp(-16.4, -12.65, T1, -10, -12.65, T2, 2.4, 'stone', steps);
     mass(-10, -7.4, -14, -11.4, T1, T2);
-    ramp(16.75, 4.2, T1, 16.75, -2.2, T2, 2.2, 'stone', { filled: true });
+    ramp(16.75, 4.2, T1, 16.75, -2.2, T2, 2.2, 'stone', steps);
     mass(15.6, 18, -4.6, -2.2, T1, T2);
     // ---------- centre block with a passage below and a bridge on each side
     mass(1.3, 3.4, -2.6, 2.6, 0, T1 - 0.5);
@@ -142,43 +146,89 @@ export default {
       [14.4, -15.2, T2, 2.4, 1.2, 1.2],
       [21.4, -8.4, T2, 2.4, 2.4, 1.2],
       [19.8, 1.4, T2, 1.2, 1.2, 2.4]
-    ])
+    ]) {
       box(x, y, z, w, h, d, 'stone', { b: 0.05, seg: 1 });
+      box(x, y + h - 0.36, z, w + 0.05, 0.13, d + 0.05, 'accent', { ...deco, b: 0.01, seg: 3 });
+    }
+    // turquoise edge below every terrace
+    for (const [top, x0, x1, z0, z1] of [
+      [T2, -25, 18, -14.05, -13.95],
+      [T2, 17.95, 18.05, -14, 14],
+      [T2, -10, -7.4, -11.45, -11.35],
+      [T2, -7.45, -7.35, -14, -11.4],
+      [T1, -12, 12, -9.05, -8.95],
+      [T1, 15, 18, -9.05, -8.95],
+      [T1, 11.95, 12.05, -9, 9],
+      [T1, -3.4, 3.4, -2.65, -2.55],
+      [T1, 3.35, 3.45, -2.6, 2.6]
+    ])
+      paint(x0, x1, top - 0.3, top - 0.1, z0, z1);
     // ---------- water in the deep corners
     pool(-11.6, -3.8, 3, 8.8, { mat: 'floor' });
     // ---------- quarry faces: tall cuts of different height and depth
     [-25, -17, -8, 1, 9, 18, 26.4].forEach((x, i, a) => {
-      if (i) mass(a[i - 1], x, -21.4 - (i % 2) * 0.5, -19 + (i % 3) * -0.3, -2, 14.9 + ((i * 7) % 4) * 1.1, 'stone', { seg: 1.8 });
+      // lower behind the crane, so that it stands against the sky
+      if (i)
+        mass(a[i - 1], x, -21.4 - (i % 2) * 0.5, -19 + (i % 3) * -0.3, -2, i === 4 || i === 5 ? 13.4 : 14.9 + ((i * 7) % 4) * 1.1, 'stone', {
+          seg: 1.8
+        });
     });
     [-19, -10, 0, 8, 19].forEach((z, i, a) => {
       if (i) mass(25 + (i % 3) * 0.3, 27.4 + (i % 2) * 0.5, a[i - 1], z, -2, 15 + ((i * 5) % 4) * 1.1, 'stone', { seg: 1.8 });
     });
-    // saw lines
-    for (const y of [9, 11.4]) {
-      box(0, y, -19.02, 50, 0.07, 0.9, 'dark', { ...deco, b: 0.01, seg: 4 });
-      box(25.05, y, 0, 0.9, 0.07, 38, 'dark', { ...deco, b: 0.01, seg: 4 });
+    // a saw line and a turquoise ledge with lamps run around the whole pit, slanted stripes mark the way up
+    for (const [y, h, mat] of [
+      [9, 0.07, 'dark'],
+      [11.4, 0.32, 'accent']
+    ]) {
+      box(0, y, -19.02, 50, h, 0.9, mat, { ...deco, b: 0.01, seg: 4 });
+      box(25.05, y, 0, 0.9, h, 38, mat, { ...deco, b: 0.01, seg: 4 });
     }
-    // ---------- derrick on the upper terrace, its boom carries a block over the pit
-    box(22.6, T2 - 0.03, -16.6, 1.6, 0.63, 1.6, 'dark', { b: 0.05, seg: 2 });
-    box(22.6, T2, -16.6, 0.7, 13, 0.7, 'trim', { b: 0.04, seg: 2 });
+    for (const x of [-20, -12.5, -3.5, 5, 13.5, 21]) sconce('x', -18.8, x, 11.2, 1);
+    for (const z of [-14, -5, 4, 13]) sconce('z', 24.83, z, 11.2, -1);
+    for (const [u, w] of [
+      [-14.6, 1.7],
+      [-12.8, 0.6]
+    ]) {
+      slash('x', -19.6, u, w, 3.2, T2, 17.1);
+      slash('z', 25.6, u + 6.6, w, 3.2, T2, 17.1);
+    }
+    // ---------- gantry crane over the upper terrace with a block on the hook. One pair of legs stands on a footing, the other on a cut block
     {
-      const a = V(22.6, T2 + 4.5, -16.6),
-        b = V(8, 21, -6),
-        L = a.distanceTo(b),
-        d = b.clone().sub(a),
-        c = a.clone().add(b).multiplyScalar(0.5);
-      box(c.x, c.y - 0.25, c.z, 0.5, 0.5, L, 'trim', { ...deco, b: 0.03, seg: 3, ry: Math.atan2(-d.x, -d.z), rx: Math.asin(d.y / L) });
-      box(8, 15.4, -6, 0.06, 5.4, 0.06, 'dark', { ...deco, b: 0.01, seg: 6 });
-      box(8, 13.4, -6, 2.4, 1.8, 1.8, 'stone', { ...deco, b: 0.05 });
-      for (const s of [-0.7, 0.7]) box(8 + s, 13.36, -6, 0.1, 1.9, 1.9, 'dark', { ...deco, b: 0.02, seg: 3 });
-      const g = new THREE.CylinderGeometry(0.03, 0.03, V(22.6, 19.3, -16.6).distanceTo(b), 5);
-      g.deleteAttribute('uv');
-      const e = V(22.6, 19.3, -16.6).sub(b);
-      add(xf(g, (22.6 + 8) / 2, (19.3 + 21) / 2, (-16.6 - 6) / 2, Math.atan2(e.x, e.z), Math.acos(e.y / e.length())), 'dark', deco);
+      const Y = 17,
+        Z = -16.1,
+        beam = (x, y, w, h, d, mat, o) => box(x, y, Z, w, h, d, mat, { ...deco, b: 0.04, seg: 2, ...o });
+      box(22.6, T2 - 0.03, -16.6, 1.6, 0.63, 1.6, 'dark', { b: 0.05, seg: 2 });
+      for (const [x, y, z, half] of [
+        [22.6, T2 + 0.6, -16.6, 0.55],
+        [6, T2 + 2.4, -15.6, 0.9]
+      ]) {
+        for (const s of [-1, 1]) {
+          const a = V(x, y - 0.06, z + s * half),
+            b = V(x, Y + 0.1, Z + s * 0.4),
+            L = a.distanceTo(b);
+          box(x, (a.y + b.y - L) / 2, (a.z + b.z) / 2, 0.6, L, 0.42, 'paint', { b: 0.03, seg: 1.6, rx: Math.atan2(b.z - a.z, b.y - a.y) });
+        }
+        beam(x, Y - 0.5, 0.9, 0.6, 1.9, 'paint');
+        box(x, y, z, 0.8, 0.3, half * 2 + 0.5, 'paint', { ...deco, b: 0.04, seg: 2 });
+      }
+      for (const s of [-0.62, 0.62]) {
+        box(14.3, Y, Z + s, 20.4, 1.3, 0.4, 'paint', { ...deco, b: 0.04, seg: 1.6 });
+        for (const y of [0, 1.22]) box(14.3, Y + y - 0.03, Z + s, 20.5, 0.14, 0.62, 'paint', { ...deco, b: 0.03, seg: 2.4 });
+        box(14.3, Y + 2.2, Z + s * 1.3, 20.2, 0.07, 0.07, 'trim', { ...deco, b: 0.01, seg: 4 });
+        for (let i = 0; i < 9; i++) box(4.3 + i * 2.5, Y + 1.2, Z + s * 1.3, 0.07, 1.05, 0.07, 'trim', { ...deco, b: 0.01, seg: 4 });
+      }
+      // trolley, hook and load
+      beam(14, Y + 1.1, 2, 1, 2.1, 'paint');
+      beam(14, Y - 0.75, 1.5, 0.8, 0.8, 'trim');
+      for (const s of [-0.5, 0.5]) beam(14 + s, 15.6, 0.06, 0.9, 0.06, 'dark', { b: 0.01, seg: 6 });
+      beam(14, 15.4, 1.9, 0.3, 0.4, 'trim');
+      beam(14, 13.4, 2.6, 1.8, 1.8, 'stone', { b: 0.05 });
+      for (const s of [-0.75, 0.75]) beam(14 + s, 13.36, 0.12, 1.9, 1.9, 'dark', { b: 0.02, seg: 3 });
     }
     // turquoise tool shed as a landmark
     box(-22.2, T2 - 0.03, -8, 3.2, 2.73, 4, 'paint', { b: 0.05, seg: 1 });
-    box(-22.2, T2 + 2.7, -8, 3.6, 0.2, 4.4, 'copper', { b: 0.03, seg: 2 });
+    box(-22.2, T2 + 2.7, -8, 3.6, 0.2, 4.4, 'paint', { b: 0.03, seg: 2 });
     box(-20.56, T2, -8, 0.1, 2.1, 1.3, 'dark', { ...deco, b: 0.02, seg: 3 });
     railing('z', 18.1, -13.6, -5, T2);
     railing('x', -14.1, 2, 8, T2);

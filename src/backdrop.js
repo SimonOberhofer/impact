@@ -80,53 +80,171 @@ const pyramid = (geos, x, z, w, y, h) => {
   g.computeVertexNormals();
   geos.push(g.translate(x, y + h / 2, z));
 };
-const merged = geos => mergeGeometries(geos.map(g => (g.deleteAttribute('uv'), g.index ? g.toNonIndexed() : g)));
-const LANDS = {
-  /** rocks that float above the clouds, with ruins on them */
-  islands() {
-    const r = rng(21),
-      geos = [];
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * 6.28 + r() * 0.2,
-        R = 95 + r() * 190,
-        s = 6 + r() * 17,
-        y = -22 + r() * 40 - s * 0.2,
-        cx = Math.cos(a) * R,
-        cz = Math.sin(a) * R;
-      const k = new THREE.IcosahedronGeometry(1, 3);
-      const p = k.attributes.position,
-        o = r() * 9;
-      for (let j = 0; j < p.count; j++) {
-        const v = V().fromBufferAttribute(p, j);
-        const n = Math.sin(v.x * 6 + o) * Math.sin(v.y * 5) * Math.sin(v.z * 6 + o) * 0.28;
-        v.multiplyScalar(1 + n);
+/** one mesh from many. Pieces may be tinted, which multiplies the colour the theme gives to the land; the rest stays as it is */
+const merged = geos => {
+  const list = geos.map(g => (g.deleteAttribute('uv'), g.index ? g.toNonIndexed() : g)),
+    some = list.some(g => g.attributes.color);
+  if (some) for (const g of list) if (!g.attributes.color) tint(g, [1, 1, 1]);
+  return mergeGeometries(list);
+};
+const tint = (g, rgb) => {
+  const n = g.attributes.position.count;
+  g.setAttribute(
+    'color',
+    new THREE.BufferAttribute(
+      new Float32Array(n * 3).map((_, i) => rgb[i % 3]),
+      3
+    )
+  );
+  return g;
+};
+/** ball with dents: v is a point on the unit sphere before `shape` puts it in its place */
+const lump = (n, shape) => {
+  const g = new THREE.IcosahedronGeometry(1, n),
+    p = g.attributes.position;
+  for (let j = 0; j < p.count; j++) p.setXYZ(j, ...shape(V().fromBufferAttribute(p, j)));
+  g.computeVertexNormals();
+  g.deleteAttribute('uv');
+  return g;
+};
+/** rocks that hang in the air all around, `dress(geos, x, y, z, size, random)` puts something on each */
+const floating = dress => {
+  const r = rng(21),
+    geos = [];
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * 6.28 + r() * 0.2,
+      R = 95 + r() * 190,
+      s = 6 + r() * 17,
+      y = -22 + r() * 40 - s * 0.2,
+      cx = Math.cos(a) * R,
+      cz = Math.sin(a) * R,
+      o = r() * 9;
+    geos.push(
+      lump(3, v => {
+        v.multiplyScalar(1 + Math.sin(v.x * 6 + o) * Math.sin(v.y * 5) * Math.sin(v.z * 6 + o) * 0.28);
         if (v.y > 0.18) v.y = 0.18 + (v.y - 0.18) * 0.12;
         const w = v.y < 0 ? 1 + v.y * 0.55 : 1;
-        p.setXYZ(j, cx + v.x * s * w, y + v.y * s * 1.7, cz + v.z * s * w);
-      }
-      k.computeVertexNormals();
-      k.deleteAttribute('uv');
-      geos.push(k);
-      const nT = 1 + Math.floor(r() * 4);
-      for (let q = 0; q < nT; q++) {
-        const h = s * (0.5 + r() * 1.6),
-          w = s * (0.06 + r() * 0.12),
-          c = new THREE.CylinderGeometry(w * 0.62, w, h, 6).toNonIndexed();
-        c.computeVertexNormals();
-        c.translate(cx + (r() - 0.5) * s, y + s * 0.2 + h / 2, cz + (r() - 0.5) * s);
-        c.deleteAttribute('uv');
-        geos.push(c);
-      }
-      if (r() > 0.55) {
-        const c = new THREE.TorusGeometry(s * 0.5, s * 0.05, 5, 20, Math.PI * (1 + r())).toNonIndexed();
-        c.rotateY(r() * 6);
-        c.translate(cx, y + s * 0.35, cz);
-        c.deleteAttribute('uv');
-        geos.push(c);
-      }
-    }
-    return merged(geos);
-  },
+        return [cx + v.x * s * w, y + v.y * s * 1.7, cz + v.z * s * w];
+      })
+    );
+    dress(geos, cx, y, cz, s, r);
+  }
+  return geos;
+};
+const ruins = (geos, cx, y, cz, s, r) => {
+  const nT = 1 + Math.floor(r() * 4);
+  for (let q = 0; q < nT; q++) {
+    const h = s * (0.5 + r() * 1.6),
+      w = s * (0.06 + r() * 0.12),
+      c = new THREE.CylinderGeometry(w * 0.62, w, h, 6).toNonIndexed();
+    c.computeVertexNormals();
+    geos.push(c.translate(cx + (r() - 0.5) * s, y + s * 0.2 + h / 2, cz + (r() - 0.5) * s));
+  }
+  if (r() > 0.55) {
+    const c = new THREE.TorusGeometry(s * 0.5, s * 0.05, 5, 20, Math.PI * (1 + r()));
+    geos.push(c.rotateY(r() * 6).translate(cx, y + s * 0.35, cz));
+  }
+};
+const garden = (geos, cx, y, cz, s, r) => {
+  const top = y + s * 0.32,
+    // everything on the island faces the map
+    turn = Math.atan2(-cx, -cz),
+    put = (g, x, h, z, rgb) =>
+      geos.push(
+        tint(
+          g
+            .translate(x * s, h * s, z * s)
+            .rotateY(turn)
+            .translate(cx, top, cz),
+          rgb
+        )
+      ),
+    white = [2.1, 2, 1.85],
+    red = [1.9, 0.28, 0.3],
+    x = 0.3 * (r() < 0.5 ? 1 : -1),
+    k = r();
+  // tree with a flat, wide crown
+  put(new THREE.CylinderGeometry(0.025 * s, 0.05 * s, 0.5 * s, 6), x, 0.2, 0, [0.7, 0.5, 0.45]);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4,
+      d = i ? 0.2 + 0.05 * (i % 3) : 0,
+      w = (0.24 - 0.02 * i) * s;
+    put(
+      lump(2, q => {
+        q.multiplyScalar(1 + Math.sin(q.x * 7 + i) * Math.sin(q.y * 8) * Math.sin(q.z * 7 + k * 9) * 0.45);
+        return [q.x * w, q.y * w * 0.6, q.z * w];
+      }),
+      x + Math.cos(a) * d,
+      0.56 - d * 0.5 + 0.03 * (i % 2),
+      Math.sin(a) * d,
+      red
+    );
+  }
+  // a gate, and a tower on every other island
+  for (const e of [-0.16, 0, 0.16]) put(new THREE.BoxGeometry(0.05 * s, 0.3 * s, 0.07 * s), -x + e, 0.1, 0.1, white);
+  put(new THREE.BoxGeometry(0.42 * s, 0.06 * s, 0.09 * s), -x, 0.27, 0.1, white);
+  if (k > 0.5) put(new THREE.BoxGeometry(0.1 * s, 0.8 * s, 0.1 * s), -x * 1.5, 0.3, -0.2, white);
+  // water that falls over the edge towards the map, down into the clouds
+  const h = top + 45,
+    w = (0.1 + 0.08 * k) * s,
+    fall = new THREE.PlaneGeometry(w, h, 1, 6),
+    p = fall.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const d = (h / 2 - p.getY(i)) / h;
+    p.setX(i, p.getX(i) * (1 + d * 0.5));
+    p.setZ(i, Math.sqrt(d) * s * 0.12);
+  }
+  put(fall.translate(0, -h / 2, 0), x * 0.2, -0.06, 0.9, [2.2, 2.5, 2.8]);
+};
+const towers = () => {
+  const geos = [];
+  around(90, 90, 330, 5, (x, z, r, R) => {
+    const w = 12 + r() * 14,
+      d = 12 + r() * 14,
+      top = 4 + (R / 5) * (0.35 + r());
+    block(geos, x, z, w, d, top);
+    if (r() < 0.6) block(geos, x, z, w * 0.6, d * 0.6, top + 5 + r() * 9);
+    if (r() < 0.25) block(geos, x, z, 0.7, 0.7, top + 24);
+  });
+  return geos;
+};
+/** ship-to-shore crane: four legs, a long boom over the quay and a container on the hook. Its foot is far below the clouds */
+const crane = (geos, x, z, turn, s) => {
+  const orange = [3.1, 1.05, 0.3],
+    put = (w, h, d, u, y, v, rgb = orange, rx = 0) =>
+      geos.push(
+        tint(
+          new THREE.BoxGeometry(w * s, h * s, d * s)
+            .rotateX(rx)
+            .translate(u * s, y * s, v * s)
+            .rotateY(turn)
+            .translate(x, 0, z),
+          rgb
+        )
+      );
+  for (const u of [-7, 7]) {
+    for (const v of [-7, 7]) put(1.6, 74, 1.6, u, -3, v);
+    put(1.2, 1.6, 15, u, 18, 0);
+    put(1, 1, 15, u, 30, 0);
+    put(1, 1, 18.6, u, 24, 0, orange, 0.7);
+    put(1.1, 15, 1.1, u * 0.45, 41, 2);
+    // the boom and the stays that hold it
+    put(1.3, 2.2, 66, u * 0.45, 34.5, 14);
+    put(0.5, 0.5, 31, u * 0.45, 41.8, 16.5, orange, 0.46);
+    put(0.5, 0.5, 22, u * 0.45, 41.6, -8, orange, -0.62);
+  }
+  for (const v of [-7, 7]) put(15, 1.6, 1.4, 0, 33, v);
+  put(8, 1, 1, 0, 48.4, 2);
+  for (const v of [-18, 0, 18, 30, 46]) put(7, 0.8, 0.8, 0, 35.2, v);
+  put(6, 4, 7, 0, 38, -9, [2.2, 2.2, 2.2]);
+  for (const u of [-1.6, 1.6]) put(0.22, 11, 0.22, u, 28.6, 33, [0.5, 0.5, 0.5]);
+  put(3, 3, 8, 0, 21.6, 33, [0.3, 1.1, 2.1]);
+};
+const LANDS = {
+  /** rocks that float above the clouds, with ruins on them */
+  islands: () => merged(floating(ruins)),
+  /** the same rocks with red trees, white gates and waterfalls */
+  gardens: () => merged(floating(garden)),
   mountains: () => range(130, 420, (k, b) => Math.sin(Math.min(1, k * 1.25) * 1.57) * (78 + b * 74)),
   /** dunes with flat-topped rocks */
   mesas() {
@@ -153,16 +271,17 @@ const LANDS = {
     return merged(geos);
   },
   /** towers, the taller the further away */
-  city() {
-    const geos = [];
-    around(90, 90, 330, 5, (x, z, r, R) => {
-      const w = 12 + r() * 14,
-        d = 12 + r() * 14,
-        top = 4 + (R / 5) * (0.35 + r());
-      block(geos, x, z, w, d, top);
-      if (r() < 0.6) block(geos, x, z, w * 0.6, d * 0.6, top + 5 + r() * 9);
-      if (r() < 0.25) block(geos, x, z, 0.7, 0.7, top + 24);
-    });
+  city: () => merged(towers()),
+  /** the city behind a quay with container cranes */
+  harbour() {
+    const geos = towers();
+    for (const [x, z, turn, s] of [
+      [92, 46, 2.5, 1.15],
+      [112, 2, 2.2, 1],
+      [-92, -46, -0.64, 1.15],
+      [-70, 88, 0.5, 1]
+    ])
+      crane(geos, x, z, turn, s);
     return merged(geos);
   },
   /** roofs of an old town with a few bell towers */
@@ -212,7 +331,12 @@ export class Backdrop {
     set(this.embers, T.ember);
     this.far.material.color.setRGB(...T.far);
     this.far.visible = !!T.land;
-    if (T.land) this.far.geometry = this.lands[T.land] ||= LANDS[T.land]();
+    if (!T.land) return;
+    const g = (this.far.geometry = this.lands[T.land] ||= LANDS[T.land]()),
+      m = this.far.material,
+      tinted = !!g.attributes.color;
+    if (m.vertexColors !== tinted) m.needsUpdate = true;
+    m.vertexColors = tinted;
   }
   /** the visible sky, and a scene with only the sky in it for reflections */
   addSky(scene) {

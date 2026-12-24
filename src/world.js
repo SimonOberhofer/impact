@@ -1,7 +1,7 @@
 // The map as you see and touch it: geometry, light, banners and launch pads.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildMap, MATS, themeOf } from './mapkit.js';
+import { buildMap, MATS, LIGHTS, themeOf } from './mapkit.js';
 import { MAPS, LIGHT, mapOf } from './maps/index.js';
 import { Surfaces, NOISE } from './surfaces.js';
 import { Backdrop } from './backdrop.js';
@@ -139,8 +139,8 @@ export class World {
       g.setAttribute('gi', new THREE.BufferAttribute(baked ? bytes.subarray(off * 3, (off + n) * 3) : new Uint8Array(n * 3).fill(120), 3, true));
       off += n;
       const mesh = new THREE.Mesh(g, this.mats[m]);
-      mesh.receiveShadow = m !== 'glow';
-      mesh.castShadow = m !== 'glow' && m !== 'rock' && !this.mats[m].transparent;
+      mesh.receiveShadow = !LIGHTS[m];
+      mesh.castShadow = !LIGHTS[m] && m !== 'rock' && !this.mats[m].transparent;
       // front faces cast it too: with back faces alone a thin line of sun runs along the ceiling of every room
       mesh.material.shadowSide = THREE.DoubleSide;
       mesh.matrixAutoUpdate = false;

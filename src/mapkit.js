@@ -4,8 +4,8 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { V } from './util.js';
 import { launchVel } from './physics.js';
 
-import { MATS } from './theme.js';
-export { MATS, themeOf } from './theme.js';
+import { MATS, LIGHTS } from './theme.js';
+export { MATS, LIGHTS, themeOf } from './theme.js';
 
 /** Cheap version of the sky shader for the bake. */
 export function skyColor(T, sun, d) {
@@ -268,7 +268,7 @@ export function makeKit(detail = 1) {
   const box = (x, y, z, w, h, d, mat, o = {}) => {
     const b = o.b ?? 0.05,
       g = xf(
-        (b > 0.01 && mat !== 'glow' ? chamferBox : plainBox)(w, h, d, b, (o.seg ?? 0.9) * detail),
+        (b > 0.01 && !LIGHTS[mat] ? chamferBox : plainBox)(w, h, d, b, (o.seg ?? 0.9) * detail),
         x,
         y + h / 2,
         z,
@@ -324,7 +324,7 @@ export function makeKit(detail = 1) {
     xf(g, x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0);
     add(g, mat, o);
   };
-  const glow = (x, y, z, w, h, d, o = {}) => box(x, y, z, w, h, d, 'glow', { solid: false, b: 0.008, seg: 3, ...o });
+  const glow = (x, y, z, w, h, d, { mat = 'glow', ...o } = {}) => box(x, y, z, w, h, d, mat, { solid: false, b: 0.008, seg: 3, ...o });
 
   /** a sheet of water people wade through, its surface at y. What is below it has to be built as well */
   const water = (x0, x1, z0, z1, y, { sym = true, seg = 1.4 } = {}) => {

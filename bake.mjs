@@ -1,5 +1,5 @@
 // node bake.mjs <map id> [rays]   bakes per-vertex sky light, one sun bounce and the light of all lamps into src/maps/<id>.bake.js
-import { buildMap, MATS, themeOf, skyColor } from './src/mapkit.js';
+import { buildMap, MATS, LIGHTS, themeOf, skyColor } from './src/mapkit.js';
 import { Collider } from './src/physics.js';
 import * as THREE from 'three';
 import { V } from './src/util.js';
@@ -16,10 +16,14 @@ const id = process.argv[2],
 let total = 0;
 for (const m of MATS) if (map.visual[m]) total += map.visual[m].attributes.position.count;
 console.log('verts', total, 'tris', map.collide.attributes.position.count / 3);
-/** lamps as points of light: every glowing piece, long ones in steps of about a metre. [place, area each] */
+/** lamps as points of light: every glowing piece, long ones in steps of about a metre. [place, area each, colour] */
 const lamps = [];
-{
-  const g = map.visual.glow,
+for (const m in LIGHTS) {
+  const g = map.visual[m],
+    // a third of the colour is taken out: what a coloured lamp lights up still keeps its own colour
+    rgb = T[LIGHTS[m]],
+    grey = (rgb[0] + rgb[1] + rgb[2]) / 3,
+    shine = rgb.map(c => (c + (grey - c) * 0.35) * T.lamps),
     box = new THREE.Box3(),
     size = V(),
     root = [],
@@ -51,14 +55,11 @@ const lamps = [];
     for (let i = 0; i < n; i++) {
       const c = b.getCenter(V());
       c.setComponent(k, b.min.getComponent(k) + (s[k] * (i + 0.5)) / n);
-      lamps.push([c, area]);
+      lamps.push([c, area, shine]);
     }
   }
 }
-// a third of the colour is taken out: what a coloured lamp lights up still keeps its own colour
-const grey = T.glowCol.reduce((a, b) => a + b) / 3,
-  LAMP = T.glowCol.map(c => (c + (grey - c) * 0.35) * T.lamps),
-  toLamp = V();
+const toLamp = V();
 const out = new Uint8Array(total * 3);
 let o = 0;
 const p = V(),
@@ -77,7 +78,7 @@ for (const m of MATS) {
     res = new Float32Array(cnt * 3),
     bad = new Uint8Array(cnt),
     cache = new Map();
-  if (m === 'glow') {
+  if (LIGHTS[m]) {
     o += cnt * 3;
     continue;
   }
@@ -145,7 +146,8 @@ for (const m of MATS) {
     res[i * 3 + 2] = B * k;
     if (bad[i]) continue;
     let E = 0;
-    for (const [c, area] of lamps) {
+    const lit = [0, 0, 0];
+    for (const [c, area, shine] of lamps) {
       const far = toLamp.subVectors(c, p).length(),
         cos = toLamp.dot(n) / far;
       if (far > 11 || cos <= 0) continue;
@@ -153,9 +155,9 @@ for (const m of MATS) {
       // the lamp itself is not solid, but the ceiling it hangs on is
       if (e < 0.002 || col.ray(p, toLamp.divideScalar(far), far - 0.08)) continue;
       E += e;
+      for (let k = 0; k < 3; k++) lit[k] += e * shine[k];
     }
-    E = E / (1 + E * 0.8);
-    for (let c = 0; c < 3; c++) res[i * 3 + c] += E * LAMP[c];
+    for (let k = 0; k < 3; k++) res[i * 3 + k] += lit[k] / (1 + E * 0.8);
   }
   const I = g.index.array; // fill vertices that sit inside other blocks from their neighbours
   for (let it = 0; it < 12; it++) {

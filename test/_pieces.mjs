@@ -63,7 +63,7 @@ export function piecesOf(id, def) {
       const b = g.boundingBox;
       note(b.getCenter(V()), b.getSize(V()).multiplyScalar(0.5).toArray(), none, mat, o, true, true);
     },
-    glow: (x, y, z, w, h, d, o = {}) => box(x, y, z, w, h, d, 'glow', { solid: false, ...o }),
+    glow: (x, y, z, w, h, d, { mat = 'glow', ...o } = {}) => box(x, y, z, w, h, d, mat, { solid: false, ...o }),
     cyl: (x, y, z, r0, r1, h, _, mat, o = {}) => note(V(x, y + h / 2, z), [Math.max(r0, r1), h / 2, Math.max(r0, r1)], turned(o), mat, o, true),
     ramp: (x0, z0, y0, x1, z1, y1, w, mat, o = {}) => {
       for (const s of o.sym === false ? [1] : [1, -1])
