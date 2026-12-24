@@ -1,6 +1,7 @@
 // Hit detection and shooting. The shooter decides what was hit, the host decides what it does.
 import { V, dirFrom, rnd } from '../util.js';
 import { WEAPONS, FLASHCOL, falloff } from '../weapons/data.js';
+import { surfaceOf } from '../theme.js';
 import { chestOf, headOf, raySeg, r3 } from './player.js';
 /** how hard a body is thrown by things that are not weapons */
 const FORCE = { melee: 13, slam: 9, strike: 9, grenade: 9, crate: 12 };
@@ -34,9 +35,23 @@ export const Combat = {
         const d = q.clone().sub(m).normalize(),
           hit = this.world.col.ray(q.clone().addScaledVector(d, -0.4), d, 0.8);
         if (hit && i < 8) this.fx.impact(hit.point, hit.normal, hit.mat, 0.7);
+        if (hit && i === 0 && !quiet) this.bulletHole(hit, 0.7, 16);
       }
       const c = raySeg(m, q.clone().sub(m).normalize(), cam, cam.clone().add(V(0, -0.3, 0)));
       if (i === 0 && c.dist < 1.6 && c.t > 3 && c.t < m.distanceTo(q)) this.sound.play('flyby', { vol: 0.7, pos: c.p });
+    });
+  },
+  /** the sound of a bullet in a wall, a moment after the shot, which would drown it. Inaudible further away than `far` */
+  bulletHole(wall, vol, far) {
+    const d = wall.point.distanceTo(this.R.camera.position);
+    this.sound.play('on' + surfaceOf(this.world.theme, wall.mat), {
+      pos: wall.point,
+      vol,
+      quiet: far,
+      ref: 10,
+      wet: 0.2,
+      delay: 0.045 + d / 500,
+      vary: 0.08
     });
   },
   /** first player, gadget or wall along a ray; magnet = degrees of bullet bend */
