@@ -365,7 +365,9 @@ async function boot() {
     const pad = input.padHit,
       by = pad ? pad[5] - pad[4] : 0;
     if (by) menu.loadout.step(by);
-    if (menu.loadout.quick && (I.loadout || pad?.[0] || pad?.[1])) menu.back();
+    if (!menu.loadout.quick || !(I.loadout || pad?.[0] || pad?.[1])) return;
+    if (I.loadout) menu.loadout.inspect(null); // the key leads back into the match from anywhere on the page
+    menu.back();
   };
   const step = (dt, vis) => {
     let I = input.poll();

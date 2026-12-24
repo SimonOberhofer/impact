@@ -21,7 +21,15 @@ ok((await js(() => NG.local.id)) === pri, 'and the 2 does not draw the second we
 await js(() => (NG.game.wait = 0));
 await run(p, 0.2, '', false);
 await press('Digit7');
-await js(() => document.querySelector('[data-id=r870]').click());
+await press('KeyE');
+await js(() => document.querySelector('.look[data-id=r870]').click());
+ok(
+  (await js(() => NG.S.kits[1].spe)) === spe && (await js(() => !document.getElementById('view').hidden)),
+  'a click on a weapon only shows it up close'
+);
+await press('Enter');
+ok((await js(() => NG.S.kits[1].spe)) === 'r870' && (await js(() => document.getElementById('view').hidden)), 'Enter equips it and leads back');
+await js(() => document.querySelector('.look[data-id=awm]').click());
 await press('Digit7');
 ok(
   (await gun()) === `${pri},${spe}` && /next life/.test(await p.textContent('#toast')),
@@ -36,6 +44,27 @@ await run(p, 5, 'if (i === 60) NG.input.edge.add("Space")', false);
 ok((await gun()) === `${pri},r870`, 'and it is there in the next life');
 const kept = await js(() => JSON.parse(localStorage.getItem('impact')));
 ok(kept.kit === 1 && kept.kits[1].spe === 'r870', 'the choice is stored');
+
+// ---------- every choice up close
+const odd = await js(() => {
+  const L = NG.menu.loadout,
+    out = [];
+  NG.menu.go('loadout');
+  for (const tab of document.querySelectorAll('#tabs [data-tab]')) {
+    L.open(+tab.dataset.tab);
+    for (const id of L.parts.flatMap(p => p.ids)) {
+      L.inspect(id);
+      const lines = [...document.querySelectorAll('#shB b')].map(b => b.textContent),
+        bars = [...document.querySelectorAll('#shB i')].map(i => +i.style.getPropertyValue('--v'));
+      const fine = NG.stage.gun.children.length === 1 && NG.stage.room.w > 0.05 && bars.every(v => v > 0 && v <= 1);
+      if (!lines.length || !fine || /NaN|undefined/.test(lines.join())) out.push(id + ' ' + lines);
+    }
+    L.inspect(null);
+  }
+  NG.menu.back();
+  return out;
+});
+ok(!odd.length, 'every weapon, streak and grenade has a model and figures ' + odd);
 
 // ---------- points
 const pts = await js(() => {

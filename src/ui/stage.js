@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { V, clamp, damp, rnd, smooth } from '../util.js';
 import { Avatar } from '../avatar.js';
+import { WEAPONS } from '../weapons/data.js';
 import { bare, weaponModel } from '../weapons/models.js';
+import { showpiece } from '../weapons/showpieces.js';
 import { kitOf } from '../game/loadout.js';
 import { $, font } from './dom.js';
 const UP = V(0, 1, 0),
@@ -24,18 +26,23 @@ export class Stage {
     Object.assign(this, { R, world, vm, cam, game, set, fx });
     this.soldiers = new Map();
     this.rack = new THREE.Group();
+    this.wall = backdrop();
+    this.rack.add(this.wall);
     R.vmScene.add(this.rack);
     this.t = this.gunT = 0;
+    this.close = false;
+    this.zoom = 1;
     this.look = { x: 0, y: 0 };
-    this.spin = { yaw: 0, pitch: 0, v: 0 };
+    this.spin = { yaw: 0, pitch: 0 };
     addEventListener('pointermove', e => {
       this.mx = e.clientX / innerWidth - 0.5;
       this.my = e.clientY / innerHeight - 0.5;
-      if (e.buttons & 1 && this.onGun && !e.target.closest('section')) {
+      if (e.buttons & 1 && this.onGun && !e.target.closest('section, button')) {
         this.spin.yaw += e.movementX * 0.008;
-        this.spin.pitch = clamp(this.spin.pitch + e.movementY * 0.005, -0.7, 0.7);
+        this.spin.pitch = clamp(this.spin.pitch + e.movementY * 0.005, -1.2, 1.2);
       }
     });
+    addEventListener('wheel', e => this.close && (this.zoom = clamp(this.zoom * Math.exp(-e.deltaY * 0.001), 0.7, 2.2)), { passive: true });
     this.mx = this.my = 0;
   }
   /** open ground with a clear view for the camera and as much of the map behind it as possible */
@@ -76,20 +83,32 @@ export class Stage {
     }
     this.mapId = this.world.def.id;
   }
-  /** weapon for the rack on the loadout screen */
+  /** a weapon, streak or piece of equipment for the rack on the loadout screen */
   show(id) {
     if (this.gunId === id) return;
     this.gunId = id;
-    this.rack.clear();
-    const m = weaponModel(id),
-      { group, len } = m;
-    bare(m);
-    group.position.sub(new THREE.Box3().setFromObject(group).getCenter(V()));
+    this.rack.remove(this.gun);
+    const gun = WEAPONS[id] && weaponModel(id),
+      model = gun ? gun.group : showpiece(id);
+    if (gun) bare(gun);
+    model.position.set(0, 0, 0);
+    const box = new THREE.Box3().setFromObject(model),
+      size = box.getSize(V());
+    model.position.sub(box.getCenter(V()));
     this.gun = new THREE.Group();
-    this.gun.add(group);
-    this.gun.userData.len = len;
+    this.gun.add(model);
+    // how much room it takes while it turns, and the side it shows first: weapons theirs, everything else its corner
+    this.room = gun ? { w: size.z, h: size.y } : { w: Math.hypot(size.x, size.z), h: size.y + Math.min(size.x, size.z) * 0.35 };
+    this.side = gun ? 1.35 : 0.65;
     this.rack.add(this.gun);
     this.gunT = 0;
+    this.spin.yaw = this.spin.pitch = 0;
+  }
+  /** up close in front of a dark wall, or on the rack beside the cards */
+  near(on) {
+    this.close = on;
+    this.zoom = 1;
+    this.spin.yaw = this.spin.pitch = 0;
   }
   clear() {
     for (const a of this.soldiers.values()) a.dispose();
@@ -183,12 +202,18 @@ export class Stage {
       if (c.name) overlay.label(p.clone().add(V(0, 2.12, 0)), c.name, font(700, 15), column + 8);
     });
   }
-  /** weapon on the rack, also usable on top of a running match */
+  /** what is on the rack, also usable on top of a running match */
   rackUp(dt, on) {
-    this.onGun = on;
+    const panel = $('show').getBoundingClientRect(),
+      W = innerWidth,
+      H = innerHeight;
+    this.onGun = on = on && panel.width > 0;
     this.rack.visible = on;
-    if (!on || !this.gun) return;
-    const { R, cam, gun } = this;
+    if (!on || !this.gun) {
+      this.at = null;
+      return;
+    }
+    const { R, cam, gun, room, close: near } = this;
     this.gunT += dt;
     R.vmVisible = true;
     this.vm.root.visible = false;
@@ -198,21 +223,47 @@ export class Stage {
       R.vmCamera.updateProjectionMatrix();
     }
     this.rack.quaternion.copy(cam.quaternion);
-    const k = smooth(this.gunT / 0.3),
-      wide = innerWidth / innerHeight,
-      len = gun.userData.len;
-    // in the middle of what the panel below leaves free; half the picture is `half` high at this distance
+    // the parts of the screen that are free for it, in pixels: beside the panel and above it. It takes the one where it gets bigger
     const far = 1.25,
-      half = far * Math.tan((20 * Math.PI) / 180),
-      y = half * (1 - (1.1 * $('show').offsetTop) / innerHeight);
-    gun.position.set(innerWidth > 900 ? 0.215 * wide : 9, y + (1 - k) * 0.1, -far);
-    gun.scale.setScalar(Math.min(1.1, (0.5 * Math.min(1, wide / 1.7)) / len) * (0.86 + 0.14 * k));
+      px = (2 * far * Math.tan((20 * Math.PI) / 180)) / H,
+      fit = (l, r, t, b) => ({ x: (l + r) / 2, y: (t + b) / 2, s: Math.min(((r - l) * 0.9) / room.w, ((b - t) * 0.84) / room.h) }),
+      over = near ? fit(W * 0.04, W * 0.96, H * 0.17, panel.top) : fit(W * 0.57, W * 0.98, 0, panel.top),
+      beside = near && panel.left > W * 0.3 ? fit(W * 0.04, panel.left, H * 0.17, H * 0.86) : over,
+      best = beside.s > over.s ? beside : over,
+      goal = { x: (best.x - W / 2) * px, y: (H / 2 - best.y) * px, s: best.s * px * (near ? this.zoom : 1), wall: near ? 1 : 0 };
+    this.at ||= { ...goal };
+    for (const k in goal) this.at[k] = damp(this.at[k], goal[k], 14, dt);
+    const k = smooth(this.gunT / 0.3);
+    gun.position.set(this.at.x, this.at.y + (1 - k) * 0.1, -far);
+    gun.scale.setScalar(this.at.s * (0.86 + 0.14 * k));
     gun.rotation.set(
       0.1 + this.spin.pitch + Math.sin(this.gunT * 0.6) * 0.04,
-      1.35 - (1 - k) * 0.8 + this.spin.yaw + Math.sin(this.gunT * 0.35) * 0.35,
+      this.side - (1 - k) * 0.8 + this.spin.yaw + Math.sin(this.gunT * 0.35) * 0.35,
       0
     );
-    this.vm.sun.position.copy(this.world.sun);
-    this.vm.sun.intensity = 6;
+    this.wall.visible = this.at.wall > 0.01;
+    this.wall.material.opacity = this.at.wall;
+    this.wall.scale.set(8 * Math.max(1, W / H), 8, 1);
+    // lit from above the left shoulder, on every map alike
+    this.vm.sun.position.set(-0.7, 1.1, 1.2).applyQuaternion(cam.quaternion);
+    this.vm.sun.intensity = 5;
   }
+}
+/** the wall behind something up close: a little light in the middle, almost black at the edges */
+function backdrop() {
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d');
+  c.width = c.height = 128;
+  const g = x.createRadialGradient(60, 58, 0, 64, 64, 90);
+  g.addColorStop(0, '#3a3e45');
+  g.addColorStop(0.55, '#1a1c20');
+  g.addColorStop(1, '#0b0b0c');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+  m.position.z = -5;
+  m.visible = false;
+  return m;
 }

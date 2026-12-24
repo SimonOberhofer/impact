@@ -1251,13 +1251,12 @@ h2 {
   opacity: 1;
   visibility: visible;
 }
+.rw.on .rd:has(> .btn:only-child) {
+  height: 7vh;
+}
 #menu .rd p {
   color: #3c4046;
   flex: 1;
-}
-#menu .rd p:not(#stat) {
-  font-size: 1.2em;
-  font-weight: 600;
 }
 #menu .rd :is(.btn, input) {
   font-size: 1.125em;
@@ -1674,22 +1673,25 @@ input:not([type='range'], [type='checkbox']):focus {
   cursor: default;
 }
 
-/* loadout: five to switch between, what is in the chosen one below */
+/* loadout: five to switch between, a tab for every kind of thing, and the cards of the open one below */
 #menu #loadout {
   width: min(52vw, 1000px);
+  padding-bottom: 3vh;
 }
 #menu #loadout:not([hidden]) {
   display: flex;
   flex-direction: column;
 }
-#kits {
+#kits,
+#tabs {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
 }
 #kits button {
-  padding: 8px 13px 7px 12px;
+  padding: 7px 13px 6px 12px;
   text-align: left;
   background: rgba(245, 246, 247, 0.1);
   clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
@@ -1720,52 +1722,196 @@ input:not([type='range'], [type='checkbox']):focus {
 }
 #kits em {
   display: grid;
-  grid-template-columns: 1fr 1fr repeat(3, min(16px, 1.05vw));
-  gap: 4px;
-  align-items: center;
-  height: 26px;
-  margin-top: 5px;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  height: min(26px, 3.6vh);
+  margin-top: 4px;
 }
 #kits img {
   width: 100%;
-  height: 26px;
+  height: 100%;
   object-fit: contain;
-}
-#kits .ic {
-  width: 100%;
-  height: 16px;
 }
 #kits .on img {
   filter: invert(1);
 }
+/* headings that open: the line below fills up under the open one */
+#tabs {
+  margin-top: min(20px, 2.4vh);
+  gap: 0;
+}
+#tabs button {
+  position: relative;
+  padding: 0 14px 9px 2px;
+  text-align: left;
+  color: var(--grey);
+  border-bottom: 2px solid var(--line);
+}
+#tabs button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 5px;
+  background: var(--white);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s var(--slam);
+}
+#tabs .on::after {
+  transform: none;
+}
+#tabs button:hover,
+#tabs .on {
+  color: var(--white);
+}
+#tabs b {
+  display: block;
+  font-size: clamp(17px, min(1.9vw, 3.6vh), 34px);
+  line-height: 1.15;
+  font-weight: 900;
+  font-stretch: 70%;
+  text-transform: uppercase;
+  transition: font-stretch 0.2s var(--slam);
+}
+#tabs .on b {
+  font-stretch: 100%;
+}
+#tabs span {
+  display: block;
+  font-size: clamp(11px, 0.95vw, 15px);
+  line-height: 1.3;
+  color: var(--grey);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 #load {
   flex: 1 1 0;
-  min-height: 340px;
-  max-height: 64vh;
+  min-height: 190px;
+  margin-top: min(14px, 1.6vh);
   display: flex;
   flex-direction: column;
+  gap: min(12px, 1.4vh);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
 }
 #menu #load h2 {
-  margin: min(16px, 1.7vh) 0 min(7px, 0.8vh);
+  margin: 0 0 min(6px, 0.7vh);
 }
+/* lines of equal height across all parts. They share the room there is; once there are too many of them, the list scrolls */
 .part {
-  /* the heading, then lines of equal height across all parts */
-  flex: calc(3 * var(--rows)) 1 calc(24px + min(16px, 1.7vh));
-  min-height: 0;
+  flex: var(--rows) 0 auto;
+  max-height: calc(var(--rows) * 26vh);
   display: flex;
   flex-direction: column;
 }
-/* the streaks of all tiers side by side, each column from the first choice down */
-.tiers {
-  flex: 3.4 1 calc(24px + min(16px, 1.7vh));
-  min-height: 0;
+.lg {
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: minmax(max(62px, 9vh), 1fr);
   gap: 6px;
 }
-#loadout .acts {
+.card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  background: rgba(245, 246, 247, 0.1);
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--white);
+  clip-path: inset(100% 0 0);
+  transition: clip-path 0.2s var(--slam);
+}
+.card:hover::before {
+  clip-path: inset(calc(100% - 4px) 0 0);
+}
+.card.on::before {
+  clip-path: inset(0);
+}
+.card.on {
+  color: var(--black);
+}
+.look {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  margin-top: 16px;
+  padding: 8px 12px 6px 14px;
+  gap: 4px;
+  cursor: zoom-in;
+}
+.look:focus-visible {
+  outline-offset: -4px;
+}
+.card.on :focus-visible {
+  outline-color: var(--black);
+}
+.look span {
+  align-self: stretch;
+  padding-left: 4px;
+  text-align: left;
+  font-size: clamp(12px, 1.05vw, 18px);
+  line-height: 1.25;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.look img,
+.look .ic {
+  flex: 1 1 0;
+  width: 84%;
+  min-height: 0;
+  object-fit: contain;
+  transition: transform 0.2s var(--slam);
+}
+.look .ic {
+  max-height: 64px;
+  margin: auto 0;
+}
+.card:hover :is(img, .ic) {
+  transform: scale(1.08) rotate(-3deg);
+}
+.card.on img {
+  filter: invert(1);
+}
+/* the short way past the close look, and the mark of what is equipped already */
+.eq {
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  padding: 0 8px;
+  font-size: clamp(11px, 0.9vw, 15px);
+  line-height: 1.5;
+  font-weight: 800;
+  font-style: normal;
+}
+button.eq {
+  background: var(--white);
+  color: var(--black);
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  opacity: 0;
+}
+.card:hover button.eq,
+.card:focus-within button.eq {
+  opacity: 1;
+}
+button.eq:hover {
+  background: var(--black);
+  color: var(--white);
+}
+#loadout .acts {
+  flex: none;
+  align-items: center;
+  margin-top: min(16px, 1.8vh);
 }
 #loadout .acts label {
   margin-left: 14px;
@@ -1779,91 +1925,46 @@ input:not([type='range'], [type='checkbox']):focus {
   font-size: 15px;
   line-height: 1.3;
 }
-.lg {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  gap: 6px;
-}
-.lg button {
-  position: relative;
-  isolation: isolate;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: min(8px, 0.8vh);
-  background: rgba(245, 246, 247, 0.1);
-  font-size: clamp(10.5px, 0.95vw, 15px);
-  line-height: 1.2;
-  font-weight: 700;
-  white-space: nowrap;
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-}
-.tiers .lg {
-  gap: 4px;
-}
-.tiers .lg button {
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 10px;
-  padding-left: 16px;
-}
-.lg .ic {
-  width: min(24px, 2.8vh);
-  height: min(24px, 2.8vh);
-}
 #kit .ic {
   width: 5vh;
   height: 5vh;
 }
-.lg button::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--white);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 0.2s var(--slam);
+/* up close: the thing has the screen to itself, its name is the headline */
+body.near #shade {
+  display: none;
 }
-.lg button:hover::before {
-  transform: scaleY(0.12);
+#view .btn.pri::before {
+  background: #5a6068;
 }
-.lg .on::before,
-.lg .on:hover::before {
-  transform: none;
+#view {
+  position: fixed;
+  left: 3.4vw;
+  bottom: 5vh;
+  margin: 0;
+  align-items: center;
 }
-.lg .on {
-  color: var(--black);
+#view output {
+  min-width: 4em;
+  text-align: center;
+  font-weight: 700;
 }
-.lg img {
-  flex: 0 1 auto;
-  width: 78%;
-  min-height: 0;
-  object-fit: contain;
-  transition: transform 0.2s var(--slam);
+#view [data-by] {
+  padding-inline: 18px;
 }
-.lg button:hover img {
-  transform: scale(1.12) rotate(-4deg);
-}
-.lg .on img {
-  filter: invert(1);
+#view [data-by='-1'] {
+  margin-left: 26px;
 }
 #show {
   position: fixed;
   right: 4vw;
   bottom: 5vh;
-  width: min(440px, 40vw);
-  padding: 20px 26px 24px;
+  width: min(440px, 38vw);
+  padding: min(20px, 2.4vh) 26px min(24px, 2.8vh);
   background: var(--panel);
   clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
 }
 #shN {
-  font-size: clamp(28px, 3vw, 46px);
+  font-size: clamp(26px, 2.8vw, 46px);
   line-height: 1.05;
   font-weight: 900;
   font-stretch: 108%;
@@ -1877,21 +1978,60 @@ input:not([type='range'], [type='checkbox']):focus {
     font-stretch: 50%;
   }
 }
+body.near #show {
+  width: min(520px, 38vw);
+}
+body.near #shN {
+  display: none;
+}
 #shD {
-  margin: 6px 0 14px;
+  margin: 6px 0 min(14px, 1.8vh);
 }
 #shB {
   display: grid;
-  grid-template-columns: auto 1fr 1.6em;
-  gap: 6px 14px;
+  grid-template-columns: auto 1fr auto;
+  gap: min(6px, 0.8vh) 14px;
   align-items: center;
-  font-size: 15px;
+  font-size: clamp(14px, 1.7vh, 18px);
 }
-#shB i {
+#shB b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#shB i,
+#shC::before {
   height: 8px;
   background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--v, 0)) 100% no-repeat rgba(245, 246, 247, 0.16);
   transform: skewX(-14deg);
   transition: background-size 0.3s var(--slam);
+}
+#shB i {
+  position: relative;
+}
+/* where the equipped one stands */
+#shB .vs::after,
+#shC::before {
+  content: '';
+  position: absolute;
+  left: calc(100% * var(--own));
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  margin-left: -1px;
+  background: var(--grey);
+  outline: 1px solid var(--black);
+}
+#menu #shC {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--grey);
+}
+#shC::before {
+  position: static;
+  display: inline-block;
+  height: 12px;
+  margin: 0 8px 0 2px;
+  vertical-align: -1px;
 }
 
 /* settings and controls */
@@ -2180,8 +2320,15 @@ select {
     flex: 1;
     margin: 0;
   }
-  #show {
+  body:not(.near) #show {
     display: none;
+  }
+  /* up close: headline, picture, figures, buttons, one below the other */
+  body.near #show {
+    left: 3.4vw;
+    bottom: calc(5vh + 58px);
+    width: 93vw;
+    padding-block: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

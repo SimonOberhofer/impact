@@ -124,6 +124,7 @@
       </section>
       <section id="loadout" hidden>
         <div id="kits"></div>
+        <nav id="tabs"></nav>
         <div id="load"></div>
         <div class="acts">
           <button class="btn pri" data-back>Done</button><label for="kitN">Name</label><input id="kitN" autocomplete="off" spellcheck="false" />
@@ -147,11 +148,17 @@
         <p id="keyT" role="status"></p>
         <div class="acts"><button class="btn pri" data-back>Done</button><button id="bKeys" class="btn">Reset all</button></div>
       </section>
+      <div id="view" class="acts" hidden>
+        <button id="vEq" class="btn pri"></button><button id="vBack" class="btn">Back</button
+        ><button class="btn" data-by="-1" aria-label="Previous">Q</button><output id="vN"></output
+        ><button class="btn" data-by="1" aria-label="Next">E</button>
+      </div>
       <aside id="show" hidden>
         <p id="shT"></p>
         <h3 id="shN"></h3>
         <p id="shD"></p>
         <div id="shB"></div>
+        <p id="shC"></p>
       </aside>
     </main>
     <div id="board" hidden></div>

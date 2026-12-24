@@ -1,19 +1,33 @@
 // Loadouts: what they are made of, and the five a player has at hand.
-import { DEFAULT_LOADOUT, PRIMARY, SPECIAL, STREAKS, TIERS, WEAPONS } from '../weapons/data.js';
+import { ABILITIES, DEFAULT_LOADOUT, HEAVY, PRIMARY, SPECIAL, STREAKS, TIERS, WEAPONS } from '../weapons/data.js';
 import { pick } from '../util.js';
 
-/** The parts of a loadout in the order of the menu: key in every message and setting, heading, what there is to choose from
-    and where that is described. A new part is one more line here; menu, storage, network and bots go through this list. */
+/** The parts of a loadout in the order of the menu: key in every message and setting, the tab it is on, heading, what there is to
+    choose from and where that is described. A new part is one more line here; menu, storage, network and bots go through this list. */
 export const PARTS = [
-  { key: 'pri', name: 'Primary', ids: PRIMARY, info: WEAPONS },
-  { key: 'spe', name: 'Special', ids: SPECIAL, info: WEAPONS },
+  { key: 'pri', tab: 'Primary', name: 'Primary', ids: PRIMARY, info: WEAPONS },
+  { key: 'spe', tab: 'Special', name: 'Special', ids: SPECIAL, info: WEAPONS },
   ...TIERS.map((kills, i) => ({
     key: 's' + (i + 1),
+    tab: 'Streaks',
     name: `${kills} Kills`,
     ids: Object.keys(STREAKS).filter(id => STREAKS[id].tier === i),
     info: STREAKS,
     streak: true
   }))
+];
+/** what nobody has to choose: only to look at, on a tab of its own */
+export const EXTRAS = [
+  {
+    tab: 'Equipment',
+    name: 'Always with you',
+    ids: ['knife', 'grenade'],
+    info: {
+      ...WEAPONS,
+      grenade: { ...ABILITIES.grenade, type: 'Explosive', desc: 'Stays in your hand as long as you hold the key, flies when you let go.' }
+    }
+  },
+  { tab: 'Equipment', name: 'Found in a match', ids: [HEAVY], info: WEAPONS }
 ];
 /** what everybody starts with */
 const KITS = [
