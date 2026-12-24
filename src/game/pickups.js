@@ -8,7 +8,7 @@ import { r3 } from './player.js';
 export const Pickups = {
   dropSpot(p) {
     const h = p.y > -1 && this.world.col.ray(p.clone().add(V(0, 0.6, 0)), V(0, -1, 0), 14);
-    if (h && h.normal.y > 0.5 && h.point.y > -0.5) return h.point;
+    if (h && h.normal.y > 0.5 && h.point.y > -0.9) return h.point;
     const n = this.nav.near(p);
     return n ? V(n.x, n.y, n.z) : V(0, 3.6, 0);
   },
@@ -40,7 +40,7 @@ export const Pickups = {
       m.rotation.z = 0.3;
     } else m = this.pickMesh[e.y].clone();
     g.add(m);
-    g.position.set(...e.p);
+    g.position.copy(this.world.afloat(V(...e.p)));
     this.world.scene.add(g);
     this.picks.set(e.i, { i: e.i, y: e.y, p: V(...e.p), m: g, in: m, t: rnd(5), ask: 0, by: e.b, fall: e.f || 0 });
   },

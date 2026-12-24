@@ -20,6 +20,14 @@ export const Combat = {
     if (e.w !== 'fall') this.fx.death(chestOf(s), this.rgb(who), e.c, dir);
     av?.shatter(dir, WEAPONS[e.w]?.force ?? FORCE[e.w] ?? 4, this.world.col, e.c, this.fx);
   },
+  /** a bullet from a ends at b, in a wall or in nothing; water on the way swallows it. heard: volume and reach of the sound, if there is to be one */
+  struck(a, b, wall, size, heard) {
+    const wet = this.world.col.dip(a, b);
+    if (wet) this.fx.splash(wet, 0.45 * size);
+    else if (wall) this.fx.impact(wall.point, wall.normal, wall.mat, size);
+    else return;
+    if (heard) this.bulletHole(wet || wall.point, wet ? 'water' : surfaceOf(this.world.theme, wall.mat), ...heard);
+  },
   /** flash, tracers, impacts and sound of a shot from the muzzle m */
   shotFx(m, e, quiet) {
     const w = WEAPONS[e.w];
@@ -31,28 +39,19 @@ export const Combat = {
     e.h.forEach((h, i) => {
       const q = V(h[0], h[1], h[2]);
       if (i < 8) this.fx.tracer(m, q, w.tracer);
-      if (h[3] >= 0) {
+      if (i < 8) {
         const d = q.clone().sub(m).normalize(),
-          hit = this.world.col.ray(q.clone().addScaledVector(d, -0.4), d, 0.8);
-        if (hit && i < 8) this.fx.impact(hit.point, hit.normal, hit.mat, 0.7);
-        if (hit && i === 0 && !quiet) this.bulletHole(hit, 0.7, 16);
+          hit = h[3] >= 0 && this.world.col.ray(q.clone().addScaledVector(d, -0.4), d, 0.8);
+        this.struck(m, q, hit, 0.7, i === 0 && !quiet && [0.7, 16]);
       }
       const c = raySeg(m, q.clone().sub(m).normalize(), cam, cam.clone().add(V(0, -0.3, 0)));
       if (i === 0 && c.dist < 1.6 && c.t > 3 && c.t < m.distanceTo(q)) this.sound.play('flyby', { vol: 0.7, pos: c.p });
     });
   },
-  /** the sound of a bullet in a wall, a moment after the shot, which would drown it. Inaudible further away than `far` */
-  bulletHole(wall, vol, far) {
-    const d = wall.point.distanceTo(this.R.camera.position);
-    this.sound.play('on' + surfaceOf(this.world.theme, wall.mat), {
-      pos: wall.point,
-      vol,
-      quiet: far,
-      ref: 10,
-      wet: 0.2,
-      delay: 0.045 + d / 500,
-      vary: 0.08
-    });
+  /** the sound of a bullet that ends at p, a moment after the shot, which would drown it. Inaudible further away than `far` */
+  bulletHole(p, ground, vol, far) {
+    const d = p.distanceTo(this.R.camera.position);
+    this.sound.play('on' + ground, { pos: p, vol, quiet: far, ref: 10, wet: 0.2, delay: 0.045 + d / 500, vary: 0.08 });
   },
   /** first player, gadget or wall along a ray; magnet = degrees of bullet bend */
   scan(from, o, d, w, magnet = 0, max = 200) {

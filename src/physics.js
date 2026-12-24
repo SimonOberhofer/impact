@@ -9,12 +9,30 @@ const ray = new THREE.Ray(),
   cp = V(),
   d = V();
 export class Collider {
-  constructor(geometry) {
-    this.set(geometry);
+  constructor(geometry, map) {
+    this.set(geometry, map);
   }
-  set(geometry) {
+  /** bars: a second geometry that stops only bodies, not rays. waters: see `water` in mapkit.js */
+  set(geometry, { bars, waters = [] } = {}) {
     this.geo = geometry;
     this.bvh = new MeshBVH(geometry, { maxLeafSize: 6 });
+    this.solids = [this.bvh];
+    if (bars) this.solids.push(new MeshBVH(bars, { maxLeafSize: 6 }));
+    this.waters = waters;
+  }
+  /** how deep under water this point is, 0 outside of it */
+  depth(p) {
+    for (const w of this.waters) if (p.y < w.y && p.y > w.y - 3 && p.x > w.x0 && p.x < w.x1 && p.z > w.z0 && p.z < w.z1) return w.y - p.y;
+    return 0;
+  }
+  /** where the way from a to b breaks the surface of water, or null */
+  dip(a, b) {
+    for (const w of this.waters) {
+      if (a.y <= w.y || b.y >= w.y) continue;
+      const p = a.clone().lerp(b, (a.y - w.y) / (a.y - b.y));
+      if (p.x > w.x0 && p.x < w.x1 && p.z > w.z0 && p.z < w.z1) return p;
+    }
+    return null;
   }
   ray(o, dir, max = 200) {
     ray.origin.copy(o);
@@ -51,7 +69,7 @@ export class Collider {
     box.expandByPoint(seg.end);
     box.min.addScalar(-r);
     box.max.addScalar(r);
-    this.bvh.shapecast({
+    const push = {
       intersectsBounds: b => b.intersectsBox(box),
       intersectsTriangle: tri => {
         const dist = tri.closestPointToSegment(seg, tp, cp);
@@ -78,7 +96,8 @@ export class Collider {
           }
         }
       }
-    });
+    };
+    for (const b of this.solids) b.shapecast(push);
     pos.set(seg.start.x, seg.start.y - r, seg.start.z);
     return out;
   }
@@ -93,6 +112,8 @@ const MOVE = { walk: 5.8, sprint: 8.3, crouch: 3.4, ads: 4, jump: 7.5, jump2: 7.
 const FEET = { side: 0.88, back: 0.88, start: 66, stop: 62, turn: 34 };
 /** a slide: speed gained at the start and its limits, seconds, friction and what a slope adds or takes */
 const SLIDE = { boost: 1.2, min: 10.3, max: 11.8, time: 1.05, rub: 5, slope: 16 };
+/** water up to this many metres above the feet slows down more and more, by this share at most; from `swim` on nobody slides in it */
+const WADE = { deep: 0.6, slow: 0.2, swim: 0.3 };
 /** a jump at an edge of this height above the feet gets the lift it lacks; `over` is the room left above it, `pull` how many seconds it draws ahead */
 const EDGE = { min: 0.25, max: 1.75, over: 0.22, pull: 0.4, again: 0.5 };
 /** share of the walking speed in the direction of the keys */
@@ -139,6 +160,7 @@ export class Mover {
     this.pullT = 0; // seconds left of being drawn over an edge
     this.edgeCd = 0;
     this.airT = 0;
+    this.depth = 0;
     this.ev = [];
     this.wishX = this.wishZ = 0;
     this.speedMul = 1;
@@ -234,6 +256,9 @@ export class Mover {
     this.wishZ = wz;
     const moving = wl > 0.1,
       hs = Math.hypot(v.x, v.z);
+    const dry = this.depth <= 0;
+    this.depth = w.depth(p);
+    if (dry && this.depth > 0 && v.y < -3) this.ev.push('splash');
     this.slideCd -= dt;
     this.edgeCd -= dt;
     this.jumpBuf -= dt;
@@ -241,7 +266,15 @@ export class Mover {
     this.sprinting = inp.sprint && inp.z < -0.3 && moving && !inp.ads && !this.sliding && this.crouch < 0.5;
 
     // slide
-    if (this.grounded && inp.crouch && !this.sliding && this.slideCd <= 0 && hs > 6.6 && (inp.crouchEdge || this.airT > 0.2 || this.wantSlide)) {
+    if (
+      this.grounded &&
+      inp.crouch &&
+      !this.sliding &&
+      this.slideCd <= 0 &&
+      this.depth < WADE.swim &&
+      hs > 6.6 &&
+      (inp.crouchEdge || this.airT > 0.2 || this.wantSlide)
+    ) {
       const s = clamp(hs + SLIDE.boost, SLIDE.min, SLIDE.max) / hs;
       v.x *= s;
       v.z *= s;
@@ -252,7 +285,7 @@ export class Mover {
     this.wantSlide = !this.grounded && inp.crouch;
     if (this.sliding) {
       this.slideT += dt;
-      if (!inp.crouch || hs < 4.4 || this.slideT > SLIDE.time) {
+      if (!inp.crouch || hs < 4.4 || this.depth > WADE.swim || this.slideT > SLIDE.time) {
         this.sliding = false;
         this.slideCd = 0.45;
       }
@@ -265,7 +298,10 @@ export class Mover {
     }
     this.crouch = clamp(this.crouch + (ct ? 1 : -1) * dt * 7, 0, 1);
 
-    const sp = (this.sprinting ? MOVE.sprint : this.crouch > 0.6 && this.grounded ? MOVE.crouch : inp.ads ? MOVE.ads : MOVE.walk) * this.speedMul;
+    const sp =
+      (this.sprinting ? MOVE.sprint : this.crouch > 0.6 && this.grounded ? MOVE.crouch : inp.ads ? MOVE.ads : MOVE.walk) *
+      this.speedMul *
+      (1 - WADE.slow * Math.min(1, this.depth / WADE.deep));
     if (this.grounded) {
       if (this.sliding) {
         const n = this.res.n,

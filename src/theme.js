@@ -126,6 +126,8 @@ const THEME = {
   sea: { lo: [0.35, 0.37, 0.4], hi: [0.9, 0.9, 0.92] },
   fog: { col: [0.62, 0.64, 0.67], density: 0.004 },
   glowCol: [3.2, 3.2, 3.2],
+  /** opacity of water */
+  clear: 0.78,
   /** how much light the lamps throw on their surroundings, only for the bake */
   lamps: 1,
   bannerCol: [0.45, 0.45, 0.46],

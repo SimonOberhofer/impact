@@ -44,6 +44,9 @@ const FEEL = {
     this.vm.sRot.kick(-60 * q, 0, rnd(-20, 20) * q);
     if (q > 0.5) this.input.rumble(0.4 * q, 0.2, 90);
   },
+  splash(mv) {
+    this.G.plunge(mv.pos);
+  },
   slide() {
     this.slideS?.stop();
     this.slideS = this.sound.play('slide', { vol: 0.8 });

@@ -197,7 +197,7 @@ export default {
     // ---------- stairs: atrium to bridge, side room to the upper floor
     ramp(8.7, 4.6, 0, 1.3, 4.6, UP, 2.1, 'stone');
     ramp(22.6, 2.2, 0, 22.6, -5.8, UP, 2.4, 'stone');
-    // ---------- roof: one skylight per room
+    // ---------- roof: open but for the bars, so that airstrikes and supply drops find their way in
     for (const [x0, x1] of [
       [-24.4, -9],
       [-9, 9],
@@ -208,7 +208,7 @@ export default {
         [-6, 6],
         [6, 17.4]
       ]) {
-        const e = 2.4,
+        const e = 1.3,
           o = { ...C, seg: 1.6 };
         flat(x0, x1, z0, z0 + e, TOP + 0.5, 0.5, 'stone', o);
         flat(x0, x1, z1 - e, z1, TOP + 0.5, 0.5, 'stone', o);
@@ -216,7 +216,14 @@ export default {
         flat(x1 - e, x1, z0 + e, z1 - e, TOP + 0.5, 0.5, 'stone', o);
         const n = Math.ceil((x1 - x0 - 2 * e) / 0.7);
         for (let i = 1; i < n; i++)
-          box(x0 + e + ((x1 - x0 - 2 * e) * i) / n, TOP + 0.12, (z0 + z1) / 2, 0.1, 0.3, z1 - z0 - 2 * e, 'copper', { ...C, b: 0.01, seg: 8 });
+          box(x0 + e + ((x1 - x0 - 2 * e) * i) / n, TOP + 0.12, (z0 + z1) / 2, 0.1, 0.3, z1 - z0 - 2 * e, 'copper', {
+            ...C,
+            open: true,
+            b: 0.01,
+            seg: 8
+          });
+        for (const z of [(2 * z0 + z1) / 3, (z0 + 2 * z1) / 3])
+          box((x0 + x1) / 2, TOP + 0.05, z, x1 - x0 - 2 * e, 0.4, 0.16, 'copper', { ...C, open: true, b: 0.01, seg: 8 });
       }
     // light strips under the low ceilings
     for (const x of [-5, 5, 12.6, 20.4]) glow(x, 3.32, -11.5, 0.14, 0.08, 7);

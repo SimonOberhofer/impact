@@ -196,6 +196,11 @@ export class Game {
       if (this.isHost && this.net.role && this.phase === 'play') this.scores(); // keeps the pings on the scoreboard fresh
     }
   }
+  /** something falls into the water at p; k: how big it is, see fx.splash */
+  plunge(p, k = 1) {
+    this.fx.splash(this.world.afloat(p), k);
+    this.sound.play('splash', { pos: p, vol: Math.min(1, 0.35 + 0.45 * k), rate: 1.3 - 0.25 * k, ref: 6, vary: 0.08 });
+  }
   /** body, footsteps and glow of another player */
   show(p, dt) {
     if (!p.av && !p.alive) return;
@@ -204,7 +209,10 @@ export class Game {
     if (p.alive && av.debris) av.revive();
     av.update(dt, s, p.alive);
     if (!p.alive) return;
-    const speed = Math.hypot(s.v.x, s.v.z);
+    const speed = Math.hypot(s.v.x, s.v.z),
+      wet = this.world.col.depth(s.p) > 0;
+    if (wet && !p.wet && s.v.y < -3) this.plunge(s.p);
+    p.wet = wet;
     const landed = s.grounded && p.airT > 0.2;
     p.airT = s.grounded ? 0 : p.airT + dt;
     if (landed || (s.grounded && !s.sliding && speed > 4.6 && s.crouch < 0.5)) {

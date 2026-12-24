@@ -4,7 +4,7 @@ import { Collider } from '../src/physics.js';
 import { V } from '../src/util.js';
 const id = process.argv[2],
   m = buildMap((await import(`../src/maps/${id}.js`)).default),
-  col = new Collider(m.collide),
+  col = new Collider(m.collide, m),
   P = new Map(),
   a = V(),
   b = V(),

@@ -450,11 +450,11 @@ export class Bot {
   placeFor(u, T) {
     const me = this.mv.pos,
       G = this.G;
-    if (u === 'strike') return T.s.p.clone();
+    if (u === 'strike') return (G.skySpot(T.s.p) || T.s.p).clone();
     if (u === 'drone') return me.clone().add(V(0, 1.1, 0));
     if (u !== 'sentry' && u !== 'crate') return null;
     const at = G.standAt(me, this.mv.yaw);
-    return at && (u === 'sentry' || G.openSky(at)) ? at : null;
+    return at && (u === 'sentry' ? at : G.skySpot(at));
   }
   /** nobody in view: look along the path, or to where somebody just was */
   roam(dt, inp) {

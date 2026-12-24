@@ -52,7 +52,7 @@ export const Zones = {
     const ring = new THREE.Mesh(G.ring, mat);
     ring.position.y = 0.06;
     g.add(ring, disc, new THREE.Mesh(G.wall, wallMat));
-    g.position.copy(p);
+    g.position.copy(this.world.afloat(p));
     this.world.scene.add(g);
     return { g, disc, mat, wallMat };
   },

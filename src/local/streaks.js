@@ -18,11 +18,13 @@ const CAST = {
     this.use('ammo');
   },
   strike() {
-    this.throwTo('strike', this.aimPoint(STREAKS.strike.range), 'No target', 'Aim at the ground');
+    // under a roof the shells come down beside it, if there is open sky anywhere near
+    const at = this.aimPoint(STREAKS.strike.range);
+    this.throwTo('strike', at && (this.G.skySpot(at) || at), 'No target', 'Aim at the ground');
   },
   crate() {
     const at = this.aimPoint(STREAKS.crate.range);
-    this.throwTo('crate', at && this.G.openSky(at) ? at : null, 'No room', 'Aim at the ground under open sky');
+    this.throwTo('crate', at && this.G.skySpot(at), 'No room', 'Aim at the ground under open sky');
   },
   sentry() {
     this.throwTo('sentry', this.G.standAt(this.mv.pos, this.yaw), 'No room', 'It needs level ground in front of you');

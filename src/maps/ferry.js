@@ -101,14 +101,14 @@ export default {
     }
   },
   build(kit) {
-    const { box, ramp, cyl, glow, add, xf } = kit,
+    const { box, ramp, cyl, glow, water, add, xf } = kit,
       { cover, facade, car, prism, blob } = parts(kit, { seed: 8 }),
       C = { sym: false },
       deco = { solid: false };
     const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
       box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, m, { b: 0.03, seg: 1.1, ...o });
     // ---------- sea with a wake
-    box(0, -5, 0, 420, 0.1, 420, 'water', { ...C, ...deco, b: 0.01, seg: 14 });
+    water(-210, 210, -210, 210, -4.9, { sym: false, seg: 14 });
     for (const s of [-1, 1]) box(4, -4.9, s * 9.4, 56, 0.03, 0.9, 'copper', { ...C, ...deco, b: 0.01, seg: 6 });
     // ---------- hull: the same at both ends, as ferries are
     const outline = g => {
@@ -310,7 +310,7 @@ export default {
       ammo: [V(8.6, 0, 6.6), V(-8.6, 0, -6.6), V(6.6, D2, 3), V(-6.6, D2, -3)],
       zones: [V(17.6, 0, 0), V(0, D2, 0), V(-17.6, 0, 0)],
       bounds: { x: 30, z: 8 },
-      killY: -4.6,
+      killY: -6.4, // overboard: into the water first
       center: V(0, 0, 4),
       banners: []
     };

@@ -75,13 +75,19 @@ export default {
   },
   build(kit) {
     const { box, ramp, glow, add, xf } = kit,
-      { rock, railing } = parts(kit),
+      { rock, railing, pool } = parts(kit),
       C = { sym: false },
       deco = { solid: false };
     /** solid block from x0..x1, z0..z1, y0..y1 */
     const mass = (x0, x1, z0, z1, y0, y1, m = 'stone', o = {}) =>
       box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, m, { b: 0.07, seg: 1.3, ...o });
-    box(0, -2, 0, 52, 2, 42, 'floor', { ...C, seg: 1.3 });
+    for (const [x0, x1, z0, z1, o] of [
+      [-26, 26, -21, -8.8],
+      [-26, 3.8, -8.8, -3],
+      [11.6, 26, -8.8, -3],
+      [-26, 26, -3, 3, C]
+    ])
+      mass(x0, x1, z0, z1, -2, 0, 'floor', { seg: 1.3, b: 0.005, ...o });
     // ---------- upper terrace. The north side has a hall cut into it, open to the lower terrace.
     mass(-25, -5, -19, -14, 0, T2);
     mass(-5, 17, -19, -14, 0, T1);
@@ -115,8 +121,8 @@ export default {
     // ---------- cut blocks, all on the saw grid
     for (const [x, z, y, w, h, d] of [
       // pit
-      [8, -5, 0, 2.4, 2.4, 2.4],
-      [8, -2.9, 0, 1.2, 1.2, 1.2],
+      [8, -5, -0.6, 2.4, 3, 2.4], // stands in the water
+      [8, -3.2, -0.6, 1.2, 1.8, 1.2],
       [2.4, -6.8, 0, 2.4, 1.2, 1.2],
       [-10.2, -4.4, 0, 1.2, 1.2, 2.4],
       [4.8, 5, 0, 1.2, 1.2, 2.4],
@@ -138,7 +144,7 @@ export default {
     ])
       box(x, y, z, w, h, d, 'stone', { b: 0.05, seg: 1 });
     // ---------- water in the deep corners
-    mass(-11.6, -3.8, 3, 8.8, -0.05, 0.035, 'water', { ...deco, b: 0.01, seg: 1.5 });
+    pool(-11.6, -3.8, 3, 8.8, { mat: 'floor' });
     // ---------- quarry faces: tall cuts of different height and depth
     [-25, -17, -8, 1, 9, 18, 26.4].forEach((x, i, a) => {
       if (i) mass(a[i - 1], x, -21.4 - (i % 2) * 0.5, -19 + (i % 3) * -0.3, -2, 14.9 + ((i * 7) % 4) * 1.1, 'stone', { seg: 1.8 });

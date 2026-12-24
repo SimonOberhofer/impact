@@ -337,15 +337,10 @@ export const Gunplay = {
     const k = through ? this.fx.near(m) : 1;
     this.fx.light(m, r1 / 4, g1 / 4, b1 / 4, (9 * w.shake + 5) * (through ? 0.3 : 1), 24, 9);
     this.fx.gunsmoke(m, d, (w.shake > 0.8 ? 2.6 : 0.8) * k, Math.min(1, this.vm.fumes / 1.4), this.vm.lit, 1 - 0.45 * this.ads);
-    for (const e of r.ends) {
-      const s = e.s;
+    r.ends.forEach(({ s }, i) => {
       if (s.end.distanceTo(o) > 2.5) this.fx.tracer(m, s.end, w.tracer);
-      if (!s.hit && s.wall) {
-        this.fx.impact(s.wall.point, s.wall.normal, s.wall.mat, w.pellets ? 0.6 : w.fullScope ? 1.6 : 1);
-      }
-    }
-    const { wall, hit } = r.ends[0].s;
-    if (wall && !hit) this.G.bulletHole(wall, 1, 50);
+      if (!s.hit) this.G.struck(o, s.end, s.wall, w.pellets ? 0.6 : w.fullScope ? 1.6 : 1, i === 0 && [1, 50]);
+    });
     this.onTarget = r.hits.length > 0;
     if (this.onTarget) this.hitOnce();
     for (const h of r.hits) this.predict(h.p, h.d, h.crit, h.pt, h.dir);

@@ -4,7 +4,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { V, rng } from '../util.js';
 /** seed and facets only change the shape of rocks and leaves */
 export const parts = (kit, { seed = 11, facets = false } = {}) => {
-  const { box, cyl, add, xf } = kit,
+  const { box, ramp, cyl, water, add, xf } = kit,
     deco = { solid: false };
   /** waist-high cover with a metal cap, h is the total height. It reaches a little into the floor, which hides the bevel at its foot */
   const cover = (x, z, w, d, h = 1.15, y = 0, o = {}) => {
@@ -197,6 +197,18 @@ export const parts = (kit, { seed = 11, facets = false } = {}) => {
     g.computeVertexNormals();
     add(g, 'rock', { sym: false, solid: false });
   };
+  /** water to wade through: a bed `deep` metres below the ground, which has to be left out there, with banks to walk out on every side in `banks` */
+  const pool = (x0, x1, z0, z1, { mat = 'rock', deep = 0.55, bank = 1.2, banks = ['x0', 'x1', 'z0', 'z1'], ...o } = {}) => {
+    const x = (x0 + x1) / 2,
+      z = (z0 + z1) / 2,
+      up = (...a) => ramp(...a, mat, { smooth: true, ...o });
+    box(x, -deep - 1, z, x1 - x0, 1, z1 - z0, mat, { b: 0.005, seg: 1.3, ...o });
+    if (banks.includes('x0')) up(x0 + bank, z, -deep, x0, z, 0, z1 - z0);
+    if (banks.includes('x1')) up(x1 - bank, z, -deep, x1, z, 0, z1 - z0);
+    if (banks.includes('z0')) up(x, z0 + bank, -deep, x, z0, 0, x1 - x0);
+    if (banks.includes('z1')) up(x, z1 - bank, -deep, x, z1, 0, x1 - x0);
+    water(x0, x1, z0, z1, -0.08, o);
+  };
   /** shipping container, 7 x 3 x 2.9 m. open: hollow with both ends open, so it works as a tunnel */
   const container = (x, z, axis, { y = 0, mat = 'paint', open = false, len = 7, ...o } = {}) => {
     const W = 3,
@@ -264,7 +276,7 @@ export const parts = (kit, { seed = 11, facets = false } = {}) => {
     blob(x, h + 2.4, z, crown * 0.8, crown * 0.5, crown * 0.8, 'leaf', 0.3, o);
   };
   const bush = (x, y, z, r, o = {}) => blob(x, y + r * 0.35, z, r, r * 0.75, r, 'leaf', 0.35, o);
-  return { cover, pillar, panel, wall, facade, car, prism, arch, dome, rock, container, barrier, railing, blob, tree, bush };
+  return { cover, pillar, panel, wall, facade, car, prism, arch, dome, rock, pool, container, barrier, railing, blob, tree, bush };
 };
 /** [x, y, z, yaw, team] -> spawn entries; mirrored copies go to the other team */
 export const spawns = (list, mirror) =>

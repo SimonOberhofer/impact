@@ -5,7 +5,7 @@ import { Nav } from '../src/nav.js';
 import { V } from '../src/util.js';
 const def = (await import(`../src/maps/${process.argv[2] || 'citadel'}.js`)).default,
   m = buildMap(def),
-  c = new Collider(m.collide),
+  c = new Collider(m.collide, m),
   n = new Nav(c, m);
 let bad = 0;
 const fail = (...a) => {

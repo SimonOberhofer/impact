@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { V } from '../util.js';
 import { parts, spawns, face } from './parts.js';
-/** quay level and roof terrace level, the water stands at 0 */
+/** quay level, roof terrace level and surface of the water, the bed of the canal lies at 0 */
 const Q = 2.4,
-  R = 6;
+  R = 6,
+  W = 0.6;
 export default {
   id: 'canals',
   name: 'Canals',
@@ -110,7 +111,7 @@ export default {
     }
   },
   build(kit) {
-    const { box, ramp, cyl, glow, add, xf } = kit,
+    const { box, ramp, cyl, glow, water, add, xf } = kit,
       { cover, wall, railing } = parts(kit),
       C = { sym: false },
       deco = { solid: false };
@@ -118,8 +119,8 @@ export default {
       box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, m, { b: 0.05, seg: 1.1, ...o });
     // ---------- canal bed and water: a main canal along x, a side canal on each bank
     box(0, -1.5, 0, 52, 1.5, 34, 'rock', { ...C, seg: 1.4 });
-    box(0, 0.16, 0, 50, 0.03, 7.02, 'water', { ...C, ...deco, b: 0.005, seg: 1.3 });
-    mass(10, 14, -16, -3.5, 0.16, 0.19, 'water', { ...deco, b: 0.005, seg: 1.3 });
+    water(-25, 25, -3.51, 3.51, W, C);
+    water(10, 14, -16, -3.51, W);
     // ---------- quays
     const quay = (x0, x1) => {
       mass(x0, x1, -16.5, -3.5, 0, Q - 0.25, 'rock', { seg: 1.2 });
@@ -207,10 +208,10 @@ export default {
     }
     // boats: solid cover in the canal
     const boat = (x, z, L, m) => {
-      box(x, 0.02, z, L, 0.75, 1.5, m, { b: 0.12, seg: 1.2 });
-      for (const s of [-1, 1]) box(x + s * (L / 2 + 0.25), 0.2, z, 0.9, 0.7, 1.1, m, { b: 0.12, seg: 2, rz: s * 0.5 });
-      box(x, 0.77, z, L - 0.4, 0.06, 1.2, 'wood', { b: 0.02, seg: 1.4 });
-      box(x - L * 0.12, 0.8, z, L * 0.42, 1, 1.2, 'copper', { b: 0.08, seg: 1.2 });
+      box(x, 0.02, z, L, W + 0.5, 1.5, m, { b: 0.12, seg: 1.2 });
+      for (const s of [-1, 1]) box(x + s * (L / 2 + 0.25), W + 0.02, z, 0.9, 0.7, 1.1, m, { b: 0.12, seg: 2, rz: s * 0.5 });
+      box(x, W + 0.52, z, L - 0.4, 0.06, 1.2, 'wood', { b: 0.02, seg: 1.4 });
+      box(x - L * 0.12, W + 0.55, z, L * 0.42, 1, 1.2, 'copper', { b: 0.08, seg: 1.2 });
     };
     boat(-8.4, 1.1, 5, 'cloth');
     boat(-18.6, -1.6, 4.4, 'paint');

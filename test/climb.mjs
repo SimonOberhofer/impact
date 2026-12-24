@@ -6,7 +6,7 @@ import { Nav } from '../src/nav.js';
 import { V, rng } from '../src/util.js';
 const id = process.argv[2],
   m = buildMap((await import(`../src/maps/${id}.js`)).default),
-  c = new Collider(m.collide),
+  c = new Collider(m.collide, m),
   n = new Nav(c, m),
   r = rng(9),
   hi = new Map(),

@@ -18,7 +18,7 @@ export class Nav {
           const h = col.ray(V(i, y, j), dn, y + 1);
           if (!h) break;
           const p = h.point;
-          if (h.normal.y > 0.75 && p.y > -0.3 && !h.back) {
+          if (h.normal.y > 0.75 && p.y > -0.9 && !h.back) {
             const c = col.ray(V(i, p.y + 0.1, j), up, 1.8);
             if (!c) {
               let clear = true;
@@ -37,7 +37,7 @@ export class Nav {
             }
           }
           y = p.y - 0.2;
-          if (y < 0) break;
+          if (y < -0.9) break;
         }
         if (L.length) this.cells.set(key(i, j), L);
       }

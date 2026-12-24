@@ -83,7 +83,7 @@ export class World {
     const T = (this.theme = themeOf(def)),
       scene = this.scene,
       map = (this.map = buildMap(def));
-    this.col.set(map.collide);
+    this.col.set(map.collide, map);
     this.sun.set(...T.sun).normalize();
     if (this.group) {
       scene.remove(this.group);
@@ -140,7 +140,7 @@ export class World {
       off += n;
       const mesh = new THREE.Mesh(g, this.mats[m]);
       mesh.receiveShadow = m !== 'glow';
-      mesh.castShadow = m !== 'glow' && m !== 'rock';
+      mesh.castShadow = m !== 'glow' && m !== 'rock' && !this.mats[m].transparent;
       // front faces cast it too: with back faces alone a thin line of sun runs along the ceiling of every room
       mesh.material.shadowSide = THREE.DoubleSide;
       mesh.matrixAutoUpdate = false;
@@ -246,10 +246,16 @@ export class World {
   }
   /** what the ground under these feet is made of */
   ground(p) {
+    if (this.col.depth(p) > 0.06) return 'water';
     const h = this.col.ray(V(p.x, p.y + 0.3, p.z), DOWN, 1.2);
     return h ? surfaceOf(this.theme, h.mat) : 'stone';
   }
+  /** this place, or the surface of the water above it: for things that float */
+  afloat(p) {
+    return p.clone().setY(p.y + this.col.depth(p));
+  }
   update(dt) {
     this.time.value += dt;
+    this.surf.flow(this.time.value);
   }
 }

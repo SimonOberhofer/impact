@@ -74,6 +74,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/sights.mjs out.jpg ads
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
+    node test/water.mjs              # wading, splashes, airstrikes and supply drops through an open roof
     node test/sounds.mjs out         # no sound is dull, clips or clicks; writes them all to out/ as WAV files
     node test/screens.mjs            # pictures of every menu
     node test/loading.mjs            # the headline does not move between the loading screen and the menu

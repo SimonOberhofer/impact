@@ -80,6 +80,7 @@ export const Projectiles = {
       const B = BLAST[q.ty],
         bounce = q.ty === 'g';
       q.v.y -= B.gravity * dt;
+      const was = q.p.clone();
       const L = q.v.length() * dt;
       let boom = false;
       if (L > 1e-5) {
@@ -120,6 +121,10 @@ export const Projectiles = {
       if (q.p.y < -25) {
         this.rmProj(q);
         continue;
+      }
+      if (this.world.col.dip(was, q.p)) {
+        this.plunge(q.p, 0.5);
+        if (bounce) q.v.multiplyScalar(0.4);
       }
       q.m.position.copy(q.p);
       if (bounce) q.m.rotation.set(q.t * 9, q.t * 5, 0);
@@ -184,6 +189,7 @@ export const Projectiles = {
   boomLook(p, ty) {
     const big = ty === 's',
       R = BLAST[ty].r;
+    if (this.world.col.depth(p) > 0) this.fx.splash(this.world.afloat(p), 2.2);
     this.fx.explosion(p, R * (big ? 0.9 : 0.8), big);
     this.sound.play(big ? 'slam' : ty === 'r' || ty === 'a' ? 'boom' : 'frag', { pos: p, vol: 1, ref: 12, wet: 0.6 });
   },

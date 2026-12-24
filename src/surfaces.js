@@ -141,6 +141,8 @@ export class Surfaces {
       mat.map = a.texture;
       mat.normalMap = b.texture;
       mat.metalness = T.metal[m];
+      mat.transparent = t === 'water';
+      mat.opacity = mat.transparent ? T.clear : 1;
       u.cA.value.setRGB(...T.pal[m][0]);
       u.cB.value.setRGB(...T.pal[m][1]);
       u.sharp.value = t === 'copper' || t === 'ribbed' || t === 'plaster' ? 1 : 0;
@@ -150,6 +152,10 @@ export class Surfaces {
         pair.forEach(r => r.dispose());
         this.cache.delete(k);
       }
+  }
+  /** water drifts and swells a little; t in seconds */
+  flow(t) {
+    for (const rt of this.cache.get('water') || []) rt.texture.offset.set(t * 0.012, t * 0.007 + Math.sin(t * 0.7) * 0.006);
   }
   material(name) {
     const u = (this.u[name] = { cA: { value: new THREE.Color() }, cB: { value: new THREE.Color() }, sharp: { value: 0 } }),

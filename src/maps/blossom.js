@@ -116,7 +116,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { facade, tree, bush, rock, prism } = parts(kit, { seed: 21 }),
+      { facade, tree, bush, rock, prism, pool } = parts(kit, { seed: 21 }),
       C = { sym: false },
       deco = { solid: false };
     const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
@@ -171,7 +171,7 @@ export default {
         [-25.4, 6]
       ].map(([x, z]) => [x, z]),
       -3,
-      -0.4,
+      -0.95,
       'stone',
       C
     );
@@ -179,8 +179,7 @@ export default {
     // lawn around the pond, laid as strips
     flat(-25, 25, -17.4, -8.2, 0, 1, 'rock', { seg: 1.3 });
     flat(12, 25, -8.2, 8.2, 0, 1, 'rock', { seg: 1.3 });
-    flat(-12, 12, -8.2, 8.2, -0.27, 0.4, 'stone', { ...C, seg: 1.4 });
-    flat(-12, 12, -8.2, 8.2, -0.05, 0.02, 'water', { ...C, ...deco, b: 0.005, seg: 1.6 });
+    pool(-12, 12, -8.2, 8.2, { mat: 'stone', ...C });
     // stones around the pond, low enough to step over
     for (let i = 0; i < 9; i++) box(-10.6 + i * 2.66, -0.3, -8.2, 2.4, 0.44, 0.7, 'stone', { b: 0.12, seg: 1.2, ry: (i % 3) * 0.06 - 0.06 });
     for (let i = 0; i < 6; i++)
@@ -189,7 +188,7 @@ export default {
     flat(12, 25, -1.6, 1.6, 0.04, 0.3, 'floor');
     flat(-25, 14, -9.9, -8.6, 0.03, 0.3, 'floor');
     // ---------- pavilion in the pond
-    flat(-5.6, 5.6, -4.6, 4.6, F, 1.1, 'stone', { ...C, b: 0.08 });
+    flat(-5.6, 5.6, -4.6, 4.6, F, 1.5, 'stone', { ...C, b: 0.08 });
     flat(-5.3, 5.3, -4.3, 4.3, F + 0.05, 0.1, 'wood', { ...C, b: 0.02 });
     for (const x of [-4.6, -1.7, 1.7, 4.6]) {
       cyl(x, F, -3.6, 0.24, 0.22, U - F - 0.3, 12, 'paint');

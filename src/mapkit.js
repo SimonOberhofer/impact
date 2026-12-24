@@ -231,14 +231,17 @@ function slab(w, h, d, thick) {
 
 /**
  * Building kit handed to every map module: solids go into the collider, the rest is only drawn. `sym` (default) repeats a piece rotated by 180 degrees.
+ * Pieces with `open`, such as the bars of a skylight, stop nothing but people: light, shots and whatever falls from the sky go through.
  * detail scales the size of the light-bake grid: above 1 means fewer vertices.
  */
 export function makeKit(detail = 1) {
   const vis = Object.fromEntries(MATS.map(m => [m, []])),
-    col = [];
+    col = [],
+    bars = [],
+    waters = [];
   const M = new THREE.Matrix4(),
     R = new THREE.Matrix4().makeRotationY(Math.PI);
-  const add = (g, mat, { solid = true, collide = null, sym = true, show = true } = {}) => {
+  const add = (g, mat, { solid = true, collide = null, sym = true, show = true, open = false } = {}) => {
     for (let s = 0; s < (sym ? 2 : 1); s++) {
       const f = x => {
         const c = x.clone();
@@ -255,7 +258,7 @@ export function makeKit(detail = 1) {
         for (const k of Object.keys(c.attributes)) if (k !== 'position') c.deleteAttribute(k);
         const n = c.attributes.position.count;
         c.setAttribute('mat', new THREE.Float32BufferAttribute(new Float32Array(n).fill(MATS.indexOf(mat)), 1));
-        col.push(c);
+        (open ? bars : col).push(c);
       }
     }
   };
@@ -323,6 +326,13 @@ export function makeKit(detail = 1) {
   };
   const glow = (x, y, z, w, h, d, o = {}) => box(x, y, z, w, h, d, 'glow', { solid: false, b: 0.008, seg: 3, ...o });
 
+  /** a sheet of water people wade through, its surface at y. What is below it has to be built as well */
+  const water = (x0, x1, z0, z1, y, { sym = true, seg = 1.4 } = {}) => {
+    box((x0 + x1) / 2, y - 0.02, (z0 + z1) / 2, x1 - x0, 0.02, z1 - z0, 'water', { sym, seg, b: 0.005, solid: false });
+    waters.push({ x0, x1, z0, z1, y });
+    if (sym) waters.push({ x0: -x1, x1: -x0, z0: -z1, z1: -z0, y });
+  };
+
   /** launch pad from a to b; peak = height above the higher end */
   const pad = (a, b, peak = 2.5) => ({ a, b, v: launchVel(a, b, peak), r: 1.05 });
   const finish = () => {
@@ -339,15 +349,14 @@ export function makeKit(detail = 1) {
           }),
           false
         );
-    return {
-      visual,
-      collide: mergeGeometries(
-        col.map(g => (g.index ? g.toNonIndexed() : g)),
+    const solid = list =>
+      mergeGeometries(
+        list.map(g => (g.index ? g.toNonIndexed() : g)),
         false
-      )
-    };
+      );
+    return { visual, collide: solid(col), bars: bars.length ? solid(bars) : null, waters };
   };
-  return { detail, add, xf, box, ramp, cyl, glow, pad, finish };
+  return { detail, add, xf, box, ramp, cyl, glow, water, pad, finish };
 }
 export function buildMap(def) {
   const kit = makeKit(def.detail),

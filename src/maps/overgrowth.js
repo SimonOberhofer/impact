@@ -78,7 +78,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow } = kit,
-      { cover, wall, rock, tree, bush, arch } = parts(kit),
+      { cover, wall, rock, pool, tree, bush, arch } = parts(kit),
       C = { sym: false },
       deco = { solid: false };
     const flat = (x0, x1, z0, z1, top, th, m, o = {}) =>
@@ -88,14 +88,13 @@ export default {
       box(x, y - 0.02, z, 1.4, 0.3, 1.4, 'copper', { b: 0.06, seg: 2, ...deco });
       if (h > 3) box(x, y + h, z, 1.4, 0.35, 1.4, 'copper', { b: 0.06, seg: 2 });
     };
-    // ---------- ground, with a shallow stream cut into each long side
+    // ---------- ground, with a stream cut into each long side
     flat(-24, 24, -11, 11, 0, 2, 'floor', { ...C, seg: 1.1 });
     flat(-24, -9, -14, -11, 0, 2, 'floor');
     flat(-24, 24, -20.5, -14, 0, 2, 'floor', { seg: 1.1 });
-    flat(-9, 24, -14, -11, -0.13, 1.6, 'rock', { b: 0.02 });
-    flat(-8.98, 24.1, -13.98, -11.02, -0.05, 0.04, 'water', { ...deco, b: 0.01, seg: 3 });
-    box(24.16, -9, -12.5, 0.1, 9, 2.7, 'water', { ...deco, b: 0.02, seg: 1.5 });
-    for (let i = 0; i < 6; i++) for (const z of [-14.05, -10.95]) box(-7 + i * 5.6, -0.12, z, 2.6, 0.2, 0.5, 'copper', { b: 0.05, seg: 2, ...deco });
+    pool(-9, 24.1, -14, -11, { bank: 0.95, banks: ['x0', 'z0', 'z1'] });
+    box(24.16, -9, -12.5, 0.1, 8.92, 2.7, 'water', { ...deco, b: 0.02, seg: 1.5 });
+    for (let i = 0; i < 6; i++) for (const z of [-14.05, -10.95]) box(-7 + i * 5.6, -0.3, z, 2.6, 0.38, 0.5, 'copper', { b: 0.05, seg: 2, ...deco });
     // ---------- pyramid: three tiers of 1.6 m, tunnel along z through the core
     for (const [x1, z1, y0, y1] of [
       [11, 7.6, 0, 1.55],

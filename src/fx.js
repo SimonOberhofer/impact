@@ -269,6 +269,28 @@ export class FX {
     }
     this.decal(p, n, 0.13 * Math.min(1.5, w) * rnd(0.85, 1.2) * Math.sqrt(k), k * k);
   }
+  /** water thrown up at p; k: 0.4 a bullet, 1 somebody who jumps in, 2 a blast */
+  splash(p, k = 1) {
+    this.spawn({ p: p.clone().add(V(0, 0.1 * k, 0)), life: 0.3, r: 0.5, g: 0.56, b: 0.6, a: 0.5, s0: 0.12 * k, s1: 0.7 * k, k: 2 });
+    for (let i = Math.round(10 + 16 * k); i > 0; i--) {
+      const a = rnd(6.28),
+        out = rnd(0.3, 1.5) * k,
+        c = rnd(0.55, 0.95);
+      this.spawn({
+        p: p.clone().add(V(Math.cos(a) * 0.2 * k, 0.03, Math.sin(a) * 0.2 * k)),
+        v: V(Math.cos(a) * out, rnd(1.6, 5) * Math.sqrt(k), Math.sin(a) * out),
+        life: rnd(0.3, 0.6),
+        r: c * 0.92,
+        g: c,
+        b: c * 1.04,
+        a: 0.8,
+        s0: rnd(0.02, 0.05) * (0.6 + k * 0.5),
+        s1: 0.01,
+        gr: 13,
+        col: 1
+      });
+    }
+  }
   /** heat: how much the hole glows at first */
   decal(p, n, s, heat = 1) {
     const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), rnd(6.28)));

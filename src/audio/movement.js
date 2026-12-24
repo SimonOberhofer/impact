@@ -1,5 +1,5 @@
 // What feet and bullets do to each ground (see surfaceOf in theme.js), and the jump pad. Recordings in the public domain (CC0):
-// steps and water from BigSoundBank (1318, 0376, 1254, 1530 to 1532), sand from Fantozzi's footsteps, everything else from
+// steps and water from BigSoundBank (0376, 0690, 1254, 1318, 1530 to 1532), sand from Fantozzi's footsteps, everything else from
 // rubberduck's sound packs, both on opengameart.org.
 import DATA from './movement.bake.js';
 import { reader } from './recorded.js';
@@ -17,7 +17,9 @@ export const MOVES = {
   onsoft: [3, 0.18, 0.81], // sand over a dull knock
   onglass: [3, 0.22, 0.73],
   onwater: [3, 0.3, 0.79],
-  pad: [1, 0.42, 0.68] // compressed air and a blow on wood
+  pad: [1, 0.42, 0.68], // compressed air and a blow on wood
+  stepwater: [4, 0.34, 0.6], // shoes in shallow water
+  splash: [1, 0.66, 0.8] // something big falls into it
 };
 const take = n => Math.round(MOVES[n][1] * SR);
 export const lengthOfMove = n => MOVES[n][0] * take(n);

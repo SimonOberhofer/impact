@@ -70,6 +70,18 @@ export const Streaks = {
   openSky(p) {
     return !this.world.col.ray(p.clone().addScaledVector(UP, 0.3), UP, STREAKS.crate.height);
   },
+  /** the place under the open sky nearest to `p`, no more than `reach` metres away, or null */
+  skySpot(p, reach = 9) {
+    if (this.openSky(p)) return p;
+    const top = V(0, 1.2, 0).add(p);
+    for (let r = 1; r <= reach; r++)
+      for (let i = 0, n = r * 6; i < n; i++) {
+        const a = (i / n) * 2 * Math.PI,
+          h = this.world.col.ray(V(top.x + Math.cos(a) * r, top.y, top.z + Math.sin(a) * r), V(0, -1, 0), 4);
+        if (h && !h.back && h.normal.y > 0.85 && this.openSky(h.point)) return h.point.clone();
+      }
+    return null;
+  },
   /** host: whoever stands under a landing crate */
   crush(k) {
     const by = this.players.get(k.by),

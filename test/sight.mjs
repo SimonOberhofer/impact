@@ -5,7 +5,7 @@ import { Nav } from '../src/nav.js';
 import { V, rng } from '../src/util.js';
 const d = (await import(`../src/maps/${process.argv[2]}.js`)).default,
   m = buildMap(d),
-  c = new Collider(m.collide),
+  c = new Collider(m.collide, m),
   n = new Nav(c, m),
   r = rng(5),
   E = q => V(q.x, q.y + 1.5, q.z);
