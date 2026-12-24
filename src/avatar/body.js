@@ -18,14 +18,15 @@ const STUFF = {
   shell: [0x2a2d31, 0.7, 0.05, 0.3],
   vest: [0x202226, 0.85, 0, 0.8],
   gear: [0x191b1e, 0.75, 0.05, 0.6],
-  pad: [0x34373d, 0.72, 0.03, 0.2],
   hard: [0x25282c, 0.5, 0.15, 0],
   mask: [0x26292d, 0.95, 0, 1],
   glove: [0x30333a, 0.85, 0, 0.6],
   boot: [0x17181a, 0.8, 0, 0.3],
   sole: [0x0e0f10, 0.9, 0, 0],
-  team: [0xd4d4d4, 0.5, 0.05, 0],
-  teamCloth: [0xb4b4b4, 0.75, 0, 0.7],
+  lace: [0x17181a, 0.9, 0, 1],
+  metal: [0x9a9fa6, 0.35, 0.9, 0],
+  team: [0xffffff, 0.5, 0.05, 0],
+  teamCloth: [0xb0b0b0, 0.92, 0, 1],
   teamLens: [0xffffff, 0.09, 0.85, 0]
 };
 
@@ -161,16 +162,9 @@ export function geos(far = false) {
 }
 
 function hips(add) {
-  // the belt with its buckle and loops; the trousers below it belong to the legs
-  add('pelvis', 'gear', band(0.074, 0.05, 0.155, 0.115, 0.013, 0, 0.003, { n: 26, sq: 2.35 }));
-  add('pelvis', 'pad', box(0.054, 0.05, 0.014, 0.004, 0, 0.074, -0.129));
-  for (const x of [-0.082, 0.082])
-    add(
-      'pelvis',
-      'pad',
-      box(0.028, 0.058, 0.014, 0.004, x, 0.074, -0.123, [0, -x * 2.6, 0]),
-      box(0.028, 0.058, 0.014, 0.004, x, 0.074, 0.129, [0, x * 2.6, 0])
-    );
+  // the belt; the trousers below it belong to the legs
+  add('pelvis', 'gear', band(0.078, 0.044, 0.155, 0.115, 0.015, 0, 0.003, { n: 26, sq: 2.35 }));
+  add('pelvis', 'metal', box(0.05, 0.034, 0.012, 0.004, 0, 0.078, -0.129));
 }
 
 function torso(add, cloth) {
@@ -207,63 +201,61 @@ function torso(add, cloth) {
         [0.462, 0.092, 0.09, 0, 0],
         [0.474, 0.06, 0.06]
       ],
-      { n: 26, m: 18, fold: (a, y) => 0.003 * Math.sin(a * 2.2 + y * 130) + 0.0015 * Math.sin(a * 5 - y * 90) }
+      { n: 26, m: 18, fold: (a, y) => 0.006 * Math.sin(a * 2.2 + y * 130) + 0.003 * Math.sin(a * 5 - y * 90) }
     ).applyMatrix4(FIT.chest.matrix),
     p => blend(p.y, 1.385, 1.465, 'chest', 'neck')
   );
-  // plate carrier: a plate with cut corners in front and behind, two straps around the sides, two over the shoulders
-  const turn = (L, d) => L.map(q => [...q.slice(0, 5), q[5] + d, q[6] + d]),
-    // rows [height, half the angle it covers] on the curve of the chest
-    on = L => L.map(([y, a]) => [y, lerp(0.158, 0.187, smooth((y - 0.035) / 0.25)) - Math.max(0, y - 0.29) * 0.25, 0.118 - Math.max(0, y - 0.27) * 0.15, 0, 0, -a, a]),
-    lies = { sq: 2.6, cut: true, m: 6 },
-    front = on([[0.035, 44], [0.06, 51], [0.225, 51], [0.345, 27]]); // prettier-ignore
+  // plate carrier: plates with cut corners, a wide belt that joins them, straps over the shoulders
+  const front = [
+      [0.035, 0.158, 0.114, 0, 0, -44, 44],
+      [0.07, 0.161, 0.116, 0, 0, -52, 52],
+      [0.21, 0.179, 0.121, 0, 0, -50, 50],
+      [0.28, 0.187, 0.119, 0, 0, -41, 41],
+      [0.345, 0.172, 0.107, 0, 0, -29, 29]
+    ],
+    back = front.map(q => [q[0], q[1], q[2], 0, 0, q[5] + 180, q[6] + 180]);
   add(
     'chest',
     'vest',
-    plate(front, { ...lies, t: 0.032, bevel: 0.009, n: 12, m: 12 }),
-    plate(turn(front, 180), { ...lies, t: 0.03, bevel: 0.009, n: 12, m: 12 })
+    plate(front, { t: 0.034, bevel: 0.016, n: 12, m: 12, sq: 2.6 }),
+    plate(back, { t: 0.03, bevel: 0.015, n: 10, m: 8, sq: 2.6 }),
+    band(0.115, 0.115, 0.164, 0.112, 0.014, 0, 0, { n: 26, sq: 2.5 })
   );
-  const slab = (y, h, a, t, d = 0) => plate(turn(on([[y, a], [y + h, a]]), d), { ...lies, t, bevel: 0.005, n: 10, m: 2 }); // prettier-ignore
-  add('chest', 'pad', slab(0.062, 0.062, 37, 0.043), slab(0.138, 0.062, 37, 0.043));
-  add('chest', 'pad', ...[0.055, 0.105, 0.155].map(y => slab(y, 0.032, 39, 0.039, 180)));
-  // badges in the colour of the player
-  add(
-    'chest',
-    'team',
-    plate(on([[0.224, 20], [0.256, 20], [0.276, 14]]), { ...lies, t: 0.039, bevel: 0.003 }),
-    plate(turn(on([[0.214, 35], [0.262, 35], [0.302, 23]]), 180), { ...lies, t: 0.039, bevel: 0.003, n: 10 })
-  ); // prettier-ignore
-  for (const y of [0.078, 0.154]) {
-    add('chest', 'gear', band(y, 0.044, 0.164, 0.112, 0.012, 0, 0, { n: 26, sq: 2.5 }));
-    for (const d of [90, -90]) add('chest', 'pad', slab(y - 0.025, 0.05, 13, 0.024, d));
-  }
+  add('chest', 'gear', ...[-0.034, 0, 0.034].map(d => band(0.115 + d, 0.013, 0.177, 0.125, 0.0035, 0, 0, { n: 26, m: 2, sq: 2.5 })));
   for (const s of [-1, 1]) {
     add(
       'chest',
-      'gear',
+      'vest',
       strap(
         [
-          [0.088, 0.3, -0.15, 0, 0.1, -1],
+          [0.093, 0.32, -0.142, 0, 0.1, -1],
           [0.098, 0.362, -0.112, 0.15, 0.6, -0.8],
           [0.102, 0.398, -0.056, 0.45, 1, -0.3],
           [0.104, 0.405, 0.012, 0.5, 1, 0.1],
           [0.102, 0.378, 0.078, 0.35, 0.8, 0.6],
-          [0.09, 0.29, 0.146, 0, 0.05, 1]
+          [0.095, 0.3, 0.138, 0, 0.05, 1]
         ],
-        0.056,
+        0.062,
         0.02,
         { side: s, n: 14 }
       )
     );
-    // buckles: a frame around a dark middle
-    for (const [z, y, tilt] of [
-      [-0.142, 0.338, 0.72],
-      [0.128, 0.335, -0.6]
-    ])
-      // prettier-ignore
-      add('chest', 'pad', box(0.066, 0.036, 0.014, 0.004, s * 0.094, y, 0).translate(0, -y, 0).rotateX(tilt).translate(0, y, z)),
-        add('chest', 'gear', box(0.044, 0.016, 0.0165, 0.002, s * 0.094, y, 0).translate(0, -y, 0).rotateX(tilt).translate(0, y, z));
+    add('chest', 'gear', box(0.05, 0.012, 0.008, 0.003, s * 0.094, 0.322, -0.152, [-0.25, 0, 0]));
   }
+  // three magazines in their pouches, webbing above
+  for (const x of [-0.076, 0, 0.076]) {
+    const z = -0.158 + x * x * 1.6,
+      turn = [0.03, -x * 2.2, 0];
+    add('chest', 'vest', box(0.069, 0.098, 0.036, 0.009, x, 0.105, z, turn));
+    add('chest', 'hard', box(0.053, 0.06, 0.022, 0.005, x, 0.167, z + 0.002, turn), box(0.057, 0.012, 0.026, 0.004, x, 0.197, z + 0.002, turn));
+    add('chest', 'gear', box(0.014, 0.075, 0.041, 0.003, x, 0.117, z, turn));
+  }
+  for (const [y, a] of [[0.222, 0], [0.246, 0], [0.1, 180], [0.14, 180], [0.18, 180]]) // prettier-ignore
+    add('chest', 'gear', plate([y - 0.006, y + 0.006].map(h => [h, 0.18, 0.121, 0, 0, a - 36, a + 36]), { t: a ? 0.032 : 0.0385, bevel: 0.002, n: 10, m: 1, sq: 2.6 })); // prettier-ignore
+  // badges in front and behind, radio with its aerial
+  add('chest', 'team', box(0.1, 0.036, 0.009, 0.003, 0, 0.292, -0.158, [0.05, 0, 0]), box(0.2, 0.062, 0.009, 0.003, 0, 0.27, 0.156, [-0.02, 0, 0]));
+  add('chest', 'hard', box(0.046, 0.088, 0.034, 0.007, -0.16, 0.235, -0.088, [0, 0.95, 0]));
+  add('chest', 'gear', new THREE.CylinderGeometry(0.004, 0.0055, 0.15, 6).translate(-0.17, 0.35, -0.08));
 }
 
 function head(add, cloth) {
@@ -304,58 +296,35 @@ function head(add, cloth) {
     }); // prettier-ignore
   add('head', 'shell', shell(0, [[0.038, 0.09, 0.112], [0.04, 0.114, 0.137], [0.07, 0.1165, 0.14], [0.1, 0.11, 0.132], [0.135, 0.084, 0.102], [0.156, 0.045, 0.056], [0.163, 0.003, 0.004]])); // prettier-ignore
   add('head', 'gear', shell(0.0015, [[0.036, 0.09, 0.112], [0.036, 0.1145, 0.1375], [0.046, 0.1165, 0.1395], [0.048, 0.1, 0.12]], { m: 4 })); // prettier-ignore
-  // brim over the goggles, mount for night vision
-  add('head', 'shell', plate([[0.034, 0.1135, 0.1365, 0, 0.01, -66, 66], [0.05, 0.1155, 0.1385, 0, 0.01, -66, 66]], { t: 0.012, bevel: 0.005, n: 16, m: 1, sq: 2.15 })); // prettier-ignore
-  const mount = (...o) => box(...o).rotateX(-0.42).translate(0, 0.098, -0.125); // prettier-ignore
-  add('head', 'hard', mount(0.05, 0.05, 0.022, 0.005));
-  add('head', 'gear', mount(0.03, 0.022, 0.004, 0.0015, 0, 0.004, -0.0105));
-  add('head', 'pad', mount(0.034, 0.008, 0.008, 0.002, 0, 0.004, -0.011));
-  for (const s of [-1, 1]) {
-    // round ear cups with a ring in the colour of the player
-    const cup = (r0, r1, h, x) => new THREE.CylinderGeometry(r0, r1, h, 24).rotateZ((s * -Math.PI) / 2).translate(s * x, -0.018, 0.018); // prettier-ignore
-    add('head', 'gear', cup(0.046, 0.042, 0.024, 0.1), cup(0.026, 0.028, 0.006, 0.1245));
-    add('head', 'hard', cup(0.038, 0.046, 0.012, 0.118));
-    add('head', 'team', new THREE.TorusGeometry(0.031, 0.0022, 5, 28).rotateY(Math.PI / 2).translate(s * 0.1238, -0.018, 0.018));
-  }
-  // half mask over nose and jaw, with a vent on both sides and a block at the chin
-  const jaw = [
-    [-0.13, 0.05, 0.074, 0, -0.012, -34, 34],
-    [-0.105, 0.064, 0.09, 0, -0.014, -58, 58],
-    [-0.07, 0.076, 0.1, 0, -0.008, -72, 72],
-    [-0.03, 0.084, 0.106, 0, -0.002, -80, 80]
-  ];
-  const nose = p => void (p.z < 0 && (p.z -= 0.012 * bell(p.x, 0.016) * smooth((p.y + 0.1) / 0.05)));
-  add('head', 'hard', plate(jaw, { t: 0.0125, bevel: 0.005, n: 20, m: 9, sq: 2.15, cut: true, bend: nose }));
-  add('head', 'pad', plate([[-0.136, 0.052, 0.078, 0, -0.012, -15, 15], [-0.12, 0.058, 0.083, 0, -0.013, -22, 22], [-0.1, 0.066, 0.092, 0, -0.014, -15, 15]], { t: 0.02, bevel: 0.005, n: 6, m: 4, sq: 2.15, cut: true })); // prettier-ignore
-  for (const s of [-1, 1]) add('head', 'gear', plate([[-0.104, 0.0645, 0.0905, 0, -0.014, 32, 40], [-0.068, 0.0765, 0.1005, 0, -0.008, 30, 56]], { t: 0.0138, bevel: 0.002, n: 5, m: 3, sq: 2.15, cut: true, side: s })); // prettier-ignore
-  // goggles: a frame that makes room for the nose, one mirrored lens sunk into it
-  const over = p => void (p.y += 0.02 * bell(p.x, 0.02) * clamp((-0.004 - p.y) / 0.03, 0, 1)),
-    rows = (d, a) => [
-      [-0.054 + d, 0.084, 0.112, 0, 0, 14 - a, a - 14],
-      [-0.03 + d * 0.5, 0.0865, 0.1155, 0, 0, -a, a],
-      [0.014 - d * 0.5, 0.0885, 0.117, 0, 0, -a, a],
-      [0.036 - d, 0.089, 0.115, 0, 0, 5 - a, a - 5]
-    ];
-  add('head', 'gear', plate(rows(0, 66), { t: 0.027, bevel: 0.005, n: 26, m: 11, sq: 2.25, cut: true, well: [0.008, 0.6], bend: over }));
-  add('head', 'teamLens', plate(rows(0.012, 56), { t: 0.0215, bevel: 0.003, n: 24, m: 9, sq: 2.25, cut: true, crease: 1, bend: over }));
-  // the stripe around the helmet comes down to the goggles at both ends
+  // mount for night vision in front, battery behind
   add(
     'head',
-    'team',
-    plate([[0.05, 0.1165, 0.14, 0, 0.01, 62, 298], [0.082, 0.1165, 0.14, 0, 0.01, 62, 298]], {
-      t: 0.0075,
-      bevel: 0.0025,
-      n: 60,
-      m: 1,
-      sq: 2.15,
-      cut: true,
-      bend: p => {
-        const k = clamp((82 - (Math.atan2(Math.abs(p.x), 0.01 - p.z) * 180) / Math.PI) / 20, 0, 1);
-        p.y -= 0.058 * k;
-        p.x *= 1 - 0.07 * k;
-      }
-    })
-  ); // prettier-ignore
+    'hard',
+    box(0.05, 0.05, 0.016, 0.006, 0, 0.09, -0.13, [-0.3, 0, 0]),
+    box(0.03, 0.022, 0.026, 0.005, 0, 0.083, -0.141, [-0.3, 0, 0]),
+    box(0.078, 0.04, 0.026, 0.008, 0, 0.05, 0.152, [0.1, 0, 0])
+  );
+  for (const s of [-1, 1]) {
+    const cup = (r0, r1, h, x) => new THREE.CylinderGeometry(r0, r1, h, 16).rotateZ((s * -Math.PI) / 2).scale(1, 1.18, 0.95).translate(s * x, -0.014, 0.016); // prettier-ignore
+    add('head', 'gear', cup(0.037, 0.034, 0.022, 0.099), box(0.009, 0.05, 0.014, 0.003, s * 0.112, 0.036, 0.016, [0, 0, s * 0.06]));
+    add('head', 'hard', cup(0.028, 0.036, 0.018, 0.118), box(0.012, 0.022, 0.115, 0.004, s * 0.1185, 0.069, 0.012, [0.05, s * 0.03, s * 0.12]));
+    // chin strap
+    add('head', 'gear', strap([[0.1, 0.045, -0.03, 1, 0, -0.3], [0.088, -0.045, -0.045, 1, 0, -0.5], [0.062, -0.1, -0.068, 0.8, -0.3, -0.6], [0.0, -0.137, -0.076, 0, -1, -0.3]], 0.014, 0.005, { side: s, n: 10 })); // prettier-ignore
+  }
+  add('head', 'gear', cable([[-0.111, -0.034, -0.01], [-0.095, -0.066, -0.055], [-0.069, -0.088, -0.105], [-0.036, -0.092, -0.124]], 0.003, 1, 10), box(0.024, 0.013, 0.013, 0.004, -0.032, -0.092, -0.126, [0, -0.3, 0])); // prettier-ignore
+  // goggles: soft frame, one mirrored lens, a strap around the helmet
+  const rows = (d, a) => [
+    [-0.043 + d, 0.085, 0.113, 0, 0, 24 - a, a - 24],
+    [-0.031 + d, 0.0865, 0.1155, 0, 0, 2 - a, a - 2],
+    [0.0, 0.088, 0.117, 0, 0, -a, a],
+    [0.028 - d, 0.089, 0.1165, 0, 0, 2 - a, a - 2],
+    [0.039 - d, 0.089, 0.115, 0, 0, 12 - a, a - 12]
+  ];
+  add('head', 'gear', plate(rows(0, 62), { t: 0.019, bevel: 0.007, n: 20, m: 10, sq: 2.25 }));
+  add('head', 'teamLens', plate(rows(0.0085, 53), { t: 0.0245, bevel: 0.009, n: 20, m: 10, sq: 2.25, crease: 1 }));
+  const belt = [0.056, 0.07, 0.084].map(y => [y, 0.1165, 0.14, 0, 0.01, 66, 294]);
+  add('head', 'team', plate(belt, { t: 0.005, bevel: 0.002, n: 26, m: 2, sq: 2.15 }));
+  for (const s of [-1, 1]) add('head', 'team', strap([[0.094, 0.004, -0.068, 1, 0.1, -0.6], [0.105, 0.035, -0.058, 1, 0, -0.6], [0.113, 0.07, -0.044, 1, 0, -0.5]], 0.026, 0.006, { side: s, n: 8 })); // prettier-ignore
 }
 
 /** one sleeve from the neck over the shoulder and the elbow to the wrist, so that no joint shows a seam */
@@ -388,7 +357,8 @@ function sleeve(cloth, n, s) {
   const x0 = -0.2;
   walk(0.12, ALL + 0.02, x0, v.set(0, -0.12, 0).applyQuaternion(A.quaternion).add(A.position).clone());
   walk(0.12, x0, x0, v.set(0, -0.12, 0).applyQuaternion(A.quaternion).add(A.position).clone());
-  const rings = [
+  const g = loft(
+    [
       [-0.24, 0.036, 0.04],
       [-0.205, 0.039, 0.043],
       [-0.15, 0.044, 0.048],
@@ -404,25 +374,24 @@ function sleeve(cloth, n, s) {
       [0.42, 0.038, 0.062, 0.004],
       [0.47, 0.02, 0.04, 0.002]
     ].map(([y, ...o]) => [y - UPPER, ...o]),
-    // from a straight sleeve to the bent one
-    onArm = p => {
-      const x = clamp(-p.y, x0 + 0.001, ALL + 0.015),
-        k = (x - x0) / STEP,
-        i = Math.min(Math.floor(k), line.length - 2);
-      v.set(p.x, 0, p.z).applyQuaternion(turn(x, q));
-      p.copy(line[i])
-        .lerp(line[i + 1], k - i)
-        .add(v);
-    },
-    g = sculpt(
-      loft(rings, {
-        side: s,
-        n: 22,
-        m: 64,
-        fold: folds(wrinkle(-UPPER - 0.01, 0.12, 0.011, 90), wrinkle(-0.16, 0.05, 0.006, 75), wrinkle(-UPPER - 0.19, 0.07, 0.009, 105))
-      }),
-      onArm
-    );
+    {
+      side: s,
+      n: 22,
+      m: 64,
+      fold: folds(wrinkle(-UPPER - 0.01, 0.12, 0.011, 90), wrinkle(-0.1, 0.09, 0.007, 75), wrinkle(-UPPER - 0.19, 0.07, 0.009, 105))
+    }
+  );
+  // from a straight sleeve to the bent one
+  const onArm = p => {
+    const x = clamp(-p.y, x0 + 0.001, ALL + 0.015),
+      k = (x - x0) / STEP,
+      i = Math.min(Math.floor(k), line.length - 2);
+    v.set(p.x, 0, p.z).applyQuaternion(turn(x, q));
+    p.copy(line[i])
+      .lerp(line[i + 1], k - i)
+      .add(v);
+  };
+  sculpt(g, onArm);
   // how far down the arm a point sits decides who moves it
   const a = new THREE.Vector3(),
     b = new THREE.Vector3(),
@@ -435,34 +404,23 @@ function sleeve(cloth, n, s) {
     return blend(-a.copy(p).sub(A.position).dot(up), -0.05, 0.085, 'chest', 'ua' + n);
   };
   cloth('shirt', g, hold);
-  // the shoulder is covered in the colour of the player, down to a dark hem
-  const cover = [
-      [-0.118, 0.0622, 0.0682, 0, 0, 8, 172],
-      [-0.06, 0.0675, 0.0755, 0, 0, 4, 176],
-      [0.0, 0.069, 0.0815, 0.001, 0, 10, 170],
-      [0.05, 0.0595, 0.078, 0.003, 0, 24, 156],
-      [0.088, 0.049, 0.071, 0.004, 0, 40, 140]
-    ],
-    // the plate is mirrored after bending, so it is bent on the other side
-    flip = p => (s < 0 && (p.x *= -1), onArm(p), s < 0 && (p.x *= -1));
-  cloth('teamCloth', plate(cover, { t: 0.0075, bevel: 0.004, n: 16, m: 14, side: s, crease: 0.8, bend: flip }), hold);
-  cloth('gear', plate([[-0.134, 0.061, 0.067, 0, 0, 0, 180], [-0.116, 0.0623, 0.0683, 0, 0, 0, 180]], { t: 0.0095, bevel: 0.004, n: 16, m: 1, side: s, bend: flip }), hold); // prettier-ignore
-  // a cup on the elbow and a pad down the outside of the forearm bend with the cloth
-  const cup = [
-      [-0.35, 0.0535, 0.0585, 0, 0, 158, 202],
-      [-0.297, 0.055, 0.06, 0, 0, 140, 220],
-      [-0.244, 0.055, 0.0605, 0, 0, 158, 202]
-    ],
-    pad = [
-      [-0.49, 0.0445, 0.0485, 0, 0, 154, 206],
-      [-0.46, 0.0465, 0.051, 0, 0, 138, 222],
-      [-0.38, 0.0525, 0.0575, 0, 0, 138, 222]
-    ];
-  cloth('hard', plate(cup, { t: 0.013, bevel: 0.007, n: 8, m: 8, side: s, cut: true, bend: flip }), hold);
-  cloth('pad', plate(pad, { t: 0.0095, bevel: 0.005, n: 8, m: 8, side: s, cut: true, bend: flip }), hold);
+  // the elbow pad bends with the cloth; it is mirrored after bending, so it is bent on the other side
+  const pad = [
+    [-0.35, 0.0535, 0.0585, 0, 0, 148, 212],
+    [-0.305, 0.055, 0.06, 0, 0, 128, 232],
+    [-0.25, 0.055, 0.0605, 0, 0, 144, 216]
+  ];
+  cloth(
+    'hard',
+    plate(pad, { t: 0.013, bevel: 0.008, n: 8, m: 8, sq: 2.1, side: s, bend: p => (s < 0 && (p.x *= -1), onArm(p), s < 0 && (p.x *= -1)) }),
+    hold
+  );
 }
 function arm(add, hand, n, s) {
   const o = { side: s };
+  // a band around the upper arm in the colour of the player
+  const y = -0.135;
+  add('ua' + n, 'teamCloth', loft([[y - 0.034, 0.05, 0.055], [y - 0.033, 0.066, 0.072], [y, 0.0685, 0.075], [y + 0.033, 0.069, 0.076], [y + 0.034, 0.055, 0.06]], { ...o, n: 20, m: 8 })); // prettier-ignore
   // the glove goes over the joint and its lining reaches into the sleeve, so that no bend of the wrist opens a gap
   const wrist = loft([[0.05, 0.01, 0.02, 0.0205, 0.002], [0.07, 0.0148, 0.0255, 0.0205, 0.002], [0.088, 0.0162, 0.0268, 0.0205, 0.002], [0.107, 0.012, 0.013, WRIST.x, 0.004]], { ...o, n: 16, m: 8 }).rotateX(Math.PI / 2); // prettier-ignore
   add('hd' + n, 'glove', wrist.scale(HAND, HAND, HAND));
@@ -532,26 +490,54 @@ function trouser(cloth, n, s) {
 }
 function leg(add, cloth, n, s) {
   const o = { side: s };
-  // knee pad: a cushion under a six-sided cup stays in front of the knee, halfway between both bones, on two straps
-  const six = (h, a, b, t, o) =>
-    plate([[-h, 0.066, 0.073, 0, 0, -a, a], [0, 0.068, 0.075, 0, 0, -b, b], [h, 0.062, 0.069, 0, 0, -a, a]], { t, n: 10, m: 6, sq: 2.3, cut: true, ...o }); // prettier-ignore
-  for (const [mat, g] of [
-    ['gear', six(0.084, 30, 54, 0.01, { bevel: 0.01, cut: false })],
-    ['hard', six(0.07, 21, 41, 0.026, { bevel: 0.006, well: [0.007, 0.72] })],
-    ['pad', six(0.047, 10, 25, 0.0265, { bevel: 0.007 })]
+  // knee pad: cup and cap stay in front of the knee, halfway between both bones, on a strap below
+  for (const g of [
+    plate(
+      [
+        [-0.075, 0.066, 0.073, 0, 0, -36, 36],
+        [-0.035, 0.068, 0.076, 0, 0, -58, 58],
+        [0.03, 0.065, 0.072, 0, 0, -58, 58],
+        [0.07, 0.058, 0.065, 0, 0, -36, 36]
+      ],
+      { t: 0.016, bevel: 0.01, n: 10, m: 7, sq: 2.3 }
+    ),
+    plate(
+      [
+        [-0.045, 0.081, 0.089, 0, 0, -18, 18],
+        [-0.01, 0.082, 0.091, 0, 0, -32, 32],
+        [0.035, 0.078, 0.086, 0, 0, -20, 20]
+      ],
+      { t: 0.009, bevel: 0.008, n: 6, m: 5, sq: 2.3 }
+    )
   ])
-    cloth(mat, g.applyMatrix4(FIT['sh' + n].matrix), () => [
+    cloth('hard', g.applyMatrix4(FIT['sh' + n].matrix), () => [
       ['sh' + n, 0.62],
       ['th' + n, 0.38]
     ]);
-  add('sh' + n, 'gear', band(-0.06, 0.026, 0.066, 0.076, 0.009, 0, 0.012));
-  add('th' + n, 'gear', band(-0.365, 0.026, 0.068, 0.075, 0.009, 0, -0.003));
+  add('sh' + n, 'gear', band(-0.055, 0.02, 0.066, 0.076, 0.012, 0, 0.012));
   boot(add, n, o);
   if (s > 0) {
-    // a flat case on two straps around the thigh
-    add('th' + n, 'gear', band(-0.205, 0.028, 0.087, 0.098, 0.009, 0, 0), band(-0.11, 0.028, 0.094, 0.107, 0.009, -0.002, 0.004));
-    add('th' + n, 'hard', box(0.034, 0.165, 0.074, 0.009, 0.113, -0.158, 0, [0.04, 0, 0.05]));
-    add('th' + n, 'pad', box(0.034, 0.03, 0.078, 0.006, 0.1175, -0.088, 0, [0.04, 0, 0.05]));
+    // pistol in a holster on its plate
+    add(
+      'th' + n,
+      'gear',
+      plate(
+        [
+          [-0.25, 0.08, 0.088, 0, -0.004, 62, 118],
+          [-0.19, 0.088, 0.096, 0, -0.004, 48, 132],
+          [-0.05, 0.096, 0.106, 0, 0, 56, 124]
+        ],
+        { t: 0.011, bevel: 0.006, n: 6, m: 5 }
+      ),
+      band(-0.205, 0.022, 0.087, 0.098, 0.01, 0, 0),
+      band(-0.115, 0.022, 0.094, 0.107, 0.01, -0.002, 0.004)
+    );
+    add(
+      'th' + n,
+      'hard',
+      box(0.034, 0.145, 0.06, 0.01, 0.119, -0.158, 0, [0.08, 0, 0.05]),
+      box(0.026, 0.066, 0.034, 0.008, 0.122, -0.06, 0.026, [0.38, 0, 0.05])
+    );
   }
 }
 /** laced boot on a sole with a heel */
@@ -574,22 +560,17 @@ function boot(add, n, o) {
   // [z, half width, half height, middle unless it stands on the ground]
   const foot = (keys, m, sq) => loft(keys.map(([z, w, h, y = h - 0.06]) => [-z, w, h, 0, y]), { n: 16, m, sq }).rotateX(-Math.PI / 2); // prettier-ignore
   add('ft' + n, 'boot', foot([[0.082, 0.012, 0.014, -0.03], [0.074, 0.034, 0.038], [0.03, 0.042, 0.056], [-0.03, 0.041, 0.047], [-0.085, 0.046, 0.033], [-0.135, 0.047, 0.027], [-0.168, 0.035, 0.022], [-0.177, 0.01, 0.01, -0.042]], 16, 2.6)); // prettier-ignore
-  // toe cap and heel cap over the leather, a thick sole that stands on lugs
-  add('ft' + n, 'gear', foot([[-0.1, 0.0475, 0.032], [-0.108, 0.05, 0.0325], [-0.138, 0.0495, 0.0295], [-0.17, 0.037, 0.0245], [-0.181, 0.012, 0.012, -0.04]], 10, 2.6)); // prettier-ignore
-  add('ft' + n, 'gear', foot([[0.086, 0.014, 0.016, -0.03], [0.078, 0.037, 0.036], [0.044, 0.0445, 0.04], [0.036, 0.042, 0.036]], 7, 2.6)); // prettier-ignore
-  add('ft' + n, 'sole', foot([[0.092, 0.026, 0.0135, -0.053], [0.086, 0.042, 0.015, -0.052], [0.02, 0.048, 0.015, -0.052], [-0.03, 0.049, 0.015, -0.052], [-0.12, 0.056, 0.015, -0.052], [-0.17, 0.046, 0.0145, -0.0515], [-0.192, 0.02, 0.0125, -0.05]], 14, 5)); // prettier-ignore
-  for (const [z, w, d] of [
-    [0.052, 0.086, 0.062],
-    [-0.056, 0.1, 0.03],
-    [-0.095, 0.108, 0.032],
-    [-0.135, 0.102, 0.032],
-    [-0.168, 0.07, 0.02]
-  ])
-    // prettier-ignore
-    add('ft' + n, 'sole', box(w, 0.018, d, 0.003, 0, -0.067, z));
-  // laces: flat bars across the tongue
-  add('ft' + n, 'pad', ...[0, 1].map(i => box(0.05 - i * 0.003, 0.009, 0.014, 0.003, 0, 0.03 - i * 0.019, -0.054 - i * 0.03, [-0.62, 0, 0])));
-  add('sh' + n, 'pad', ...[0, 1, 2, 3].map(i => box(0.052, 0.011, 0.012, 0.003, 0, -0.385 + i * 0.033, -0.05 - i * 0.0014)));
+  add('ft' + n, 'sole', foot([[0.087, 0.024, 0.015, -0.062], [0.081, 0.039, 0.0155, -0.0605], [0.02, 0.044, 0.0155, -0.0605], [0.012, 0.041, 0.012, -0.058], [-0.02, 0.043, 0.012, -0.058], [-0.03, 0.046, 0.0155, -0.0605], [-0.12, 0.052, 0.0155, -0.0605], [-0.165, 0.043, 0.014, -0.059], [-0.186, 0.018, 0.011, -0.056]], 16, 3)); // prettier-ignore
+  add(
+    'ft' + n,
+    'lace',
+    ...[0, 1, 2, 3].map(i => box(0.05 - i * 0.002, 0.0065, 0.009, 0.0025, 0, 0.038 - i * 0.0128, -0.046 - i * 0.02, [-0.62, 0, 0]))
+  );
+  add(
+    'sh' + n,
+    'lace',
+    ...[0, 1, 2, 3, 4].map(i => box(0.048, 0.0065, 0.009, 0.0025, 0, -0.39 + i * 0.03, -0.05 - i * 0.0012, [0, 0, i % 2 ? 0.16 : -0.16]))
+  );
 }
 
 /** the surface of a soldier: colour, roughness and weave come with the geometry; u holds the light around the outline and the flash of a hit */
