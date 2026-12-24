@@ -16,6 +16,8 @@ _Gerade leer._
 
 ## Offen
 
+**Regel für alle neuen Sounds:** zuerst öffentliche, frei nutzbare Aufnahmen suchen (am besten CC0). ChatGPT nur, wenn sich nichts Passendes findet.
+
 ### Mögliche Bugs
 
 - [ ] Einige Wände auf Gallery und die Busse auf Suburb sind durchsichtig (von Simon gemeldet, noch nicht behoben)
