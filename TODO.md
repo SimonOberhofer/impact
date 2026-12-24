@@ -89,7 +89,10 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 ### Im Match
 
-- [ ] **Anzeige beim Kill überarbeiten:** Die Medaillen wirken komisch, und Namen wie „Nemesis“ versteht man nicht. Wie es aussehen könnte, steht bei den Vorschlägen.
+- [ ] **Medaillen beim Kill schöner umsetzen**, angelehnt an Modern Warfare 3
+  - [ ] Oben mittig zeigen statt alles in der Zeile unter dem Fadenkreuz
+  - [ ] Die vielen Medaillen bleiben, auch mehrere pro Kill, zum Beispiel Headshot, Airborne und Afterlife. Es darf ruhig etwas Eye Candy sein.
+  - [ ] Namen wie „Nemesis“ verständlich machen
 - [ ] **Minimap verbessern**
   - [ ] Umrisse der Umgebung zeigen, damit man Wände und Gebäude erkennt
   - [ ] Größe in den Einstellungen anpassbar
@@ -180,16 +183,15 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 - **Gunplay Waffe für Waffe:** Rückstoß, Kamerawackeln, Mündungsfeuer, Hülsen, Rauch, Trefferanzeige und Sound als ein Ganzes durchgehen, damit sich jede Waffe eigen anfühlt.
 - **Kamera folgt auch anderen Geschossen:** in der Killcam dasselbe wie bei der Granate für M79, RPG und später das Wurfmesser, auch im Play of the Game.
 
-### Anzeige beim Kill
+### Medaillen beim Kill
 
 Im Code: `src/game/medals.js`, `kill` und `died` in `src/ui/hud.js`.
 
-- **Acht Arten statt 28 Namen:** Mehrfachkills (Double, Triple, Quad und Penta Kill), No Scope, Longshot, Collateral, Backstab, First Blood, Revenge und die Kill-Serie als Zahl („5 Kill Streak“).
-- **Höchstens eine Medaille pro Kill**, die wichtigste, statt mehrerer.
-- **Aufbau:** Name des Gegners und Punkte in einer Zeile, darunter die Medaille. Headshot nur als Symbol und Ton, ohne Text.
-- **Fällt weg:** Nemesis, Payback, Avenger, Comeback, Shutdown, Afterlife, Close Call, Airborne, Blade Work und die Namen für besondere Todesarten.
-- **Todesbildschirm:** Klartext wie „Killed you 3 times in a row“ statt „Nemesis, 3 in a row“.
-- **Punkte:** Die Bonuspunkte der weggefallenen Namen fallen auch weg, außer für den Headshot. Das ändert die Punkte auf dem Scoreboard, nicht den Schaden.
+- **Emblem:** Jede Medaille bekommt ein eigenes, mit Name und Punkten. Mehrere erscheinen kurz nacheinander nebeneinander.
+- **Drei Stufen:** normal, selten und episch, jeweils mit eigener Farbe, Größe und eigenem Ton.
+- **Unter dem Fadenkreuz** bleiben nur Gegnername und Punkte.
+- **Unklare Namen** wie Nemesis bekommen eine kurze Erklärung darunter, zum Beispiel „3 kills on Alex in a row“.
+- **Todesbildschirm:** Klartext wie „Killed you 3 times in a row“ statt „Nemesis“.
 
 ### Lobby und große Maps
 
