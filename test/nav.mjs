@@ -28,6 +28,9 @@ for (const p of [...m.spawns.map(s => s.p), ...m.ammo]) {
   else if (!n.path(p, goal)) fail('no path to the middle from', f(p));
   else if (!n.path(goal, p)) fail('no path from the middle to', f(p));
 }
+// a step off a node still belongs to that floor, not to the roof above it
+const lost = n.good.filter(q => [0.6, -0.6].some(d => Math.abs(n.near(V(q.x + d, q.y, q.z)).y - q.y) > 1.5));
+if (lost.length) fail(lost.length, 'nodes next to which the way starts on another floor, like', f(V(lost[0].x, lost[0].y, lost[0].z)));
 for (const z of m.zones) {
   const q = n.near(z),
     h = c.ray(z.clone().add(V(0, 0.5, 0)), V(0, -1, 0), 3),
