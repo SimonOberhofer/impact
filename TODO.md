@@ -130,8 +130,11 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
 
 - [ ] **Final Kill:** endet ein Match mit einem Kill, läuft er kurz in Zeitlupe, bevor das Podium kommt
 - [ ] **Podium** mit den besten drei, dort, wo jetzt nur Timer und Scoreboard stehen. Ohne Siegerpose: Sie stehen nur lässig mit Aura da.
+  - Das Podium steht auf der gespielten Map vor ihrem Wahrzeichen, die Kamera fährt langsam. Bei Team-Modi stehen dort die besten drei des Siegerteams.
 - [ ] **Guter Ablauf:** Direkt danach kann man für die nächste Map stimmen, und das Podium bleibt dabei sichtbar
+  - Reihenfolge: Final Kill, Play of the Game, dann das Podium als Hintergrund bis zum nächsten Match. Nach etwa 3 Sekunden schieben sich Awards und Map-Voting an den Rand, das Scoreboard kommt auf Tastendruck.
 - [ ] **Awards am Podium:** kleine Titel wie „Meiste Headshots“, „Weitester Kill“ oder „Am öftesten runtergefallen“, damit jeder etwas abbekommt
+  - Jeder Spieler bekommt genau einen, und zwar den, bei dem er am meisten heraussticht. Bots nur, wenn Plätze frei sind.
 - [ ] **Play of the Game epischer machen**, aber nicht kitschig oder überladen
 
 ### Animationen
@@ -195,12 +198,6 @@ Im Code: `src/game/medals.js`, `kill` und `died` in `src/ui/hud.js`.
 - **Unklare Namen** wie Nemesis bekommen eine kurze Erklärung darunter, zum Beispiel „3 kills on Alex in a row“.
 - **Todesbildschirm:** Klartext wie „Killed you 3 times in a row“ statt „Nemesis“.
 
-### Ablauf am Match-Ende
-
-- **Reihenfolge:** Final Kill, Play of the Game, dann das Podium als Hintergrund bis zum nächsten Match. Nach etwa 3 Sekunden schieben sich Awards und Map-Voting an den Rand, das Scoreboard kommt auf Tastendruck.
-- **Ort:** Das Podium steht auf der gespielten Map vor ihrem Wahrzeichen, die Kamera fährt langsam. Bei Team-Modi stehen dort die besten drei des Siegerteams.
-- **Awards:** Jeder Spieler bekommt genau einen, und zwar den, bei dem er am meisten heraussticht. Bots nur, wenn Plätze frei sind.
-
 ### Lobby und große Maps
 
 - **Passende Modi pro Map:** Jede Map hat eine Liste passender Modi. Zufall zieht zuerst den Modus, dann eine passende Map.
@@ -231,11 +228,14 @@ Das Wichtigste zuerst.
 
 ### Reihenfolge
 
-1. Durchsichtige Wände und Blick beim Spawnen reparieren
-2. Schießstand und Gunplay
-3. Erste große Map mit neuer Minimap
-4. Match-Ende mit Podium
-5. Neue Modi, Throwables und Gadgets
+1. Reparaturen: durchsichtige Wände mit Materialregeln, Spawns, stumm im Hintergrund, „Bug melden“
+2. Schießstand, Gunplay, Explosionen und Spuren, Zerfallen, Schritte
+3. Medaillen und Kill-Anzeige, Collaterals, Granaten-Killcam
+4. Streak-Animationen
+5. Lobby und Match-Ende
+6. Erste große Map mit Minimap, dann neue Modi, Throwables und Gadgets
+
+Der Map-Overhaul läuft in kleinen Runden nebenher.
 
 ## Erledigt
 
