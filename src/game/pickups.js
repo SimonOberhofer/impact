@@ -59,8 +59,7 @@ export const Pickups = {
       return false;
     }
     if (was) {
-      this.sound.play('thunk', { pos: k.p, vol: 1.2, rate: 0.5, ref: 12 });
-      this.sound.play('land', { pos: k.p, vol: 1.2, rate: 0.6, ref: 12 });
+      this.sound.play('crate', { pos: k.p, vol: 1, ref: 12 });
       this.fx.smoke(k.p, V(0, 1, 0), 14, 1.3, 1, [0.5, 0.48, 0.45], 0.4);
       this.local.shakeAt(k.p, 4);
       if (this.isHost) this.crush(k);

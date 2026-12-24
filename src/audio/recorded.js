@@ -1,4 +1,5 @@
 // Recordings as they are stored: 8 bits per sample, fine steps where it is quiet, one recording after the other. The peak of each is 1.
+import { SR } from './synth.js';
 const STEPS = 63,
   CURVE = 255;
 export const pack = x => {
@@ -24,3 +25,27 @@ export function reader(data, names, lengthOf) {
     });
   };
 }
+
+/**
+ * Sounds that lie there finished: name: [takes, seconds of one take, peak, how many times fewer samples it has, if it is only bass].
+ * Gives every call the next take.
+ */
+export function bank(data, list) {
+  const out = {},
+    read = reader(data, Object.keys(list), n => samplesOf(list[n]));
+  for (const n in list) {
+    const [takes, , peak, less = 1] = list[n],
+      take = samplesOf(list[n]) / takes;
+    let i = 0;
+    out[n] = () => {
+      const at = (i++ % takes) * take,
+        x = read(n)
+          .subarray(at, at + take)
+          .map(v => v * peak);
+      x.speed = 1 / less;
+      return x;
+    };
+  }
+  return out;
+}
+export const samplesOf = ([takes, sec, , less = 1]) => takes * Math.round((sec * SR) / less);

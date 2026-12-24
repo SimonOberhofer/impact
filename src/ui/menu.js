@@ -104,7 +104,7 @@ export class Menu {
     }
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
       replay($('wipe'), s ? 'go' : 'go out');
-      if (this.sound.ctx) this.sound.play('slab', { vol: 0.5, wet: 0.15 });
+      if (this.sound.ctx) this.sound.play('page', { wet: 0.15 });
     }
   }
   stat(t, err) {

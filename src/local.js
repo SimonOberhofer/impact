@@ -296,6 +296,10 @@ export class Local {
     u.hurt.value = this.hurtV;
     u.low.value = this.lowV;
     u.flash.value = this.flash;
+    if (this.driveT && this.t >= this.driveT) {
+      this.driveT = 0;
+      this.sound.play('driveend', { vol: 0.8, wet: 0.1 });
+    }
     this.sound.setLow(this.dead ? 0.55 : this.lowV * 0.35);
     if (this.lowV > 0.2 && (this.heart -= dt) < 0) {
       this.heart = 0.75;

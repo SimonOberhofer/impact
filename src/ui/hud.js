@@ -166,7 +166,10 @@ export class Hud {
     if (!n && !over) return void ($('count').className = '');
     $('count').textContent = n || 'Go';
     replay($('count'), n ? 'on' : 'on go');
-    this.sound.play(n ? 'beep' : 'start', { vol: 0.8, vary: 0, wet: 0.1 });
+    // the music swells for a second and a half and is loudest at the start
+    if (n === 2) this.swell = this.sound.tune('start', this.game.wait - 1.47);
+    if (n || !this.swell) this.sound.play(n ? 'beep' : 'start', { vol: 0.8, vary: 0, wet: 0.1 });
+    if (!n) this.swell = false;
   }
   /** no points and medals on top of the final scoreboard */
   hush() {

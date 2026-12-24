@@ -5,14 +5,16 @@ import { GUNS } from '../src/audio/guns.js';
 import { EFFECTS } from '../src/audio/effects.js';
 import { HANDLING } from '../src/audio/handling.js';
 import { MOVEMENT } from '../src/audio/movement.js';
+import { DESIGNED } from '../src/audio/designed.js';
 import { clipOf } from '../src/weapons/clips.js';
 import { WEAPONS } from '../src/weapons/data.js';
 import { ok } from './_page.mjs';
-const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT },
+const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED },
   dir = process.argv[2],
   db = x => 10 * Math.log10(x + 1e-12);
 /** what the body does: always behind the weapons */
-const SOFT = ['cloth', 'slash', 'unsheath', 'whoosh', 'whoosh2', 'throw', 'jump', 'land', 'slide', 'wind'];
+const SOFT = ['cloth', 'slash', 'unsheath', 'whoosh', 'whoosh2', 'throw', 'jump', 'land', 'slide', 'wind'],
+  LOOPS = ['wind', 'beam', 'plane', 'drone'];
 
 /** loudest 50 ms, and how much of the energy lies above 3 kHz: without it everything sounds as if under water */
 function measure(b) {
@@ -86,14 +88,15 @@ const all = Object.keys(M),
   none = (f, text) => ok(!list(f), text + (list(f) && ': ' + list(f)));
 none(n => M[n].bad, 'every sample is a number');
 none(n => M[n].peak > 1.2, 'nothing clips');
-none(n => n !== 'wind' && M[n].end > 0.005, 'every sound ends in silence');
+none(n => !LOOPS.includes(n) && M[n].end > 0.005, 'every sound ends in silence');
 none(n => n in GUNS && !['m79', 'slam', 'beam'].includes(n) && M[n].treble < -17, 'shots and blasts are not dull');
 none(n => n in HANDLING && M[n].treble < -14, 'steel sounds like steel, not like wood');
 none(n => SOFT.includes(n) && !['wind', 'land'].includes(n) && M[n].treble < -26, 'movement is not dull');
 ok(M.wind.loud < -30, 'the wind stays in the background');
 none(n => SOFT.includes(n) && M[n].loud > M.mp5.loud - 2, 'nothing that moves is as loud as a shot');
-const w = EFFECTS.wind();
-ok(Math.abs(w[0] - w[w.length - 1]) < 0.02, 'the wind loops without a seam');
+const jump = b => Math.abs(b[0] - b[b.length - 1]),
+  step = b => b.reduce((m, v, i) => (i ? Math.max(m, Math.abs(v - b[i - 1])) : m), 0.02);
+none(n => LOOPS.includes(n) && (b => jump(b) > step(b))(BANK[n]()), 'what goes on loops without a seam');
 
 // what the game asks for by name has to exist: `play('name'` in the code and the sounds in the animations of every weapon
 const asked = new Set();
@@ -101,10 +104,11 @@ for (const f of fs.readdirSync(new URL('../src', import.meta.url), { recursive: 
   if (f.endsWith('.js') && !f.endsWith('.bake.js'))
     for (const m of fs
       .readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
-      .matchAll(/ound\.play\((?:[^'(),]+\? )?'([\w.]+)'(?: : '(\w+)')?/g))
+      .matchAll(/ound\.(?:play|hold)\((?:[\w'`]+, )?(?:[^'(),]+\? )?'([\w.]+)'(?: : '(\w+)')?/g))
       for (const n of m.slice(1)) if (n && n !== 'on') asked.add(n);
 for (const n of ['stone', 'metal', 'wood', 'soft', 'glass', 'water']) asked.add('on' + n);
 for (const n of ['stone', 'wood', 'soft', 'metal']) asked.add('step' + n);
+for (const n of ['frag', 'boom', 'slam', 'strike', 'bounce']) asked.add(n);
 for (const w in WEAPONS)
   for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'super', 'boost', 'prime', 'throw', 'melee'])
     for (const [, kind, n] of clipOf(w, clip)?.ev || []) {

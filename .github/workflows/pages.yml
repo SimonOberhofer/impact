@@ -35,7 +35,7 @@ jobs:
           restore-keys: pictures- # only maps that changed since then are taken again
       - run: npx playwright install --with-deps --only-shell chromium # takes the pictures of the maps
       - run: npm run build
-      - run: mkdir site && cp dist/impact.html site/index.html
+      - run: mkdir site && cp dist/impact.html site/index.html && cp -r sound site/
       - uses: actions/upload-pages-artifact@v5
         with:
           name: github-pages-${{ github.run_attempt }} # a second attempt must not find the page of the first one

@@ -26,7 +26,7 @@ class Gadget {
     this.home = yaw;
     this.tgt = null;
     this.t = rnd(9);
-    this.cd = this.lock = this.look = this.route = this.tell = this.hum = 0;
+    this.cd = this.lock = this.look = this.route = this.tell = 0;
   }
   get team() {
     return this.owner.team;
@@ -142,10 +142,7 @@ export const Gadgets = {
         'YXZ'
       );
       for (const r of g.rotors) r.rotation.y = g.t * 41;
-      if ((g.hum -= dt) <= 0) {
-        g.hum = 0.36;
-        this.sound.play('rotor', { pos: s.p, vol: 0.5, quiet: HEAR, ref: 4, vary: 0.02, wet: 0.1 });
-      }
+      this.sound.hold(g, 'drone', { pos: s.p, vol: 0.5, quiet: HEAR, ref: 4, wet: 0.1 });
     } else head.rotation.y = s.yaw;
     gun.rotation.x = s.pitch;
     gun.position.z = damp(gun.position.z, g.gunZ, 18, dt);
@@ -257,7 +254,7 @@ export const GADGET_EVENTS = {
   'g+'(e) {
     const g = this.mkGadget(e);
     if (!g) return;
-    this.sound.play('thunk', { pos: g.s.p, vol: 1, rate: 0.7 });
+    this.sound.play('deploy', { pos: g.s.p, vol: 1 });
     this.fx.spawnIn(g.s.p, [0.8, 0.9, 1]);
   },
   gp(e) {
@@ -297,7 +294,7 @@ export const GADGET_EVENTS = {
       return;
     }
     this.fx.explosion(at, 1.8, false);
-    this.sound.play('frag', { pos: at, vol: 0.8, rate: 1.25, ref: 8 });
+    this.sound.play('wreck', { pos: at, vol: 0.8, ref: 8 });
     by.earn('wreck', POINTS.wreck);
     if (by.id === this.myId) this.ui.points('Destroyed', g.name, POINTS.wreck);
     else if (g.owner.id === this.myId) this.ui.note(`${by.name} destroyed your ${g.name}`);

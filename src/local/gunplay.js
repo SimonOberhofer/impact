@@ -242,7 +242,7 @@ export const Gunplay = {
     const c = chestOf(t.s),
       hit = this.G.cut(this.me, t, heavy);
     this.hitOnce();
-    this.sound.play('stab', { vol: heavy ? 1 : 0.8, rate: heavy ? 0.85 : 1.1 });
+    this.sound.play(heavy ? 'stab' : 'cut', { vol: heavy ? 1 : 0.8 });
     this.vm.impact();
     this.shake = Math.min(1, this.shake + (heavy ? 0.35 : 0.2));
     this.input.rumble(heavy ? 0.8 : 0.4, 0.5, heavy ? 120 : 70);
@@ -254,6 +254,11 @@ export const Gunplay = {
     const w = this.w,
       it = this.it;
     if (!on) {
+      // between two of its ticks it is still on
+      if (this.beamT && this.t - this.beamT > 0.12) {
+        this.beamT = 0;
+        this.sound.play('beamstop', { wet: 0.1 });
+      }
       this.heat = Math.max(0, this.heat - dt * 2.5);
       return;
     }
@@ -311,7 +316,10 @@ export const Gunplay = {
       return;
     }
     this.ray(0);
-    this.sound.play(id, { vol: 0.95, wet: 0.45, vary: 0.025 });
+    if (w.mode === 'beam') {
+      this.beamT = this.t;
+      if (this.sound.hold('beam', id, { wet: 0.1, keep: 0.2 })) this.sound.play('beamstart', { wet: 0.1 });
+    } else this.sound.play(id, { vol: 0.95, wet: 0.45, vary: 0.025 });
     if (this.it.mag <= 2 && w.mag > 5) this.sound.play('all.dry', { vol: 0.6, rate: 1.2 });
     this.vm.fire();
     this.kick(1);

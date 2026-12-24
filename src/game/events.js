@@ -249,7 +249,7 @@ export const EVENTS = {
     const p = this.players.get(e.id);
     if (p?.av) {
       p.av.punch(e.s);
-      this.sound.play(e.s ? 'slash' : 'whoosh2', { pos: p.s.p, vol: 0.8 });
+      this.sound.play(e.s ? 'slash' : 'miss', { pos: p.s.p, vol: 0.8 });
     }
   },
   /** another kill towards the next streak; with u it has earned the one of tier i */
@@ -277,7 +277,7 @@ export const EVENTS = {
     if (e.u === 'jam') p.jamT = until;
     if (p.id === this.myId) return;
     if (e.u === 'strike') this.mark(V(...e.p));
-    this.sound.play('superup', { pos: p.s.p, vol: 1, ref: 10 });
+    this.sound.play(e.u === 'slam' ? 'leap' : 'superup', { pos: p.s.p, vol: 1, ref: 10 });
     p.glowT = S.resist ? S.dur : 0.6;
     if (S.call) this.ui.called(p, S.call);
   },

@@ -12,7 +12,7 @@ const SLIDERS = [
   ['padSens', 'Controller sensitivity', 1, 10, 0.5, plain],
   ['fov', 'Field of view', 80, 120, 1, plain],
   ['vol', 'Volume', 0, 1, 0.05, pct],
-  ['music', 'Menu music', 0, 1, 0.05, pct],
+  ['music', 'Music', 0, 1, 0.05, pct],
   ['shake', 'Camera shake', 0, 1, 0.1, pct]
 ];
 const SWITCHES = [

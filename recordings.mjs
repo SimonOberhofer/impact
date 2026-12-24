@@ -1,19 +1,21 @@
 // node recordings.mjs <folder>   packs the recordings into src/audio/*.bake.js (needs ffmpeg): the cuts listed in src/audio/handling.js,
-//                                and what lies finished in <folder>: the shots of src/audio/guns.js and the steps of src/audio/movement.js
+//                                and what lies finished in <folder>: the shots of src/audio/guns.js, the steps of src/audio/movement.js and
+//                                the sounds of src/audio/designed.js. The long ones in <folder>/tracks become the MP3 files in sound/ (src/audio/tracks.js)
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import { SR, Filter } from './src/audio/synth.js';
-import { pack } from './src/audio/recorded.js';
+import { pack, samplesOf as samplesIn } from './src/audio/recorded.js';
 const OUT = n => `src/audio/${n}.bake.js`;
 // the code reads the files that are made here
-for (const n of ['recordings', 'shots', 'movement']) if (!fs.existsSync(OUT(n))) fs.writeFileSync(OUT(n), "export default '';\n");
+for (const n of ['recordings', 'shots', 'movement', 'designed']) if (!fs.existsSync(OUT(n))) fs.writeFileSync(OUT(n), "export default '';\n");
 const { CUTS, lengthOf } = await import('./src/audio/handling.js'),
   { SHOTS, samplesOf } = await import('./src/audio/guns.js'),
-  { MOVES, lengthOfMove } = await import('./src/audio/movement.js');
+  { MOVES } = await import('./src/audio/movement.js'),
+  { DESIGNS } = await import('./src/audio/designed.js');
 
 const files = {},
-  read = f => {
-    const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', `${process.argv[2]}/${f}`, '-ac', '1', '-ar', SR, '-f', 'f32le', '-'], {
+  read = (f, less = 1) => {
+    const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', `${process.argv[2]}/${f}`, '-ac', '1', '-ar', SR / less, '-f', 'f32le', '-'], {
       maxBuffer: 1e9
     });
     return new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
@@ -45,13 +47,17 @@ save(
 );
 for (const [folder, list, length] of [
   ['shots', SHOTS, samplesOf],
-  ['movement', MOVES, lengthOfMove]
+  ['movement', MOVES, n => samplesIn(MOVES[n])],
+  ['designed', DESIGNS, n => samplesIn(DESIGNS[n])]
 ])
   save(
     folder,
     Object.keys(list).map(n => {
-      const x = read(`${folder}/${n}.wav`);
+      const x = read(`${folder}/${n}.wav`, list[n][3]);
       if (Math.abs(x.length - length(n)) > 1) throw Error(`${n} has ${x.length} samples instead of ${length(n)}`);
       return pack(Float32Array.from({ length: length(n) }, (_, i) => x[i] || 0));
     })
   );
+fs.mkdirSync('sound', { recursive: true });
+for (const f of fs.readdirSync(`${process.argv[2]}/tracks`))
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `${process.argv[2]}/tracks/${f}`, '-b:a', '96k', `sound/${f.replace(/\.\w+$/, '.mp3')}`]);

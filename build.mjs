@@ -53,7 +53,7 @@ const packData = {
       add(path, out);
     }
     // recordings are bytes already
-    for (const f of ['recordings', 'shots', 'movement']) {
+    for (const f of ['recordings', 'shots', 'movement', 'designed']) {
       const path = `${import.meta.dirname}/src/audio/${f}.bake.js`;
       add(path, Buffer.from((await import(path)).default, 'base64'));
     }

@@ -249,7 +249,7 @@ async function boot() {
           : won
             ? { text: 'VICTORY', sub: 'You win' }
             : { text: 'DEFEAT', sub: team ? 'Your team loses' : `${winner} wins` };
-      sound.play(won ? 'win' : 'lose', { vol: 0.9 });
+      if (!sound.tune(won ? 'victory' : 'defeat')) sound.play(won ? 'win' : 'lose', { vol: 0.9 });
       $('dead').hidden = true;
       hud.hush();
       menu.announce(result.text);
@@ -268,7 +268,7 @@ async function boot() {
       if (!who) return;
       matchPoint = true;
       hud.toast('Match point', who);
-      sound.play('heavy', { vol: 0.5 });
+      if (lastCall || !sound.tune('point')) sound.play('heavy', { vol: 0.5 });
     },
     note(t) {
       const d = document.createElement('div');
@@ -384,6 +384,7 @@ async function boot() {
     if (game.phase === 'play' && game.left < 30 && !lastCall) {
       lastCall = true;
       hud.toast('30 seconds left');
+      sound.tune('final');
     }
     return I;
   };
@@ -423,7 +424,7 @@ async function boot() {
     if (vote) hud.txt('vote', voteHtml(game, input), true);
     $('vote').hidden = !vote;
     menu.frame(dt);
-    sound.setPad(!play);
+    sound.setScene(play ? world.id : null);
     R.render(dt);
     hud.txt('fps', S.showFps ? `${pace.fps} FPS` : '');
     watch(dt, play);

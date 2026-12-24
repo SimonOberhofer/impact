@@ -1,13 +1,18 @@
-// Playback: 3D voices, reverb, the muffled low-health mix and the menu music. Shots, footsteps and the handling of the weapons are recorded, everything else is synthesised at start-up.
+// Playback: 3D voices, reverb, the muffled low-health mix, background and music. Most sounds lie there finished, the others are synthesised at start-up.
 import { rnd, clamp } from './util.js';
 import { SR, room, seed } from './audio/synth.js';
 import { GUNS } from './audio/guns.js';
 import { EFFECTS } from './audio/effects.js';
 import { HANDLING } from './audio/handling.js';
 import { MOVEMENT, MOVES } from './audio/movement.js';
-const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT };
+import { DESIGNED } from './audio/designed.js';
+import { Tracks } from './audio/tracks.js';
+const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
-const TAKES = { cloth: 2, whoosh: 2, slash: 2, flyby: 2 };
+const TAKES = { whoosh: 2 };
+const WIND = 0.22,
+  /** the music of a match */
+  MATCH = ['start', 'point', 'final', 'victory', 'defeat'];
 
 export class Sound {
   constructor() {
@@ -16,6 +21,7 @@ export class Sound {
     this.vol = 0.7;
     this.music = 0.5;
     this.voices = 0;
+    this.held = new Map();
     this.pos = [0, 0, 0];
   }
   /** makes everything while the game loads, so no sound can stall a fight. Pauses every 50 ms to let the page draw */
@@ -76,7 +82,9 @@ export class Sound {
   }
   setMusic(v) {
     this.music = v;
-    if (this.pad) this.pad.gain.setTargetAtTime(v * 0.16 * (this.padOn ? 1 : 0.0), this.ctx.currentTime, 0.8);
+    if (!this.tunes) return;
+    this.tunes.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.1);
+    if (this.padOn) this.tunes.loop(v ? 'menu' : null);
   }
   setLow(l) {
     if (this.muffle) this.muffle.frequency.setTargetAtTime(20000 * Math.pow(0.045, l), this.ctx.currentTime, 0.08);
@@ -99,19 +107,26 @@ export class Sound {
   step(ground, o) {
     return this.play(this.buf['step' + ground] ? 'step' + ground : 'stepstone', o);
   }
+  /** how far away it is, or -1 if nobody hears it. The live match is silent while a replay runs, the sounds of the interface are not */
+  reach({ pos, quiet = 90, far = quiet }) {
+    if (!pos) return 0;
+    const d = Math.hypot(pos.x - this.pos[0], pos.y - this.pos[1], pos.z - this.pos[2]);
+    return this.mute || d > far ? -1 : d;
+  }
   play(name, o = {}) {
     if (!this.ctx || this.ctx.state !== 'running' || this.voices > 54) return null;
     const takes = this.buf[name],
-      d = o.pos ? Math.hypot(o.pos.x - this.pos[0], o.pos.y - this.pos[1], o.pos.z - this.pos[2]) : 0;
-    // the live match is silent while a replay runs, the sounds of the interface are not
-    if (!takes?.length || (this.mute && o.pos) || d > 90 || (o.quiet && d > o.quiet)) return null;
+      d = this.reach(o);
+    if (!takes?.length || d < 0) return null;
     const x = this.ctx,
       s = x.createBufferSource(),
       g = x.createGain();
     s.buffer = takes[(this.take[name] = ((this.take[name] ?? -1) + 1) % takes.length)];
     s.playbackRate.value = (o.rate || 1) * (o.vary === 0 ? 1 : 1 + rnd(-1, 1) * (o.vary ?? 0.035));
-    let v = o.vol ?? 1,
-      out = g;
+    s.loop = !!o.loop;
+    const v = o.vol ?? 1;
+    let out = g,
+      place;
     s.connect(g);
     if (o.pos) {
       const p = x.createPanner();
@@ -119,16 +134,19 @@ export class Sound {
       p.distanceModel = 'inverse';
       p.refDistance = o.ref || 5;
       p.rolloffFactor = o.roll || 1.1;
-      p.positionX.value = o.pos.x;
-      p.positionY.value = o.pos.y;
-      p.positionZ.value = o.pos.z;
       const f = x.createBiquadFilter();
       f.type = 'lowpass';
-      f.frequency.value = clamp(18000 * Math.exp(-d / 26), 700, 18000);
+      place = (pos, d) => {
+        p.positionX.value = pos.x;
+        p.positionY.value = pos.y;
+        p.positionZ.value = pos.z;
+        f.frequency.value = clamp(18000 * Math.exp(-d / 26), 700, 18000);
+      };
+      place(o.pos, d);
       g.connect(f).connect(p);
       out = p;
     }
-    g.gain.value = v;
+    g.gain.value = o.loop ? 0 : v;
     out.connect(o.front ? this.front : this.dry);
     if (o.wet !== 0) {
       const w = x.createGain();
@@ -143,6 +161,14 @@ export class Sound {
     };
     s.start(x.currentTime + (o.delay || 0));
     return {
+      place,
+      /** sounds on until then */
+      last(until) {
+        g.gain.cancelScheduledValues(x.currentTime);
+        g.gain.setTargetAtTime(v, x.currentTime, 0.015);
+        g.gain.setTargetAtTime(0, until, 0.03);
+        s.stop(until + 0.2);
+      },
       stop: () => {
         try {
           g.gain.setTargetAtTime(0, x.currentTime, 0.015);
@@ -150,6 +176,26 @@ export class Sound {
         } catch {}
       }
     };
+  }
+  /** a sound that goes on: ask for it again and again under the same `who`, `keep` seconds after the last time it ends. True when it begins */
+  hold(who, name, { keep = 0.15, ...o }) {
+    if (!this.ctx) return false;
+    const now = this.ctx.currentTime,
+      old = this.held.get(who),
+      goes = old?.until > now;
+    if (!goes) {
+      const v = this.play(name, { vary: 0, ...o, loop: true });
+      if (!v) return false;
+      this.held.set(who, Object.assign(v, { until: 0 }));
+    }
+    const v = this.held.get(who),
+      d = this.reach(o);
+    if (d < 0) return false;
+    if (goes) v.place?.(o.pos, d);
+    // a few times a second is enough
+    if (now + keep > v.until + keep / 3) v.last((v.until = now + keep));
+    for (const [k, h] of this.held) if (h.until < now) this.held.delete(k);
+    return !goes;
   }
   listener(p, f) {
     this.pos = [p.x, p.y, p.z];
@@ -172,72 +218,38 @@ export class Sound {
   }
   ambience() {
     // somebody clicked before the sounds were ready: load() comes back here
-    if (!this.ctx || !this.loaded) return;
-    const x = this.ctx,
-      w = x.createBufferSource();
+    if (!this.ctx || !this.loaded || this.tunes) return;
+    const bus = v => {
+      const g = this.ctx.createGain();
+      g.gain.value = v;
+      g.connect(this.master);
+      return g;
+    };
+    const w = this.ctx.createBufferSource();
     w.buffer = this.buf.wind[0];
     w.loop = true;
-    const g = x.createGain();
-    g.gain.value = 0.22;
-    w.connect(g).connect(this.master);
+    w.connect((this.wind = bus(WIND)));
     w.start();
-    this.pad = x.createGain();
-    this.pad.gain.value = 0;
-    const f = x.createBiquadFilter();
-    f.type = 'lowpass';
-    f.frequency.value = 900;
-    f.Q.value = 0.6;
-    this.pad.connect(f);
-    f.connect(this.master);
-    f.connect(this.wet);
-    this.padFilter = f;
-    this.setMusic(this.music);
-    const chords = [
-      [98, 146.8, 220, 246.9],
-      [82.4, 123.5, 196, 246.9],
-      [65.4, 130.8, 196, 293.7],
-      [73.4, 146.8, 220, 277.2]
-    ];
-    let i = 0;
-    const next = () => {
-      if (this.padOn && x.state === 'running') {
-        const c = chords[i++ % 4],
-          t = x.currentTime;
-        c.forEach((q, k) => {
-          for (const d of [-4, 5]) {
-            const o = x.createOscillator(),
-              a = x.createGain();
-            o.type = k ? 'triangle' : 'sawtooth';
-            o.frequency.value = q;
-            o.detune.value = d;
-            a.gain.setValueAtTime(0, t);
-            a.gain.linearRampToValueAtTime(k ? 0.5 : 0.28, t + 2.4);
-            a.gain.linearRampToValueAtTime(0, t + 8.4);
-            o.connect(a).connect(this.pad);
-            o.start(t);
-            o.stop(t + 8.5);
-          }
-        });
-        [2, 3, 1, 3].forEach((k, j) => {
-          const o = x.createOscillator(),
-            a = x.createGain();
-          o.type = 'sine';
-          o.frequency.value = c[k] * 2;
-          const s = t + 1 + j * 1.5;
-          a.gain.setValueAtTime(0, s);
-          a.gain.linearRampToValueAtTime(0.5, s + 0.02);
-          a.gain.exponentialRampToValueAtTime(0.001, s + 1.8);
-          o.connect(a).connect(this.pad);
-          o.start(s);
-          o.stop(s + 1.9);
-        });
-      }
-      setTimeout(next, 6000);
-    };
-    next();
+    this.back = new Tracks(this.ctx, bus(1));
+    this.tunes = new Tracks(this.ctx, bus(this.music));
   }
-  setPad(on) {
-    this.padOn = on;
-    this.setMusic(this.music);
+  /** what is heard behind everything, called with every picture: the menu with its music, or the map that is played */
+  setScene(map) {
+    if (!this.tunes || this.map === map) return;
+    this.map = map;
+    this.padOn = !map;
+    const blow = v => this.wind.gain.setTargetAtTime(v, this.ctx.currentTime, 0.6);
+    delete this.back.ready[this.back.name]; // a minute of sound takes much memory
+    blow(WIND);
+    this.back.loop(map, () => blow(0));
+    if (this.padOn) this.setMusic(this.music);
+    else {
+      this.tunes.loop(null);
+      if (this.music) for (const n of MATCH) this.tunes.load(n);
+    }
+  }
+  /** a piece of music in the match. False if there is none, then the caller has a sound of its own */
+  tune(name, delay) {
+    return !!this.music && !!this.tunes?.once(name, delay);
   }
 }

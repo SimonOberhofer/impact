@@ -2,7 +2,10 @@
 import { V, rnd, times } from '../util.js';
 import { BLAST, STREAKS } from '../weapons/data.js';
 import { prop } from '../weapons/props.js';
+import { surfaceOf } from '../theme.js';
 import { chestOf, headOf, raySeg, r3 } from './player.js';
+/** how each kind sounds when it goes off, by its type in BLAST */
+const BANG = { g: 'frag', n: 'boom', r: 'boom', s: 'slam', a: 'strike' };
 const UP = V(0, 1, 0),
   LOOKS = { g: 'grenade', n: 'shell', r: 'rocket', a: 'strike' };
 /** the model of a projectile by its type */
@@ -36,6 +39,7 @@ export const Projectiles = {
   mark(at) {
     this.beacons.push({ at: at.clone(), t: 0 });
     this.sound.play('incoming', { pos: at, vol: 1, ref: 14, wet: 0.4 });
+    this.sound.play('jet', { pos: at.clone().add(V(0, 25, 0)), vol: 1, ref: 30, wet: 0.4 });
   },
   stepStrikes(dt) {
     const U = STREAKS.strike;
@@ -102,7 +106,7 @@ export const Projectiles = {
             q.v.addScaledVector(h.normal, -1.42 * vn).multiplyScalar(0.72);
             if (q.fuse < 0) q.fuse = 0.7;
             if (Math.abs(vn) > 2) {
-              this.sound.play('bounce', { pos: q.p, vol: 0.6 });
+              this.sound.play(surfaceOf(this.world.theme, h.mat) === 'metal' ? 'bouncemetal' : 'bounce', { pos: q.p, vol: 0.6 });
               this.fx.sparks(q.p, h.normal, 4, [3, 2.6, 2], 3);
             }
           }
@@ -186,7 +190,7 @@ export const Projectiles = {
       R = BLAST[ty].r;
     if (this.world.col.depth(p) > 0) this.fx.splash(this.world.afloat(p), 2.2);
     this.fx.explosion(p, R * (big ? 0.9 : 0.8), big);
-    this.sound.play(big ? 'slam' : ty === 'r' || ty === 'a' ? 'boom' : 'frag', { pos: p, vol: 1, ref: 12, wet: 0.6 });
+    this.sound.play(BANG[ty], { pos: p, vol: 1, ref: 12, wet: 0.6 });
   },
   boomFx(p, ty, by) {
     const big = ty === 's',
