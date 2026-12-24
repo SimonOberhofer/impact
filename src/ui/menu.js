@@ -161,7 +161,7 @@ export class Menu {
       return `<div class="cy" data-k="${k}"><span>${label}</span><button data-d="-1" aria-label="${label}: previous">${icon('back')}</button><b>${list[i][1]}</b><button data-d="1" aria-label="${label}: next">${icon('arrow')}</button></div>`;
     };
     const lists = {
-      mode: MODE_LIST,
+      mode: [['', 'Random'], ...MODE_LIST],
       bots: [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)]),
       skill: SKILLS.map((n, i) => [i, n]),
       map: [['', 'Random'], ...MAPS.map(m => [m.id, m.name])]

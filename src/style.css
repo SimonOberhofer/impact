@@ -865,9 +865,6 @@ body:has(#vote:not([hidden])) #chat {
   display: flex;
   gap: 8px;
 }
-.vote {
-  margin-top: 8px;
-}
 #vote {
   position: fixed;
   left: 50%;
@@ -1579,8 +1576,46 @@ input:not([type='range'], [type='checkbox']):focus {
 #cfg h2 {
   margin: min(14px, 1.5vh) 0 min(6px, 0.7vh);
 }
-#cfg h2 small {
-  margin-left: 12px;
+/* how mode and map are decided: one switch beside the heading, the things themselves stand below it */
+.how {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  margin: min(14px, 1.5vh) 0 min(8px, 0.9vh);
+}
+/* on one line with the heading of the players */
+.how:first-child {
+  margin-top: -3px;
+}
+#cfg .how h2 {
+  margin: 0;
+  min-width: 2.6em;
+}
+.how div {
+  display: flex;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  background: rgba(0, 0, 0, 0.55);
+}
+.how button {
+  padding: min(4px, 0.5vh) 13px min(5px, 0.7vh);
+  font-weight: 700;
+  font-size: clamp(12px, 1.6vh, 17px);
+  color: var(--grey);
+}
+.how button:hover:not(:disabled) {
+  color: var(--white);
+}
+.how button.on,
+.how button.on:hover:not(:disabled) {
+  background: var(--white);
+  color: var(--black);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.how button:disabled {
+  cursor: default;
+}
+.how small {
   font-size: 14px;
   font-weight: 500;
   color: var(--grey);

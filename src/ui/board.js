@@ -1,6 +1,5 @@
 // Scoreboard, held open with Tab and shown after a match.
 import { clamp, esc } from '../util.js';
-import { TEAMCOL, TEAMNAME } from '../game/player.js';
 import { SOURCES, bestPlayer, ranking } from '../game/points.js';
 import { icon } from './icons.js';
 import { swatch } from './dom.js';
@@ -48,18 +47,17 @@ export function boardHtml(G, net, hud, result) {
     most = team ? Math.max(1, ...L.map(p => p.pts)) : limit;
   const row = p =>
     `<tr class="${p.id === G.myId ? 'me' : ''}${p.alive || result ? '' : ' out'}" style="--p:${Math.round(clamp((team ? p.pts : p.score) / most, 0, 1) * 100)}%"><td><div>${swatch(G.colorOf(p))}<span>${esc(p.name)}</span>${p === best ? `<em>${icon('star')}MVP</em>` : ''}${p.w ? `<small>${p.w} ${p.w > 1 ? 'wins' : 'win'}</small>` : ''}</div></td>${C.map(c => `<td>${c[1](p)}</td>`).join('')}</tr>`;
-  const own = G.me?.team ?? 0,
-    body = team
-      ? [own, 1 - own]
-          .map(
-            t =>
-              `<tr class="dv"><td style="color:${TEAMCOL[t]}">${TEAMNAME[t]}</td><td>${G.teamScore[t]}</td><td colspan="${C.length - 1}"></td></tr>` +
-              L.filter(p => p.team === t)
-                .map(row)
-                .join('')
-          )
-          .join('')
-      : L.map(row).join('');
+  const body = team
+    ? [G.own, 1 - G.own]
+        .map(
+          t =>
+            `<tr class="dv"><td style="color:${G.side(t).color}">${G.side(t).name}</td><td>${G.teamScore[t]}</td><td colspan="${C.length - 1}"></td></tr>` +
+            L.filter(p => p.team === t)
+              .map(row)
+              .join('')
+        )
+        .join('')
+    : L.map(row).join('');
   const side = result && G.nextIn > 0 ? `Next round in ${Math.ceil(G.nextIn)}` : '',
     foot = summary(G, hud);
   return `<h2>${esc(result ? result.sub : G.mode.name)}<small>${esc(result ? '' : G.mode.desc)}</small><em>${esc(side)}</em></h2><table><tr><th>${esc(G.world.def.name)}</th>${C.map(c => `<th>${c[0]}</th>`).join('')}</tr>${body}</table>${foot ? `<p>${foot}</p>` : ''}`;

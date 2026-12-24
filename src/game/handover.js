@@ -19,6 +19,7 @@ export const Handover = {
       am: this.ammoAt,
       end: this.endAt,
       last: this.played,
+      lastMode: this.playedMode,
       md: this.modeState?.(),
       pl: this.roster.map(p => [p.id, CARRY.map(f => p[f])]),
       pk: [...this.picks.values()].map(k => [k.i, k.ttl, k.slot])
@@ -47,6 +48,7 @@ export const Handover = {
     this.ammoAt = e.am || [];
     this.endAt = e.end;
     this.played = e.last;
+    this.playedMode = e.lastMode;
     this.replay.reset(); // filmed with the old clock
     if (e.md !== undefined) this.setModeState?.(e.md);
     for (const [id, vals] of e.pl) {

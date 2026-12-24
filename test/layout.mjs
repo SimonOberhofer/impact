@@ -86,6 +86,9 @@ const PAGES = {
     NG.ui.lobby();
   },
   code: () => document.getElementById('codeB').click(),
+  maps() {
+    NG.game.emit({ k: 'cfg', cfg: { ...NG.game.cfg, mode: 'gun', rot: 0 } });
+  },
   vote() {
     NG.game.emit({ k: 'cfg', cfg: { ...NG.game.cfg, mode: 'zones', rot: 2 } });
     NG.game.balance();

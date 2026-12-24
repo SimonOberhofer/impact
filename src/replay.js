@@ -272,7 +272,7 @@ export class Replay {
       if (id === clip.by) continue;
       if (!this.ghosts.has(id)) this.ghosts.set(id, { av: new Avatar(this.world.scene, w.color), s: state() });
       const p = { ...w, id };
-      this.ghosts.get(id).av.setColor(G.colorOf(p), G.enemy(clip.who.get(clip.by), p) ? FOE : FRIEND);
+      this.ghosts.get(id).av.setColor(G.colorOf(p), G.mode.team && p.team === G.own ? FRIEND : FOE);
       this.ghosts.get(id).av.revive();
     }
     this.warm(clip);
