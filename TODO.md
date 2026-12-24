@@ -18,7 +18,10 @@ _Gerade leer._
 
 ### Mögliche Bugs
 
-- [ ] Einige Wände auf Gallery und die Busse auf Suburb sind durchsichtig (von Simon gemeldet, noch nicht untersucht)
+- [ ] Einige Wände auf Gallery und die Busse auf Suburb sind durchsichtig (von Simon gemeldet, noch nicht behoben)
+  - Vermutete Ursache, nur im Code gelesen: Seit e4c179c setzt `apply` in `src/surfaces.js` `mat.transparent = m === 'water'` statt `t === 'water'`. Damit ist der Material-Platz „water“ immer durchsichtig, auch mit dem Muster „matte“ wie auf diesen beiden Maps.
+  - Lösung: Durchsichtigkeit am Muster festmachen („water“ und „pool“), dazu ein Test in `test/geometry.mjs`.
+  - Gleicher Grund: Treffer auf diese Flächen klingen nach Wasser (`surfaceOf` in `src/theme.js`).
 
 ### Zuerst: größere Maps
 
