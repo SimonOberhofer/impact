@@ -94,6 +94,12 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 - [ ] **Einschusslöcher und Spuren:** passend zum Material und eine Weile sichtbar, auch Brandspuren nach Granaten und Molotows
 - [ ] **Bessere Tode:** Das Zerfallen in Teile bleibt, Simon mag es. Es wird nur feiner animiert, zum Beispiel passend zu Treffer und Waffe.
 
+### Sound
+
+- [ ] **Gegner besser hören.** Die verschiedenen Schritte je Material waren ein guter erster Schritt.
+  - [ ] Richtung, Höhe und Entfernung der Schritte klar unterscheidbar machen
+  - [ ] Lautstärke organisch nach Bewegung, passend zum Boden: Sprinten laut, Gehen leiser, Schleichen und Ducken kaum hörbar
+
 ### Killcam
 
 - [ ] **Granate verfolgen:** tötet eine Granate, folgt die Kamera in der Killcam der Granate
@@ -161,6 +167,23 @@ Das Wichtigste zuerst.
 - **Große Streaks kommen kaum vor:** Bei 430 Bot-Leben wurde nur einmal einer ab 6 Kills eingesetzt. Menschen schaffen mehr, aber 3, 6 und 9 Kills könnte zu viel sein. Diese Stufen hat Simon sich so gewünscht.
 - **Handy:** Das Menü überlappt, und es gibt keine Touch-Steuerung.
 - **Grund für „noch ein Match“:** Es fehlt einer, persönliche Rekorde könnten helfen.
+
+### Rund ums Spiel
+
+- **Relay-Server für den Multiplayer:** Bei strengen Netzen kann der Beitritt scheitern, ein Relay würde das lösen. Claude hält das für den wichtigsten Punkt hier.
+- **Leistung:** automatische Grafikeinstellung beim ersten Start für schwächere Rechner, besonders vor den großen Maps.
+- **Ladezeit:** Maps erst laden, wenn man sie spielt.
+- **Spawns auf großen Maps:** nie direkt vor Gegnern, aber auch ohne ewige Laufwege.
+- **Einstellungen für alle:** Farben für Farbenblinde, eigenes Fadenkreuz und weniger Kamerawackeln.
+- **Knopf „Bug melden“**, der Map und Version gleich mitkopiert.
+
+### Reihenfolge
+
+1. Durchsichtige Wände und Blick beim Spawnen reparieren
+2. Schießstand und Gunplay
+3. Erste große Map mit neuer Minimap
+4. Match-Ende mit Podium
+5. Neue Modi, Throwables und Gadgets
 
 ## Erledigt
 
