@@ -4,6 +4,7 @@ import { esc } from '../util.js';
 import { icon } from './icons.js';
 
 const urls = {};
+/** address of the picture of a map */
 export const pictureOf = id => (urls[id] ||= URL.createObjectURL(new Blob([PICTURES[id]], { type: 'image/webp' })));
 
 /** attrs: what a click means; hint stands before the name, more on the picture */

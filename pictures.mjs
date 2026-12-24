@@ -1,4 +1,4 @@
-// The pictures of all maps, for the map screen, the lobby and the vote. The build calls this and packs what it returns.
+// The pictures of all maps for their cards on the map screen, in the lobby and in the vote. The build calls this and packs what it returns.
 // Every map says in its `view` where the camera stands and what it looks at. A picture is only taken again when something in it changed.
 import esbuild from 'esbuild';
 import { chromium } from 'playwright';
@@ -8,7 +8,8 @@ import { MAPS } from './src/maps/index.js';
 
 const DIR = `${import.meta.dirname}/dist/pictures`,
   SIZE = { width: 1280, height: 720 },
-  QUALITY = 0.72;
+  WIDTH = 512, // of the finished picture; it is taken larger, which makes the edges smooth
+  QUALITY = 0.76;
 
 /** the page that draws the world of the game without the game */
 const page = () =>
@@ -21,12 +22,18 @@ const canvas = document.querySelector('canvas'),
   W = new World(R.gl, R.scene);
 R.vmVisible = false;
 W.time.value = 20;
-window.shoot = (id, [from, to], type, quality) => {
+window.shoot = (id, [from, to], type, quality, width = canvas.width) => {
   W.load(id);
   R.camera.position.set(...from);
   R.camera.lookAt(...to);
   R.render(0.01);
-  return canvas.toDataURL(type, quality).split(',')[1];
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d');
+  c.width = width;
+  c.height = (width * canvas.height) / canvas.width;
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(canvas, 0, 0, c.width, c.height);
+  return c.toDataURL(type, quality).split(',')[1];
 };`,
       resolveDir: import.meta.dirname
     },
@@ -36,7 +43,7 @@ window.shoot = (id, [from, to], type, quality) => {
     format: 'iife'
   });
 
-/** opens that page; shoot(map id, [from, to], image type, quality) returns the bytes of a picture */
+/** opens that page; shoot(map id, [from, to], image type, quality, width) returns the bytes of a picture */
 export async function studio(built) {
   const js = (built || (await page())).outputFiles[0].text,
     b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }),
@@ -70,7 +77,7 @@ export async function pictures() {
   if (due.length) {
     console.log(`taking pictures of ${due.map(m => m.name).join(', ')}`);
     const s = await studio(built);
-    for (const { id, view } of due) fs.writeFileSync(files[id], await s.shoot(id, view, 'image/webp', QUALITY));
+    for (const { id, view } of due) fs.writeFileSync(files[id], await s.shoot(id, view, 'image/webp', QUALITY, WIDTH));
     await s.close();
   }
   const current = new Set(Object.values(files));

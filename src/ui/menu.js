@@ -93,7 +93,7 @@ export class Menu {
     $('tag').hidden = s !== 'home';
     $('ver').hidden = s !== 'home' && s !== 'lobby';
     $('show').hidden = s !== 'loadout';
-    $('mapI').hidden = $('mapB').hidden = s !== 'maps';
+    $('mapB').hidden = s !== 'maps';
     document.body.classList.toggle('m', !!s);
     if (s) {
       this.title.set(TITLES[s]);

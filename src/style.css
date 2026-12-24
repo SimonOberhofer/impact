@@ -2054,8 +2054,7 @@ body.near #show {
 body.near #shN {
   display: none;
 }
-#shD,
-#mapD {
+#shD {
   margin: 6px 0 min(14px, 1.8vh);
 }
 #shB {
@@ -2105,25 +2104,79 @@ body.near #shN {
   vertical-align: -1px;
 }
 
-/* maps: what leaves the choice open, below it all maps, and the one under the pointer across the whole screen */
+/* maps: one across the whole screen with what there is to know about it, below it the strip with all of them. What leaves the
+   choice open stands apart from the maps at the start of the strip */
 #menu #maps {
-  width: min(52vw, 1000px);
+  top: 17vh;
+  width: auto;
+  right: 3.4vw;
   padding-bottom: 3vh;
 }
 #menu #maps:not([hidden]) {
   display: flex;
   flex-direction: column;
 }
-#maps > * {
+/* the picture is the point of this page, so only what lies under text gets darker */
+body:has(#maps:not([hidden])) #shade {
+  background:
+    linear-gradient(0deg, rgba(8, 8, 9, 0.94) 0, rgba(8, 8, 9, 0.8) 38%, rgba(8, 8, 9, 0) 62%),
+    linear-gradient(68deg, rgba(8, 8, 9, 0.7) 0, rgba(8, 8, 9, 0) 52%), linear-gradient(180deg, rgba(8, 8, 9, 0.55) 0, rgba(8, 8, 9, 0) 24%);
+}
+#mapI {
   flex: none;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  margin-top: auto;
+}
+#mapI > p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#mapO {
+  text-shadow: none;
+  padding: 1px 14px 2px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 800;
+  background: var(--white);
+  color: var(--black);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+#mapT {
+  font-size: min(7.4vw, 11vh);
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 112%;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#mapT.go {
+  animation: stretch 0.3s var(--slam);
+}
+#mapI > div {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+#strip {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / clamp(118px, 12vw, 230px) 1fr;
+  gap: min(8px, 0.9vh) clamp(18px, 2.2vw, 44px);
+  margin-top: min(26px, 2.6vh);
+}
+#menu #strip h2 {
+  margin: 0;
+  font-size: clamp(14px, 1.8vh, 21px);
 }
 #ways {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
   gap: 6px;
 }
 #ways button {
-  padding-left: 20px;
+  padding: 4px 14px 4px 20px;
 }
 #ways b {
   display: block;
@@ -2138,25 +2191,27 @@ body.near #shN {
   font-stretch: 100%;
 }
 #ways span {
-  font-size: clamp(11px, 0.95vw, 15px);
+  display: block;
+  font-size: clamp(11px, 0.9vw, 15px);
+  line-height: 1.25;
   color: var(--grey);
 }
 #ways .on span {
   color: #3c4046;
 }
-#menu #mapH {
-  margin: min(18px, 2.2vh) 0 min(10px, 1.2vh);
-}
-#maps #grid {
-  flex: 1 1 0;
-  min-height: 170px;
+#grid {
   display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  grid-auto-rows: minmax(84px, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 6px;
+  align-content: start;
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--dim) transparent;
+}
+@media (max-width: 1099px) {
+  #grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 #grid .map {
   font-size: clamp(11px, 0.98vw, 17px);
@@ -2170,16 +2225,13 @@ body.near #shN {
   }
 }
 #grid img {
-  flex: 1 1 0;
-  min-height: 0;
+  height: min(5.6vw, 10.5vh);
 }
 #grid span {
-  padding: 3px 1.35em 4px 0.8em;
+  padding: 3px 1.2em 4px 0.7em;
 }
-@media (max-width: 899px) {
-  #grid .ic {
-    display: none;
-  }
+#grid .ic {
+  display: none;
 }
 /* the ones that suit the number of players stand out */
 #grid .fit:not(:hover) img {
@@ -2200,17 +2252,20 @@ body.near #shN {
 }
 #mapB {
   overflow: hidden;
-  background: var(--black);
+  pointer-events: none;
 }
 #mapB img {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -4vh -4vw;
+  width: 108vw;
+  height: 108vh;
   object-fit: cover;
-  animation:
-    cover 0.5s var(--slam) backwards,
-    drift 9s cubic-bezier(0.1, 0.5, 0.3, 1) both;
+  filter: blur(1.6vh);
+  animation: cover 0.36s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+  transition: opacity 0.4s;
+}
+#mapB .off {
+  opacity: 0;
 }
 @keyframes cover {
   from {
@@ -2220,16 +2275,16 @@ body.near #shN {
     clip-path: polygon(0 0, calc(100% + 14vh) 0, 100% 100%, 0 100%);
   }
 }
-@keyframes drift {
-  from {
-    transform: scale(1.12);
-  }
+#mapD {
+  margin: 4px 0 min(12px, 1.4vh);
 }
 /* the numbers of players it is made for, and how many there are now */
 #mapP {
+  margin-left: 4px;
+  text-shadow: none;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: 38px;
   gap: 5px;
 }
 #mapP i {
@@ -2239,7 +2294,7 @@ body.near #shN {
   font-style: normal;
   font-weight: 800;
   color: var(--dim);
-  background: rgba(245, 246, 247, 0.1);
+  background: rgba(11, 11, 12, 0.6);
   transform: skewX(-14deg);
   transition:
     background 0.2s,
@@ -2259,7 +2314,6 @@ body.near #shN {
   background: var(--white);
 }
 #menu #mapC {
-  margin-top: 14px;
   font-size: 14px;
   line-height: 1.4;
   color: var(--grey);

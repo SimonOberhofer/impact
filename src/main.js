@@ -390,15 +390,13 @@ async function boot() {
   const menuView = dt => {
     R.final.u.hurt.value = R.final.u.low.value = R.final.u.flash.value = R.final.u.scope.value = R.final.u.kill.value = 0;
     sound.setLow(0);
-    stage.scene(
-      dt,
-      menu.screen === 'home' || menu.screen === 'lobby'
-        ? menu.screen
-        : menu.screen === 'loadout' || menu.screen === 'maps'
-          ? 'loadout'
-          : stage.last || 'home',
-      hud.overlay
-    );
+    if (menu.screen === 'maps') stage.survey(dt);
+    else
+      stage.scene(
+        dt,
+        menu.screen === 'home' || menu.screen === 'lobby' ? menu.screen : menu.screen === 'loadout' ? 'loadout' : stage.last || 'home',
+        hud.overlay
+      );
     if (menu.screen === 'home' || menu.screen === 'lobby') stage.last = menu.screen;
     sound.listener(cam.position, V(0, 0, -1).applyQuaternion(cam.quaternion));
   };

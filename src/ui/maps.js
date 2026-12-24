@@ -1,5 +1,5 @@
-// The map screen: every map with its picture, bright if it suits the number of players, and the one under the pointer across the
-// whole screen. It opens from the front page, where the choice is for the match against bots, and from the lobby, where the host
+// The map screen: all maps in a strip at the bottom, bright if they suit the number of players, and the one under the pointer above
+// it, live across the whole screen. It opens from the front page, where the choice is for the match against bots, and from the lobby, where the host
 // chooses for the room and everybody else has a look.
 import { MAPS, fitting, mapOf } from '../maps/index.js';
 import { $, replay } from './dom.js';
@@ -10,16 +10,14 @@ export const OPEN = [
   ['', 'Random', 'A different one every round.'],
   ['vote', 'Vote', 'Everybody votes, before every round.']
 ];
-/** cards side by side, players at most */
-const COLS = 4,
-  SEATS = 8;
+/** players at most */
+const SEATS = 8;
 
 export class Maps {
   constructor({ set, save, sound, game, world }) {
     Object.assign(this, { set, save, sound, game, world });
     this.seen = null; // the map across the screen
     $('ways').innerHTML = OPEN.map(([v, name, text]) => `<button data-map="${v}"><b>${name}</b><span>${text}</span></button>`).join('');
-    $('grid').style.setProperty('--cols', COLS);
     $('grid').innerHTML = MAPS.map((m, i) => mapCard(m, `data-map="${m.id}" style="--i:${i}"`)).join('');
     $('mapP').innerHTML = Array.from({ length: SEATS - 1 }, (_, i) => `<i>${i + 2}</i>`).join('');
     this.cards = [...$('ways').children, ...$('grid').children];
@@ -29,6 +27,8 @@ export class Maps {
         const b = e.target.closest('[data-map]');
         if (b) this.display(b.dataset.map);
       });
+    // back to the choice once nobody points at another one
+    $('grid').addEventListener('pointerleave', () => mapOf(this.chosen) && this.display(this.chosen));
     $('mapS').onclick = () => $('bSolo').click();
   }
   get room() {
@@ -71,7 +71,10 @@ export class Maps {
     $('grid').querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   }
   leave() {
+    const map = mapOf(this.chosen);
+    this.seen = null;
     $('mapB').replaceChildren();
+    if (this.room && map) this.game.setMap(map.id); // the lobby stands on the map that will be played
   }
   /** the cards stay where they are and only change their looks, so all of it moves */
   draw() {
@@ -90,6 +93,7 @@ export class Maps {
     $('mapN').textContent = guest ? 'The host chooses the map.' : '';
     $('mapS').hidden = room;
     this.panel();
+    if (this.seen && this.world.id !== this.seen.id) this.cover(); // the host has changed the map while somebody looks around
   }
   display(id) {
     if (this.seen?.id === id) return;
@@ -97,27 +101,35 @@ export class Maps {
     this.panel();
     replay($('mapT'), 'go');
     this.sound.play('ui');
+    this.cover();
+  }
+  /** Its picture, out of focus, sweeps over the one before. Behind it the world changes, then it clears. Whoever moves on quickly loads nothing. */
+  cover() {
+    const { id } = this.seen,
+      B = $('mapB'),
+      last = B.lastChild;
+    if (last ? last.id === `cover-${id}` && !last.classList.contains('off') : this.world.id === id) return;
     const img = new Image();
+    img.id = `cover-${id}`;
     img.src = pictureOf(id);
-    // only once it can be drawn, and if nobody has moved on by then; it covers the one before and then replaces it
-    img.decode().then(
-      () => {
-        if (this.seen?.id !== id || $('mapB').hidden) return;
-        $('mapB').append(img);
-        img.onanimationend = e => {
-          if (e.animationName === 'cover') while (img.previousSibling) img.previousSibling.remove();
-        };
-      },
-      () => {} // the card still shows it
-    );
+    img.onanimationend = () => {
+      if (B.lastChild !== img) return;
+      while (img.previousSibling) img.previousSibling.remove();
+      this.game.setMap(id);
+      // the first picture of a new map takes longer than the others, so it is drawn before the cover goes
+      requestAnimationFrame(() => requestAnimationFrame(() => img.classList.add('off')));
+    };
+    img.ontransitionend = () => img.remove();
+    B.append(img);
   }
   panel() {
     if (!this.seen) return;
-    const { name, desc, players } = this.seen,
+    const { name, desc, players, id } = this.seen,
       [from, to] = players,
       { heads } = this;
     $('mapT').textContent = name;
     $('mapD').textContent = desc;
+    $('mapO').hidden = id !== this.chosen;
     $('mapF').textContent = `Made for ${from} to ${to} players`;
     [...$('mapP').children].forEach((el, i) => {
       el.classList.toggle('in', i + 2 >= from && i + 2 <= to);
@@ -127,7 +139,8 @@ export class Maps {
   }
   /** arrow keys walk over the cards */
   key(e) {
-    const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS }[e.key],
+    const cols = getComputedStyle($('grid')).gridTemplateColumns.split(' ').length,
+      by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key],
       to = $('grid').children[MAPS.indexOf(this.seen) + by];
     if (!by) return;
     e.preventDefault();

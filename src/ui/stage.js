@@ -122,6 +122,23 @@ export class Stage {
     }
     return [{ key: 'me', color: this.set.color, weapon: kitOf(this.set).pri }];
   }
+  /** the whole map from the place its picture is taken from; the camera sways a little and follows the pointer */
+  survey(dt) {
+    this.clear();
+    this.t += dt;
+    this.look.x = damp(this.look.x, this.mx, 4, dt);
+    this.look.y = damp(this.look.y, this.my, 4, dt);
+    const { cam } = this,
+      [eye, to] = this.world.def.view.map(p => V(...p)),
+      side = to.clone().sub(eye).cross(UP).normalize();
+    cam.position
+      .copy(eye)
+      .addScaledVector(side, Math.sin(this.t * 0.35) * 0.35 + this.look.x * 0.5)
+      .add(V(0, Math.sin(this.t * 0.27) * 0.12 - this.look.y * 0.3, 0));
+    this.R.setFov(Math.tan((this.R.hfov * Math.PI) / 360) / Math.tan((50 * Math.PI) / 180)); // 100 degrees whatever the setting
+    cam.lookAt(to);
+    cam.updateMatrixWorld();
+  }
   /** camera and soldiers while no match is running */
   scene(dt, screen, overlay) {
     this.t += dt;
