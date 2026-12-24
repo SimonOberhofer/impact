@@ -108,10 +108,10 @@ export class Sound {
     return this.play(this.buf['step' + ground] ? 'step' + ground : 'stepstone', o);
   }
   /** how far away it is, or -1 if nobody hears it. The live match is silent while a replay runs, the sounds of the interface are not */
-  reach({ pos, quiet = 90, far = quiet }) {
+  reach({ pos, quiet = 90 }) {
     if (!pos) return 0;
     const d = Math.hypot(pos.x - this.pos[0], pos.y - this.pos[1], pos.z - this.pos[2]);
-    return this.mute || d > far ? -1 : d;
+    return this.mute || d > quiet ? -1 : d;
   }
   play(name, o = {}) {
     if (!this.ctx || this.ctx.state !== 'running' || this.voices > 54) return null;

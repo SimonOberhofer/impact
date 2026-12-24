@@ -41,7 +41,6 @@ export const Planes = {
     m.position.set(Math.cos(a) * r, HEIGHT + (nr % 3) * 4 + far * 30, Math.sin(a) * r);
     m.rotation.set(0, Math.PI - a, -0.32, 'YXZ');
     m.visible = !this.replay.clip;
-    this.sound.hold(m, 'plane', { pos: m.position, far: 170, ref: 30, wet: 0.1 });
   },
   landPlane(key) {
     this.world.scene.remove(this.planes.get(key));

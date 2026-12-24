@@ -20,7 +20,6 @@ export const DESIGNS = {
   beamstop: [1, 0.37, 0.26],
   // these go on without a seam
   beam: [1, 3.94, 0.96, 4],
-  plane: [1, 5.94, 0.83, 4],
   drone: [1, 2, 0.32],
   // knife, fist and grenade
   slash: [1, 0.15, 0.43],
