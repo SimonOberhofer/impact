@@ -110,6 +110,7 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 ### Gunplay, Treffer und Explosionen
 
 - [ ] **Gunplay und Feel verbessern:** vorhandene Effekte aufeinander abstimmen und eventuell neue ergänzen
+- [ ] **Trefferfeedback verbessern** und wie Schüsse einschlagen. Am Schaden ändert sich dabei nichts, auch Beintreffer bleiben, wie sie sind.
 - [ ] **Explosionen spüren:** der Bildschirm wackelt, kurz dumpfer Ton und Piepen, Staub und Trümmer fliegen
 - [ ] **Einschusslöcher und Spuren:** passend zum Material und eine Weile sichtbar, auch Brandspuren nach Granaten und Molotows
 - [ ] **Bessere Tode:** Das Zerfallen in Teile bleibt, Simon mag es. Es wird nur feiner animiert, zum Beispiel passend zu Treffer und Waffe.
@@ -189,9 +190,11 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 - **Gunplay Waffe für Waffe:** Rückstoß, Kamerawackeln, Mündungsfeuer, Hülsen, Rauch, Trefferanzeige und Sound als ein Ganzes durchgehen, damit sich jede Waffe eigen anfühlt.
 - **Kamera folgt auch anderen Geschossen:** in der Killcam dasselbe wie bei der Granate für M79, RPG und später das Wurfmesser, auch im Play of the Game.
 
-### Balancing
+### Trefferfeedback
 
-- **Beintreffer schwächer:** Sie machen etwa 15 % weniger Schaden, Arme zählen wie der Körper. Shotguns, Explosionen und Messer sind ausgenommen. Erst am Schießstand ausprobieren, Simon hat noch nicht entschieden.
+- **Klar unterscheidbar:** Schild, Körper und Kopf haben jeweils eigenen Ton, eigene Farbe und eigene Partikel.
+- **Zucken:** Getroffene Figuren zucken an der getroffenen Stelle, stärker bei schweren Waffen.
+- **Betonung:** Schildbruch und letzter Treffer fallen deutlich auf.
 
 ### Medaillen beim Kill
 
