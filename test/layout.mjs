@@ -27,7 +27,8 @@ const look = () => {
   };
   for (const el of document.querySelectorAll('body *')) {
     if (/^(STYLE|SCRIPT|OPTION|path|SPAN)$/.test(el.tagName) && !el.textContent.trim()) continue;
-    if (el.closest('#wipe, #loadS, #click, #mapB, #shade, #gl, #ov') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (el.closest('#wipe, #loadS, #click, #mapB, #shade, #gl, #ov') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+      continue;
     let opacity = 1;
     for (let q = el; q; q = q.parentElement) opacity *= getComputedStyle(q).opacity;
     if (opacity < 0.05) continue;
