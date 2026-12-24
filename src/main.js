@@ -372,12 +372,15 @@ async function boot() {
     if (I.loadout) menu.loadout.inspect(null); // the key leads back into the match from anywhere on the page
     menu.back();
   };
+  /** alone against bots a menu stops the match. With others in the room it goes on, and so it does behind the loadout key */
+  const paused = () => inMatch() && !net.role && menu.screen !== null && !(menu.screen === 'loadout' && menu.loadout.quick);
   const step = (dt, vis) => {
     let I = input.poll();
     if (I.chat && !chatOpen && inMatch() && !menu.screen && net.role) openChat();
     if (I.loadout && menu.screen === null && !chatOpen && game.phase === 'play') quickLoadout();
     else if (menu.screen === 'loadout') loadoutKeys(I);
     if (menu.screen !== null || chatOpen || !$('click').hidden) I = input.idle(I);
+    if (paused()) return I;
     game.update(dt, vis);
     if (I.vote >= 0 && result && game.vote) game.req({ k: 'vote', i: I.vote });
     if (inMatch() && !game.hold) local.update(dt, I);
@@ -408,14 +411,15 @@ async function boot() {
     last = now;
     if (dt <= 0) return;
     simLast = performance.now();
-    world.update(dt);
+    const still = paused();
+    if (!still) world.update(dt);
     const I = step(dt, true),
       play = inMatch();
     R.vmVisible = play && (!!game.replay.clip || !!game.me?.alive);
-    hud.draw(dt);
+    if (!still) hud.draw(dt);
     if (!play) menuView(dt);
     stage.rackUp(dt, menu.screen === 'loadout');
-    fx.update(dt);
+    if (!still) fx.update(dt);
     const board = play && menu.screen === null && (I.score || (result && !game.replay.busy));
     $('board').classList.toggle('res', !!result);
     if (board) hud.txt('board', boardHtml(game, net, hud, result), true);

@@ -44,6 +44,8 @@ const SPECIAL_RANGE = { r870: [0, 10], aa12: [0, 7], fusion: [4, 17], awm: [24, 
 const SHELLS = 4;
 
 const TIMERS = ['think', 'cd', 'nade', 'slap', 'wait', 'strT', 'repath', 'hop', 'crouchT'];
+/** no key pressed, see Mover.step */
+const STILL = { x: 0, z: 0, jump: false, sprint: false, crouch: false, ads: false };
 const DEG = Math.PI / 180,
   yawTo = (a, b) => Math.atan2(a.x - b.x, a.z - b.z),
   pitchTo = (a, b) => Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z));
@@ -224,6 +226,17 @@ export class Bot {
     }
     this.stayOnMap(inp, go);
     this.move(dt, inp, go);
+  }
+  /** the match stands still, before it starts and after it ends: lets go of everything, comes to a halt and stays there */
+  rest(dt) {
+    this.letGo();
+    if (this.toss > 0 || this.rel > 0) setAct(this.p.s, '');
+    this.toss = this.rel = this.supT = 0;
+    this.load = null;
+    this.mv.advance(STILL, dt);
+    this.mv.ev.length = 0;
+    this.mv.show(this.p.s);
+    this.p.s.ads = false;
   }
   get sk() {
     return SK[this.G.cfg.skill];

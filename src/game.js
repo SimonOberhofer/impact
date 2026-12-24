@@ -175,6 +175,7 @@ export class Game {
         if (p.id === this.myId || !p.alive) continue;
         if (!p.bot || !this.isHost) this.interp(p, dt);
         else if (this.phase === 'play' && !this.wait) p.brain.update(dt);
+        else p.brain.rest(dt);
       }
       this.stepProj(dt);
       this.stepPicks(dt);

@@ -44,7 +44,10 @@ export function buildSettings(menu) {
       S[k] = +e.value;
       e.nextElementSibling.textContent = f(S[k]);
       fill(e);
-      if (k === 'fov') R.hfov = S.fov;
+      if (k === 'fov') {
+        R.hfov = S.fov;
+        R.setFov(R.zoom); // a paused match does not do it by itself
+      }
       if (k === 'vol') sound.setVol(S.vol);
       if (k === 'music') sound.setMusic(S.music);
       save();

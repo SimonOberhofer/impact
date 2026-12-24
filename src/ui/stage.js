@@ -218,6 +218,16 @@ export class Stage {
       if (c.name) overlay.label(p.clone().add(V(0, 2.12, 0)), c.name, font(700, 15), column + 8);
     });
   }
+  /** the camera of the hands as it was before the rack took it: a paused match does not set it again */
+  giveBack() {
+    const { R, vm, lent } = this;
+    this.lent = null;
+    if (!lent || R.vmCamera.fov !== 40) return;
+    R.vmCamera.fov = lent.fov;
+    R.vmCamera.quaternion.copy(lent.turn);
+    R.vmCamera.updateProjectionMatrix();
+    vm.root.visible = lent.hands;
+  }
   /** what is on the rack, also usable on top of a running match */
   rackUp(dt, on) {
     const panel = $('show').getBoundingClientRect(),
@@ -227,11 +237,13 @@ export class Stage {
     this.rack.visible = on;
     if (!on || !this.gun) {
       this.at = null;
+      this.giveBack();
       return;
     }
     const { R, cam, gun, room, close: near } = this;
     this.gunT += dt;
     R.vmVisible = true;
+    if (R.vmCamera.fov !== 40) this.lent = { fov: R.vmCamera.fov, turn: R.vmCamera.quaternion.clone(), hands: this.vm.root.visible };
     this.vm.root.visible = false;
     R.vmCamera.quaternion.copy(cam.quaternion);
     if (R.vmCamera.fov !== 40) {
