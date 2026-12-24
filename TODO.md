@@ -16,6 +16,12 @@ _Gerade leer._
 
 ## Offen
 
+### Zuerst: größere Maps
+
+- [ ] **Größere Maps wie in Call of Duty.** Sie sind die Voraussetzung für die neue Spieltiefe: Neue Modi, Throwables, Streaks und Gadgets brauchen Platz, damit sie funktionieren. Auch Capture the Point (im Spiel: Zones) spielt sich dort besser.
+
+Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle und schnelle Runden sinnvoll (Ergänzung von Claude).
+
 ### Maps
 
 - [ ] **Map-Overhaul für die übrigen elf Maps**, genau wie bei Quarry, Citadel, Orbit und Depot: erst Vorlagen mit ChatGPT, dann im Spiel umsetzen. Anleitung: [docs/map-overhaul.md](docs/map-overhaul.md)
@@ -30,7 +36,6 @@ _Gerade leer._
   - [ ] Skyline
   - [ ] Northwatch
   - [ ] Terminal
-- [ ] **Größere Maps**, auf denen Modi wie Capture the Point (im Spiel: Zones) besser funktionieren, inspiriert von den Maps aus Call of Duty
 - [ ] **Mehr Maps** (bisher 15)
 - [ ] **Schießstand:** eine kleine Map mit Zielen, um jede Waffe allein zu testen. Hilft auch beim Balancen und bei den Sounds.
 - [ ] **Mehr Leben auf den Maps:** zum Beispiel ein fahrender Zug auf Terminal, zerbrechendes Glas oder explosive Fässer
@@ -38,7 +43,7 @@ _Gerade leer._
 
 ### Waffen und Ausrüstung
 
-- [ ] **Mehr Throwables** neben der Splittergranate, der bisher einzigen
+- [ ] 🗺️ **Mehr Throwables** neben der Splittergranate, der bisher einzigen
   - [ ] Rauchgranate (würde auf großen Maps am meisten verändern)
   - [ ] Blendgranate
   - [ ] Brandgranate
@@ -46,11 +51,11 @@ _Gerade leer._
   - [ ] Wurfmesser: ein Treffer tötet, und man kann es wieder aufheben
 - [ ] **Granaten zurückwerfen:** liegt eine vor dir, hebst du sie auf und wirfst sie zurück. Darf nicht zu stark sein, Granaten sollen dadurch nicht zu sehr geschwächt werden.
 - [ ] **Mehr Waffen** (bisher 17 mit RPG-7 und Messer)
-- [ ] **Mehr Streaks** (bisher 9)
+- [ ] 🗺️ **Mehr Streaks** (bisher 9)
 
 ### Modi
 
-- [ ] **Mehr Spielmodi** (bisher Free for All, Gun Game, Team Deathmatch und Zones)
+- [ ] 🗺️ **Mehr Spielmodi** (bisher Free for All, Gun Game, Team Deathmatch und Zones)
   - [ ] Kill Confirmed
   - [ ] Wandernde Zone wie Hardpoint
   - [ ] Search and Destroy, ohne Respawn
@@ -90,7 +95,7 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
 
 Spontan gesammelt, noch nichts davon ist entschieden.
 
-- **Spezial-Gadgets auf Taste X**, wie in Call of Duty: ein Platz im Loadout für ein Gadget, das sich nach einiger Zeit wieder auflädt, so wie die Granate.
+- 🗺️ **Spezial-Gadgets auf Taste X**, wie in Call of Duty: ein Platz im Loadout für ein Gadget, das sich nach einiger Zeit wieder auflädt, so wie die Granate.
   - Von Simon:
     - Mine: an Türen oder auf den Boden, piept kurz, bevor sie hochgeht
   - Von Claude:
