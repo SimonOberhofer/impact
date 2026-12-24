@@ -165,8 +165,10 @@ await p.evaluate(() => {
   Object.assign(L.it, { mag: 1 });
   Object.assign(L.inv.awm, { mag: 0, res: 0 });
   L.gren = 0;
+  me.hp = me.sh = 20;
+  me.lastHit = G.time;
   cast('ammo');
-  ok(L.it.mag === 30 && L.inv.awm.mag === 4 && L.inv.awm.res === 10 && L.gren > 0.99, 'Resupply fills everything');
+  ok(L.it.mag === 30 && L.inv.awm.mag === 4 && L.inv.awm.res === 10 && L.gren > 0.99 && me.hp + me.sh === 200, 'Resupply fills everything');
   run(0.5);
 });
 // ---------- Supply Drop
@@ -199,9 +201,13 @@ await p.evaluate(() => {
   run(1.8);
   ok(!bots[1].alive && me.k === before + 1, 'it crushes whoever stands under it');
   ok(!L.inv.rpg, 'and lies there');
+  me.hp = me.sh = 20;
+  me.lastHit = G.time;
+  L.inv.awm.res = L.gren = 0;
   L.mv.reset(k.p.clone(), T.yaw);
   run(0.6);
   ok(L.inv.rpg && me.crated && !G.picks.has(k.i), 'the rocket launcher is in it');
+  ok(L.inv.awm.res === 10 && L.gren === 1 && me.hp + me.sh === 200, 'and ammunition, a grenade and full health');
   G.addPick('crate', T.home, 60, -1, { b: me.id, f: 0.01 });
   L.mv.reset(T.home.clone().setY(150), 0);
   run(0.05);

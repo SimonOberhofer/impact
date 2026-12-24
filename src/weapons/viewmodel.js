@@ -389,7 +389,7 @@ export class ViewModel {
       add = pose.add,
       at = smooth(s.ads),
       A = 1 - s.ads,
-      sp = Math.min(1.4, s.speed / 6.3),
+      sp = Math.min(1.4, s.speed / 5.8),
       // aiming keeps the sight where you look, also in the air: only a hint of the movement stays
       steady = 1 - 0.93 * at;
     this.sway.x.t = clamp(s.dy * 0.9, -5, 5) * (0.35 + 0.65 * A);

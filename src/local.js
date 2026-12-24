@@ -176,7 +176,10 @@ export class Local {
       this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: WEAPONS[HEAVY].reserve };
       this.slots[3] = HEAVY;
       this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
-      if (k.y === 'crate' && this.slots[1]) this.refill(this.slots[1]);
+      if (k.y === 'crate') {
+        for (const s of this.slots.slice(0, 2)) if (s) this.refill(s);
+        this.gren = 1;
+      }
     }
   }
   /** a headshot kill gives five seconds of faster reloads */

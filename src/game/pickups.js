@@ -28,6 +28,7 @@ export const Pickups = {
     if (k.y === 'heavy') this.heavyAt = this.matchT + 70;
     if (k.y !== 'brick') p.crated = k.y === 'crate';
     this.emit({ k: 'pk-', i, b: p.id });
+    if (k.y === 'crate') p.hp = p.sh = 100;
     if (p.bot) p.brain.got(k.y);
   },
   mkPick(e) {

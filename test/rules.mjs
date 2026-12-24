@@ -84,12 +84,12 @@ const out = await p.evaluate(() => {
   ok(hit(60) === 60, 'plain damage');
   me.got[2] = 'drive';
   G.castStreak(me, 'drive');
-  ok(hit(60) === 45, 'overdrive takes a quarter off');
+  ok(hit(60) === 39, 'overdrive takes a third off');
   me.hp = 50;
   me.sh = 0;
   me.lastHit = G.time;
   run(1);
-  ok(Math.abs(full(me) - 72) < 2.5, 'overdrive heals 22 a second: ' + full(me).toFixed(1));
+  ok(Math.abs(full(me) - 80) < 2.5, 'overdrive heals 30 a second: ' + full(me).toFixed(1));
   me.resistT = me.driveT = 0;
 
   // casting through the key, one by one

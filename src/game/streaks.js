@@ -42,6 +42,7 @@ export const Streaks = {
       p.resistT = this.time + S.dur;
     }
     if (u === 'drive') p.driveT = p.resistT;
+    if (u === 'ammo') p.hp = p.sh = 100;
     this.emit({ k: 'sup', id: p.id, u, p: at && r3(at) });
     if (u === 'crate') this.addPick('crate', at, S.stay + S.fall, -1, { b: p.id, f: S.fall });
     else if (u === 'sentry' || u === 'drone') this.addGadget(u, p, at, yaw);
