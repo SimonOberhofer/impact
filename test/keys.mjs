@@ -138,6 +138,32 @@ I = await poll('I.mb[0] = 0; I.k.add("KeyQ"); I.edge.add("KeyQ")');
 ok(I.fire && I.fireEdge && !I.grenade, 'Q shoots');
 I = await poll('I.k.clear(); I.edge.add("WU")');
 ok(I.inspect && I.swap === 0, 'the wheel inspects');
+const wheel = await p.evaluate(() => {
+  const I = NG.input,
+    was = I.locked,
+    turn = (locked, o) => {
+      I.locked = locked;
+      I.edge.clear();
+      const e = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...o });
+      document.body.dispatchEvent(e);
+      return [e.defaultPrevented, ...I.edge].join();
+    },
+    out = [
+      turn(true, { deltaY: 100, ctrlKey: true }),
+      turn(false, { deltaY: 100, ctrlKey: true }),
+      turn(true, { deltaX: -100, shiftKey: true }),
+      turn(false, { deltaY: 100 })
+    ];
+  I.edge.clear();
+  I.locked = was;
+  return out;
+});
+ok(
+  wheel[0] === 'true,WD' && wheel[1] === 'true',
+  'Ctrl and the wheel never zoom the page, but still change the weapon: ' + wheel.slice(0, 2).join(' | ')
+);
+ok(wheel[2] === 'true,WU', 'the wheel also works while Shift is held');
+ok(wheel[3] === 'false', 'menus still scroll');
 ok((await p.evaluate(() => NG.hud.skip())) === '<kbd>Space</kbd> or <kbd>Q</kbd>: ', 'the keys that skip a replay');
 await p.evaluate(() => {
   NG.input.keys.bind('super', 0, 'KeyZ');

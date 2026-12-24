@@ -54,9 +54,11 @@ export class Input {
     addEventListener(
       'wheel',
       e => {
-        if (this.locked && e.deltaY) this.edge.add(e.deltaY > 0 ? 'WD' : 'WU');
+        if (this.locked || e.ctrlKey) e.preventDefault(); // or crouching with Ctrl zooms the page
+        const d = e.deltaY || (e.shiftKey && e.deltaX); // with Shift the browser scrolls sideways
+        if (this.locked && d) this.edge.add(d > 0 ? 'WD' : 'WU');
       },
-      { passive: true }
+      { passive: false }
     );
     addEventListener('contextmenu', e => {
       if (e.target.tagName !== 'INPUT') e.preventDefault();
