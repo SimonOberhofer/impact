@@ -25,6 +25,7 @@ export class Vitals {
     this.pop = new Float32Array(PLATES);
     this.hold = this.jolt = 0;
     this.rest = 1;
+    this.still = 0; // seconds since the shield last grew
     this.fresh = true;
     this.bits.length = this.splinters.length = 0;
   }
@@ -55,6 +56,12 @@ export class Vitals {
     } else {
       // small steps are the slow regeneration, a jump is the shield after a kill
       if (gain > 12) this.sound.play('heal', { vol: 0.55, vary: 0, rate: 0.85 + now / 700 });
+      this.still += dt;
+      if (part[1] > this.part[1]) {
+        // once, when it begins to charge
+        if (this.still > 1 && gain <= 12) this.sound.play('shieldup', { vol: 0.6, vary: 0, wet: 0.1 });
+        this.still = 0;
+      }
       for (let i = 0; i < PLATES; i++) {
         const half = +(i >= HALF),
           edge = (i - half * HALF + 0.5) * EACH,

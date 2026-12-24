@@ -48,12 +48,6 @@ export const EFFECTS = {
         [285, 0.013, 0.7]
       ]);
     }),
-  shieldhit: () =>
-    make(
-      0.14,
-      t => noise() * Math.exp(-t / 0.0014) * 0.6 + ping(t, 2535, 0.0125, 0.6) + ping(t, 4056, 0.017, 0.45) + ping(t - 0.0045, 5655, 0.0215, 0.3),
-      0.62
-    ),
   crit: () => head(0.24, -15.5, { ring: 0.7, through: 0.8, blow: 0.6 }),
   kill: () =>
     sound(
@@ -77,33 +71,6 @@ export const EFFECTS = {
       tone(b, 0, 1320, 1320, 0, 0.12, 0.5);
       tone(b, 0, 2640, 2640, 0, 0.05, 0.1);
     }),
-  shieldbreak: () => {
-    const l = new Soft();
-    return make(
-      0.6,
-      t => {
-        let s = 0;
-        for (const [f, a] of [
-          [3100, 0],
-          [4300, 0.012],
-          [2450, 0.03],
-          [5200, 0.05],
-          [3700, 0.08]
-        ])
-          s += ping(t - a, f, 0.06, 0.3);
-        return s + (n => n - l.go(n, 2600))(noise()) * Math.exp(-t / 0.05) * 0.9 + ping(t, 320 - 500 * Math.min(t, 0.4), 0.1, 0.6);
-      },
-      0.5
-    );
-  },
-  shieldup: () =>
-    make(
-      0.9,
-      t =>
-        Math.sin(6.2832 * (260 * t + 330 * t * t)) * Math.sin((Math.PI * t) / 0.9) * 0.5 +
-        Math.sin(6.2832 * (520 * t + 660 * t * t)) * Math.sin((Math.PI * t) / 0.9) * 0.22,
-      0.3
-    ),
   hurtshield: () => {
     const l = new Soft();
     return make(
@@ -181,20 +148,6 @@ export const EFFECTS = {
       [
         [1, 0.35, 0.4],
         [2.01, 0.15, 0.16]
-      ]
-    ),
-  medal: () =>
-    chord(
-      0.9,
-      0.32,
-      [
-        [784, 0],
-        [1175, 0.055],
-        [1568, 0.11]
-      ],
-      [
-        [1, 0.24, 0.38],
-        [3, 0.05, 0.1]
       ]
     ),
   start: () =>
