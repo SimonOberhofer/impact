@@ -27,7 +27,8 @@ export class Game {
     Object.assign(this, ctx);
     this.players = new Map();
     this.phase = 'menu';
-    this.cfg = { mode: 'ffa', bots: 5, skill: 1, map: MAPS[0].id, rot: 1, streaks: true };
+    // with rot and anyMode the host draws map and mode at every start; until then the room looks like a free-for-all
+    this.cfg = { mode: 'ffa', anyMode: false, bots: 5, skill: 1, map: MAPS[0].id, rot: 1, streaks: true };
     this.myId = 0;
     this.hostId = 0;
     this.isHost = true;

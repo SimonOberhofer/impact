@@ -5,7 +5,7 @@ import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
 import { ranking } from './points.js';
-import { COLORS, Player, chestOf, limitFor, r2, r3 } from './player.js';
+import { COLORS, MODES, Player, chestOf, limitFor, r2, r3 } from './player.js';
 
 /** seconds the scoreboard stays up after a match */
 const BOARD_TIME = 8,
@@ -172,7 +172,9 @@ export const Host = {
   },
   start() {
     this.cfg = { ...this.cfg, limit: 0 };
-    this.fillBots();
+    if (this.cfg.anyMode) this.cfg.mode = pick(Object.keys(MODES).filter(m => m !== this.playedMode));
+    this.playedMode = this.cfg.mode;
+    this.fillBots(); // evens out the teams, so the mode has to be known
     if (this.cfg.rot) this.cfg.map = this.cfg.rot === 2 && this.vote ? this.countVotes() : pick(this.fitting(this.played));
     this.played = this.cfg.map;
     if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);

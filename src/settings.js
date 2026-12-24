@@ -28,7 +28,7 @@ const DEFAULTS = {
   shake: 1,
   killcam: true,
   full: true,
-  mode: 'ffa',
+  mode: 'ffa', // empty: a different one every round
   bots: 5, // against the computer
   roomBots: 0, // in a room with friends
   skill: 1,
@@ -56,7 +56,7 @@ export function loadSettings() {
   if (![1, 2, 3, 4].includes(S.pace)) S.pace = 1;
   if (!COLORS.includes(S.color)) S.color = DEFAULTS.color;
   if (!MAPS.some(m => m.id === S.map)) S.map = '';
-  if (!Object.hasOwn(MODES, S.mode)) S.mode = DEFAULTS.mode;
+  if (S.mode && !Object.hasOwn(MODES, S.mode)) S.mode = DEFAULTS.mode;
   const fits = c => typeof c === 'string' && c.length < 24 && !RESERVED.test(c);
   S.keys = Object.fromEntries(
     Object.entries(S.keys || {}).filter(([a, L]) => Object.hasOwn(ACTIONS, a) && Array.isArray(L) && L.length === 3 && L.every(fits))

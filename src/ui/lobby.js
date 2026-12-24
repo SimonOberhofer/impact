@@ -100,20 +100,51 @@ export class Lobby {
     const { game, set, save } = this,
       C = game.cfg,
       host = game.isHost;
-    const seg = (name, k, now, list, note = '') =>
-      `<h2>${name}${note && `<small>${esc(note)}</small>`}</h2><div class="seg">${list
-        .map(
-          ([v, t]) => `<button data-k="${k}" data-v="${v}" class="${String(now) === String(v) ? 'on' : ''}" ${host ? '' : 'disabled'}>${t}</button>`
-        )
-        .join('')}</div>`;
+    const buttons = (k, now, list) =>
+        list
+          .map(
+            ([v, t]) => `<button data-k="${k}" data-v="${v}" class="${String(now) === String(v) ? 'on' : ''}" ${host ? '' : 'disabled'}>${t}</button>`
+          )
+          .join(''),
+      list = (k, now, all) => `<div class="seg">${buttons(k, now, all)}</div>`,
+      seg = (name, ...what) => `<h2>${name}</h2>${list(...what)}`,
+      /** first how it is decided, beside the heading, and below that what there is to choose from */
+      pick = (name, k, how, ways, note, below) =>
+        `<div class="how"><h2>${name}</h2><div>${buttons(k, how, ways)}</div><small>${esc(note)}</small></div>${below}`,
+      every = 'A different one every round.',
+      how = ['pick', '', 'vote'][C.rot];
     $('cfg').innerHTML =
-      seg('Mode', 'mode', C.mode, MODE_LIST, L.length < 2 && C.mode === 'ffa' ? 'With two players it is a duel.' : game.mode.desc) +
-      seg('Map', 'msel', C.rot === 2 ? 'vote' : C.rot ? '' : C.map, [
-        ['', 'Random'],
-        ['vote', 'Vote'],
-        ...(game.vote ? [['pick', 'Choose one']] : MAPS.map(m => [m.id, m.name])) // the pictures need the room of the list
-      ]) +
-      (game.vote ? `<div class="vote">${voteHtml(game)}</div>` : '') +
+      pick(
+        'Mode',
+        'mode',
+        C.anyMode ? '' : 'pick',
+        [
+          ['', 'Random'],
+          ['pick', 'Choose']
+        ],
+        C.anyMode ? every : L.length < 2 && C.mode === 'ffa' ? 'With two players it is a duel.' : game.mode.desc,
+        C.anyMode ? '' : list('mode', C.mode, MODE_LIST)
+      ) +
+      pick(
+        'Map',
+        'msel',
+        how,
+        [
+          ['', 'Random'],
+          ['vote', 'Vote'],
+          ['pick', 'Choose']
+        ],
+        how === 'vote' ? 'Everybody votes, before every round.' : how ? '' : every,
+        game.vote
+          ? `<div class="vote">${voteHtml(game)}</div>`
+          : how === 'pick'
+            ? list(
+                'msel',
+                C.map,
+                MAPS.map(m => [m.id, m.name])
+              )
+            : ''
+      ) +
       `<div class="pair"><div>${seg(
         'Bots',
         'bots',
@@ -130,15 +161,18 @@ export class Lobby {
       ])}</div></div>`;
     castFrom($('cfg'), game);
     if (host)
-      for (const b of $('cfg').querySelectorAll('.seg button'))
+      for (const b of $('cfg').querySelectorAll('.how button, .seg button'))
         b.onclick = () => {
           const { k, v } = b.dataset;
           if (k === 'msel') {
             set.mapVote = v === 'vote';
             set.map = set.mapVote ? '' : v === 'pick' ? C.map : v;
             game.cfg = { ...C, rot: set.mapVote ? 2 : set.map ? 0 : 1, map: set.map || C.map };
+          } else if (k === 'mode') {
+            set.mode = v === 'pick' ? C.mode : v;
+            game.cfg = { ...C, mode: set.mode || 'ffa', anyMode: !set.mode };
           } else {
-            const val = k === 'mode' ? v : k === 'streaks' ? v === '1' : +v;
+            const val = k === 'streaks' ? v === '1' : +v;
             game.cfg = { ...C, [k]: val };
             set[k === 'bots' ? 'roomBots' : k] = val;
           }

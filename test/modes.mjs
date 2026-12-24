@@ -1,4 +1,4 @@
-// node test/modes.mjs   Gun Game, Zones and edges, stepped by hand
+// node test/modes.mjs   Gun Game, Zones, a random mode every round and edges, stepped by hand
 import { open, ok, solo } from './_page.mjs';
 const start = async (mode, map, bots = 3) => {
   const o = await open({ w: 480, h: 270, settings: { mode, map, bots }, init: () => (window.Worker = undefined) });
@@ -160,4 +160,28 @@ const moves = async () => {
   });
   await done(o);
 };
-await Promise.all([gun(), zones(), moves()]);
+const random = async () => {
+  const o = await start('', 'depot');
+  await o.p.evaluate(() => {
+    const { game: G } = NG,
+      seen = [];
+    let fits = true;
+    for (let i = 0; i < 40; i++) {
+      if (i) G.start();
+      seen.push(G.cfg.mode);
+      const n = [0, 1].map(t => G.roster.filter(q => q.team === t).length),
+        { team, limit } = G.mode;
+      fits &&= limit > 0 && G.zones.length === (G.cfg.mode === 'zones' ? 3 : 0) && (!team || Math.abs(n[0] - n[1]) < 2);
+    }
+    check(new Set(seen).size === 4, 'a random mode every round, all four come up: ' + seen.slice(0, 8));
+    check(!seen.some((m, i) => i && m === seen[i - 1]), 'never the same one twice in a row');
+    check(fits, 'each with its zones, its limit and even teams');
+    const last = G.cfg.mode;
+    G.left = 0.01;
+    G.wait = 0;
+    for (let i = 0; i < 40 && !(G.phase === 'play' && G.cfg.mode !== last); i++) run(1);
+    check(G.phase === 'play' && G.cfg.mode !== last, `after a match the next one follows by itself: ${last}, ${G.cfg.mode}`);
+  });
+  await done(o);
+};
+await Promise.all([gun(), zones(), moves(), random()]);
