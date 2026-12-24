@@ -6,6 +6,10 @@ export default {
   name: 'Depot',
   desc: 'Compact container yard. Three lanes below, one route on top.',
   players: [2, 6],
+  view: [
+    [-21, 9, -14],
+    [0, 1.5, 0]
+  ],
   theme: {
     sun: [0.42, 0.72, 0.34],
     sunCol: [2.1, 2.05, 1.95],

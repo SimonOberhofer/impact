@@ -68,7 +68,7 @@ async function boot() {
   const icons = silhouettes(R.gl).catch(() => ({})); // the game works without the pictures
   const stage = new Stage({ ...ctx, game }),
     menu = new Menu({ ...ctx, game, local, hud, stage }),
-    lobby = new Lobby({ ...ctx, game });
+    lobby = new Lobby({ ...ctx, game, menu });
 
   const inMatch = () => game.phase === 'play' || game.phase === 'end',
     me = () => ({ name: S.name.trim().slice(0, 16) || 'Player', color: S.color, ...cleanLoadout(kitOf(S)) });
@@ -181,7 +181,10 @@ async function boot() {
     replay($('big'));
   };
   Object.assign(ui, {
-    lobby: () => lobby.draw(),
+    lobby() {
+      lobby.draw();
+      if (menu.screen === 'maps') menu.maps.draw();
+    },
     toLobby() {
       capture.release();
       leaveMatch();
@@ -229,7 +232,7 @@ async function boot() {
       $('top').hidden = false;
       $('feed').innerHTML = '';
       menu.begun();
-      if (menu.screen === 'lobby') {
+      if (menu.screen === 'lobby' || menu.screen === 'maps') {
         menu.show(null);
         capture.take();
       }
@@ -389,7 +392,11 @@ async function boot() {
     sound.setLow(0);
     stage.scene(
       dt,
-      menu.screen === 'home' || menu.screen === 'lobby' ? menu.screen : menu.screen === 'loadout' ? 'loadout' : stage.last || 'home',
+      menu.screen === 'home' || menu.screen === 'lobby'
+        ? menu.screen
+        : menu.screen === 'loadout' || menu.screen === 'maps'
+          ? 'loadout'
+          : stage.last || 'home',
       hud.overlay
     );
     if (menu.screen === 'home' || menu.screen === 'lobby') stage.last = menu.screen;

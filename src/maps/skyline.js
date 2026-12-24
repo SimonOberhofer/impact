@@ -7,6 +7,10 @@ export default {
   name: 'Skyline',
   desc: 'Four rooftops, five crossings and a long way down.',
   players: [3, 8],
+  view: [
+    [24.7, 9, -18],
+    [0, 1.5, 0]
+  ],
   theme: {
     sun: [-0.7, 0.34, 0.46],
     sunCol: [2.9, 1.35, 1.35],

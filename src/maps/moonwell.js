@@ -8,6 +8,10 @@ export default {
   name: 'Moonwell',
   desc: 'Tight two-storey ring around a bottomless shaft. Built for duels.',
   players: [2, 4],
+  view: [
+    [9, 6.5, 7],
+    [-3, 1.5, -3]
+  ],
   theme: {
     sun: [0.34, 0.84, 0.42],
     sunCol: [1.75, 2.1, 3.05],

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildMap, MATS, themeOf } from './mapkit.js';
-import { MAPS, LIGHT } from './maps/index.js';
+import { MAPS, LIGHT, mapOf } from './maps/index.js';
 import { Surfaces, NOISE } from './surfaces.js';
 import { Backdrop } from './backdrop.js';
 import { Collider } from './physics.js';
@@ -76,7 +76,7 @@ export class World {
   }
   /** Swaps geometry, light and sky in place; the collider object stays the same so nobody holds a stale one. */
   load(id) {
-    const def = MAPS.find(m => m.id === id) || MAPS[0];
+    const def = mapOf(id) || MAPS[0];
     if (this.id === def.id) return false;
     this.id = def.id;
     this.def = def;

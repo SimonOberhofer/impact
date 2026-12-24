@@ -11,6 +11,10 @@ export default {
   name: 'Gallery',
   desc: 'A museum with a colour for every room. Corners, balconies, close fights.',
   players: [2, 6],
+  view: [
+    [9, 5.6, 4],
+    [-9, 2.5, -3]
+  ],
   detail: 1.45,
   theme: {
     sun: [0.36, 0.84, 0.3],

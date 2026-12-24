@@ -11,6 +11,10 @@ export default {
   name: 'Blossom',
   desc: 'Temple garden with a pond. The pavilion sees everything.',
   players: [3, 8],
+  view: [
+    [11, 5, 14],
+    [-1, 3, -1]
+  ],
   detail: 1.8,
   theme: {
     sun: [0.5, 0.52, 0.42],

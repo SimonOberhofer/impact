@@ -11,6 +11,10 @@ export default {
   name: 'Canals',
   desc: 'Painted houses, low bridges and water you can wade through.',
   players: [3, 8],
+  view: [
+    [14, 8.5, 7],
+    [-6, 1, -4]
+  ],
   detail: 1.95,
   theme: {
     sun: [0.5, 0.66, 0.46],

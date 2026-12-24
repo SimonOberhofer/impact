@@ -1,9 +1,11 @@
 // The room before a match: invite code, who is in, and the rules (host only).
 import { esc } from '../util.js';
-import { MAPS } from '../maps/index.js';
+import { mapOf } from '../maps/index.js';
 import { $, swatch } from './dom.js';
 import { icon } from './icons.js';
 import { MODE_LIST, SKILLS } from './menu.js';
+import { mapCard } from './mapcard.js';
+import { OPEN } from './maps.js';
 import { castFrom, voteHtml } from './vote.js';
 import { inviteLink } from '../room.js';
 
@@ -11,8 +13,8 @@ import { inviteLink } from '../room.js';
 const HIDDEN = '••••••';
 
 export class Lobby {
-  constructor({ game, net, set, save }) {
-    Object.assign(this, { game, net, set, save });
+  constructor({ game, net, set, save, menu }) {
+    Object.assign(this, { game, net, set, save, menu });
     this.shown = ''; // the code that the player wants to see; a new room starts hidden again
     $('codeB').onclick = () => {
       this.shown = this.open ? '' : net.code;
@@ -96,7 +98,7 @@ export class Lobby {
     this.status();
   }
   rules(L) {
-    const { game, set, save } = this,
+    const { game, set, save, menu } = this,
       C = game.cfg,
       host = game.isHost;
     const buttons = (k, now, list) =>
@@ -110,7 +112,6 @@ export class Lobby {
       /** first how it is decided, beside the heading, and below that what there is to choose from */
       pick = (name, k, how, ways, note, below) =>
         `<div class="how"><h2>${name}</h2><div>${buttons(k, how, ways)}</div><small>${esc(note)}</small></div>${below}`,
-      every = 'A different one every round.',
       how = ['pick', '', 'vote'][C.rot];
     $('cfg').innerHTML =
       pick(
@@ -121,27 +122,19 @@ export class Lobby {
           ['', 'Random'],
           ['pick', 'Choose']
         ],
-        C.anyMode ? every : L.length < 2 && C.mode === 'ffa' ? 'With two players it is a duel.' : game.mode.desc,
+        C.anyMode ? OPEN[0][2] : L.length < 2 && C.mode === 'ffa' ? 'With two players it is a duel.' : game.mode.desc,
         C.anyMode ? '' : list('mode', C.mode, MODE_LIST)
       ) +
       pick(
         'Map',
         'msel',
         how,
-        [
-          ['', 'Random'],
-          ['vote', 'Vote'],
-          ['pick', 'Choose']
-        ],
-        how === 'vote' ? 'Everybody votes, before every round.' : how ? '' : every,
+        [...OPEN, ['pick', 'Choose']],
+        OPEN.find(o => o[0] === how)?.[2] || '',
         game.vote
           ? `<div class="vote">${voteHtml(game)}</div>`
           : how === 'pick'
-            ? list(
-                'msel',
-                C.map,
-                MAPS.map(m => [m.id, m.name])
-              )
+            ? `<div class="vote">${mapCard(mapOf(C.map), 'data-go="maps"')}</div>`
             : ''
       ) +
       `<div class="pair"><div>${seg(
@@ -163,11 +156,8 @@ export class Lobby {
       for (const b of $('cfg').querySelectorAll('.how button, .seg button'))
         b.onclick = () => {
           const { k, v } = b.dataset;
-          if (k === 'msel') {
-            set.mapVote = v === 'vote';
-            set.map = set.mapVote ? '' : v === 'pick' ? C.map : v;
-            game.cfg = { ...C, rot: set.mapVote ? 2 : set.map ? 0 : 1, map: set.map || C.map };
-          } else if (k === 'mode') {
+          if (k === 'msel') return v === 'pick' ? menu.go('maps') : menu.maps.choose(v);
+          if (k === 'mode') {
             set.mode = v === 'pick' ? C.mode : v;
             game.cfg = { ...C, mode: set.mode || 'ffa', anyMode: !set.mode };
           } else {
@@ -177,7 +167,7 @@ export class Lobby {
           }
           save();
           game.emit({ k: 'cfg', cfg: game.cfg });
-          if (k !== 'msel') game.fillBots();
+          game.fillBots();
         };
   }
 }

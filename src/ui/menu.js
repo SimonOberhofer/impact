@@ -1,6 +1,6 @@
-// Menu screens and the way between them: home, loadout, pause, settings, controls.
+// Menu screens and the way between them: home, loadout, maps, pause, settings, controls.
 import { COLORS, MODES } from '../game/player.js';
-import { MAPS } from '../maps/index.js';
+import { mapOf } from '../maps/index.js';
 import { PARTS, kitOf } from '../game/loadout.js';
 import { $, replay } from './dom.js';
 import { icon } from './icons.js';
@@ -8,9 +8,10 @@ import { NAME } from './logo.js';
 import { Shards } from './shards.js';
 import { Controls } from './controls.js';
 import { HEADING, Loadout, picture } from './loadout.js';
+import { Maps } from './maps.js';
 import { buildSettings, drawPace } from './options.js';
 
-const TITLES = { home: NAME, lobby: 'LOBBY', loadout: HEADING, pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
+const TITLES = { home: NAME, lobby: 'LOBBY', loadout: HEADING, maps: 'MAPS', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
 /** [id, name] of every mode, for the pickers */
 export const MODE_LIST = Object.entries(MODES).map(([k, m]) => [k, m.short || m.name]);
 export const SKILLS = ['Easy', 'Normal', 'Hard'];
@@ -26,13 +27,14 @@ const ROWS = [
   ],
   ['bots', 'Play against bots', 'bot', '<div class="opts" id="quick"></div><button id="bSolo" class="btn">Start match</button>'],
   ['loadout', 'Loadout', 'loadout', '<div id="kit"></div><button class="btn" data-go="loadout">Change</button>'],
+  ['maps', 'Maps', 'map', '<button class="btn" data-go="maps">Open</button>'],
   ['sett', 'Settings', 'settings', '<button class="btn" data-go="sett">Open</button>'],
   ['help', 'Controls', 'controls', '<button class="btn" data-go="help">Open</button>']
 ];
 
 export class Menu {
   constructor(ctx) {
-    Object.assign(this, ctx); // set, save, sound, game, local, hud, stage, input, R, pace, capture, resume
+    Object.assign(this, ctx); // set, save, sound, game, world, local, hud, stage, input, R, pace, capture, resume
     this.screen = 'home';
     this.from = {}; // screen: the one it was opened from
     this.title = new Shards($('title'));
@@ -42,10 +44,12 @@ export class Menu {
     buildSettings(this);
     this.controls = new Controls(this);
     this.loadout = new Loadout(this);
-    for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => this.go(b.dataset.go);
+    this.maps = new Maps(this);
     for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => this.back();
     document.body.addEventListener('click', e => {
       this.sound.init();
+      const to = e.target.closest('[data-go]');
+      if (to) this.go(to.dataset.go);
       if (e.target.closest('button')) this.sound.play('uiok', { vol: 0.6 });
     });
     $('title').addEventListener('pointerdown', e => {
@@ -82,17 +86,20 @@ export class Menu {
     const was = this.screen,
       quick = s === 'loadout' && this.from.loadout === null;
     if (was === 'loadout' && s !== was) this.loadout.leave();
+    if (was === 'maps' && s !== was) this.maps.leave();
     this.screen = s;
     this.controls.show(s === 'help');
     for (const q in TITLES) $(q).hidden = q !== s;
     $('tag').hidden = s !== 'home';
     $('ver').hidden = s !== 'home' && s !== 'lobby';
     $('show').hidden = s !== 'loadout';
+    $('mapI').hidden = $('mapB').hidden = s !== 'maps';
     document.body.classList.toggle('m', !!s);
     if (s) {
       this.title.set(TITLES[s]);
       if (s === 'home') this.refresh();
       if (s === 'loadout') this.loadout.enter(quick);
+      if (s === 'maps') this.maps.enter();
       if (s === 'sett') drawPace(this);
     }
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
@@ -133,6 +140,7 @@ export class Menu {
   keys(e) {
     if (e.target.tagName === 'INPUT' || e.repeat) return;
     if (this.screen === 'loadout' && this.loadout.key(e)) return this.back();
+    if (this.screen === 'maps') return this.maps.key(e);
     if (this.screen !== 'home' || !/^Arrow(Up|Down)$/.test(e.key)) return;
     const L = ROWS.map(r => r[0]),
       i = (L.indexOf(this.on) + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length;
@@ -156,18 +164,13 @@ export class Menu {
       );
       return `<div class="cy" data-k="${k}"><span>${label}</span><button data-d="-1" aria-label="${label}: previous">${icon('back')}</button><b>${list[i][1]}</b><button data-d="1" aria-label="${label}: next">${icon('arrow')}</button></div>`;
     };
-    const lists = {
-      mode: [['', 'Random'], ...MODE_LIST],
-      bots: [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)]),
-      skill: SKILLS.map((n, i) => [i, n]),
-      map: [['', 'Random'], ...MAPS.map(m => [m.id, m.name])]
-    };
+    const lists = { mode: [['', 'Random'], ...MODE_LIST], bots: [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)]), skill: SKILLS.map((n, i) => [i, n]) };
     $('quick').innerHTML =
       cycle('mode', 'Mode', lists.mode) +
       cycle('bots', 'Bots', lists.bots) +
       cycle('skill', 'Difficulty', lists.skill) +
-      cycle('map', 'Map', lists.map);
-    for (const b of $('quick').querySelectorAll('button'))
+      `<div class="cy" data-k="map"><span>Map</span><button data-go="maps"><b>${mapOf(S.map)?.name || 'Random'}</b>${icon('arrow')}</button></div>`;
+    for (const b of $('quick').querySelectorAll('[data-d]'))
       b.onclick = () => {
         const k = b.parentNode.dataset.k,
           L = lists[k],

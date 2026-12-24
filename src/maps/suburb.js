@@ -9,6 +9,10 @@ export default {
   name: 'Suburb',
   desc: 'Two houses, one street, two school buses. Windows on every side.',
   players: [2, 6],
+  view: [
+    [-6, 7.5, -12],
+    [5, 1.5, 3]
+  ],
   detail: 1.9,
   theme: {
     sun: [0.46, 0.7, -0.4],

@@ -7,6 +7,10 @@ export default {
   name: 'Northwatch',
   desc: 'Frozen fort with a hollow keep, crevasses and long ramparts.',
   players: [4, 8],
+  view: [
+    [0, 8, -26.5],
+    [0, 1.5, 0]
+  ],
   detail: 1.12,
   theme: {
     sun: [0.58, 0.47, -0.52],

@@ -10,6 +10,10 @@ export default {
   name: 'Ferry',
   desc: 'Three decks, rows of cars and the open sea on every side.',
   players: [2, 6],
+  view: [
+    [28.5, 9, -7.6],
+    [0, 1.5, 0]
+  ],
   detail: 1.8,
   theme: {
     sun: [0.38, 0.6, 0.62],

@@ -6,6 +6,10 @@ export default {
   name: 'Bazaar',
   desc: 'Narrow alleys, open rooftops, one plaza in the middle.',
   players: [2, 6],
+  view: [
+    [0, 8, 20.7],
+    [0, 1.5, 0]
+  ],
   detail: 1.3,
   theme: {
     sun: [-0.46, 0.8, 0.4],

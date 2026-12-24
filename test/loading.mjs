@@ -56,7 +56,7 @@ const p = await b.newPage(),
   errors = [];
 p.on('pageerror', e => errors.push(e.message));
 await p.goto(DEV, { waitUntil: 'commit' });
-await p.waitForFunction(() => !!document.querySelector('[data-go=sett]')?.onclick, null, { polling: 5, timeout: 60000 });
+await p.waitForFunction(() => !!document.querySelector('#sett [data-back]')?.onclick, null, { polling: 5, timeout: 60000 });
 const soon = await p.evaluate(() => (document.body.click(), !window.READY));
 await p.waitForFunction('window.READY', null, { timeout: 90000 });
 ok(soon && !errors.length && (await p.evaluate(() => !!NG.game.sound.pad)), 'a click while loading does not cost the music ' + errors);

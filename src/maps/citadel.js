@@ -7,6 +7,10 @@ export default {
   name: 'Citadel',
   desc: 'Marble fortress in the clouds. Hold the high middle.',
   players: [4, 8],
+  view: [
+    [31.4, 9, 23.8],
+    [0, 1.5, 0]
+  ],
   detail: 1.12,
   theme: {
     sun: [0.62, 0.52, 0.36],

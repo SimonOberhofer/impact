@@ -1,13 +1,11 @@
 // Voting for the next map: three to choose from, one vote per person, chance decides a tie.
 import { clamp, pick } from '../util.js';
-import { MAPS } from '../maps/index.js';
+import { MAPS, fitting } from '../maps/index.js';
 
 export const Vote = {
-  /** maps that suit the head count, all of them if too few do, without the half that was played last */
+  /** maps that suit the head count, without the half that was played last */
   fitting() {
-    const n = this.players.size,
-      fit = MAPS.filter(m => n >= m.players[0] && n <= m.players[1]),
-      from = (fit.length > 1 ? fit : MAPS).map(m => m.id),
+    const from = fitting(this.players.size).map(m => m.id),
       last = this.played.filter(id => from.includes(id)).slice(0, from.length >> 1);
     return from.filter(id => !last.includes(id));
   },

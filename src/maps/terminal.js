@@ -10,6 +10,10 @@ export default {
   name: 'Terminal',
   desc: 'Railway hall with long platforms. Fight through the trains or over them.',
   players: [4, 8],
+  view: [
+    [-25.6, 9, -15.2],
+    [0, 1.5, 0]
+  ],
   detail: 1.85,
   theme: {
     sun: [-0.42, 0.6, 0.5],

@@ -6,6 +6,10 @@ export default {
   name: 'Overgrowth',
   desc: 'Jungle pyramid. Take the top or cut through the core.',
   players: [2, 8],
+  view: [
+    [0, 8, -23],
+    [0, 1.5, 0]
+  ],
   theme: {
     sun: [0.5, 0.66, -0.4],
     sunCol: [2.2, 1.85, 1.2],

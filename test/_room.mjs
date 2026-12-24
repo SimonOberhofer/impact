@@ -37,13 +37,12 @@ export async function host(p) {
   ok(/^[A-Z0-9]{6}$/.test(code), 'room ' + code);
   return code;
 }
-/** the host fixes the map; the list only shows once the map is to be chosen. Clicked by script, a small window hides part of the lobby */
-export const chooseMap = (p, id) =>
-  p.evaluate(id => {
-    const click = v => document.querySelector(`[data-k=msel][data-v=${v}]`).click();
-    if (NG.game.cfg.rot) click('pick');
-    click(id);
-  }, id);
+/** the host fixes the map on the map screen */
+export async function chooseMap(p, id) {
+  await p.click('#cfg [data-k=msel][data-v=pick]');
+  await p.click(`#grid [data-map=${id}]`);
+  await p.click('#maps [data-back]');
+}
 export async function enter(p, code) {
   await p.hover('[data-r=join]');
   await p.fill('#code', code);

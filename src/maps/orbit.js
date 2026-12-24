@@ -9,6 +9,10 @@ export default {
   name: 'Orbit',
   desc: 'Space station above a giant planet. Round hub, glass tubes, no railings where it matters.',
   players: [4, 8],
+  view: [
+    [24.7, 9, 17],
+    [0, 1.5, 0]
+  ],
   detail: 1.8,
   theme: {
     sun: [0.44, 0.5, -0.52],

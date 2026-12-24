@@ -11,6 +11,7 @@ const D = {
   // a door with the way in
   join: 'M10 2h11v20H10v-5h3v2h5V5h-5v2h-3zM2 10h8V6.5l6 5.5-6 5.5V14H2z',
   loadout: 'M2 7h14V5h2v2h4v3h-5l-1 2h-4l-1.5 7H6l1.5-7H2zM11 10l-.4 2h2.2l.8-2z',
+  map: 'M2 5l5.5-2.5V19L2 21.5zM9 2.500l6 2.500v16.500L9 19zM16.500 5L22 2.500V19l-5.500 2.500z',
   settings: 'M3 5h7V3h4v2h7v3h-7v2h-4V8H3zM3 15h2v-2h4v2h12v3H9v2H5v-2H3z',
   controls: 'M2 6h20v12H2zM4.5 8.5V11H7V8.5zM8.5 8.5V11H11V8.5zM13 8.5V11h2.5V8.5zM17 8.5V11h2.5V8.5zM6.5 13v2.5h11V13z',
   leave: 'M3 2h11v5h-3V5H6v14h5v-2h3v5H3zM14 6.5L20 12l-6 5.5V14H8v-4h6z',

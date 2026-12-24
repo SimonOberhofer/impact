@@ -46,6 +46,12 @@ export const MAPS = [
   terminal,
   citadel
 ];
+export const mapOf = id => MAPS.find(m => m.id === id);
+/** maps that suit so many players, all of them if too few do */
+export const fitting = n => {
+  const fit = MAPS.filter(({ players: [from, to] }) => n >= from && n <= to);
+  return fit.length > 1 ? fit : MAPS;
+};
 export const LIGHT = {
   moonwell: moonwellLight,
   gallery: galleryLight,

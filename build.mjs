@@ -6,9 +6,24 @@ import zlib from 'zlib';
 import { createHash } from 'crypto';
 import { execSync } from 'child_process';
 import { LOGO } from './src/ui/logo.js';
+import { pictures } from './pictures.mjs';
 const dev = process.argv.includes('--dev');
 
-/** light of a map or the recordings -> their place in the packed data; in order of the names, so that the same code always gives the same file */
+/** what the code imports as 'map-pictures': the picture of every map under its id */
+const files = await pictures(),
+  mapPictures = {
+    name: 'map-pictures',
+    setup(b) {
+      b.onResolve({ filter: /^map-pictures$/ }, () => ({ path: 'map-pictures', namespace: 'pictures' }));
+      b.onLoad({ filter: /./, namespace: 'pictures' }, () => ({
+        contents: Object.entries(files)
+          .map(([id, f]) => `export { default as ${id} } from ${JSON.stringify(f)};`)
+          .join(''),
+        resolveDir: import.meta.dirname
+      }));
+    }
+  };
+/** light of a map, a picture or the recordings -> their place in the packed data; in order of the names, so that the same code always gives the same file */
 const packed = new Map(),
   blobs = [];
 let size = 0;
@@ -42,7 +57,8 @@ const packData = {
       const path = `${import.meta.dirname}/src/audio/${f}.bake.js`;
       add(path, Buffer.from((await import(path)).default, 'base64'));
     }
-    b.onLoad({ filter: /\.bake\.js$/ }, ({ path }) => ({ contents: `export default globalThis.IMPACT_DATA.subarray(${packed.get(path)})` }));
+    for (const f of Object.values(files)) add(f, fs.readFileSync(f));
+    b.onLoad({ filter: /\.(bake\.js|webp)$/ }, ({ path }) => ({ contents: `export default globalThis.IMPACT_DATA.subarray(${packed.get(path)})` }));
   }
 };
 // players can only meet when their games follow the same rules: a fingerprint of all code decides that
@@ -86,7 +102,8 @@ const r = await esbuild.build({
   write: false,
   define: { DEV: String(dev), BUILD: JSON.stringify(BUILD), RELEASE: JSON.stringify(RELEASE), SITE: JSON.stringify(SITE) },
   legalComments: 'none',
-  plugins: dev ? [] : [packData]
+  loader: { '.webp': 'binary' },
+  plugins: dev ? [mapPictures] : [mapPictures, packData]
 });
 let js = r.outputFiles[0].text,
   parts = '';

@@ -10,6 +10,10 @@ export default {
   name: 'Quarry',
   desc: 'Marble terraces around a deep pit. High ground is outside.',
   players: [3, 8],
+  view: [
+    [12, 10, 10],
+    [-6, 0, -4]
+  ],
   detail: 1.3,
   theme: {
     sun: [-0.4, 0.78, 0.34],

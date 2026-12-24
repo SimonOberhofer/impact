@@ -26,6 +26,7 @@
       /*FONT*/
     </style>
     <canvas id="gl"></canvas>
+    <div id="mapB" hidden></div>
     <div id="shade"></div>
     <canvas id="ov"></canvas>
 
@@ -119,7 +120,8 @@
         </div>
         <div class="acts">
           <button id="bStart" class="btn pri"></button><button id="bTeam" class="btn">Switch team</button
-          ><button class="btn" data-go="loadout">Loadout</button><button id="bLeave" class="btn">Leave</button>
+          ><button class="btn" data-go="loadout">Loadout</button><button class="btn" data-go="maps">Maps</button
+          ><button id="bLeave" class="btn">Leave</button>
         </div>
       </section>
       <section id="loadout" hidden>
@@ -129,6 +131,15 @@
         <div class="acts">
           <button class="btn pri" data-back>Done</button><label for="kitN">Name</label><input id="kitN" autocomplete="off" spellcheck="false" />
           <p id="loadH"></p>
+        </div>
+      </section>
+      <section id="maps" hidden>
+        <div id="ways"></div>
+        <h2 id="mapH"></h2>
+        <div id="grid"></div>
+        <div class="acts">
+          <button class="btn pri" data-back>Done</button><button id="mapS" class="btn">Play against bots</button>
+          <p id="mapN"></p>
         </div>
       </section>
       <section id="pause" hidden>
@@ -153,7 +164,14 @@
         ><button class="btn" data-by="-1" aria-label="Previous">Q</button><output id="vN"></output
         ><button class="btn" data-by="1" aria-label="Next">E</button>
       </div>
-      <aside id="show" hidden>
+      <aside id="mapI" class="info" hidden>
+        <p id="mapF"></p>
+        <h3 id="mapT"></h3>
+        <p id="mapD"></p>
+        <div id="mapP"></div>
+        <p id="mapC"></p>
+      </aside>
+      <aside id="show" class="info" hidden>
         <p id="shT"></p>
         <h3 id="shN"></h3>
         <p id="shD"></p>

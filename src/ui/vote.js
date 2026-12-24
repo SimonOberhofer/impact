@@ -1,17 +1,21 @@
 // Three maps to choose from, in the lobby and after a match.
-import { esc } from '../util.js';
-import { MAPS } from '../maps/index.js';
-import { PICTURES } from '../maps/pictures.js';
+import { mapOf } from '../maps/index.js';
 import { swatch } from './dom.js';
+import { mapCard } from './mapcard.js';
 
 /** input: show which key votes, for when the mouse is captured */
 export const voteHtml = (game, input) =>
   game.vote.m
-    .map((id, i) => {
-      const by = game.votersOf(i),
-        mine = game.vote.by[game.myId] === i;
-      return `<button data-vote="${i}" class="${mine ? 'on' : ''}"><img src="data:image/webp;base64,${PICTURES[id]}" alt=""><span>${input ? input.voteHint(i) : ''}${esc(MAPS.find(m => m.id === id)?.name)}</span><em>${by.map(p => swatch(game.colorOf(p))).join('')}</em></button>`;
-    })
+    .map((id, i) =>
+      mapCard(mapOf(id), `data-vote="${i}"`, {
+        on: game.vote.by[game.myId] === i,
+        hint: input ? input.voteHint(i) : '',
+        more: `<em>${game
+          .votersOf(i)
+          .map(p => swatch(game.colorOf(p)))
+          .join('')}</em>`
+      })
+    )
     .join('');
 /** clicks on the cards inside el count as votes */
 export const castFrom = (el, game) => {

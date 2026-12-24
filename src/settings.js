@@ -1,7 +1,7 @@
 // Player settings, kept in localStorage. Unknown or outdated values fall back to the defaults.
 import { COLORS, MODES } from './game/player.js';
 import { readKits } from './game/loadout.js';
-import { MAPS } from './maps/index.js';
+import { mapOf } from './maps/index.js';
 import { ACTIONS, RESERVED } from './keys.js';
 import { pick } from './util.js';
 const KEY = 'impact',
@@ -56,7 +56,7 @@ export function loadSettings() {
   if (!S.kits[S.kit]) S.kit = 0;
   if (![1, 2, 3, 4].includes(S.pace)) S.pace = 1;
   if (!COLORS.includes(S.color)) S.color = DEFAULTS.color;
-  if (!MAPS.some(m => m.id === S.map)) S.map = '';
+  if (!mapOf(S.map)) S.map = '';
   if (S.mode && !Object.hasOwn(MODES, S.mode)) S.mode = DEFAULTS.mode;
   const fits = c => typeof c === 'string' && c.length < 24 && !RESERVED.test(c);
   S.keys = Object.fromEntries(

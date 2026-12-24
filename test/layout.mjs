@@ -27,7 +27,7 @@ const look = () => {
   };
   for (const el of document.querySelectorAll('body *')) {
     if (/^(STYLE|SCRIPT|OPTION|path|SPAN)$/.test(el.tagName) && !el.textContent.trim()) continue;
-    if (el.closest('#wipe, #loadS, #click, #shade, #gl, #ov') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (el.closest('#wipe, #loadS, #click, #mapB, #shade, #gl, #ov') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     let opacity = 1;
     for (let q = el; q; q = q.parentElement) opacity *= getComputedStyle(q).opacity;
     if (opacity < 0.05) continue;
@@ -81,7 +81,8 @@ const PAGES = {
   nearKnife: () => NG.menu.loadout.inspect('knife'),
   nearStreak: () => (NG.menu.back(), NG.menu.loadout.open(2), NG.menu.loadout.inspect('sentry')),
   nearGun: () => (NG.menu.back(), NG.menu.loadout.open(0), NG.menu.loadout.inspect('vector')),
-  sett: () => NG.menu.go('sett'),
+  mapsHome: () => (NG.show('home'), NG.menu.go('maps')),
+  sett: () => (NG.show('home'), NG.menu.go('sett')),
   help: () => NG.menu.go('help'),
   lobby() {
     const G = NG.game;
@@ -96,7 +97,9 @@ const PAGES = {
   maps() {
     NG.game.emit({ k: 'cfg', cfg: { ...NG.game.cfg, mode: 'gun', rot: 0 } });
   },
+  mapsRoom: () => NG.menu.go('maps'),
   vote() {
+    NG.menu.back();
     NG.game.emit({ k: 'cfg', cfg: { ...NG.game.cfg, mode: 'zones', rot: 2 } });
     NG.game.balance();
   },

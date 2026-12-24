@@ -29,6 +29,9 @@ Very strict routers can refuse it, there is no fallback server.
     npm run build    # dist/impact.html
     npm run dev      # dist/dev.html, readable, with window.NG for the tests
 
+The build also takes a picture of every map for the map screen, the lobby and the vote (`pictures.mjs`). It needs the browser of Playwright
+for that, once: `npx playwright install --only-shell chromium`. Only maps that changed are taken again. Where the camera stands is the `view` of a map.
+
 After changing a map, bake its light again: `node bake.mjs <map id> 160`.
 After changing a cut in `src/audio/handling.js` or a finished recording in `src/audio/guns.js` or `src/audio/movement.js`, pack the recordings again: `node recordings.mjs <folder>`.
 
