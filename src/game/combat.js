@@ -31,10 +31,7 @@ export const Combat = {
   /** flash, tracers, impacts and sound of a shot from the muzzle m */
   shotFx(m, e, quiet) {
     const w = WEAPONS[e.w];
-    if (quiet) {
-      // one more bolt of the same pull
-    } else if (w.mode === 'beam') this.sound.hold(`beam${e.id}`, e.w, { pos: m, ref: 6, wet: 0.2, keep: 0.25 });
-    else this.sound.play(e.w, { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: 0.5 });
+    if (!quiet) this.sound.play(e.w, { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: 0.5 });
     const [r, g, b] = FLASHCOL[w.tracer];
     this.fx.light(m, r / 4, g / 4, b / 4, 16 * w.flash, 22, 8);
     this.fx.spawn({ p: m, life: 0.05, r, g, b, s0: 0.34 * w.flash, s1: 0.12 });

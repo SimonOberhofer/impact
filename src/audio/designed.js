@@ -9,18 +9,14 @@ export const DESIGNS = {
   strike: [1, 2.25, 0.96],
   slam: [1, 2.09, 0.96],
   wreck: [1, 1.16, 0.88], // a machine falls apart
-  // streaks and the Beam Rifle
+  // streaks
   incoming: [1, 1.07, 0.4],
   jet: [1, 1.48, 0.72],
   leap: [1, 0.22, 0.67],
   crate: [1, 0.71, 0.96],
   deploy: [1, 0.45, 0.96],
   driveend: [1, 0.76, 0.96],
-  beamstart: [1, 0.27, 0.32],
-  beamstop: [1, 0.37, 0.26],
-  // these go on without a seam
-  beam: [1, 3.94, 0.96, 4],
-  drone: [1, 2, 0.32],
+  drone: [1, 2, 0.32], // goes on without a seam
   // knife, fist and grenade
   slash: [1, 0.15, 0.43],
   cut: [1, 0.19, 0.96],
