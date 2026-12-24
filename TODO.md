@@ -97,6 +97,13 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
   - [ ] Airstrike: ein Laserpointer
   - [ ] Supply Drop: eine Rauchfackel
 
+### Engine und Materialien
+
+- [ ] **Materialien klar trennen**, damit so etwas wie die durchsichtigen Wände auf Gallery und Busse auf Suburb nicht wieder passiert
+  - [ ] Pro Material eindeutig festlegen: Aussehen, Durchsichtigkeit, Treffersound und Schrittsound
+  - [ ] Wasser und Glas als eigene Materialien, die keine Map als bloße Farbe verwenden kann
+  - [ ] Ein Test für alle Maps, der falsch durchsichtige Flächen findet
+
 ### Später
 
 - [ ] **Skins für Waffen und Messer.** Problem: Das Spiel speichert alles nur im Browser, Freigeschaltetes wäre also schnell wieder weg. Mögliche Lösung: Standard-Skins, die von Anfang an für alle frei sind.
