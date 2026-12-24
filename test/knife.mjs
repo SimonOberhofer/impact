@@ -46,7 +46,7 @@ ok((await get('NG.local.id')) === 'knife', '3 draws the knife');
 await key('M0');
 await run(p, 0.45, '', false);
 ok((await get('left()')) === 130, 'a slash takes 70: ' + (await get('left()')));
-ok(await get(`log.some(e => e.k === 'slap' && e.s === 1) && sounds.includes('stab')`), 'others see the slash, the hit is heard');
+ok(await get(`log.some(e => e.k === 'slap' && e.s === 1) && sounds.includes('cut')`), 'others see the slash, the hit is heard');
 await get('setup(1.9, true)');
 await run(p, 1.5, `NG.input.mb[0] = true`, false);
 await get(`NG.input.mb[0] = false`);
