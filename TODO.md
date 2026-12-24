@@ -148,6 +148,8 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
 
 Spontan gesammelt, noch nichts davon ist entschieden.
 
+- **Collateral** wie in Call of Duty: zwei oder mehr Gegner mit einer Kugel töten (von Simon).
+  - Vorschlag von Claude: Starke Waffen wie AWM, FAL und Revolver durchschlagen Gegner, und es gibt eine eigene Medaille.
 - 🗺️ **Spezial-Gadgets auf Taste X**, wie in Call of Duty: ein Platz im Loadout für ein Gadget, das sich nach einiger Zeit wieder auflädt, so wie die Granate.
   - Von Simon:
     - Mine: an Türen oder auf den Boden, piept kurz, bevor sie hochgeht
