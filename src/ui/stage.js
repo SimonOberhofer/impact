@@ -192,6 +192,7 @@ export class Stage {
       H = innerHeight;
     this.onGun = on = on && panel.width > 0;
     this.rack.visible = on;
+    this.vm.loose.visible = !on; // what was still falling when the match was left or paused hangs in the air here
     if (!on || !this.gun) {
       this.at = null;
       this.giveBack();

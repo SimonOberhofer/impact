@@ -94,7 +94,8 @@ export class ViewModel {
     this.root = new THREE.Group();
     this.gun = new THREE.Group();
     this.root.add(this.gun);
-    R.vmScene.add(this.root);
+    this.loose = new THREE.Group(); // cases and magazines on their way down, no longer part of the hands
+    R.vmScene.add(this.root, this.loose);
     this.models = {};
     this.hr = buildHand(false);
     this.hl = buildHand(true);
@@ -125,7 +126,7 @@ export class ViewModel {
     this.cases = Array.from({ length: CASES }, () => {
       const m = new THREE.Mesh(caseShape('rifle'), brass);
       m.visible = false;
-      R.vmScene.add(m);
+      this.loose.add(m);
       return { m, v: V(), w: V(), t: 9 };
     });
     this.onScreen = paint; // (name, seconds since the call) for every frame with a screen in the hand
@@ -312,7 +313,7 @@ export class ViewModel {
     if (!src) return;
     const o = (this.drops[this.id] ||= (() => {
       const m = src.clone();
-      this.R.vmScene.add(m);
+      this.loose.add(m);
       return { m, v: V(), w: V(), t: 9 };
     })());
     src.updateWorldMatrix(true, false);
