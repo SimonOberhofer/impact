@@ -10,8 +10,8 @@ const DOWN = V(0, -1, 0),
   RISE = 1.2,
   /** so many metres of smoke hide what is behind them */
   THICK = 1.5,
-  /** places at which the ground burns, and how close one has to be to such a place */
-  FLAMES = 16,
+  /** places at which the ground burns for every square metre, so that a wide fire has no gaps, and how close one has to be to such a place */
+  FLAMES = 0.37,
   HOT = { r: 1, h: 1.5 };
 const way = V(),
   off = V();
@@ -37,9 +37,10 @@ export const Areas = {
       z.cloud = this.haze.add(z, this.world);
     } else {
       // the fire runs along the ground from where the bottle burst, not through walls and not over water
-      for (let i = 0; i < FLAMES; i++) {
+      const n = Math.round(FLAMES * Math.PI * A.r ** 2);
+      for (let i = 0; i < n; i++) {
         const k = i * 2.4,
-          r = A.r * Math.sqrt((i + 0.3) / FLAMES),
+          r = A.r * Math.sqrt((i + 0.3) / n),
           to = up.clone().add(V(Math.cos(k) * r, 0, Math.sin(k) * r)),
           g = this.world.col.los(up, to) && this.world.col.ray(to, DOWN, 2.6);
         if (g && g.normal.y > 0.5 && !this.world.col.depth(g.point)) z.spots.push(g.point);

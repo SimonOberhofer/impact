@@ -453,6 +453,6 @@ Before and after any effect look at the frame rate; the software renderer of the
 
 ### Fire, shadows, keys
 
-- **Fire (`src/blaze.js`):** all flames share the same colours (`GLOW`) and the same noise picture. What burns in a hand or on a model gets `flameMesh(height, colour)`, a fireball is `fx.fire()`, splashed petrol and shards are `drops` and `shards` in `BOOMS`. What lies in `AREAS` is drawn only by `showAreas()`, also in the killcam.
+- **Fire (`src/blaze.js`):** all flames share the same colours (`GLOW`) and the same noise picture. What burns in a hand or on a model gets `flameMesh(height, colour)`, a fireball is `fx.fire()`, splashed petrol and shards are `drops` and `shards` in `BOOMS`. What lies in `AREAS` is drawn only by `showAreas()`, also in the killcam. How many places burn follows from `r` in `AREAS` (`FLAMES` in `src/game/areas.js`), so a wider fire has more flames and no gaps.
 - **Shadows (`src/shade.js`):** the shadow of the map is drawn once and kept, afterwards only where something moves. So everything that stands still belongs in `World.group`, and everything that moves and casts a shadow directly in the scene.
 - **Keys (`src/keys.js`):** the defaults follow Call of Duty on the PC, key X stays free for gadgets. Whoever changes a default key raises `KEYSET` and puts the old key in `BEFORE`, then saved keys move by themselves.

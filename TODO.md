@@ -33,9 +33,10 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 **To try with friends (so far only checked with bots and scripts)**
 
 - **Balance of the new things:** among bots the survivors win about 2 of 7 rounds of Infection. The knobs are `speed` and `tough` in `ROLES` (`src/game/roles.js`), for the Colossus `tough` and `prize`.
+- **Molotov and Remington 870:** both are stronger since 25 Dec. Too much? The knobs are `r` and `dmg` of `fire` in `AREAS` and the line `r870` in `WEAPONS` (`src/weapons/data.js`).
 - **Throwing back:** key G within just under three metres (`CATCH`), everything with `back: true` in `BLAST`: frag, flash and smoke. Too easy or too hard?
 - **Bomb Squad:** 3.5 s to plant, 5 s to defuse, 35 s to the explosion (top of `src/game/rules/bomb.js`).
-- **Performance:** measured in software, smoke costs 1 %, standing in it 11 %, fire nothing measurable.
+- **Performance:** measured in software, smoke costs 1 %, standing in it 11 %, fire about 2 %, right in front of it.
 
 **Open edge cases**
 
@@ -166,6 +167,9 @@ The most important first.
   - [x] The Shockwave is a heavy stick grenade that stands in the fist, an Airstrike drops bombs instead of rockets of the RPG
   - [x] Frag grenade, flashbang and throwing knife got the details of the others
   - [x] Wooden crates, cars, school buses and the van on seven maps, cover unchanged
+- [x] More molotov, a little more shotgun (25 Dec 2026)
+  - [x] Molotov: burns 4.7 m wide in every direction instead of 3.7, with 92 damage a second instead of 68. A full life is over after about 2.3 instead of 3 seconds. It still burns for six seconds; bots throw it from 8 m on so that they do not stand in it.
+  - [x] Remington 870: 80 instead of 72 rounds a minute, a slightly tighter pattern, full damage up to 11 instead of 9 m. Two shots kill up to twelve metres, one alone still never does at full life. The AA-12 is unchanged.
 - [x] Streaks after Simon's test (25 Dec 2026)
   - [x] Airstrike: the streak key only takes out the laser pointer, it stays up and one looks around freely. The trigger picks the place, the dot draws a ring as wide as the impact, then the call goes out. Streak key or weapon change puts it away.
   - [x] Loadout: every streak stands next to the device that calls it, with a running screen
