@@ -106,18 +106,21 @@ function sleeveMat(o) {
   m.customProgramCacheKey = () => 'sleeve';
   return m;
 }
-/** glass one looks through: clear from the front, coloured at the edges, and what it mirrors covers what is behind */
-function glassMat(o) {
+/**
+ * Glass, or something in it, that one looks through: coloured at the edges, and what it mirrors covers what is behind it.
+ * cover: how much of what is behind it is lost from the front
+ */
+function glassMat(o, cover = 0.13) {
   const m = new THREE.MeshStandardMaterial({ ...o, transparent: true, depthWrite: false });
   m.onBeforeCompile = s => {
     s.fragmentShader = s.fragmentShader.replace(
       '#include <opaque_fragment>',
       `float rimmed=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);
-      diffuseColor.a=clamp(.13+.75*rimmed+dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.5)),0.,1.);
+      diffuseColor.a=clamp(${cover.toFixed(2)}+.75*rimmed+dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.5)),0.,1.);
       #include <opaque_fragment>`
     );
   };
-  m.customProgramCacheKey = () => 'glass';
+  m.customProgramCacheKey = () => 'glass' + cover;
   return m;
 }
 const STEEL = [0.42, 0.43, 0.45, 0.85],
@@ -148,12 +151,10 @@ export const MAT = {
   glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 }),
   // glue out of a bucket, still wet
   paste: wearMat({ color: 0xd6bd8a, metalness: 0, roughness: 0.2 }, 0.35, 1.5),
-  // a bottle: clear glass, petrol that light shines through, the paper on it, and a rag, burnt at its end
-  bottle: glassMat({ color: 0x86b593, metalness: 0, roughness: 0.06 }),
-  fuel: new THREE.MeshStandardMaterial({ color: 0x8f4408, metalness: 0, roughness: 0.12, emissive: 0x5e2200, emissiveIntensity: 0.5 }),
-  paper: wearMat({ color: 0x9a8a6c, metalness: 0, roughness: 0.9 }, 1.1, 2),
-  rag: wearMat({ color: 0x6f6657, metalness: 0, roughness: 0.95 }, 1.3, 5),
-  char: wearMat({ color: 0x14110f, metalness: 0, roughness: 1 }, 1.2, 6),
+  // a bottle: clear glass, petrol that light shines through, and a rag
+  bottle: glassMat({ color: 0x43524a, metalness: 0, roughness: 0.06 }),
+  fuel: glassMat({ color: 0x7d4a00, metalness: 0, roughness: 0.1, emissive: 0x5c3000, emissiveIntensity: 0.35 }, 0.68),
+  rag: wearMat({ color: 0x5b574f, metalness: 0, roughness: 0.95 }, 0.9, 4),
   // coated window of a sight you look through
   lens: new THREE.MeshStandardMaterial({ color: 0x5f8fa8, metalness: 1, roughness: 0.08, transparent: true, opacity: 0.13, depthWrite: false })
 };

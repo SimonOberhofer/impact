@@ -86,7 +86,8 @@ export function flameMesh(h, tint = [1, 1, 1]) {
       void main(){u=position.xy;s=.37;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);float k=length(modelMatrix[1].xyz);
       vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz+vec3(0.,.3,0.)),side=normalize(cross(up,-mv.xyz));mv.xyz+=(side*u.x*.27+up*(u.y-.06))*k;gl_Position=projectionMatrix*mv;}`,
       fragmentShader: `varying vec2 u;varying float s;uniform float time;uniform vec3 tint;${TONGUE}
-      void main(){vec4 c=tongue(u,time,s,.3,.1);if(c.a<.004)discard;gl_FragColor=vec4(c.rgb*tint*1.25,c.a);}`
+      void main(){vec4 c=tongue(vec2(u.x*mix(2.1,1.,smoothstep(0.,.36,u.y)),u.y),time,s,.3,.2); // round at its foot
+     if(c.a<.004)discard;gl_FragColor=vec4(c.rgb*tint*1.25,c.a);}`
     })
   );
   m.scale.setScalar(h);
