@@ -1,6 +1,14 @@
 /* TRIGGER//IMPACT: black, white, grey. Colour belongs to the maps and to the players.
    Everything is cut at the same slant (--cut), type is one variable face that gets squeezed and stretched. */
+@property --wipe {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
 :root {
+  /* the page brings all its colours itself: no high contrast theme and no forced dark mode of the browser changes them */
+  color-scheme: only light;
+  forced-color-adjust: none;
   --black: #0b0b0c;
   --panel: rgba(11, 11, 12, 0.84);
   --white: #f5f6f7;
@@ -1582,7 +1590,7 @@ h2 {
 .rd > .btn,
 .rd .pair .btn,
 .rd form .btn {
-  background: var(--black);
+  --base: var(--black);
   color: var(--white);
 }
 /* two actions of one row, one above the other: next to each other they leave no room for the options */
@@ -1685,9 +1693,12 @@ h2 {
   line-height: 1.2;
 }
 
+/* the colour that wipes over a button (--over) and the one below it (--base) are one gradient. As two layers the lower one
+   shines through at the cut edges and draws a thin outline */
 .btn {
+  --base: rgba(245, 246, 247, 0.17);
+  --over: var(--white);
   position: relative;
-  isolation: isolate;
   overflow: hidden;
   padding: 11px 26px 12px;
   font-size: 18px;
@@ -1695,48 +1706,33 @@ h2 {
   font-weight: 800;
   font-stretch: 92%;
   white-space: nowrap;
-  background: rgba(245, 246, 247, 0.17);
+  background: linear-gradient(104deg, var(--over) calc(var(--wipe) - 1px), var(--base) var(--wipe));
   clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
   transition:
+    --wipe 0.2s var(--slam),
     font-stretch 0.2s var(--slam),
     color 0.08s;
 }
-.btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--white);
-  transform: translateX(-102%) skewX(-14deg);
-  transform-origin: left;
-  transition: transform 0.2s var(--slam);
-}
 .btn:hover:not(:disabled),
 .btn:focus-visible {
+  --wipe: 100%;
   color: var(--black);
   font-stretch: 106%;
-}
-.btn:hover:not(:disabled)::before,
-.btn:focus-visible::before {
-  transform: scaleX(1.2) skewX(-14deg);
 }
 .btn:active:not(:disabled) {
   transform: translateY(2px) scale(0.98);
 }
 .btn.pri {
-  background: var(--white);
+  --base: var(--white);
+  --over: var(--black);
   color: var(--black);
-}
-.btn.pri::before {
-  background: var(--black);
 }
 .btn.pri:hover:not(:disabled),
 .btn.pri:focus-visible {
   color: var(--white);
 }
-.rd .btn:hover:not(:disabled)::before,
-.rd .btn:focus-visible::before {
-  background: #5a6068;
+.rd .btn {
+  --over: #5a6068;
 }
 .rd .btn:hover:not(:disabled),
 .rd .btn:focus-visible {
@@ -1904,7 +1900,7 @@ body:has(#lobby:not([hidden])) #shade {
   padding: 0;
   font-size: 17px;
   text-align: center;
-  background-color: var(--panel);
+  --base: var(--panel);
 }
 #rules {
   display: flex;
@@ -2378,8 +2374,8 @@ button.eq:hover {
 body.near #shade {
   display: none;
 }
-#view .btn.pri::before {
-  background: #5a6068;
+#view .btn.pri {
+  --over: #5a6068;
 }
 #view {
   position: fixed;
@@ -3012,21 +3008,5 @@ input[type='range']::-moz-range-thumb {
     bottom: calc(5vh + 58px);
     width: 93vw;
     padding-block: 12px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #wipe,
-  #loadS div::after {
-    display: none;
-  }
-  #menu section,
-  .rw,
-  #tag {
-    animation: none;
-  }
-  .rw,
-  .rh,
-  .btn {
-    transition: none;
   }
 }
