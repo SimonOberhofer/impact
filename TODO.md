@@ -32,15 +32,15 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 
 **To try with friends (so far only checked with bots and scripts)**
 
-- **Balance of the new things:** among bots the survivors win about 2 of 7 rounds of Infection. The knobs are `speed` and `tough` in `ROLES` (`src/game/roles.js`), for the Colossus `tough` and `prize`.
+- **Balance of the new things:** among bots the survivors win about 2 of 7 rounds of Infection. The knobs are `speed` and `tough` in `ROLES` (`src/game/roles.js`), for the Juggernaut `tough` and `prize`.
 - **Molotov and Remington 870:** both are stronger since 25 Dec. Too much? The knobs are `r` and `dmg` of `fire` in `AREAS` and the line `r870` in `WEAPONS` (`src/weapons/data.js`).
 - **Sticky Bomb:** stronger since 25 Dec as well. The knobs are `fuse`, `dmg`, `r` and `reach` (how close it has to pass to stick to somebody) of `sticky` in `BLAST` (`src/weapons/data.js`).
 - **Throwing back:** key G within just under three metres (`CATCH`), everything with `back: true` in `BLAST`: frag, flash and smoke. Too easy or too hard?
-- **Bomb Squad:** 3.5 s to plant, 5 s to defuse, 35 s to the explosion (top of `src/game/rules/bomb.js`).
+- **Search and Destroy:** 3.5 s to plant, 5 s to defuse, 35 s to the explosion (top of `src/game/rules/bomb.js`).
 - **Leaves on High:** about twice as many are drawn as before 25 Dec, in software 3 to 13 % per frame, not yet measured on a graphics card. The knobs are `near` and `thin` of `SHOWN` in `src/flora.js`.
 - **Performance:** measured in software, smoke costs 1 %, standing in it 11 %, fire about 2 %, right in front of it.
-
-- **Twelve players:** Funfair, Foundry, Mill, Library, Northwatch and Highvale are made for up to 12, Terminal and Citadel for up to 10. Too crowded or too empty? The knob is `players` in the map. Limits with more than eight: `limits` in `MODES` (Team Deathmatch 60, Tag Rush 55 with twelve).
+- **Furnished maps:** cover has moved on every map except the shooting range. Is it missing somewhere, does something stand in the way? About as much of each map is in view as before, measured with `test/sight.mjs`.
+- **Twelve players:** Funfair, Foundry, Mill, Library, Northwatch and Highvale are made for up to 12, Terminal and Citadel for up to 10. Too crowded or too empty? The knob is `players` in the map. Limits with more than eight: `limits` in `MODES` (Team Deathmatch 60, Kill Confirmed 55 with twelve).
 - **Frame rate with twelve:** not yet measured on a real laptop. The default stays at 5 bots.
 
 **Open edge cases**
@@ -158,8 +158,14 @@ The most important first.
 - [x] Up to twelve players instead of eight (25 Dec 2026)
   - [x] Lobby with two rows of six seats, up to 11 bots, two more colours, and bots take one that is still free
   - [x] Large maps suit up to 12 or 10 players, and the maps drawn by chance follow that
-  - [x] Team Deathmatch and Tag Rush need more kills and tags with more than eight players, so a match takes as long as before
+  - [x] Team Deathmatch and Kill Confirmed need more kills and tags with more than eight players, so a match takes as long as before
   - [x] New test `test/mpfull.mjs`: a full room of people over the network
+- [x] Every map is furnished with a system instead of at random (25 Dec 2026), the rules are in the guide under "Furnishing"
+  - [x] Library, Gallery, Terminal, Suburb, Foundry, Mill, Highvale: every room has a purpose and an axis, shelves, benches and machines stand in rows
+  - [x] Bazaar: two lanes of stalls lead to the pavilion. Funfair: stalls in a square around the carousel. Ferry: cars in their lanes, a proper saloon. Canals: café, boat builder and grocer in the houses
+  - [x] Blossom, Northwatch, Citadel, Skyline, Orbit, Depot, Quarry, Moonwell, Overgrowth: cover on axes and in rows, a lounge on Skyline
+  - [x] New test `test/plan.mjs` draws floor plans
+- [x] Modes have the names players know (25.12.2026): Zones is Domination, Hot Zone is Hardpoint, Tag Rush is Kill Confirmed, Bomb Squad is Search and Destroy, Colossus is Juggernaut
 - [x] Final polish pass over the whole game (25 Dec 2026)
   - [x] Soldiers change weapons with both hands: the old one goes down, the next one comes up. Before, the model was swapped at once and the left hand snapped round
   - [x] Feet no longer jump when somebody turns back, jumps twice or lands, and the head follows the sight smoothly

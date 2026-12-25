@@ -125,7 +125,7 @@ export default {
     cyl(0, 0, 0, 1.5, 1.35, 0.3, 6, 'dark', C);
     cyl(0, 0.3, 0, 1.1, 1.1, 0.05, 28, 'trim', { ...C, ...deco });
     cover(6, -4.2, 1.1, 2.4, 1.2);
-    cover(1.2, -4.7, 2.2, 0.8, 1.2);
+    cover(0, -4.7, 2.4, 0.8, 1.2);
     glow(8.16, 2.6, -3.2, 0.05, 0.1, 4.4);
     glow(3.4, 3.0, -6.16, 5, 0.1, 0.05);
     // battlements and a broken turret as cover on the roof
@@ -183,7 +183,7 @@ export default {
     glow(26.24, R - 0.3, -1.4, 0.05, 0.08, 19);
     for (const z of [-9.6, -5.4, -1.2, 3, 7.2]) pillar(26.95, z, 0, R - 0.45, 0.9);
     wall('z', 29.7, -12.2, 9.4, 0, R - 0.35, 0.6);
-    for (const z of [-7.5, 1]) box(28.6, 0, z, 1.7, R - 0.45, 0.6, 'stone', { b: 0.06 });
+    for (const z of [-7.5, 0.9]) box(28.6, 0, z, 1.7, R - 0.45, 0.6, 'stone', { b: 0.06 });
     glow(29.36, 2.4, -3.2, 0.05, 0.1, 6);
     glow(29.36, 2.4, 5.2, 0.05, 0.1, 6);
     for (const [z, w] of [
@@ -193,12 +193,9 @@ export default {
       [6, 3]
     ])
       cover(29.75, z, 0.5, w, 1.05, R);
-    for (const [z, w] of [
-      [-3.4, 2.6],
-      [5.6, 2.4]
-    ])
-      cover(26.6, z, 0.45, w, 1.0, R);
-    box(28.7, R, -1.6, 1.5, 2.6, 0.7, 'stone', { b: 0.07, seg: 0.8 });
+    // on the inner side the cover stands opposite the gaps of the outer one
+    for (const z of [-6.5, 3.5]) cover(26.6, z, 0.45, 2.6, 1.0, R);
+    box(28.7, R, -1.5, 1.5, 2.6, 0.7, 'stone', { b: 0.07, seg: 0.8 });
     ramp(28.2, 17.6, 0, 28.2, 9.4, R, 2.8);
     // ---------- corner tower, ground room with two gates, terrace level with the rampart and a perch
     wall('z', 20.35, -20.4, -13, 0, R - 0.35, 0.7, [[-18.4, -15.8, 2.7]]);
@@ -210,7 +207,7 @@ export default {
     box(19.98, R - 0.5, -16.3, 0.24, 0.4, 8.2, 'copper', { b: 0.05, ...deco });
     glow(20.72, 2.7, -14.4, 0.05, 0.1, 2);
     glow(25, 2.5, -19.66, 4, 0.1, 0.05);
-    cover(24.6, -17.6, 1.4, 1.4, 1.2);
+    cover(25, -16.9, 1.4, 1.4, 1.2);
     box(26.2, R, -18.4, 3.6, 2.2, 3.4, 'stone', { b: 0.1, seg: 0.8 });
     box(26.2, R + 2.0, -18.4, 3.8, 0.24, 3.6, 'copper', { b: 0.05 });
     cover(20.3, -18.6, 0.5, 2.6, 1.05, R);
@@ -221,17 +218,17 @@ export default {
     glow(26.2, R + 8.7, -19.6, 0.4, 0.5, 0.4);
     // ---------- northern walk: ruined screens between the crevasse and the abyss
     wall('z', 13.6, -22.6, -15.4, 0, 3.6, 0.7, [[-20.4, -17.8, 2.7]]);
-    wall('x', -17.6, 4.4, 9.4, 0, 3.0, 0.7);
-    cover(10.6, -21.2, 2.4, 1, 1.2);
-    cover(1.6, -20.6, 1.1, 2.6, 1.2);
+    // the bridge is their middle: a wall across from it, cover to the left and right, an opening behind
+    wall('x', -17.6, 2.5, 7.5, 0, 3.0, 0.7);
+    for (const x of [0.7, 9.3]) cover(x, -20.4, 1.1, 2.6, 1.2);
     box(-3.6, 0, -18.2, 0.7, 3.2, 4.2, 'stone', { b: 0.07, seg: 0.8 });
     cover(17, -19.4, 1.2, 2, 1.2);
     arch(5, -13.5, 1.9, 0, 0, 2.6, 0.34);
     for (const [a, b] of [
-      [-28, -20],
-      [-16, -9],
-      [-5, 4],
-      [8, 18]
+      [-28, -19.5],
+      [-16.5, -9.5],
+      [-6.5, 3.5],
+      [6.5, 18]
     ])
       cover((a + b) / 2, -22.7, b - a, 0.5, 1.0);
     cover(29.75, 20.4, 0.5, 4.6, 1.0);
@@ -347,7 +344,7 @@ export default {
           [28, R, -6.4, Math.PI / 2, 0],
           [21.4, 0, 20.4, 0.5, 0],
           [16.8, 0, -21, Math.PI / 2, 0],
-          [6.8, 0, -20, Math.PI, 0],
+          [5, 0, -20, Math.PI, 0],
           [24.6, 0, 8.6, 0.8, 0],
           [-26.8, 0, -21, -2.4, 1],
           [6.4, 0, -1.6, Math.PI / 2, 0],

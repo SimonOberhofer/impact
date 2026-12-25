@@ -101,7 +101,7 @@ const PAGES = {
   mapsRoom: () => NG.menu.go('maps'),
   vote() {
     NG.menu.back();
-    NG.game.emit({ k: 'cfg', cfg: { ...NG.game.cfg, mode: 'zones', rot: 2 } });
+    NG.game.emit({ k: 'cfg', cfg: { ...NG.game.cfg, mode: 'bomb', rot: 2 } });
     NG.game.vote.m = ['overgrowth', 'northwatch', 'terminal']; // the longest names
     NG.game.balance();
     NG.ui.lobby();
@@ -162,8 +162,8 @@ const PAGES = {
     NG.show(null);
     for (let i = 0; i < 20; i++) NG.frame(1 / 60);
   },
-  colossus() {
-    NG.game.cfg = { ...NG.game.cfg, mode: 'colossus', anyMode: false };
+  juggernaut() {
+    NG.game.cfg = { ...NG.game.cfg, mode: 'juggernaut', anyMode: false };
     NG.game.start();
     NG.game.wait = 0;
     NG.show(null);
