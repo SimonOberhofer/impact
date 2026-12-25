@@ -91,7 +91,6 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 - Wer erst während des Podiums beitritt, sieht bis zum nächsten Match nur die Map.
 - Bild und Ablauf sind mit Skripten und Bildern geprüft, aber noch nicht von echten Spielern in einer Runde mit Freunden.
 - Medaillen in Gold und Episch, der Vorspann vom Play of the Game, das Podium und fünf Maps haben noch keine eigenen Sounds, siehe [Sounds für ChatGPT](#sounds-für-chatgpt).
-- Die 16 Sounds aus freien Aufnahmen vom 25.12.2026 sind nur gemessen, nicht von einem Menschen gehört.
 
 **Tests, die passen:** `test/finish.mjs` (Match-Ende, `pics` für Bilder), `test/lobby.mjs`, `test/layout.mjs`, `test/replay.mjs end`, `test/modes.mjs`, `test/goals.mjs` (Regeln der neuen Modi), `test/throws.mjs`, `test/pings.mjs`, `test/nav.mjs`, `test/spawns.mjs`, mit mehreren Browsern `test/mp.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpmaps.mjs` und `test/invite.mjs`.
 
