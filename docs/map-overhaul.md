@@ -132,6 +132,7 @@ Danach die Prüfungen für jede geänderte Map:
 
     node test/flights.mjs bazaar     # Treppen laufen sich frei
     node test/overlap.mjs bazaar     # keine Blöcke ineinander
+    node test/hanging.mjs bazaar     # keine Säule, die kurz vor dem Dach endet
     node test/zfight.mjs bazaar      # keine flackernden Flächen
     node test/nav.mjs bazaar         # Bots finden alle Wege, "all good"
     node test/climb.mjs bazaar       # niemand bleibt stecken, "stuck 0"

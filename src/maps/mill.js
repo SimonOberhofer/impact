@@ -677,7 +677,7 @@ export default {
         y = 15.8 + (i % 3) * 0.7;
       if (i % 4 === 3) spruce(x, y, z, 9.5, { mat: 'leaf', trunk: null, foot: 0.02, solid: false });
       else {
-        cyl(x, y - 1, z, 0.4, 0.28, 5, 6, 'dark', deco);
+        cyl(x, y - 5, z, 0.46, 0.28, 9, 6, 'dark', deco);
         blob(x, y + 5, z, 2.9, 2.5, 2.9, crowns[i % 3], 0.32, { fine: 2 });
         blob(x + 1.5, y + 3.7, z + 0.8, 1.9, 1.6, 1.9, crowns[(i + 1) % 3], 0.32, { fine: 1 });
       }

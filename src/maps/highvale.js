@@ -558,7 +558,7 @@ export default {
       gable(x0 - 0.1, x1 + 0.1, z0 - 0.1, z1 + 0.1, H - 0.05, 3.2, { over: 0.9 });
       for (const x of [22.7, 26.8, 30.9]) {
         box(x, H - 0.3, 13, 0.26, 0.32, 13.8, 'wood', { b: 0.02, seg: 2, ...deco });
-        box(x, H, 13, 0.22, 2.9, 0.22, 'wood', { b: 0.02, seg: 3, ...deco });
+        box(x, H, 13, 0.22, 3.16, 0.22, 'wood', { b: 0.02, seg: 3, ...deco });
         for (const z of [9.6, 16.4]) glow(x, H - 0.42, z, 0.8, 0.1, 0.8, { mat: 'lamp' });
       }
       // the loft over the road side
@@ -638,7 +638,7 @@ export default {
     cover(20.4, -5, 2.4, 0.7, 1.2, 0, { mat: 'copper', cap: 'copper' });
     // the well
     cyl(33.8, 0, 0.4, 1.05, 1, 0.95, 12, 'copper');
-    for (const s of [-1, 1]) box(33.8 + s * 0.95, 0, 0.4, 0.14, 2.5, 0.14, 'wood', { b: 0.02, seg: 3 });
+    for (const s of [-1, 1]) box(33.8 + s * 0.95, 0, 0.4, 0.14, 3, 0.14, 'wood', { b: 0.02, seg: 3 });
     gable(32.7, 34.9, -0.4, 1.2, 2.4, 0.6, { over: 0.2, end: null });
     // walls that hide the start, with a gate for the road
     mass(36.4, 37, -6.4, -4.4, 0, 2.9, 'copper');

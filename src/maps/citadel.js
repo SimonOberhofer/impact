@@ -242,7 +242,7 @@ export default {
       const g = new THREE.TorusGeometry(r, 0.42, 6, 22, Math.PI);
       g.scale(1, 1, 1.5);
       add(xf(g, x, y + 5.5, z, ry), 'stone', {});
-      for (const s of [-1, 1]) box(x + Math.cos(ry) * r * s, y - 2, z - Math.sin(ry) * r * s, 1.0, 7.6, 1.3, 'stone', { ry, b: 0.1 });
+      for (const s of [-1, 1]) box(x + Math.cos(ry) * r * s, y - 2.4, z - Math.sin(ry) * r * s, 1.0, 8, 1.3, 'stone', { ry, b: 0.1 });
       const k = new THREE.TorusGeometry(r - 0.5, 0.06, 5, 30, Math.PI);
       add(xf(k, x, y + 5.5, z, ry), 'glow', { solid: false });
     };

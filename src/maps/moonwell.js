@@ -172,12 +172,13 @@ export default {
     // hanging moon clock above the island
     cyl(0, 3.3, 0, 1.0, 1.3, 5.8, 8, 'dark', { ...C, ry: Math.PI / 8 });
     for (const y of [3.65, 5.4, 7.2, 8.6]) cyl(0, y, 0, 1.42, 1.42, 0.16, 8, 'copper', { ...C, solid: false, ry: Math.PI / 8 });
-    for (const [x, z] of [
-      [1.2, 0],
-      [0, 1.2]
+    // it gets wider towards the top, and the lights lie on it
+    for (const [y, r] of [
+      [4.1, 1],
+      [5.8, 1.08]
     ]) {
-      glow(x, 4.1, z, x ? 0.16 : 0.1, 1.1, z ? 0.16 : 0.1);
-      glow(x, 5.8, z, x ? 0.16 : 0.1, 1.1, z ? 0.16 : 0.1);
+      glow(r, y, 0, 0.16, 1.1, 0.1);
+      glow(0, y, r, 0.1, 1.1, 0.16);
     }
     box(0, 9.0, 0, 28.4, 0.7, 0.8, 'copper', { ...C, b: 0.08 });
     box(0, 9.02, -6.3, 0.76, 0.66, 12, 'copper', { b: 0.08 });
