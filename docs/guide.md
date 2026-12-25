@@ -322,6 +322,7 @@ Rules that keep it fast, each found by measuring:
 - Point lights are few and always there, dark when nobody needs them; another number of lights would compile every shader again.
 - Everything ends in `opaque_fragment`, patched to stop broken or huge pixels: the bloom would smear one of them into a large block.
 - Materials and shaders have `customProgramCacheKey`. If you change what `onBeforeCompile` does by a condition, the condition belongs in the key.
+- **Plants never pop:** `SHOWN` in `src/flora.js` says per quality from where grass and leaves get fewer with the distance. `show()` leaves out plants of a square on the processor, the shader in `src/surfaces.js` has shrunk exactly those to nothing before, by the same numbers (`sown`, `BAND`). Change both or neither; `test/plants.mjs` compares the picture with one where nothing is left out.
 - Quality levels differ in resolution, smoothing, bloom and the number of plants and drifting particles. Smoke, fire, light and shadows are the same on all of them, so nobody sees more of an enemy with a lower one.
 
 Before and after any effect look at the frame rate; the software renderer of the tests says nothing about a real graphics card, so say so and ask Simon to look.

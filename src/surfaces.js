@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { MATS, LIGHTS, MATERIALS, isClear } from './theme.js';
 import { SPACE } from './space.js';
+import { BAND, SORTS } from './flora.js';
 
 export const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -94,34 +95,39 @@ vec3 through(vec3 c,vec3 p){
 
 /**
  * Blades and leaves are drawn many at a time (flora.js): `root`, `up` and `gi` say where one grows, `luck` holds turn, size, shade and lean.
- * vTip: shade from root to tip, and the shade of its own.
+ * vTip: shade from root to tip, and the shade of its own. `stay`: 1 for a plant that is there, less for one that is about to go because of the
+ * distance, 0 when it may be left out; it depends on where the plant is and on nothing else, so none of them ever pops up.
  */
+const fade = sort => `smoothstep(${SORTS[sort].fade[1].toFixed(1)}*sown.w,${SORTS[sort].fade[0].toFixed(1)}*sown.w,away)`;
 const plant = (shape, normal) => v =>
   v
-    .replace('#include <common>', '#include <common>\nattribute vec3 root,up; attribute vec4 luck; uniform float time; varying vec2 vTip;')
+    .replace(
+      '#include <common>',
+      '#include <common>\nattribute vec3 root,up; attribute vec4 luck; attribute float rank; uniform float time; uniform vec4 sown; varying vec2 vTip;'
+    )
     .replace('#include <uv_vertex>', 'vMapUv=root.xz*.25;')
     .replace('#include <beginnormal_vertex>', `vec3 objectNormal=${normal};`)
     .replace(
       '#include <begin_vertex>',
       `vGi=gi*gi*${FILL}; vWp=root; vWn=up; float turn=luck.x*6.2832,cs=cos(turn),sn=sin(turn),gust=sin(time*1.3+root.x*.35+root.z*.22)*.6+sin(time*2.9+root.x*1.1+luck.w*6.)*.4;
-      vTip=vec2(1.,.82+.36*luck.z); float grown=sqrt(1.+max(0.,distance(root,cameraPosition)-12.)*.16); vec3 transformed; ${shape}`
+      vTip=vec2(1.,.82+.36*luck.z); float away=distance(root,cameraPosition),sparse=1.+max(0.,away-sown.y)*sown.z,grown=sqrt(sparse),stay=step(rank,sown.x)*clamp((1.+${BAND}-rank/sown.x*sparse)/${BAND},0.,1.); vec3 transformed; ${shape}`
     );
 const PLANT = {
-  // a tuft: thin blades that bend over with their height. Beyond 40 m the ground alone will do
+  // a tuft: thin blades that bend over with their height. Far away the ground alone will do
   blades: plant(
     `vec3 q=position*vec3(1.,.55+.75*luck.y,1.); q.xz=mat2(cs,sn,-sn,cs)*q.xz; float k=position.y*5.; q.xz*=grown; q.xz+=(vec2(gust*.035)+(luck.wz-.5)*.10)*k*k;
-     transformed=root+q*smoothstep(42.,30.,distance(root,cameraPosition)); vTip.x=.62+.75*min(k,1.);`,
+     transformed=root+q*stay*${fade('blades')}; vTip.x=.62+.75*min(k,1.);`,
     'up'
   ),
   // a sprig that sits on the crown at an angle and trembles
   leaves: plant(
-    `vec3 t=normalize(abs(up.y)>.9?vec3(1.,0.,0.):vec3(up.z,0.,-up.x)),b=cross(up,t),q=position*(.65+.7*luck.y)*grown;
+    `vec3 t=normalize(abs(up.y)>.9?vec3(1.,0.,0.):vec3(up.z,0.,-up.x)),b=cross(up,t),q=position*(.65+.7*luck.y)*grown*stay;
      vec3 side=t*cs+b*sn,ahead=normalize(cross(side,up)*(1.-.5*luck.w)+up*(.25+.75*luck.w)),face=cross(ahead,side);
-     transformed=root+side*q.x+ahead*(q.y+gust*.02*position.y*4.)+face*q.z; vTip.x=.78+.34*uv.y;`,
+     transformed=root+side*q.x+ahead*(q.y+gust*.02*position.y*4.*stay)+face*q.z; vTip.x=.78+.34*uv.y;`,
     'normalize(up+vec3(0.,.25,0.)+(luck.zxy-.5)*1.1)'
   ),
   fallen: plant(
-    `vec3 t=normalize(abs(up.y)>.9?vec3(1.,0.,0.):vec3(up.z,0.,-up.x)),b=cross(up,t),q=position*(.6+luck.y)*smoothstep(38.,24.,distance(root,cameraPosition));
+    `vec3 t=normalize(abs(up.y)>.9?vec3(1.,0.,0.):vec3(up.z,0.,-up.x)),b=cross(up,t),q=position*(.6+luck.y)*stay*${fade('fallen')};
      transformed=root+t*(q.x*cs-q.z*sn)+b*(q.x*sn+q.z*cs)+up*q.y;`,
     'up'
   )
@@ -158,7 +164,8 @@ export class Surfaces {
       sunM: { value: new THREE.Matrix4() },
       airCol: { value: new THREE.Color() },
       sunHaze: { value: new THREE.Color() },
-      air: { value: new THREE.Vector4() }
+      air: { value: new THREE.Vector4() },
+      sown: { value: new THREE.Vector4() } // share, near, thin and reach, see flora.js
     };
     this.plants = {};
     this.cache = new Map();
