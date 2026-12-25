@@ -1,7 +1,7 @@
-// node test/goals.mjs [tags|hot|bomb|infection|colossus]   the rules of these modes, stepped by hand; without a name all of them, two at a time
+// node test/goals.mjs [tags|hot|bomb|infection|juggernaut]   the rules of these modes, stepped by hand; without a name all of them, two at a time
 import { spawn } from 'child_process';
 import { ok, open, solo } from './_page.mjs';
-const ALL = ['tags', 'hot', 'bomb', 'infection', 'colossus'],
+const ALL = ['tags', 'hot', 'bomb', 'infection', 'juggernaut'],
   mode = process.argv[2];
 if (!mode) {
   const left = [...ALL],
@@ -234,10 +234,10 @@ const TESTS = {
     for (const q of G.roster.filter(q => !q.team)) G.kill(q, x, 'knife', false);
     check(G.phase === 'end' && G.teamScore[0] === 0, 'nobody left: the infected have won');
   },
-  colossus: () => {
+  juggernaut: () => {
     const { game: G, local: L } = NG,
       me = G.me,
-      big = () => G.roster.filter(q => q.role === 'colossus');
+      big = () => G.roster.filter(q => q.role === 'juggernaut');
     run(0.2);
     check(big().length === 1, 'there is one');
     if (big()[0] === me) {
@@ -258,13 +258,13 @@ const TESTS = {
     run(1);
     check(x.hp + x.sh === had, 'and it does not heal by itself');
     G.kill(x, me, 'm4', false);
-    x.role = 'colossus'; // as the others still see it, until its next life
+    x.role = 'juggernaut'; // as the others still see it, until its next life
     check(G.ask('marks').length === 0 && G.ask('line').includes('after you'), 'only the living one is marked');
     x.role = '';
     run(0.3);
     const lies = x.av.b.pelvis.getWorldPosition(V(0, 0, 0)).distanceTo(x.s.p);
     check(lies < 3 && x.av.g.scale.x > 1.2, `its pieces fall where it stood (${lies.toFixed(1)} m), as large as it was`);
-    check(me.role === 'colossus' && me.team === 1 && L.id === 'm249' && me.score === 3, 'now it is us, with the big gun');
+    check(me.role === 'juggernaut' && me.team === 1 && L.id === 'm249' && me.score === 3, 'now it is us, with the big gun');
     run(3);
     check(!x.role && x.team === 0, 'the old one is one of the others again');
     G.kill(y, me, 'm249', false);

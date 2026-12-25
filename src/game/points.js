@@ -2,7 +2,7 @@
 // player of a match and the best kill of a round.
 import { medals, skill } from './medals.js';
 
-export const POINTS = { kill: 100, assist: 40, capture: 100, held: 25, planted: 100, defused: 150, colossus: 150, tag: 50, wreck: 50 };
+export const POINTS = { kill: 100, assist: 40, capture: 100, held: 25, planted: 100, defused: 150, juggernaut: 150, tag: 50, wreck: 50 };
 /** a 'kill' event with everything special about it, see medals.js */
 export const extra = e => medals(e).reduce((s, m) => s + m.points, 0);
 export const worth = e => POINTS.kill + extra(e);

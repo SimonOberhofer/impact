@@ -14,7 +14,7 @@ const DEEDS = {
   held: ['Held', 'the zone'],
   planted: ['Planted', 'the bomb'],
   defused: ['Defused', 'the bomb'],
-  colossus: ['Brought down', 'the Colossus']
+  juggernaut: ['Brought down', 'the Juggernaut']
 };
 
 /** called with the game as `this` */
@@ -369,7 +369,7 @@ export const EVENTS = {
     else if (b && (k.y === 'heavy' || k.y === 'crate')) this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
     if (b && k.y === 'tag') {
       b.earn('capture', POINTS.tag);
-      if (e.b === this.myId) this.ui.points(k.team === b.team ? 'Saved' : 'Took', `${this.players.get(k.by)?.name || 'a'}'s tag`, POINTS.tag);
+      if (e.b === this.myId) this.ui.points(k.team === b.team ? 'Saved' : 'Confirmed', `${this.players.get(k.by)?.name || 'a'}'s tag`, POINTS.tag);
     }
     if (b) this.fx.spawnIn(k.p, k.y === 'brick' ? [0.3, 0.9, 0.4] : [0.8, 0.9, 1]);
   },

@@ -1,4 +1,4 @@
-// Bomb Squad: rounds without coming back. One team has to blow up one of two places, the other one stops it. After every round the
+// Search and Destroy: rounds without coming back. One team has to blow up one of two places, the other one stops it. After every round the
 // teams change sides. Everybody of the attackers can plant, everybody of the defenders can defuse.
 import { V, pick } from '../../util.js';
 import { BLAST } from '../../weapons/data.js';

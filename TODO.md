@@ -32,11 +32,11 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 
 **To try with friends (so far only checked with bots and scripts)**
 
-- **Balance of the new things:** among bots the survivors win about 2 of 7 rounds of Infection. The knobs are `speed` and `tough` in `ROLES` (`src/game/roles.js`), for the Colossus `tough` and `prize`.
+- **Balance of the new things:** among bots the survivors win about 2 of 7 rounds of Infection. The knobs are `speed` and `tough` in `ROLES` (`src/game/roles.js`), for the Juggernaut `tough` and `prize`.
 - **Molotov and Remington 870:** both are stronger since 25 Dec. Too much? The knobs are `r` and `dmg` of `fire` in `AREAS` and the line `r870` in `WEAPONS` (`src/weapons/data.js`).
 - **Sticky Bomb:** stronger since 25 Dec as well. The knobs are `fuse`, `dmg`, `r` and `reach` (how close it has to pass to stick to somebody) of `sticky` in `BLAST` (`src/weapons/data.js`).
 - **Throwing back:** key G within just under three metres (`CATCH`), everything with `back: true` in `BLAST`: frag, flash and smoke. Too easy or too hard?
-- **Bomb Squad:** 3.5 s to plant, 5 s to defuse, 35 s to the explosion (top of `src/game/rules/bomb.js`).
+- **Search and Destroy:** 3.5 s to plant, 5 s to defuse, 35 s to the explosion (top of `src/game/rules/bomb.js`).
 - **Leaves on High:** about twice as many are drawn as before 25 Dec, in software 3 to 13 % per frame, not yet measured on a graphics card. The knobs are `near` and `thin` of `SHOWN` in `src/flora.js`.
 - **Performance:** measured in software, smoke costs 1 %, standing in it 11 %, fire about 2 %, right in front of it.
 
@@ -152,6 +152,7 @@ The most important first.
 
 ## Done
 
+- [x] Modes have the names players know (25.12.2026): Zones is Domination, Hot Zone is Hardpoint, Tag Rush is Kill Confirmed, Bomb Squad is Search and Destroy, Colossus is Juggernaut
 - [x] Final polish pass over the whole game (25 Dec 2026)
   - [x] Soldiers change weapons with both hands: the old one goes down, the next one comes up. Before, the model was swapped at once and the left hand snapped round
   - [x] Feet no longer jump when somebody turns back, jumps twice or lands, and the head follows the sight smoothly
