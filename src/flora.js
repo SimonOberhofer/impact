@@ -7,7 +7,7 @@ import { V, rng } from './util.js';
 /** plants per square metre, share of them by graphics quality, and the reach of one beyond its root */
 const SORTS = {
     blades: { per: 15, size: 0.3, far: 44, least: 0.8 },
-    leaves: { per: 19, size: 0.4, far: Infinity, least: -2 },
+    leaves: { per: 13, size: 0.46, far: Infinity, least: -2 },
     fallen: { size: 0.1, far: 40 } // what lies on the ground below the leaves
   },
   /** one leaf in so many has a fallen one below it, scattered a bit wider than the crown */
@@ -16,7 +16,7 @@ const SORTS = {
   /** edge of the squares that are drawn or left out as one */
   PLOT = 11,
   /** how quickly plants get fewer with the distance; `grown` in surfaces.js makes up for it */
-  THIN = 0.07,
+  THIN = 0.2,
   DOWN = V(0, -1, 0);
 
 /** one tuft: five blades that lean outwards, a triangle each */
@@ -39,19 +39,21 @@ function tuft() {
 /** one sprig: three pointed leaves, folded along the middle */
 function sprig() {
   const pos = [],
-    uv = [];
+    uv = [],
+    idx = [];
   for (const [a, l, w] of [
-    [0, 0.19, 0.056],
-    [0.95, 0.15, 0.046],
-    [-0.95, 0.15, 0.046]
+    [0, 0.22, 0.065],
+    [0.95, 0.175, 0.053],
+    [-0.95, 0.175, 0.053]
   ]) {
     const [c, s] = [Math.cos(a), Math.sin(a)],
       at = (x, y, z) => [x * c + y * s, y * c - x * s, z],
       [foot, left, right, tip] = [at(0, 0, 0), at(-w, l * 0.45, 0.03), at(w, l * 0.45, 0.03), at(0, l, -0.02)];
-    pos.push(...foot, ...right, ...tip, ...foot, ...tip, ...left);
-    uv.push(0, 0, 1, 0.45, 0.5, 1, 0, 0, 0.5, 1, 0, 0.45);
+    idx.push(...[0, 1, 2, 0, 2, 3].map(i => i + pos.length / 3)); // corners shared by both halves, there are very many leaves
+    pos.push(...foot, ...right, ...tip, ...left);
+    uv.push(0, 0, 1, 0.45, 0.5, 1, 0, 0.45);
   }
-  return [pos, uv];
+  return [pos, uv, idx];
 }
 /** one leaf flat on the ground, bent a little */
 function leaf() {
@@ -131,7 +133,7 @@ export class Flora {
   /** puts them into the scene, sorted into plots */
   plant({ surf, group }, slot, sort, list) {
     const plots = new Map(),
-      [pos, uv] = SHAPES[sort](),
+      [pos, uv, idx] = SHAPES[sort](),
       { size, far } = SORTS[sort],
       mat = surf.plant(slot, sort),
       pack = (Type, k, n, scale) => new THREE.InstancedBufferAttribute(new Type(k.flat().map(x => (scale ? Math.round(x * scale) : x))), n, !!scale);
@@ -147,6 +149,7 @@ export class Flora {
       G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       G.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
       G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      if (idx) G.setIndex(idx);
       G.setAttribute('root', pack(Float32Array, all('p'), 3));
       G.setAttribute('up', pack(Int8Array, all('n'), 3, 127));
       G.setAttribute('luck', pack(Uint8Array, all('luck'), 4, 255));

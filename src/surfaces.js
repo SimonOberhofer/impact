@@ -93,7 +93,7 @@ const plant = (shape, normal) => v =>
     .replace(
       '#include <begin_vertex>',
       `vGi=gi*gi*${FILL}; vWp=root; vWn=up; float turn=luck.x*6.2832,cs=cos(turn),sn=sin(turn),gust=sin(time*1.3+root.x*.35+root.z*.22)*.6+sin(time*2.9+root.x*1.1+luck.w*6.)*.4;
-      vTip=vec2(1.,.82+.36*luck.z); float grown=sqrt(1.+max(0.,distance(root,cameraPosition)-12.)*.07); vec3 transformed; ${shape}`
+      vTip=vec2(1.,.82+.36*luck.z); float grown=sqrt(1.+max(0.,distance(root,cameraPosition)-12.)*.16); vec3 transformed; ${shape}`
     );
 const PLANT = {
   // a tuft: thin blades that bend over with their height. Beyond 40 m the ground alone will do
@@ -253,7 +253,7 @@ export class Surfaces {
           '#include <map_fragment>',
           `tx=texture2D(map,vMapUv).rgb; float macro=vn(vWp.xz*.23+vWp.y*.17,512.)*.6+vn(vWp.zx*.71+vWp.y*.4,512.)*.4;
           float pt=clamp(tx.b*1.15+(macro-.5)*.9-.05,0.,1.); float two=mix(pt*.8,smoothstep(.12,.55,${name === 'facade' ? '0.' : 'mix(pt,tx.b,step(.5,sharp)*.6)'}),sharp);
-          vec3 up=normalize(vWn); float open=${wet ? '1.' : '1.-shut(vWp,up)'};
+          vec3 up=normalize(vWn); float open=${wet || grows === 'leaves' ? '1.' : '1.-shut(vWp,up)'};
           diffuseColor.rgb=mix(cA,cB,two)*tx.r*(.86+.3*macro); float dirt=smoothstep(.55,.12,dot(vGi,vec3(.333))*open); diffuseColor.rgb*=mix(1.,.72,dirt);
           // light goes back and forth between bright walls, so their corners stay brighter than dark ones and take on their colour
           vec3 al=min(diffuseColor.rgb*1.4,vec3(1.)),nook=max(vec3(open),((open*(2.0404*al-.3324)+(.6417-4.7951*al))*open+(2.7552*al+.6903))*open);`
