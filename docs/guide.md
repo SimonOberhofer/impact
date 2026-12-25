@@ -77,9 +77,9 @@ Conventions that are easy to break:
 
 ## 2 Start-up and the frame
 
-**Files:** `src/main.js`, `src/pace.js`, `src/room.js`, `src/capture.js`, `src/ui/loading.js`.
+**Files:** `src/main.js`, `src/stock.js`, `src/pace.js`, `src/room.js`, `src/capture.js`, `src/ui/loading.js`.
 
-`boot()` creates everything once and connects it: settings, `Renderer`, `Sound`, `World` with a random map that stands behind the menu, `FX`, `ViewModel`, `Net`, `Input`, then `Game`, `Local`, `Hud`, `Stage`, `Menu`, `Lobby`, `Finish`, `Room`, `Capture`. Sounds and silhouettes of the weapons are worked out here too. `warmUp()` draws every kind of material and effect once behind the loading screen, because a shader that is compiled in the middle of a fight costs a visible hitch. **A new kind of material or a new effect has to appear in there.**
+`boot()` creates everything once and connects it: settings, `Renderer`, `Sound`, `World` with a random map that stands behind the menu, `FX`, `ViewModel`, `Net`, `Input`, then `Game`, `Local`, `Hud`, `Stage`, `Menu`, `Lobby`, `Finish`, `Room`, `Capture`. Sounds and silhouettes of the weapons are worked out here too. `Stock` (`src/stock.js`) builds every model there is, compiles every shader and draws all of it once behind the loading screen, because whatever is made in the middle of a fight costs a visible hitch. Props, weapons and `MAT` get in there by themselves; **a new material anywhere else has to be handed to it** (`samples()`, `ORNAMENTS()`, `sampleZone()`), and `test/stalls.mjs` says what is missing. It keeps one piece of each material for good and pins the shaders: three.js throws a shader away with the last thing that wears it.
 
 The match never touches the page. It calls functions of an object `ui` (`onStart`, `onEnd`, `feed`, `replay`, `points`, `chat` …) that `main.js` fills in.
 
@@ -142,7 +142,7 @@ Special players are lines in `ROLES` (`src/game/roles.js`): speed, size, gear, t
 
 ### Spawns
 
-`src/game/spawns.js` scores every spawn of the map: away from enemies, out of their sight, not beside the last death, in Domination and Hardpoint not beside a point. A duel needs shorter distances than a full room (`WAY`). If an enemy sees or is close to the best of them, random places of the walkable grid are tried as well. `Nav.outlook()` turns the player to where most of the ground is.
+`src/game/spawns.js` scores every spawn of the map: away from enemies, out of their sight, not beside the last death, in Domination and Hardpoint not beside a point. A duel needs shorter distances than a full room (`WAY`). If an enemy sees or is close to the best of them, random places of the walkable grid are tried as well. That can take hundreds of rays, so `landing()` does a few places in every step, and the life begins as soon as one is found. `Nav.outlook()` turns the player to where most of the ground is.
 
 ### Everything that flies, lies or stands
 
