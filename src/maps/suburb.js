@@ -130,7 +130,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow } = kit,
-      { flat, cover, facade, car, tree, bush } = parts(kit, { seed: 4, slab: { b: 0.03, seg: 1 } }),
+      { flat, cover, facade, car, tree, bush, rope } = parts(kit, { seed: 4, slab: { b: 0.03, seg: 1 } }),
       deco = { solid: false },
       C = { sym: false };
     // ---------- ground: street with pavements, lawns, a path around the houses
@@ -376,20 +376,7 @@ export default {
       [-5, 5],
       [5, 14.9]
     ])
-      for (const u of [-0.8, 0, 0.8])
-        for (let i = 0; i < 6; i++) {
-          // each one hangs down a little in the middle
-          const sag = t => 10.55 - 0.55 * 4 * t * (1 - t),
-            [t0, t1] = [i / 6, (i + 1) / 6],
-            [a, b] = [z0 + (z1 - z0) * t0, z0 + (z1 - z0) * t1],
-            [h0, h1] = [sag(t0), sag(t1)];
-          box(7 + u, (h0 + h1) / 2, (a + b) / 2, 0.025, 0.025, Math.hypot(b - a, h1 - h0) + 0.02, 'dark', {
-            ...deco,
-            b: 0,
-            seg: 9,
-            rx: -Math.atan2(h1 - h0, b - a)
-          });
-        }
+      for (const u of [6.2, 7, 7.8]) rope([u, 10.55, z0], [u, 10.55, z1], 0.55, { r: 0.014 });
     // flower boxes below the front windows, yellow kerbs and a number on the garage
     for (const z of [-3.5, 3.6]) {
       box(8.72, 0.62, z, 0.3, 0.26, 2, 'wood', { ...deco, b: 0.03, seg: 2 });

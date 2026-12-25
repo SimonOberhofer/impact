@@ -22,21 +22,23 @@ export default {
   theme: {
     drift: [['spray', [1.0, 1.05, 1.1], 1.2]],
     sun: [0.38, 0.6, 0.62],
-    sunCol: [2.6, 2.35, 1.95],
+    sunCol: [2.65, 2.28, 1.75],
     sky: {
-      horizon: [0.66, 0.82, 0.92],
-      mid: [0.2, 0.5, 0.84],
-      zenith: [0.04, 0.2, 0.54],
+      horizon: [0.6, 0.8, 0.92],
+      mid: [0.14, 0.44, 0.82],
+      zenith: [0.025, 0.16, 0.52],
       ground: [0.06, 0.24, 0.36],
       glow: [1.0, 0.92, 0.78],
       halo: [0.8, 0.68, 0.46],
       cloudLo: [0.68, 0.78, 0.88],
       cloudHi: [1.5, 1.46, 1.38],
       planet: 0,
-      stars: 0
+      stars: 0,
+      puffs: 0.7
     },
     sea: { lo: [0.05, 0.2, 0.32], hi: [0.3, 0.52, 0.64] },
-    fog: { col: [0.56, 0.72, 0.82], density: 0.0032 },
+    fog: { col: [0.54, 0.72, 0.84], density: 0.003, haze: 0.001 },
+    grade: { lo: [0.95, 0.99, 1.07], hi: [1.03, 1.005, 0.96] },
     lamps: 1.6,
     glowCol: [3.5, 3.2, 2.6],
     land: null,
@@ -91,8 +93,12 @@ export default {
         [0.17, 0.36, 0.54]
       ],
       rock: [
-        [0.4, 0.38, 0.34],
-        [0.24, 0.32, 0.2]
+        [0.44, 0.4, 0.34],
+        [0.2, 0.32, 0.14]
+      ],
+      leaf: [
+        [0.1, 0.24, 0.07],
+        [0.18, 0.34, 0.1]
       ],
       water: [
         [0.01, 0.12, 0.2],
@@ -112,7 +118,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, water, add, xf } = kit,
-      { flat, cover, facade, car, prism, blob, railing } = parts(kit, { seed: 8, slab: { b: 0.03, seg: 1.1 } }),
+      { flat, cover, facade, car, prism, blob, railing, rope, bunting } = parts(kit, { seed: 8, slab: { b: 0.03, seg: 1.1 } }),
       C = { sym: false },
       deco = { solid: false };
     // ---------- sea, foam around the hull
@@ -275,12 +281,56 @@ export default {
         box(x + s, D2 + 3.3, -9.3, 0.14, 0.14, 1.3, 'copper', { ...deco, b: 0.02, seg: 3 });
       }
     }
-    // ---------- coast and sails on the horizon
+    // signal flags from the bow over the mast to the stern, for the holidays
+    const flags = ['paint', 'copper', 'cloth', 'trim', 'paint2'];
+    cyl(29.6, 1.2, 0, 0.07, 0.05, 5.6, 8, 'copper', deco);
+    cyl(0, D3 + 4.6, 0, 0.1, 0.06, 3.6, 8, 'copper', { ...C, ...deco });
+    bunting([29.6, 6.7, 0], [3, D3 + 6.9, 0], 0.9, 30, flags);
+    rope([3, D3 + 6.9, 0], [0, D3 + 8, 0], 0.1);
+    // portholes, life belts, a yellow line along the hull
+    for (let x = -19; x < 20; x += 3.8) {
+      cyl(x, -2.6, -8.62, 0.44, 0.44, 0.1, 18, 'copper', { ...deco, rx: Math.PI / 2 });
+      cyl(x, -2.6, -8.66, 0.32, 0.32, 0.1, 18, 'dark', { ...deco, rx: Math.PI / 2 });
+    }
+    prism(outline(0.1), -1.45, -1.3, 'trim', { ...C, ...deco });
+    const belt = (x, y, z, ry) => {
+      for (let i = 0; i < 8; i++) {
+        const g = new THREE.TorusGeometry(0.3, 0.075, 8, 5, Math.PI / 4).rotateZ((i * Math.PI) / 4);
+        g.deleteAttribute('uv');
+        add(xf(g, x, y, z, ry), i % 2 ? 'copper' : 'paint', deco);
+      }
+    };
+    for (const x of [-12.8, -6.9, 0, 6.9, 12.8]) belt(x, 1.9, 8.5, 0);
+    for (const x of [-7.3, 2.6]) belt(x, D2 + 1.7, -4.4, 0);
+    belt(14.2, 1.9, -8.2, Math.PI / 2);
+    // ---------- coast with woods, a lighthouse and sails on the horizon
     const r = rng(12);
     for (let i = 0; i < 9; i++) {
       const a = 0.3 + i * 0.68,
-        d = 95 + r() * 45;
-      blob(Math.cos(a) * d, -7, Math.sin(a) * d, 16 + r() * 16, 7 + r() * 8, 12 + r() * 10, 'rock', 0.3, C);
+        d = 95 + r() * 45,
+        [x, z] = [Math.cos(a) * d, Math.sin(a) * d],
+        [w, h, l] = [16 + r() * 16, 7 + r() * 8, 12 + r() * 10];
+      blob(x, -7, z, w, h, l, 'rock', 0.3, C);
+      for (let k = 0; k < 7; k++) {
+        const t = r() * 6.28,
+          q = 0.25 + r() * 0.4,
+          s = 1.8 + r() * 1.8;
+        blob(x + Math.cos(t) * q * w, -7 + h * Math.sqrt(1 - q * q) * 0.98, z + Math.sin(t) * q * l, s * 1.3, s, s * 1.3, 'leaf', 0.3, {
+          ...C,
+          seg: 0.3
+        });
+      }
+    }
+    {
+      const [x, z] = [-66, -52],
+        o = { ...C, ...deco, seg: 1 };
+      blob(x, -6, z, 13, 7, 11, 'rock', 0.3, C);
+      for (let i = 0; i < 5; i++) cyl(x, 0 + i * 3.4, z, 2.3 - i * 0.24, 2.06 - i * 0.24, 3.4, 16, i % 2 ? 'copper' : 'paint', o);
+      cyl(x, 17, z, 1.9, 1.9, 0.3, 16, 'dark', o);
+      cyl(x, 17.3, z, 0.85, 0.85, 1.7, 12, 'glow', o);
+      cyl(x, 19, z, 1.35, 0.1, 1.4, 16, 'paint', o);
+      box(x + 5, -0.6, z + 1.5, 5, 2.8, 3.6, 'copper', { ...o, b: 0.05 });
+      cyl(x + 5, 2.2, z + 1.5, 3.4, 0.4, 1.9, 4, 'paint', { ...o, ry: Math.PI / 4 });
     }
     for (const [x, z] of [
       [46, 30],

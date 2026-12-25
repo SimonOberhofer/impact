@@ -311,9 +311,77 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     }
     blob(x, h + 2.4, z, crown * 0.8, crown * 0.5, crown * 0.8, 'leaf', 0.3, o);
   };
-  const bush = (x, y, z, r, o = {}) => blob(x, y + r * 0.35, z, r, r * 0.75, r, 'leaf', 0.35, o);
+  /** `mat` for maps where `leaf` is something else */
+  const bush = (x, y, z, r, { mat = 'leaf', ...o } = {}) => blob(x, y + r * 0.35, z, r, r * 0.75, r, mat, 0.35, o);
+  /** palm with a slim, slightly bent trunk and a crown of fronds */
+  const palm = (x, y, z, h, { mat = 'leaf', trunk = 'wood', ...o } = {}) => {
+    const lean = rk() * 6.28,
+      at = t => [x + Math.cos(lean) * t * t * h * 0.12, y + t * h, z + Math.sin(lean) * t * t * h * 0.12],
+      n = 5;
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [at(i / n), at((i + 1) / n)];
+      cyl((a[0] + b[0]) / 2, a[1] - 0.04, (a[2] + b[2]) / 2, 0.24 - i * 0.02, 0.17 - i * 0.015, h / n + 0.08, 8, trunk, o);
+    }
+    const [cx, cy, cz] = at(1),
+      pos = [],
+      idx = [];
+    for (let k = 0; k < 13; k++) {
+      const a = k * 2.4 + rk() * 0.4,
+        L = h * (0.32 + rk() * 0.1),
+        up = k % 3 ? 0.5 : 0.95,
+        first = pos.length / 3;
+      for (let i = 0; i <= 6; i++) {
+        const t = i / 6,
+          w = 0.36 * Math.sin(Math.PI * Math.min(0.97, 0.12 + t * 0.88)),
+          r = L * t * (1 - 0.18 * t);
+        // two halves that hang down from the rib
+        for (const s of [-1, 0, 1])
+          pos.push(
+            cx + Math.cos(a) * r - Math.sin(a) * s * w,
+            cy + L * (up * t - 1.15 * t * t) - Math.abs(s) * w * 0.5,
+            cz + Math.sin(a) * r + Math.cos(a) * s * w
+          );
+        if (i)
+          for (const s of [0, 1]) {
+            const q = first + i * 3 + s;
+            idx.push(q - 3, q, q + 1, q - 3, q + 1, q - 2, q - 3, q + 1, q, q - 3, q - 2, q + 1);
+          }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    // every face looks up, or the undersides would be black
+    g.setAttribute(
+      'normal',
+      new THREE.Float32BufferAttribute(
+        pos.map((_, i) => [0, 1, 0][i % 3]),
+        3
+      )
+    );
+    g.setIndex(idx);
+    add(g, mat, { ...o, ...deco });
+  };
+  /** rope between two points that hangs through by `sag`; hang(x, y, z, i, yaw) is called for `n` things along it */
+  const rope = (a, b, sag, { n = 0, hang, mat = 'dark', r = 0.02, ...o } = {}) => {
+    const mid = V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag * 2, (a[2] + b[2]) / 2),
+      line = new THREE.QuadraticBezierCurve3(V(...a), mid, V(...b)),
+      g = new THREE.TubeGeometry(line, 10, r, 4);
+    g.deleteAttribute('uv');
+    add(g, mat, { ...o, ...deco });
+    for (let i = 0; i < n; i++) {
+      const p = line.getPoint((i + 0.5) / n);
+      hang(p.x, p.y, p.z, i, -Math.atan2(b[2] - a[2], b[0] - a[0]));
+    }
+  };
+  /** rope with little flags in turn in the materials `mats` */
+  const bunting = (a, b, sag, n, mats, o = {}) =>
+    rope(a, b, sag, {
+      ...o,
+      n,
+      hang: (x, y, z, i, ry) => box(x, y - 0.42, z, 0.34, 0.42, 0.02, mats[i % mats.length], { ...o, ...deco, b: 0, seg: 2, ry })
+    });
   /** creeper that hangs `drop` metres down a wall from x, y, z; nx, nz point away from that wall */
-  const creeper = (x, y, z, nx, nz, drop, o = {}) => {
+  const creeper = (x, y, z, nx, nz, drop, { mat = 'leaf', ...o } = {}) => {
     const pos = [],
       nor = [],
       out = V(nx, 0, nz),
@@ -345,7 +413,7 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    add(mergeVertices(g), 'leaf', { ...o, ...deco });
+    add(mergeVertices(g), mat, { ...o, ...deco });
   };
   return {
     flat,
@@ -370,7 +438,10 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     blob,
     tree,
     bush,
-    creeper
+    creeper,
+    palm,
+    rope,
+    bunting
   };
 };
 /** [x, y, z, yaw, team] -> spawn entries; mirrored copies go to the other team */

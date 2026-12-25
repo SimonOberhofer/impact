@@ -22,21 +22,23 @@ export default {
   detail: 1.95,
   theme: {
     sun: [0.5, 0.66, 0.46],
-    sunCol: [2.2, 1.7, 1.35],
+    sunCol: [2.9, 2.0, 1.4],
     sky: {
-      horizon: [0.95, 0.76, 0.76],
-      mid: [0.48, 0.58, 0.82],
-      zenith: [0.14, 0.26, 0.58],
+      horizon: [0.98, 0.7, 0.62],
+      mid: [0.38, 0.5, 0.8],
+      zenith: [0.08, 0.19, 0.54],
       ground: [0.46, 0.44, 0.5],
       glow: [1.05, 0.8, 0.72],
       halo: [0.7, 0.46, 0.36],
       cloudLo: [0.66, 0.6, 0.74],
       cloudHi: [1.45, 1.2, 1.15],
       planet: 0,
-      stars: 0
+      stars: 0,
+      puffs: 0.55
     },
     sea: { lo: [0.48, 0.5, 0.66], hi: [1.1, 0.94, 0.94] },
-    fog: { col: [0.74, 0.66, 0.72], density: 0.0022 },
+    fog: { col: [0.72, 0.58, 0.62], density: 0.0022, haze: 0.0034 },
+    grade: { lo: [0.95, 0.98, 1.08], hi: [1.035, 1.0, 0.95] },
     glowCol: [3.6, 2.7, 1.7],
     bannerCol: [0.06, 0.36, 0.4],
     land: 'town',
@@ -55,7 +57,9 @@ export default {
       paint2: 'plaster',
       leaf: 'plaster',
       trim: 'pavers',
-      cloth: 'planks'
+      cloth: 'planks',
+      accent: 'leaves',
+      paint3: 'smooth'
     },
     metal: { trim: 0, copper: 0, dark: 0.2, paint: 0, paint2: 0 },
     pal: {
@@ -95,6 +99,14 @@ export default {
         [0.08, 0.38, 0.34],
         [0.06, 0.28, 0.26]
       ],
+      accent: [
+        [0.14, 0.3, 0.08],
+        [0.26, 0.4, 0.12]
+      ],
+      paint3: [
+        [0.78, 0.55, 0.16],
+        [0.66, 0.45, 0.12]
+      ],
       wood: [
         [0.44, 0.27, 0.16],
         [0.32, 0.2, 0.13]
@@ -118,13 +130,14 @@ export default {
       paint2: [0.6, 0.85, 1.2],
       leaf: [1.35, 1.02, 0.55],
       cloth: [0.3, 0.7, 0.6],
+      accent: [0.35, 0.5, 0.2],
       wood: [0.6, 0.42, 0.3],
       water: [0.25, 0.6, 0.6]
     }
   },
   build(kit) {
     const { box, ramp, cyl, glow, water, add, xf } = kit,
-      { mass, cover, wall, railing } = parts(kit, { slab: { b: 0.05, seg: 1.1 } }),
+      { mass, cover, wall, railing, bush, creeper, rope } = parts(kit, { slab: { b: 0.05, seg: 1.1 } }),
       C = { sym: false },
       deco = { solid: false };
     // ---------- canal bed and water: a main canal along x, a side canal on each bank
@@ -280,6 +293,70 @@ export default {
       g.scale(1, 0.75, 1);
       add(xf(g, 25.34, 1.6, 0, Math.PI / 2), 'copper', deco);
     }
+    // ---------- the bell tower, seen from almost everywhere
+    {
+      const [x, z, H] = [-6, -22.4, 25],
+        o = { ...C, ...deco };
+      box(x, 0, z, 5, H, 5, 'rock', { ...o, b: 0.08, seg: 2.4 });
+      for (const u of [-2.35, 2.35]) for (const v of [-2.35, 2.35]) box(x + u, 0, z + v, 0.6, H, 0.6, 'copper', { ...o, b: 0.05, seg: 3 });
+      for (const y of [16.4, H]) box(x, y, z, 5.7, 0.5, 5.7, 'copper', { ...o, b: 0.08, seg: 3 });
+      for (const u of [-1, 1]) for (const v of [-1, 1]) box(x + u * 2, H + 0.5, z + v * 2, 0.9, 3.4, 0.9, 'copper', { ...o, b: 0.05, seg: 3 });
+      cyl(x, H + 1.3, z, 1, 0.55, 1.5, 16, 'paint3', o);
+      box(x, H + 3.9, z, 5.7, 0.6, 5.7, 'copper', { ...o, b: 0.08, seg: 3 });
+      cyl(x, H + 4.5, z, 3.7, 0.12, 6.4, 4, 'cloth', { ...o, ry: Math.PI / 4 });
+      cyl(x, H + 10.7, z, 0.28, 0.28, 0.56, 10, 'paint3', o);
+      // a clock on every side
+      for (let i = 0; i < 4; i++) {
+        const [u, v] = [Math.sin((i * Math.PI) / 2), Math.cos((i * Math.PI) / 2)],
+          face = (r, d, h, m, turn = 0, up = 0) => {
+            const g = r
+              ? new THREE.CylinderGeometry(r, r, 0.12, 28).rotateX(Math.PI / 2)
+              : new THREE.BoxGeometry(0.14, h, 0.06).translate(0, h / 2, 0).rotateZ(turn);
+            g.deleteAttribute('uv');
+            add(xf(g, x + u * d, 20.4 + up, z + v * d, (i * Math.PI) / 2), m, o);
+          };
+        face(1.75, 2.52, 0, 'paint3');
+        face(1.5, 2.56, 0, 'copper');
+        face(0, 2.64, 1.2, 'dark', -0.5);
+        face(0, 2.64, 0.8, 'dark', 2.1);
+      }
+    }
+    // lights on ropes from house to house, washing in front of the windows, green on the walls
+    const bulbs = (a, b, sag, n) =>
+      rope(a, b, sag, {
+        n,
+        hang: (x, y, z) => {
+          cyl(x, y - 0.12, z, 0.05, 0.05, 0.12, 6, 'dark', deco);
+          cyl(x, y - 0.3, z, 0.07, 0.1, 0.18, 8, 'lamp', deco);
+        }
+      });
+    bulbs([-12.4, 11.6, -16.3], [-3, 11.6, 16.3], 1.7, 16);
+    bulbs([5, 11.4, -16.3], [25.3, 11.4, 2], 1.4, 13);
+    const washing = (x0, x1, y, list) => {
+      for (const x of [x0, x1]) box(x, y, -15.95, 0.05, 0.05, 0.95, 'dark', { ...deco, b: 0, seg: 4 });
+      rope([x0, y + 0.03, -15.55], [x1, y + 0.03, -15.55], 0.12, {
+        r: 0.012,
+        n: list.length,
+        hang: (x, y, z, i) =>
+          box(x, y - [0.75, 1.05, 0.6][i % 3], z, [0.62, 0.8, 0.5][i % 3], [0.75, 1.05, 0.6][i % 3], 0.025, list[i], { ...deco, b: 0, seg: 2 })
+      });
+    };
+    washing(-15.9, -10.4, 9.5, ['copper', 'paint', 'copper', 'paint2', 'paint3']);
+    washing(1, 6.6, 9.4, ['paint2', 'copper', 'cloth', 'copper', 'paint']);
+    washing(18.4, 24, 9.6, ['copper', 'paint3', 'paint', 'copper', 'cloth']);
+    for (const x of [-24, -20.9, -7.6, -4.5, -1.5, 10.6, 13.1, 15.7]) {
+      box(x, R + 0.42, -16.16, 1.15, 0.24, 0.34, 'trim', { ...deco, b: 0.02, seg: 3 });
+      for (const u of [-0.36, 0, 0.36]) bush(x + u, R + 0.64, -16.12, 0.2, { mat: 'accent' });
+    }
+    for (const [x, y, z, nx, nz, d] of [
+      [-16.9, Q + 10.6, -16.4, 0, 1, 5.5],
+      [9.4, Q + 10.7, -16.4, 0, 1, 6],
+      [4.6, R, -6.3, 0, 1, 1.5],
+      [-24.4, R, -8.5, 0, 1, 1.7],
+      [17, R, -10.2, -1, 0, 1.6],
+      [25.35, Q + 10.5, -4, -1, 0, 6]
+    ])
+      creeper(x, y, z, nx, nz, d, { mat: 'accent' });
     const pads = [kit.pad(V(23.6, Q, -5.2), V(21, R, -11.4), 2.2), kit.pad(V(-23.6, Q, 5.2), V(-21, R, 11.4), 2.2)];
     return {
       spawns: spawns(

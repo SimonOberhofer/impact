@@ -13,27 +13,29 @@ export default {
   detail: 1.3,
   theme: {
     sun: [-0.46, 0.8, 0.4],
-    sunCol: [2.55, 2.1, 1.5],
+    sunCol: [3.0, 2.3, 1.45],
     sky: {
-      horizon: [0.62, 0.72, 0.74],
-      mid: [0.27, 0.52, 0.74],
-      zenith: [0.055, 0.2, 0.44],
+      horizon: [0.68, 0.7, 0.66],
+      mid: [0.2, 0.46, 0.72],
+      zenith: [0.035, 0.16, 0.44],
       ground: [0.48, 0.44, 0.36],
       glow: [0.95, 0.85, 0.66],
       halo: [0.9, 0.7, 0.4],
       cloudLo: [0.62, 0.7, 0.76],
       cloudHi: [1.5, 1.42, 1.28],
       planet: 0.35,
-      stars: 0
+      stars: 0,
+      puffs: 0.35
     },
     sea: { lo: [0.5, 0.62, 0.7], hi: [1.15, 1.1, 1.02] },
     drift: [
       ['sand', [1.0, 0.78, 0.5], 1.2],
       ['dust', [1.3, 1.1, 0.8], 1]
     ],
-    fog: { col: [0.58, 0.65, 0.66], density: 0.0028 },
-    tex: { stone: 'plaster', floor: 'pavers', dark: 'planks' },
-    metal: { dark: 0 },
+    fog: { col: [0.66, 0.6, 0.5], density: 0.0026, haze: 0.0035 },
+    grade: { lo: [0.95, 0.99, 1.07], hi: [1.035, 1.0, 0.95] },
+    tex: { stone: 'plaster', floor: 'pavers', dark: 'planks', paint: 'plaster', paint2: 'plaster', accent: 'shingle' },
+    metal: { dark: 0, paint: 0, paint2: 0, accent: 0.1 },
     pal: {
       stone: [
         [0.74, 0.55, 0.36],
@@ -45,7 +47,24 @@ export default {
       ],
       copper: [
         [0.42, 0.25, 0.14],
-        [0.1, 0.42, 0.45]
+        [0.3, 0.2, 0.13]
+      ],
+      // lime and rose clay on some of the houses around, glazed turquoise tiles on every dome
+      paint: [
+        [0.7, 0.4, 0.27],
+        [0.56, 0.33, 0.24]
+      ],
+      paint2: [
+        [0.8, 0.7, 0.55],
+        [0.64, 0.5, 0.36]
+      ],
+      accent: [
+        [0.03, 0.4, 0.44],
+        [0.02, 0.27, 0.34]
+      ],
+      leaf: [
+        [0.16, 0.3, 0.08],
+        [0.3, 0.38, 0.12]
       ],
       dark: [
         [0.32, 0.21, 0.13],
@@ -72,7 +91,10 @@ export default {
     albedo: {
       stone: [1.5, 1.2, 0.88],
       floor: [1.3, 1.05, 0.78],
-      copper: [0.6, 0.7, 0.7],
+      copper: [0.7, 0.55, 0.42],
+      paint: [1.4, 0.95, 0.7],
+      paint2: [1.5, 1.35, 1.1],
+      accent: [0.2, 0.7, 0.75],
       dark: [0.8, 0.6, 0.45],
       rock: [0.5, 0.4, 0.3],
       cloth: [0.8, 0.22, 0.12],
@@ -92,7 +114,10 @@ export default {
       glow = (x, y, z, w, h, d, o) => raw.glow(x, y, z, w, h, d, { ...o, ...N }),
       ramp = (a, b, c, d, e, f, w, m = 'stone', o) => raw.ramp(a, b, c, d, e, f, w, m, { ...o, ...N }),
       add = (g, m, o) => raw.add(g, m, { ...o, ...N });
-    const { flat, cover, pillar, wall, arch, dome, rock } = parts({ ...raw, box, cyl, glow, add }, { slab: { b: 0.05, seg: 0.9 } }),
+    const { flat, cover, pillar, wall, arch, dome, rock, palm, rope, bunting, creeper } = parts(
+        { ...raw, box, cyl, glow, add },
+        { slab: { b: 0.05, seg: 0.9 } }
+      ),
       deco = { solid: false };
     /** roof rim made of low blocks with gaps, so roofs give cover but stay easy to enter */
     const rim = (axis, at, y, list, h = 0.95) => {
@@ -139,49 +164,106 @@ export default {
     box(0, -2, 0, 46, 2, 37, 'floor', { b: 0.12, seg: 0.9 });
     box(0, -0.5, 18.45, 46.2, 0.7, 0.3, 'copper', { b: 0.05 });
     // ---------- town front around the map, too high to climb even from the roofs (+2.4 m)
-    for (const [a, b, h0, dep] of [
-      [-26, -15, 9.4, 4],
-      [-15, -6, 11.2, 5],
-      [-6, 2, 9.2, 4],
-      [2, 9, 12.4, 5],
-      [9, 19, 10, 4],
-      [19, 26, 13, 5]
+    for (const [a, b, h0, dep, m] of [
+      [-26, -15, 9.4, 4, 'stone'],
+      [-15, -6, 11.2, 5, 'paint'],
+      [-6, 2, 9.2, 4, 'paint2'],
+      [2, 9, 12.4, 5, 'stone'],
+      [9, 19, 10, 4, 'paint'],
+      [19, 26, 13, 5, 'paint2']
     ]) {
       const h = h0 + 2.4,
         c = (a + b) / 2;
-      box(c, -2, -18 - dep / 2, b - a, h + 2, dep, 'stone', { b: 0.12, seg: 1.5 });
+      box(c, -2, -18 - dep / 2, b - a, h + 2, dep, m, { b: 0.12, seg: 1.5 });
       box(c, h - 0.3, -18 - dep / 2, b - a + 0.3, 0.35, dep + 0.4, 'trim', { b: 0.06, seg: 1.4 });
       for (const y of [5.2, 8.7]) windows('x', -17.96, 1, y, b - a > 8.5 ? [c - 2.6, c, c + 2.6] : [c - 1.5, c + 1.5]);
     }
-    for (const [a, b, h0, dep] of [
-      [-18, -8, 10.4, 4],
-      [-8, 3, 9.2, 4],
-      [3, 12, 12, 5],
-      [12, 19, 9.6, 4]
+    for (const [a, b, h0, dep, m] of [
+      [-18, -8, 10.4, 4, 'paint2'],
+      [-8, 3, 9.2, 4, 'paint2'],
+      [3, 12, 12, 5, 'paint'],
+      [12, 19, 9.6, 4, 'stone']
     ]) {
       const h = h0 + 2.4,
         c = (a + b) / 2;
-      box(-22 - dep / 2, -2, c, dep, h + 2, b - a, 'stone', { b: 0.12, seg: 1.5 });
+      box(-22 - dep / 2, -2, c, dep, h + 2, b - a, m, { b: 0.12, seg: 1.5 });
       box(-22 - dep / 2, h - 0.3, c, dep + 0.4, 0.35, b - a + 0.3, 'trim', { b: 0.06, seg: 1.4 });
       for (const y of [5.2, 8.7]) windows('z', -21.96, 1, y, [c - 2, c + 2]);
     }
-    for (const [a, b, h0, dep] of [
-      [-18, -9, 9.6, 4],
-      [-9, 2, 12.2, 5],
-      [2, 11, 9.3, 4],
-      [11, 19, 11, 5]
+    for (const [a, b, h0, dep, m] of [
+      [-18, -9, 9.6, 4, 'stone'],
+      [-9, 2, 12.2, 5, 'paint2'],
+      [2, 11, 9.3, 4, 'paint'],
+      [11, 19, 11, 5, 'stone']
     ]) {
       const h = h0 + 2.4,
         c = (a + b) / 2;
-      box(22 + dep / 2, -2, c, dep, h + 2, b - a, 'stone', { b: 0.12, seg: 1.5 });
+      box(22 + dep / 2, -2, c, dep, h + 2, b - a, m, { b: 0.12, seg: 1.5 });
       box(22 + dep / 2, h - 0.3, c, dep + 0.4, 0.35, b - a + 0.3, 'trim', { b: 0.06, seg: 1.4 });
       for (const y of [5.2, 8.7]) windows('z', 21.96, -1, y, [c - 2, c + 2]);
     }
-    dome(-10.5, 13.6, -20.6, 2.6);
-    dome(5.5, 14.8, -20.6, 2.2);
-    dome(24.6, 14.6, -3.5, 2.7);
-    dome(-24.6, 14.4, 7.5, 2.4);
-    dome(24.5, 13.4, 15, 1.9);
+    dome(-10.5, 13.6, -20.6, 2.6, 'accent');
+    dome(5.5, 14.8, -20.6, 2.2, 'accent');
+    dome(24.6, 14.6, -3.5, 2.7, 'accent');
+    dome(-24.6, 14.4, 7.5, 2.4, 'accent');
+    dome(24.5, 13.4, 15, 1.9, 'accent');
+    // a golden ring below every dome, rugs hung out of the windows, palms on the roofs
+    for (const [x, y, z, r] of [
+      [-10.5, 13.6, -20.6, 2.6],
+      [5.5, 14.8, -20.6, 2.2],
+      [24.6, 14.6, -3.5, 2.7],
+      [-24.6, 14.4, 7.5, 2.4],
+      [24.5, 13.4, 15, 1.9],
+      [13.3, 12.9, -12.3, 1.3],
+      [0, 5.8, 0, 2.5]
+    ])
+      cyl(x, y - 0.06, z, r + 0.09, r + 0.09, 0.16, 24, 'trim', deco);
+    const rug = (axis, at, u, y, m, k = 1) => {
+      const f = (d, w, h, off, mm) =>
+        axis === 'x'
+          ? box(u, y + d, at, w, h, 0.05 + off, mm, { ...deco, b: 0, seg: 2 })
+          : box(at, y + d, u, 0.05 + off, h, w, mm, { ...deco, b: 0, seg: 2 });
+      f(0, 1.2 * k, 2.1, 0, m);
+      for (const d of [0.16, 0.95, 1.75]) f(d, 1.2 * k, 0.16, 0.02, 'trim');
+    };
+    for (const [x, m] of [
+      [-23.4, 'cloth'],
+      [-2, 'accent'],
+      [14, 'cloth']
+    ])
+      rug('x', -17.93, x, 6.2, m);
+    for (const [z, m] of [
+      [-13, 'accent'],
+      [5.5, 'cloth'],
+      [15.5, 'accent']
+    ])
+      rug('z', -21.93, z, 6.2, m);
+    for (const [z, m] of [
+      [-13.5, 'cloth'],
+      [15, 'accent']
+    ])
+      rug('z', 21.93, z, 6.2, m);
+    for (const [x, y, z, h] of [
+      [-20.5, 11.8, -20.4, 4.6],
+      [-1.4, 11.6, -20.2, 5.2],
+      [13.6, 12.4, -20.2, 4.4],
+      [-24.2, 11.6, -3, 4.8],
+      [24.2, 11.7, 6, 5]
+    ])
+      palm(x, y, z, h);
+    // flags across the town for the market days, higher than anybody jumps from the roofs
+    const flags = ['cloth', 'trim', 'accent', 'paint2'];
+    bunting([-21.9, 11.4, 5], [12.2, 11.9, -12], 1.6, 34, flags);
+    bunting([21.9, 11.6, 9], [13.8, 11.9, -11.2], 1, 20, flags);
+    bunting([-21.9, 11.4, 9], [21.9, 11.6, 12], 2.2, 40, flags);
+    bunting([-21.9, 11.2, -7], [3, 11.4, -17.9], 1.4, 24, flags);
+    for (const [x, y, z, nx, nz, d] of [
+      [-16.95, 3.7, -7, -1, 0, 1.6],
+      [8, 4.3, -8.4, -1, 0, 1.5],
+      [16.95, 4.3, 5, 1, 0, 1.6],
+      [-7, 3.7, 11, 1, 0, 1.3]
+    ])
+      creeper(x, y, z, nx, nz, d, N);
     // ---------- tea house (north west): hollow, three doors, roof deck
     wall('z', -8.25, -13, -5, 0, 3.3, 0.5, [[-10.4, -8, 2.5]]);
     wall('z', -16.75, -13, -5, 0, 3.3, 0.5);
@@ -210,7 +292,7 @@ export default {
     cyl(13.3, 4.2, -12.3, 1.35, 1.15, 8.6, 8, 'stone');
     cyl(13.3, 9.4, -12.3, 1.75, 1.75, 0.4, 8, 'trim');
     cyl(13.3, 12.6, -12.3, 1.5, 1.5, 0.35, 8, 'trim');
-    dome(13.3, 12.9, -12.3, 1.3);
+    dome(13.3, 12.9, -12.3, 1.3, 'accent');
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 2 + 0.39;
       glow(13.3 + Math.cos(a) * 1.17, 10.2, -12.3 + Math.sin(a) * 1.17, 0.12, 1.6, 0.12);
@@ -234,7 +316,7 @@ export default {
     flat(-3.7, 3.7, -3.7, 3.7, 5.1, 0.5);
     box(0, 4.55, 0, 7.6, 0.16, 7.6, 'trim', { b: 0.04, seg: 1.3, ...deco });
     cyl(0, 5.1, 0, 2.7, 2.7, 0.7, 8, 'stone');
-    dome(0, 5.8, 0, 2.5);
+    dome(0, 5.8, 0, 2.5, 'accent');
     cyl(0, 1, 0, 1.2, 1.1, 0.12, 28, 'trim');
     cover(-2.9, -1.35, 0.55, 1.7, 1.0, 1);
     cover(2.9, 1.35, 0.55, 1.7, 1.0, 1);
@@ -349,6 +431,13 @@ export default {
     rock(15, -7, 9, 13, 18, 11);
     rock(-14, -7, -14, 14, 18, 11);
     rock(14, -7, -14, 14, 18, 11);
+    for (const [x, z, h] of [
+      [-19, 20.6, 9.5],
+      [-12.8, 21.2, 10.5],
+      [11.4, 20.8, 10],
+      [18.2, 20.4, 9]
+    ])
+      palm(x, -4, z, h);
     arch(1.5, 22.5, 7, 0, -7, 9, 0.6);
     cyl(1.5 - 7, -16, 22.5, 1.6, 0.9, 10, 6, 'rock');
     cyl(1.5 + 7, -16, 22.5, 1.6, 0.9, 10, 6, 'rock');
