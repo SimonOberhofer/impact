@@ -63,6 +63,7 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 
 - **Spawns in Zones:** Neben einem Punkt startet niemand mehr, die Regel steht als `ZONE` in `src/game/spawns.js`. Der eigene Punkt zählt weniger. Ein Modus mit wandernder Zone bekommt das von selbst, wenn seine Punkte in `zones` stehen.
 - **Zufall:** `room: 8` in `MODES.zones` heißt, dass der Zufall Zones nur auf Maps für acht Spieler zieht. Von Hand geht jede Map.
+- **Map laden:** `World.parts()`, `Nav.parts()` und `spots()` rechnen eine Map in kleinen Stücken aus (Generatoren mit `yield`), erst `enter()` tauscht sie aus. In Menüs macht `game.work()` pro Bild ein Stück, `setMap(id, true)`. Ein Match lädt weiter am Stück. Neue Rechenarbeit beim Laden braucht also auch ein `yield`.
 - **Minimap:** `src/ui/radar.js` zeichnet den Grundriss des Stockwerks, auf dem man steht, in kleinen Stücken während der ersten Sekunden.
 
 **Eine neue Map bauen**
