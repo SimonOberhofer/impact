@@ -65,12 +65,12 @@ Approved by Simon, in this order. **Nothing of it is built until Simon says so.*
 - Matches against bots give half the XP, the shooting range gives none.
 - After level 50 one can start again at level 1 with a prestige emblem and keeps everything, the open loadout too.
 - Level-up, unlocks and prestige get animations with great effort: they are the reward.
-- An account page holds statistics, friends and the rest. The emblem of the prestige, a really nice design, stands beside the account.
-- A guest can play, but some features are locked.
+- The account page is the one place for level, statistics, medals, skins, player card and friends.
+- Each prestige has an emblem of its own, more elaborate every time. It stands beside the name on the account page, in the lobby and on the scoreboard.
 - There is a friends list, but no leaderboard.
 - **Not wanted:** challenges, leaderboards, real money. Shop, loot boxes, currency and attachments are only [loose ideas](#loose-ideas), nothing here prepares for them.
 
-**Guest and account** (proposal by Claude, Simon only said that some features are locked)
+**Guest and account,** settled by Simon
 
 | Guest                                                                                                                              | Needs an account                                          |
 | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -142,7 +142,7 @@ What is locked is seen in its place with a small lock and one line, and the butt
   - Several level-ups in one match become one movement, any key skips it, and what was missed because the next match began waits on the account page.
   - Every step has a sound that lands with the picture. First free recordings, else a line under [Sounds for ChatGPT](#sounds-for-chatgpt).
   - Pictures of every step for Simon before the package is called done.
-- [ ] **Account page:** everything about oneself in one place, with tabs like the loadout: overview (name, emblem, level, what comes next), statistics (K/D, wins, accuracy, favourite weapon, best match, by weapon and mode), medals. The card comes with package 4, friends with package 5. A guest sees the overview, the rest is locked.
+- [ ] **Account page:** everything about oneself in one place, with tabs like the loadout: overview (name, emblem, level, what comes next), statistics (K/D, wins, accuracy, favourite weapon, best match, by weapon and mode), medals. The collection of skins comes with package 3 (what one has, what is missing and how to get it; a click leads to the weapon in the loadout, where it is put on), the card with package 4, friends with package 5. A guest sees the overview, the rest is locked.
 - [ ] **Level in the lobby and on the scoreboard**, small beside the name; bots have none.
 
 #### Package 3: weapon skins
@@ -174,7 +174,6 @@ What is locked is seen in its place with a small lock and one line, and the butt
 #### Open questions, to be asked when the package begins
 
 - Package 1: volume and size of the minimap stay on the computer. Right for Simon?
-- Package 1: is the split between guest and account right?
 - Package 2: is "Everything unlocked" on or off when a room opens? Proposal: off, and the room remembers it.
 - Package 3: do kills of bots count fully for the camos, or half like the XP? Proposal: half.
 - Package 3: the RPG is only found in a match. Does "Gold on all weapons" include it? Proposal: no.
