@@ -123,7 +123,7 @@ One frame, in this order:
 
 ### Modes
 
-A mode is a line in `MODES` (`src/game/player.js`): numbers and texts. What numbers cannot say is a set of hooks in `src/game/rules/`, called by `ask('hook', …)`; `src/game/rules.js` lists them. `role(p)` (on the host at every spawn) and `deed(p)` (here: may the use key do something at this spot) are used as well. Gun Game and Zones are parts of their own instead of rule files (`src/game/gungame.js`, `src/game/zones.js`).
+A mode is a line in `MODES` (`src/game/player.js`): numbers and texts. A text that names a number reads it from the same line, so it cannot go stale. What numbers cannot say is a set of hooks in `src/game/rules/`, called by `ask('hook', …)`; `src/game/rules.js` lists them. Gun Game and Zones are parts of their own instead of rule files (`src/game/gungame.js`, `src/game/zones.js`).
 
 The own side is always blue and the other red, on every screen (`SIDES`). So nobody has to remember which team they are in, and text must never say "blue team". Without teams players have their own colours.
 
@@ -324,6 +324,7 @@ Rules that keep it fast, each found by measuring:
 - Point lights are few and always there, dark when nobody needs them; another number of lights would compile every shader again.
 - Everything ends in `opaque_fragment`, patched to stop broken or huge pixels: the bloom would smear one of them into a large block.
 - Materials and shaders have `customProgramCacheKey`. If you change what `onBeforeCompile` does by a condition, the condition belongs in the key.
+- **Plants never pop:** `SHOWN` in `src/flora.js` says per quality from where grass and leaves get fewer with the distance. `show()` leaves out plants of a square on the processor, the shader in `src/surfaces.js` has shrunk exactly those to nothing before, by the same numbers (`sown`, `BAND`). Change both or neither; `test/plants.mjs` compares the picture with one where nothing is left out.
 - Quality levels differ in resolution, smoothing, bloom and the number of plants and drifting particles. Smoke, fire, light and shadows are the same on all of them, so nobody sees more of an enemy with a lower one.
 
 Before and after any effect look at the frame rate; the software renderer of the tests says nothing about a real graphics card, so say so and ask Simon to look.

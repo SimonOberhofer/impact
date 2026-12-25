@@ -21,7 +21,7 @@ export class Overlay {
     this.side = 1; // damage numbers take turns left and right of the target
     this.marks = [];
     this.dirs = [];
-    this.medals = new MedalShow(sound);
+    this.medals = new MedalShow();
     this.reticle = new Reticle();
     this.vitals = new Vitals(sound);
     this.radar = new Radar({ cam, game, local });

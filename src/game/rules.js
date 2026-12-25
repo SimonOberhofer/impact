@@ -2,8 +2,10 @@
 //   host      begin()          after the start, killed(v, by, e), tick(dt), over() the winner once there is one (undefined: not yet),
 //             lives(p)         may somebody come back now, place(p) where, side(p) the team of somebody who joins,
 //             resume()         took over in the middle of a match: what only the last host knew begins anew,
-//             aim(p, brain)    where a bot goes, undefined: wherever it likes, took(p, k) somebody has picked something up
+//             aim(p, brain)    where a bot goes, undefined: wherever it likes, took(p, k) somebody has picked something up,
+//             role(p)          who somebody is in the life that begins, see roles.js
 //   everybody spots()          the zones on the ground, changed(old) the state has changed, step(dt), clear(),
+//             deed(p)          may the use key do something here: whoever holds it kneels down with both hands on it,
 //             marks()          [{ p, icon, col, text, up }] in the world, line() what stands below the score, task() the bar in the middle
 // `this.ms` is the state of the mode: plain data that the host sends with say(), also to whoever comes late or takes over.
 import { TAGS } from './rules/tags.js';

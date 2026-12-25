@@ -23,7 +23,6 @@ export const Gunplay = {
     this.wantR = false;
     this.ch?.stop();
     this.next = Math.max(this.next, this.t + this.w.equip * 0.82);
-    this.sound.play('cloth', { vol: 0.5 });
   },
   cancelReload() {
     if (['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect'].includes(this.vm.busy)) {

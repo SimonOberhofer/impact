@@ -2,9 +2,8 @@
 import { pick } from '../../util.js';
 import { LETTERS, crewOf } from '../zones.js';
 
-/** seconds in one place, seconds before the end of that in which the next one is known, seconds held for the points of a player */
-const HOT = 45,
-  SOON = 12,
+/** seconds before the zone moves in which the next one is known, seconds held for the points of a player */
+const SOON = 12,
   PAY = 5;
 
 const nextOf = (G, i) => pick(G.world.map.zones.map((_, n) => n).filter(n => n !== i));
@@ -13,7 +12,7 @@ const rules = {
   /** ms: i the zone that counts, n the one after it, t: seconds left here */
   begin() {
     const i = nextOf(this, -1);
-    this.say({ i, n: nextOf(this, i), t: HOT });
+    this.say({ i, n: nextOf(this, i), t: this.mode.every });
   },
   spots() {
     return [{ p: this.world.map.zones[this.ms?.i ?? 0], l: LETTERS[this.ms?.i ?? 0] }];
@@ -29,7 +28,7 @@ const rules = {
     const { ms } = this,
       [z] = this.zones;
     if (!z || !ms) return;
-    if (ms.t <= 0) return this.say({ i: ms.n, n: nextOf(this, ms.n), t: HOT });
+    if (ms.t <= 0) return this.say({ i: ms.n, n: nextOf(this, ms.n), t: this.mode.every });
     const crew = crewOf(this, z),
       n = crew.map(c => c.length),
       t = n[0] && !n[1] ? 0 : n[1] && !n[0] ? 1 : -1;

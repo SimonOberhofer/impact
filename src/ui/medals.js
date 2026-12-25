@@ -1,5 +1,6 @@
 // Medals on the screen: at the top in the middle, below the score. One after the other they slam in with their name beside them, a glint runs
 // over the metal, and the next one pushes them down into a row of small ones. The best one of a kill comes last and stays the longest.
+// They make no sound: the kill already has one, and Simon wants it to stay alone.
 import { clamp, damp, lerp, smooth } from '../util.js';
 import { emblem, tints, REACH } from './emblems.js';
 import { WHITE, font } from './dom.js';
@@ -20,13 +21,10 @@ const SIZE = [0, 88, 96, 108],
   GAP = 16;
 /** more than this many never wait: ordinary ones go straight to the row */
 const MOST = 4;
-/** how the sound of the badge changes with its tier: [volume, rate] */
-const SOUND = [null, [0.34, 1], [0.48, 1.12], [0.6, 1.26]];
 const out = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
 export class MedalShow {
-  constructor(sound) {
-    this.sound = sound;
+  constructor() {
     this.scratch = document.createElement('canvas');
     this.clear();
   }
@@ -91,10 +89,7 @@ export class MedalShow {
   }
   land(q) {
     q.landed = true;
-    const { tier, id } = q.m,
-      [vol, rate] = SOUND[tier];
-    // the kill itself already says that it was the head
-    if (id !== 'headshot') this.sound.play('medal', { vol, rate, wet: 0.2, vary: 0 });
+    const { tier } = q.m;
     for (let i = 0; i < tier * tier * 4; i++) {
       const a = Math.random() * 6.283,
         v = 90 + Math.random() * 170;

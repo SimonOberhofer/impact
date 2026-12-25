@@ -323,7 +323,7 @@ export class World {
     const { lo, hi } = this.theme.grade;
     final.grade(lo, hi);
     this.space.stand(this.scene, camera.position);
-    this.flora.show(camera, quality);
+    this.flora.show(camera, quality, this.surf.shared.sown.value);
     this.drift.follow(camera, this.light.shadow.map?.texture, quality);
   }
 }

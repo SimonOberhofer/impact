@@ -5,19 +5,27 @@ import { MATERIALS, MATS } from './theme.js';
 import { Collider } from './physics.js';
 import { V, rng } from './util.js';
 
-/** plants per square metre, share of them by graphics quality, and the reach of one beyond its root */
-const SORTS = {
-    blades: { per: 15, size: 0.3, far: 44, least: 0.8 },
-    leaves: { per: 13, size: 0.46, far: Infinity, least: -2 },
-    fallen: { size: 0.1, far: 40 } // what lies on the ground below the leaves
-  },
-  /** one leaf in so many has a fallen one below it, scattered a bit wider than the crown */
-  FALLEN = 7,
-  SHARE = { high: 1, medium: 0.6, low: 0.25 },
+/** plants per square metre, the reach of one beyond its root, and the metres over which it shrinks into the ground, for grass and what lies there */
+export const SORTS = {
+  blades: { per: 15, size: 0.4, fade: [30, 42], least: 0.8 },
+  leaves: { per: 13, size: 1.1, least: -2 },
+  fallen: { size: 0.1, fade: [24, 38] } // what lies on the ground below the leaves
+};
+/**
+ * By graphics quality: the share of all plants that is drawn, from how many metres on they get fewer and how quickly, and how much further than
+ * `fade` they are seen. The ones that stay grow by as much as the others leave open.
+ */
+const SHOWN = {
+  high: { share: 1, near: 14, thin: 0.11, reach: 1.5 },
+  medium: { share: 0.6, near: 6, thin: 0.24, reach: 1.2 },
+  low: { share: 0.25, near: 6, thin: 0.24, reach: 1 }
+};
+/** Which plant goes when is its `rank`. This share of the ones that are left is on its way: shrinking to nothing instead of popping in and out */
+export const BAND = 0.35;
+/** one leaf in so many has a fallen one below it, scattered a bit wider than the crown */
+const FALLEN = 7,
   /** edge of the squares that are drawn or left out as one */
   PLOT = 11,
-  /** how quickly plants get fewer with the distance; `grown` in surfaces.js makes up for it */
-  THIN = 0.2,
   DOWN = V(0, -1, 0),
   /** how far grass keeps away from the edge of a path, metres: its blades lean over */
   EDGE = 0.07,
@@ -176,7 +184,7 @@ export class Flora {
   *plant(slot, sort, list) {
     const plots = new Map(),
       [pos, uv, idx] = SHAPES[sort](),
-      { size, far } = SORTS[sort];
+      { size, fade } = SORTS[sort];
     for (const q of list) {
       const id = `${Math.floor(q.p[0] / PLOT)},${Math.floor(q.p[2] / PLOT)}`;
       if (!plots.has(id)) plots.set(id, []);
@@ -200,23 +208,33 @@ export class Flora {
       G.setAttribute('root', pack(Float32Array, 'p', 3));
       G.setAttribute('up', pack(Int8Array, 'n', 3, 127));
       G.setAttribute('luck', pack(Uint8Array, 'luck', 4, 255));
+      G.setAttribute(
+        'rank',
+        new THREE.InstancedBufferAttribute(
+          Uint16Array.from(some, (_, i) => (i / some.length) * 65535),
+          1,
+          true
+        )
+      );
       G.setAttribute('gi', pack(Uint8Array, 'light', 3, 255));
       G.boundingSphere = box.setFromBufferAttribute(G.attributes.root).expandByScalar(size).getBoundingSphere(new THREE.Sphere());
       const mesh = new THREE.Mesh(G);
       mesh.renderOrder = -5; // before the ground and the crowns, much of which they hide
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
-      this.plots.push({ mesh, slot, sort, m: some.length, far });
+      this.plots.push({ mesh, slot, sort, m: some.length, far: fade?.[1] ?? Infinity });
       yield;
     }
   }
-  /** only plots close enough to see, and fewer plants far away, where the shader makes them larger, and on slower machines */
-  show(cam, quality = 'high') {
+  /** only plots close enough to see, and of each only the plants that the shader (surfaces.js) has not shrunk to nothing. sown: tells it the quality */
+  show(cam, quality, sown) {
+    const { share, near, thin, reach } = SHOWN[quality];
+    sown.set(share, near, thin, reach);
     for (const { mesh, m, far } of this.plots) {
       const s = mesh.geometry.boundingSphere,
         d = Math.max(0, s.center.distanceTo(cam.position) - s.radius);
-      mesh.visible = d < far;
-      mesh.geometry.instanceCount = Math.ceil((m * SHARE[quality]) / (1 + Math.max(0, d - 6) * THIN));
+      mesh.visible = d < far * reach;
+      mesh.geometry.instanceCount = Math.min(m, 1 + Math.floor(m * share * Math.min(1, (1 + BAND) / (1 + Math.max(0, d - near) * thin))));
     }
   }
 }
