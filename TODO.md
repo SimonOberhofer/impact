@@ -196,6 +196,7 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 ### Grafik, nächste Schritte
 
 - **Auf echten Rechnern prüfen:** Bildrate auf Overgrowth, Citadel, Northwatch, Highvale und Library bei Simon und seinen Freunden (Zähler in den Settings). Ist eine Map zu langsam, zuerst weniger Blätter.
+- **Gemessen auf Simons Rechner (RTX 3090, 2560 × 1440, High, 25.12.2026):** Ein Bild der leeren Map dauert 1,0 bis 1,4 ms, dünne Zierteile kosten nichts Messbares, alle Pflanzen zusammen höchstens 13 % (Mill). Simon will alle Details behalten. Falls es bei Freunden hakt: halb so viele Pflanzen auf Medium und Low, das bringt grob ein Zehntel.
 - **Noch offen:** lokale Spiegelungen auf Metall und Wasser, sie spiegeln bisher nur den Himmel.
 - **Bewusst nicht:** Raytracing, Bewegungsunschärfe, starke Tiefenunschärfe und TAA, weil es Gegner beim Bewegen unscharf macht. SSAO auch nicht, die Kontaktschatten aus `src/space.js` sehen ähnlich aus und kosten weniger.
 
