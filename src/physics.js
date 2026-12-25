@@ -103,7 +103,19 @@ export class Collider {
   }
 }
 
-const MOVE = { walk: 5.8, sprint: 8.3, crouch: 3.4, ads: 4, jump: 7.5, jump2: 7.3, g: 18.5, gFall: 22, radius: 0.4, height: 1.8, crouchH: 1.15 };
+export const MOVE = {
+  walk: 5.8,
+  sprint: 8.3,
+  crouch: 3.4,
+  ads: 4,
+  jump: 7.5,
+  jump2: 7.3,
+  g: 18.5,
+  gFall: 22,
+  radius: 0.4,
+  height: 1.8,
+  crouchH: 1.15
+};
 /**
  * On the ground. side, back: share of the walking speed sideways and backwards; sprinting only goes forward. start, stop: metres a
  * second gained or lost each second. turn: the same while the body still moves the other way, so whoever dances from side to side

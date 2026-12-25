@@ -2,6 +2,7 @@
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
 import { Mover, STEP } from './physics.js';
 import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, UNMANNED, punch } from './weapons/data.js';
+import { loudness, ownStep } from './steps.js';
 import { chestOf } from './game/player.js';
 import { PRACTICE } from './game/range.js';
 import { setAct } from './game/acts.js';
@@ -38,7 +39,6 @@ const FEEL = {
     const q = clamp((mv.landV - 2) / 14, 0, 1.4);
     if (q <= 0.02) return;
     this.sound.step(this.world.ground(mv.pos), { vol: 0.7 + q * 0.5, wet: 0.12 });
-    this.stepD = 0;
     // from high up the body comes down behind the feet
     if (q > 0.7) this.sound.play('land', { vol: 0.7 * q });
     this.dip.kick(-1.9 * q - 0.3);
@@ -94,7 +94,7 @@ export class Local {
     this.sun = 1;
     this.roof = 0; // 1 inside a building
     this.zoomLag = 1; // left-over zoom of the weapon just put away
-    this.recHold = this.heart = this.stepD = this.sprF = this.scoped = 0;
+    this.recHold = this.heart = this.foot = this.sprF = this.scoped = 0;
   }
   get w() {
     return WEAPONS[this.id];
@@ -395,13 +395,13 @@ export class Local {
     }
     if (mv.sliding && Math.random() < dt * 40) this.fx.smoke(mv.pos.clone(), V(0, 1, 0), 1, 0.35, 0.5);
     const speed = Math.hypot(mv.vel.x, mv.vel.z);
-    if (mv.grounded && !mv.sliding && speed > 2) {
-      this.stepD += speed * dt;
-      if (this.stepD > (mv.sprinting ? 2.9 : 2.35)) {
-        this.stepD = 0;
-        this.sound.step(this.world.ground(mv.pos), { vol: mv.crouch > 0.5 ? 0.12 : mv.sprinting ? 0.5 : 0.32, wet: 0.12 });
-      }
+    // a foot comes down whenever the weapon is at the lowest point of its bob
+    const foot = Math.floor(this.vm.phase / Math.PI);
+    if (foot !== this.foot && mv.grounded && !mv.sliding && speed > 1) {
+      const ground = this.world.ground(mv.pos);
+      this.sound.step(ground, ownStep(loudness(speed, mv.crouch, ground)));
     }
+    this.foot = foot;
     if (mv.pos.y < map.killY) {
       if (!this.fell) this.req({ k: 'fall' });
       this.fell = true;

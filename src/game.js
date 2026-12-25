@@ -1,6 +1,7 @@
 // Match state, rules and networking roles. Offline play is simply a host without links.
 import * as THREE from 'three';
-import { V, rnd, times } from './util.js';
+import { V, clamp, rnd, times } from './util.js';
+import { loudness, otherStep, reach } from './steps.js';
 import { Avatar } from './avatar.js';
 import { Nav } from './nav.js';
 import { MAPS } from './maps/index.js';
@@ -206,6 +207,25 @@ export class Game {
     // the same recording as when wading, only a little louder
     this.sound.play('stepwater', { pos: p, vol: 0.8 + 0.5 * k, ref: 6 });
   }
+  /** what the feet of another player sound like: they come down when they do so in the picture */
+  steps(p, s, speed, dt) {
+    const landed = s.grounded && p.airT > 0.2,
+      foot = Math.floor(p.av.phase * 2),
+      slid = s.sliding && !p.slid,
+      hard = clamp(p.airT * 1.3, 0.35, 1.2);
+    p.airT = s.grounded ? 0 : p.airT + dt;
+    p.slid = s.sliding;
+    const step = foot !== p.foot && s.grounded && !s.sliding && speed > 1;
+    p.foot = foot;
+    if (!landed && !step && !slid) return;
+    const ear = this.R.camera.position,
+      ground = this.world.ground(s.p),
+      loud = landed ? hard : slid ? 0.8 : loudness(speed, s.crouch, ground);
+    if (s.p.distanceTo(ear) > reach(loud)) return;
+    const o = otherStep(loud, s.p, ear, this.world.col.los(chestOf(s), ear), this.local.roof, this.mode.team && p.team === this.me?.team);
+    if (slid) this.sound.play('slide', o);
+    else this.sound.step(ground, o);
+  }
   /** body, footsteps and glow of another player */
   show(p, dt) {
     if (!p.av && !p.alive) return;
@@ -218,15 +238,7 @@ export class Game {
       wet = this.world.col.depth(s.p) > 0;
     if (wet && !p.wet && s.v.y < -3) this.plunge(s.p);
     p.wet = wet;
-    const landed = s.grounded && p.airT > 0.2;
-    p.airT = s.grounded ? 0 : p.airT + dt;
-    if (landed || (s.grounded && !s.sliding && speed > 4.6 && s.crouch < 0.5)) {
-      p.stepD += speed * dt;
-      if (landed || p.stepD > 2.5) {
-        p.stepD = 0;
-        this.sound.step(this.world.ground(s.p), { pos: s.p, vol: landed || s.sprint ? 1 : 0.75, quiet: 24, ref: 6, wet: 0.15 });
-      }
-    }
+    this.steps(p, s, speed, dt);
     if (p.glowT > 0) {
       p.glowT -= dt;
       for (let i = times(60 * dt); i > 0; i--)

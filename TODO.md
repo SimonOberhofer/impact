@@ -124,12 +124,6 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
     - Nur aus `src/weapons/data.js` gelesen, nicht im Spiel geprüft: Bei 100 Leben und 100 Schild reicht ein Treffer mit AWM in den Kopf (300), RPG (290), Fusion Rifle mit allen sieben Bolzen (252), Messerstich in den Rücken (250), M79-Volltreffer (80 + 130) oder naher Splittergranate (205).
 
 
-### Sound
-
-- [ ] **Gegner besser hören.** Die verschiedenen Schritte je Material waren ein guter erster Schritt.
-  - [ ] Richtung, Höhe und Entfernung der Schritte klar unterscheidbar machen
-  - [ ] Lautstärke organisch nach Bewegung, passend zum Boden: Sprinten laut, Gehen leiser, Schleichen und Ducken kaum hörbar
-
 ### Killcam
 
 - [ ] **Genauer bei Bots:** Was die Killcam zeigt, stimmt bei Bots teilweise nicht, zumindest sichtbar
@@ -266,6 +260,7 @@ Der Map-Overhaul läuft in kleinen Runden nebenher.
   - [x] Zerfallen: Die Teile fliegen passend zu Waffe und Trefferstelle, kommen flach zum Liegen und verglühen (`FALLS` in `src/weapons/feel.js`)
   - [x] Explosionen: Die Erde bebt, in der Nähe wird es dumpf und die Ohren piepen, Feuer, Staub und Trümmer je nach Boden und Sprengsatz (`BOOMS`)
   - [x] Einschusslöcher je Material und Brandspuren, etwa 50 Sekunden sichtbar (`src/decals.js`). Für Molotows ist `burn` schon da.
+  - [x] Schritte: Lautstärke folgt fließend dem Tempo, dem Ducken und dem Boden. Sprinten hört man bis 30 m, Gehen bis 19, Zielen im Gehen bis 12, Schleichen bis 7. Hinter Wänden dumpf, von oben schwerer, von unten mit Hall, das eigene Team leiser (`src/steps.js`)
 - [x] Paket 1 (25.12.2026)
   - [x] Wände auf Gallery und Busse auf Suburb sind wieder undurchsichtig, Materialien klar getrennt, Test für alle Maps
   - [x] Spawns: Der Blick geht auf die Map statt ins Leere, und niemand startet in Sicht eines Gegners, solange es einen freien Platz gibt

@@ -147,7 +147,7 @@ export class Sound {
         p.positionX.value = pos.x;
         p.positionY.value = pos.y;
         p.positionZ.value = pos.z;
-        f.frequency.value = clamp(18000 * Math.exp(-d / 26), 700, 18000);
+        f.frequency.value = clamp(18000 * Math.exp(-d / 26) * (1 - (o.dull || 0)) ** 2, 420, 18000); // dull: something is in between
       };
       place(o.pos, d);
       g.connect(f).connect(p);
