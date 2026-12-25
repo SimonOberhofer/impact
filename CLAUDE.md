@@ -1,9 +1,10 @@
 # TRIGGER//IMPACT
 
 Fast arena shooter in the browser, up to eight players, bots, no game server. Plain JavaScript (ES modules) with three.js, bundled by esbuild into one HTML file.
-Simon decides, his friends test. He writes German, so answers and `TODO.md` are German; code, comments, commits and everything in the game are English.
+Simon decides, his friends test. Everything in the project is English: answers, documents, code, comments, commits and the game, also when he writes German.
 
 - What is where, how to build, every test: [README.md](README.md). Open work, ideas and the handover between packages: [TODO.md](TODO.md) and nowhere else.
+- How everything is built and why, and recipes for adding to it: [docs/guide.md](docs/guide.md). Read the chapter of a part before changing it, and correct it in the same commit.
 - How a map gets its look: [docs/map-overhaul.md](docs/map-overhaul.md).
 
 ## Working
@@ -35,7 +36,7 @@ Everything that exists in the game looks as if one person had built it. The weap
 ## Sounds
 
 1. Real recordings that are free to use, best CC0. Name the source in a comment.
-2. If there is nothing good: leave the sound out and add a line under "Sounds für ChatGPT" in `TODO.md`. Simon makes those.
+2. If there is nothing good: leave the sound out and add a line under "Sounds for ChatGPT" in `TODO.md`. Simon makes those.
 3. Never settle for a poor synthetic sound.
 
 ## No-gos
