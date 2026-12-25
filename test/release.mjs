@@ -12,7 +12,7 @@ p.on(
 await p.addInitScript(() =>
   localStorage.setItem('nachglut', JSON.stringify({ quality: 'low', full: false, name: 'Old', pri: 'sonntag', map: 'abendwacht', color: '#e8622c' }))
 );
-await p.goto(`file://${ROOT}/dist/impact.html`);
+await p.goto(`file://${ROOT}/dist/impact.html?code=x`);
 await p.waitForSelector('#loadS', { state: 'detached', timeout: 90000 });
 console.log('name kept from the old version:', await p.inputValue('#name'));
 await p.hover('[data-r=bots]');
@@ -21,5 +21,6 @@ await p.waitForFunction(() => /^5:5/.test(document.getElementById('time').textCo
 await p.waitForTimeout(4000);
 await p.screenshot({ path: '/tmp/n_release.jpg', type: 'jpeg', quality: 85 });
 console.log(await p.textContent('#time'), await p.evaluate(() => typeof window.NG), log.length ? log : 'clean');
+console.log('address:', await p.evaluate(() => location.search || 'clean'));
 await b.close();
 process.exit(log.length ? 1 : 0);

@@ -1035,7 +1035,6 @@ export class Avatar {
     this.gunH.scale.setScalar(Math.max(1 - gone, 0.001)); // its materials are shared with all the others
     this.g.visible = gone < 1;
   }
-  /** one piece on its way */
   /** what a piece leaves behind on its way: dust while it is fast, embers after a blast, arcs from a weapon with energy */
   trail(d, D, dt) {
     const { trail, embers, arcs } = D.burst,
@@ -1091,6 +1090,7 @@ export class Avatar {
         });
       }
   }
+  /** one piece on its way */
   toss(d, D, dt) {
     const thick = d.n === 'chest' || d.n === 'pelvis' ? 0.12 : d.n === 'head' ? 0.1 : 0.06;
     d.v.y -= 15 * D.weight * dt;

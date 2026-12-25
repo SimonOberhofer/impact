@@ -94,7 +94,7 @@ One frame, in this order:
 - **Pausing:** a menu stops a match only when nobody else is connected (`net.alone`), and not behind the quick loadout key (`paused()`).
 - **Too slow a machine:** `Effort` (`src/effort.js`) looks at the pace of a match. The resolution goes down in small steps, to `LEAST`, then the quality. After `FINE` seconds with room to spare it tries one step up, and never again if that was too much. What it found is kept in `localStorage` (`impact-effort`), so the next visit does not begin with stutter. It never touches the setting the player has saved; choosing one starts from the top.
 - **Limit of the frame rate:** `Pace` leaves out whole refreshes. Any other number would show some pictures longer than others.
-- **Room:** six-character codes, `#code` in the address as an invitation. The seat is kept in `sessionStorage`, so a reload leads back to the same score. A match against bots opens a room too (`room.announce()`), so friends can come in at any time; nothing waits for it, without internet the match simply goes on alone. The shooting range stays private.
+- **Room:** six-character codes, `#code` in the address as an invitation. The seat is kept in `sessionStorage`, so a reload leads back to the same score. What stands behind `?` in the address is not the game's: `inviteLink()` does not pass it on and `clearAddress()` removes it; only the dev build keeps it, for `?broker=`. A match against bots opens a room too (`room.announce()`), so friends can come in at any time; nothing waits for it, without internet the match simply goes on alone. The shooting range stays private.
 - **Mouse and full screen:** always the mouse first; full screen uses up the click the browser demands for both (`src/capture.js`).
 
 ### The way into a match
@@ -122,7 +122,7 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 
 `phase` goes `menu` → `lobby` → `play` → `end`. Beside it `wait` is the countdown (the match stands still, one can look around) and `hold` the pause while the room changes hands. `cfg` is what the lobby sets: mode, map, bots, skill, streaks, limit, and with `anyMode` and `rot` whether chance or a vote picks the next one (`src/game/vote.js`).
 
-- **Requests** are what a player asks for: `req(m)` on any machine → `handle()` on the host → `REQUESTS` in `src/game/host.js`. Everything in `m` comes from a stranger: check numbers with `num`, vectors with `vec`, names with `hasOwn`, and clamp them.
+- **Requests** are what a player asks for: `req(m)` on any machine → `handle()` on the host → `REQUESTS` in `src/game/host.js`. Everything in `m` comes from a stranger: check numbers with `num`, vectors with `vec`, keys with `hasOwn`, the name of a player with `cleanName()`, a loadout with `cleanLoadout()`, and clamp them.
 - **Events** are what has happened: `emit(e)` on the host → `EVENTS` in `src/game/events.js` on every machine, the host included. State changes in the handler of the event, never beside it, otherwise guests drift away from the host.
 - Parts bring their own handlers and are merged in: `GADGET_EVENTS`, `AREA_EVENTS`, `PING_EVENTS`, `RULE_EVENTS`, `ROLE_EVENTS`, `RULE_REQUESTS`.
 - `init` gives a latecomer the whole match at once. A new piece of state that outlives an event has to be in there, and in `keep` (chapter 4) if the next host needs it.
@@ -157,7 +157,7 @@ Special players are lines in `ROLES` (`src/game/roles.js`): speed, size, gear, t
 
 ### Spawns
 
-`src/game/spawns.js` scores every spawn of the map: away from enemies, out of their sight, not beside the last death, in Domination and Hardpoint not beside a point. A duel needs shorter distances than a full room (`WAY`). If an enemy sees or is close to the best of them, random places of the walkable grid are tried as well. That can take hundreds of rays, so `landing()` does a few places in every step, and the life begins as soon as one is found. `Nav.outlook()` turns the player to where most of the ground is.
+`src/game/spawns.js` scores every spawn of the map: away from enemies, out of their sight, not beside the last death, in Domination and Hardpoint not beside a point. A duel needs shorter distances than a full room (`WAY`). If an enemy sees or is close to the best of them, random places of the walkable grid are tried as well, up to `SPARE`: in a full room on a small map often only one in a hundred is safe. That can take thousands of rays, so `landing()` does a few places in every step, and the life begins as soon as one is found. `Nav.outlook()` turns the player to where most of the ground is.
 
 ### Everything that flies, lies or stands
 
@@ -440,7 +440,8 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Pictures are made, not drawn twice:** icons are paths in `src/ui/icons.js`, medals in `emblems.js`, weapons are rendered at start-up (`silhouettes.js`), maps by the build (`pictures.mjs`).
 - **Everything that comes from a player goes through `esc()`** before it becomes HTML.
 - **Keys** go by their place on the keyboard (`KeyboardEvent.code`) and are shown as printed on it. Texts ask `Keys` for the name, never write a letter into a text.
-- **Settings:** `DEFAULTS` in `src/settings.js`; a saved value of another type falls back to the default. Few on purpose.
+- **Settings:** `DEFAULTS` in `src/settings.js`. `settingsFrom(raw)` makes settings out of anything, wherever it comes from: a value of another type falls back to the default. What has to hear of a change at once is in `TELL` (`src/ui/options.js`), everything else looks the value up. Few on purpose.
+- **Storage:** only `src/storage.js` touches `localStorage` (`kept`) and `sessionStorage` (`tab`). Both may be refused, the game runs without them.
 - `src/ui/report.js` opens an issue on GitHub filled in with version and errors, without names, room codes or paths.
 - No tutorials or hints for beginners. A short word on the screen (`toast`, `news`) only says what has happened.
 

@@ -1,7 +1,7 @@
 // Headline made of splinters. The word is cut into triangles that fly apart when something hits them
 // and spring back into place. Every menu screen reuses the same field, so headings break into one another.
 import { clamp } from '../util.js';
-import { FONT } from './dom.js';
+import { FONT, WHITE } from './dom.js';
 import { LOGO, NAME, SPOKEN } from './logo.js';
 const STIFF = 170,
   DAMP = 15;
@@ -70,7 +70,7 @@ export class Shards {
       x = src.getContext('2d', { willReadFrequently: true });
     src.width = w;
     src.height = h;
-    x.fillStyle = '#f5f6f7';
+    x.fillStyle = WHITE;
     this.word === NAME ? this.logo(x) : this.letters(x);
     // jittered grid, every field split along one of its diagonals
     const step = Math.max(34 * this.d, w / 38),

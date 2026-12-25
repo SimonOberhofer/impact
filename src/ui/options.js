@@ -44,38 +44,37 @@ const ROWS = GROUPS.flatMap(([, ...rows]) => rows),
   PAD = ['padSens', 'rumble'];
 const rowOf = k => ROWS.find(r => r[0] === k);
 
+/** what has to hear of a new value at once; everything else looks it up when it needs it */
+const TELL = {
+  fov({ R, set }) {
+    R.hfov = set.fov;
+    R.setFov(R.zoom); // a paused match does not do it by itself
+  },
+  radar: ({ set }) => document.documentElement.style.setProperty('--radar', set.radar), // what stands beside it makes room
+  vol: ({ sound, set }) => sound.setVol(set.vol),
+  music: ({ sound, set }) => sound.setMusic(set.music),
+  quality: ({ effort }) => effort.chosen(),
+  full: ({ capture, set }) => (set.full ? capture.enter() : capture.leave())
+};
+
 export function buildSettings(menu) {
-  const { set: S, save, sound, R } = menu;
-  const minimap = () => document.documentElement.style.setProperty('--radar', S.radar); // what stands beside it makes room
-  minimap();
-  const fill = e => e.style.setProperty('--v', (e.value - e.min) / (e.max - e.min));
+  const { set: S, save, sound } = menu;
+  TELL.radar(menu);
   $('setl').innerHTML = GROUPS.map(
     ([name, ...rows]) =>
       `<div><h2>${name}</h2>${rows
         .map(([k, label, a, b, step, f]) => {
-          const slider = `<input type="range" data-k="${k}" aria-label="${label}" min="${a}" max="${b}" step="${step}" value="${S[k]}"><output></output>`;
+          const slider = `<input type="range" data-k="${k}" aria-label="${label}" min="${a}" max="${b}" step="${step}"><output></output>`;
           return `<div class="set"${PAD.includes(k) ? ' data-pad' : ''}><span>${label}</span>${f ? slider : `<div data-c="${k}" role="group" aria-label="${label}"></div>`}</div>`;
         })
         .join('')}</div>`
   ).join('');
   for (const e of $('setl').querySelectorAll('input')) {
-    const { k } = e.dataset,
-      f = rowOf(k)[5],
-      show = () => {
-        e.nextElementSibling.textContent = f(S[k]);
-        fill(e);
-      };
-    show();
+    const { k } = e.dataset;
     e.oninput = () => {
       S[k] = +e.value;
-      show();
-      if (k === 'fov') {
-        R.hfov = S.fov;
-        R.setFov(R.zoom); // a paused match does not do it by itself
-      }
-      if (k === 'radar') minimap();
-      if (k === 'vol') sound.setVol(S.vol);
-      if (k === 'music') sound.setMusic(S.music);
+      drawSlider(e, S);
+      TELL[k]?.(menu);
       sound.ui('move');
       save();
     };
@@ -88,22 +87,24 @@ export function buildSettings(menu) {
     S[k] = !rowOf(k)[2] ? v === '1' : typeof was === 'number' ? +v : v;
     if (S[k] === was) return;
     save();
-    drawChoices(menu);
+    drawSettings(menu);
     $('setl').querySelector(`[data-k=${k}][data-v="${v}"]`).focus({ preventScroll: true });
-    if (k === 'quality') menu.effort.chosen();
-    if (k === 'full') S.full ? menu.capture.enter() : menu.capture.leave();
+    TELL[k]?.(menu);
   };
-  drawChoices(menu);
+  drawSettings(menu);
 }
-
-/** runs whenever the settings open, too */
-export function padRows() {
+function drawSlider(e, set) {
+  const { k } = e.dataset;
+  e.value = set[k];
+  e.nextElementSibling.textContent = rowOf(k)[5](set[k]);
+  e.style.setProperty('--v', (e.value - e.min) / (e.max - e.min));
+}
+/** Runs whenever the page opens: a controller may have been plugged in, and the numbers behind the frame rates are only known once the
+ *  monitor has been measured */
+export function drawSettings(menu) {
   const pad = [...(navigator.getGamepads?.() || [])].some(Boolean);
   for (const e of document.querySelectorAll('#setl [data-pad]')) e.hidden = !pad;
-}
-
-/** runs whenever the settings open as well: the numbers behind the frame rates are only known once the monitor has been measured */
-export function drawChoices(menu) {
+  for (const e of document.querySelectorAll('#setl input')) drawSlider(e, menu.set);
   for (const e of document.querySelectorAll('#setl [data-c]')) {
     const k = e.dataset.c,
       list = rowOf(k)[2]?.(menu),

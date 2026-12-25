@@ -10,7 +10,7 @@ import { CATCH } from './projectiles.js';
 import { ranking } from './points.js';
 import { roleOf, shieldOf } from './roles.js';
 import { RULE_REQUESTS } from './rules.js';
-import { COLORS, MODES, Player, SEATS, freeColor, onBody, r2, r3 } from './player.js';
+import { COLORS, MODES, Player, SEATS, cleanName, freeColor, onBody, r2, r3 } from './player.js';
 
 /** seconds the best three stand there after a match and its films */
 const PODIUM_TIME = 12,
@@ -85,7 +85,7 @@ const REQUESTS = {
   },
   /** counts from the next life on, or at once while everybody still waits for the start and on the range */
   load(p, m) {
-    Object.assign(p, cleanLoadout(m));
+    this.emit({ k: 'choice', id: p.id, ...cleanLoadout(m) });
     if (p.alive && this.phase === 'play' && (this.wait || this.practice) && !this.gunGame) this.emit({ k: 'kit', id: p.id, ...this.gear(p) });
   },
   take(p, m) {
@@ -259,12 +259,8 @@ export const Host = {
   },
   /** somebody new: takes the place of a bot if the room is full */
   welcome(id, m) {
-    const name =
-      String(m.name || 'Guest')
-        .replace(/[^\p{L}\p{N} _.\-!?]/gu, '')
-        .trim()
-        .slice(0, 16) || 'Guest';
-    const seat = this.seatOf(m, name);
+    const name = cleanName(m.name) || 'Guest',
+      seat = this.seatOf(m, name);
     if (this.players.size >= SEATS && !this.players.has(seat?.id)) this.evictBot();
     if (seat) {
       Object.assign(seat, cleanLoadout(m));

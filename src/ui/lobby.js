@@ -143,8 +143,9 @@ export class Lobby {
       set.mode = v;
       change = v ? { mode: v, anyMode: false } : { mode: game.drawMode(C.mode), anyMode: true };
     } else {
-      const val = k === 'streaks' ? v === '1' : +v;
-      set[k === 'bots' ? 'roomBots' : k] = val;
+      const own = k === 'bots' ? 'roomBots' : k,
+        val = typeof set[own] === 'boolean' ? v === '1' : +v;
+      set[own] = val;
       change = { [k]: val };
     }
     this.save();

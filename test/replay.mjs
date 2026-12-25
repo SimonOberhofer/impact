@@ -16,7 +16,7 @@ const shot = async n => {
     })
   );
   await p.screenshot({ path: `/tmp/r_${n}.jpg`, type: 'jpeg', quality: 85 });
-  await p.evaluate(() => document.getAnimations().forEach(a => a.finish()));
+  await p.evaluate(() => document.getAnimations().forEach(a => a.effect.getComputedTiming().endTime < Infinity && a.finish()));
 };
 const get = f => p.evaluate(f);
 /** plays until the condition holds; draws the last picture */

@@ -16,6 +16,7 @@ import { Local } from './local.js';
 import { MAPS, RANGE } from './maps/index.js';
 import { LETTERS } from './game/zones.js';
 import { cleanLoadout, kitOf } from './game/loadout.js';
+import { cleanName } from './game/player.js';
 import { POINTS, ranking } from './game/points.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
@@ -84,11 +85,15 @@ async function boot() {
     veil = new Veil(game);
 
   const inMatch = () => game.phase === 'play' || game.phase === 'end',
-    me = () => ({ name: S.name.trim().slice(0, 16) || 'Player', color: S.color, ...cleanLoadout(kitOf(S)) });
+    me = () => ({ name: cleanName(S.name) || 'Player', color: S.color, ...cleanLoadout(kitOf(S)) });
   let chatOpen = false,
     result = null,
     matchPoint = false,
     lastCall = false; // both are announced once per match
+  const fresh = () => {
+    result = null;
+    matchPoint = lastCall = false;
+  };
 
   // ---------- in and out of the running match
   const capture = new Capture({
@@ -242,6 +247,7 @@ async function boot() {
         $('top').hidden = false;
         stage.clear();
         local.reset();
+        fresh();
         menu.show(null);
         $('click').hidden = false;
       } else {
@@ -252,9 +258,7 @@ async function boot() {
     onStart() {
       stage.clear();
       local.reset();
-      hud.shots = hud.hits = 0;
-      result = null;
-      matchPoint = lastCall = false;
+      fresh();
       menu.announce(null);
       $('board').hidden = true;
       $('top').hidden = false;
@@ -480,7 +484,7 @@ async function boot() {
   const panels = (play, score) => {
     const board = play && menu.screen === null && score;
     $('board').classList.toggle('res', !!result);
-    if (board) hud.txt('board', boardHtml(game, net, hud, result), true);
+    if (board) hud.txt('board', boardHtml(game, net, result), true);
     $('board').hidden = !board;
     finish.draw(!!result && play && menu.screen === null && !game.replay.busy, board, result);
   };

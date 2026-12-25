@@ -1,5 +1,6 @@
 // The way into a room and through a change of host: opening, joining by code or link, coming back, taking over.
 import { cleanCode } from './net.js';
+import { tab } from './storage.js';
 import { $ } from './ui/dom.js';
 
 /** a host that fell silent may only have hiccuped: this long (ms) it is looked for before somebody replaces it */
@@ -17,33 +18,22 @@ const ERRORS = {
   nat: 'Room found, but your routers refuse a direct connection. Often helps: a phone hotspot on one side, no VPN, or someone else opens the room.',
   silent: 'The host does not answer. Please try again.'
 };
-const SEAT = 'impact-seat',
+/** notes for this tab only. Without them a reload simply starts on the front page, and joins as somebody new */
+const SEAT = 'impact-seat', // [code, number]
   ROOM = 'impact-room';
 
+/** What stands behind the `?` belongs to whoever opened the page, not to the game: it is not passed on and does not stay. Only the tests name
+ *  their brokers there, see net.js */
+const query = () => (DEV ? location.search : '');
 /** the page somebody plays on, wherever that is. The file on a disk leads to the website (SITE, see build.mjs), or gives the bare code if there is none */
 export const inviteLink = code => {
-  const page = /^https?:/.test(location.protocol) ? location.href.split('#')[0] : SITE;
+  const page = /^https?:/.test(location.protocol) ? location.origin + location.pathname + query() : SITE;
   return page ? page + '#' + code : code;
 };
 const invited = () => {
   const c = cleanCode(location.hash.slice(1));
   return c.length === 6 ? c : '';
 };
-/** notes for this tab only. Without storage a reload simply starts on the front page, and joins as somebody new */
-const note = (key, value) => {
-    try {
-      if (value) sessionStorage.setItem(key, value);
-      else sessionStorage.removeItem(key);
-    } catch {}
-  },
-  noted = key => {
-    try {
-      return sessionStorage.getItem(key) || '';
-    } catch {
-      return '';
-    }
-  };
-
 export class Room {
   /** me: () => what the others learn about this player, config: () => rules of a new room, leave: message => back to the front page */
   constructor({ net, game, menu, lobby, ui, me, leave, set, config }) {
@@ -145,29 +135,29 @@ export class Room {
   /** remembers the place in the room, so that a reload of the page leads back to it. The address bar forgets the code:
       it would be on every stream and screenshot */
   seated() {
-    note(ROOM, this.net.code);
-    note(SEAT, `${this.net.code}:${this.game.myId}`);
+    tab.write(ROOM, this.net.code);
+    tab.write(SEAT, [this.net.code, this.game.myId]);
     this.clearAddress();
   }
   /** no longer in a room; the seat stays known, in case the way leads back */
   away() {
-    note(ROOM, '');
+    tab.write(ROOM, null);
     this.clearAddress();
   }
   seat(code) {
-    const [c, id] = noted(SEAT).split(':');
-    return c === code ? +id : undefined;
+    const [c, id] = tab.read(SEAT) || [];
+    return c === code ? id : undefined;
   }
   clearAddress() {
     try {
-      history.replaceState(null, '', location.pathname + location.search);
+      history.replaceState(null, '', location.pathname + query());
     } catch {
       // some browsers do not allow this for files
     }
   }
   /** the page was reloaded in the middle of a room: back into it */
   reloaded() {
-    const c = noted(ROOM);
+    const c = tab.read(ROOM);
     if (c && performance.getEntriesByType('navigation')[0]?.type === 'reload') this.join(c);
   }
   /** opened through an invite link: straight in, unless this player has no name yet. Returns whether there was one */

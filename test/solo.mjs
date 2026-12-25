@@ -24,8 +24,8 @@ console.log(
       ph: NG.game.phase,
       left: NG.game.left | 0,
       t: NG.local.sup,
-      shots: NG.hud.shots,
-      hits: NG.hud.hits,
+      shots: NG.game.me.shots,
+      hits: NG.game.me.hits,
       picks: NG.game.picks.size,
       pl: [...NG.game.players.values()].map(p => [p.name, p.k, p.d, p.a, p.score])
     }))

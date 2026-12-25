@@ -1,5 +1,5 @@
 // Where a new life begins: out of sight of every enemy, near enough to be back in the fight soon.
-import { V, finish, pick, rnd } from '../util.js';
+import { V, drawn, finish, rnd } from '../util.js';
 
 /** an enemy this near is too near, even behind a wall (metres) */
 const CLOSE = 12,
@@ -13,13 +13,13 @@ const CLOSE = 12,
   /** Domination and Hardpoint: whoever starts a life has to walk to the points. Metres around one that count against a place, how much each of them does,
    *  and how much less around a zone of the own team, which may have somebody close by to defend it */
   ZONE = { near: 24, cost: 2.4, own: 0.45 },
-  /** when every marked place is in danger, so many others are looked at, until some of them are fine */
-  SPARE = 400,
+  /** when every marked place is in danger so many others are looked at, until some of them are fine */
+  SPARE = 1000,
   ENOUGH = 8,
   /** and if none of them is, the best of so many has to do */
-  WORST = 40,
+  WORST = 150,
   /** places that are looked at in one step of the match: on an open map all of them at once cost several pictures */
-  AT_ONCE = 14;
+  AT_ONCE = 24;
 
 export const Spawns = {
   /** what could shoot somebody at p: the nearest enemy, and how many see that place. `eyes` are the enemies and their sentries */
@@ -66,7 +66,7 @@ export const Spawns = {
       const { near, seen, bad } = this.danger(s.p, eyes);
       let c = rnd(4) + Math.min(near, way) - 0.5 * Math.max(0, Math.min(near, 90) - way);
       if (seen) c -= 60 + 12 * seen - near; // all of them bad: at least far away
-      if (near < CLOSE) c -= 7 * (CLOSE - near);
+      if (near < CLOSE) c -= 8 * (CLOSE - near);
       if (this.mode.team && s.team === p.team) c += 14;
       if (others.some(q => q.s.p.distanceTo(s.p) < 1.5)) c -= 200;
       for (const z of this.zones) {
@@ -88,9 +88,9 @@ export const Spawns = {
       // the marked places are all in danger, any open floor may do
       const spare = [],
         poor = [];
-      for (let i = 0; i < SPARE && spare.length < ENOUGH; i++) {
-        const n = pick(this.nav.good),
-          at = V(n.x, n.y + 0.05, n.z);
+      for (const n of drawn(this.nav.good, SPARE)) {
+        if (spare.length >= ENOUGH) break;
+        const at = V(n.x, n.y + 0.05, n.z);
         if (this.world.col.depth(at) || this.world.map.pads.some(q => q.a.distanceTo(at) < 2.5)) continue;
         if (this.fine(at, eyes)) spare.push(rate({ p: at }));
         else if (poor.length < WORST) poor.push(at);
