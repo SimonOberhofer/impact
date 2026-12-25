@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { V, clamp, lerp, rng, smooth } from './util.js';
 
-const MAX = 420,
+const MAX = 640,
   UP = V(0, 1, 0),
   /** seconds in which a fire runs out to its edge, and in which it goes out at the end */
   SPREAD = 0.4,

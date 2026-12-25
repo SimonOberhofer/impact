@@ -46,7 +46,7 @@ export const Replication = {
     };
   },
   sendState() {
-    if (!this.net.role) return;
+    if (this.net.alone) return;
     const t = Math.round(this.now());
     if (!this.isHost) {
       const me = this.me;

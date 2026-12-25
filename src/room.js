@@ -64,22 +64,27 @@ export class Room {
   // ---------- in and out
   /** a new room, or an old one that everybody has left */
   async open(old) {
-    const { net, game, menu, lobby } = this;
+    const { game, menu } = this;
     game.cfg = this.config();
     game.openLobby(this.me());
     menu.show('lobby');
+    if (await this.announce(old)) this.seated();
+  }
+  /** lets friends in from now on, in the lobby or in the middle of a match. Nothing waits for it: without internet the match goes on alone */
+  async announce(old) {
+    const { net, lobby } = this;
     lobby.offline = false;
     const code = net.host(old);
     lobby.draw();
     const c = await code;
-    if (!c || net.code !== c) return;
-    this.seated();
+    if (!c || net.code !== c) return false;
     lobby.draw();
     setTimeout(() => {
       if (net.code !== c || net.sig?.up) return;
       lobby.offline = true;
       lobby.status();
     }, 9000);
+    return true;
   }
   async join(code) {
     const { net, game, menu } = this,

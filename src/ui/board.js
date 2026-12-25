@@ -43,7 +43,7 @@ export function boardHtml(G, net, hud, result) {
   const team = G.teamWin,
     { limit } = G.mode,
     L = ranking(G),
-    C = columns(G, !!net.role),
+    C = columns(G, !net.alone),
     best = result && bestPlayer(G),
     most = team ? Math.max(1, ...L.map(p => p.pts)) : limit;
   const row = p =>

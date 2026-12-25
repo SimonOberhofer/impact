@@ -1,6 +1,6 @@
 // node test/throws.mjs [out.jpg]   everything a hand can throw: what each does, the one that is sent back, smoke, fire and the flash
 import { open, solo, ok, run } from './_page.mjs';
-import { BLAST } from '../src/weapons/data.js';
+import { AREAS, BLAST } from '../src/weapons/data.js';
 const { b, p } = await open({ settings: { mode: 'ffa', bots: 3, map: 'depot', kits: undefined } });
 await solo(p);
 const r = await p.evaluate(() => {
@@ -83,6 +83,12 @@ const r = await p.evaluate(() => {
       blind: A.blindT - G.time,
       picks: [...G.picks.values()].filter(k => k.y === 'dagger').length
     });
+    if (ty === 'fire') {
+      // how far it burns towards us without a gap
+      const [z] = G.areas,
+        way = me.clone().sub(z.p).setY(0).normalize();
+      for (o.wide = 0; G.burns(z.p.clone().addScaledVector(way, o.wide));) o.wide += 0.1;
+    }
     if (ty === 'smoke') {
       step(110);
       o.sees = G.inSight(me.clone().add(eye), foe.clone().add(eye));
@@ -188,6 +194,7 @@ ok(r.sticky.kill?.on, 'the one that sticks to somebody kills');
 ok(r.dagger.kill?.w === 'dagger' && r.dagger.picks === 1, 'the throwing knife kills and lies there to be picked up');
 ok(r.fire.areas === 'fire' && r.fire.kill?.w === 'fire', 'fire on the ground burns whoever stays in it');
 ok(r.fire.flames > 20 && !r.g.flames && !r.out, `and it is there to see (${r.fire.flames} flames)`);
+ok(r.fire.wide > AREAS.fire.r - 0.5, `it burns without a gap out to its edge (${r.fire.wide.toFixed(1)} m)`);
 ok(r.film.on && r.film.flames > 20 && r.film.areas === 1, 'also in the killcam');
 ok(!r.flash.kill && r.flash.blind > 0.5, `the flash blinds for a while (${r.flash.blind.toFixed(1)} s left)`);
 ok(!r.smoke.kill && r.smoke.areas === 'smoke' && !r.smoke.sees, 'nobody sees through the smoke');

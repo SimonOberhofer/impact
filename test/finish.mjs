@@ -10,6 +10,18 @@ const until = async (cond, sec) => {
   }
   return false;
 };
+/** what plays after a moment with the frames of the game itself; the file has no music beside it, so a silent piece stands in */
+const music = async () => {
+  await get(() => {
+    const { ctx, tunes } = NG.sound;
+    tunes.ready.menu ||= ctx.createBuffer(1, ctx.sampleRate * 97, ctx.sampleRate);
+    NG.R.render = () => {}; // drawing in software would keep the page busy for a long time afterwards
+    window.__raf = true;
+    window.__f && requestAnimationFrame(window.__f);
+  });
+  await p.waitForTimeout(500);
+  return get(() => ((window.__raf = false), delete NG.R.render, NG.sound.tunes.now ? NG.sound.tunes.name : null));
+};
 /** a picture of the page as it is, with every animation done */
 const shot = async name => {
   if (!PICS) return;
@@ -142,6 +154,7 @@ await get(() => {
 ok((await finish(9)) === 'end', 'the match ends with a kill');
 await run(p, 0.6);
 await shot('result');
+ok((await music()) === null, 'no music of the menu over the films');
 ok(await until('G.replay.clip?.kind === "final"', 3), 'first the final kill');
 ok(await get(() => /Final Kill/i.test(document.getElementById('cam').textContent)), 'it says so');
 await until('G.replay.t > G.replay.clip.kill - 0.06', 8);
@@ -159,6 +172,7 @@ ok(
   'and stands before the camera'
 );
 await shot('hero');
+ok((await music()) === 'menu', 'and the music begins');
 await until('!G.replay.hero', 3);
 await until('G.replay.t > G.replay.clip.kill - 0.02', 12);
 await run(p, 0.15);
@@ -166,8 +180,9 @@ await shot('best');
 ok(await until('!G.replay.busy', 8), 'the films end');
 ok(await get(() => NG.game.winners.on), 'and there is the podium');
 const start = await get(() => window.built);
+ok((await music()) === 'menu', 'with the music of the menu');
 ok(start < 120, `without a hitch: ${start.toFixed(0)} ms`);
-await run(p, 1.2);
+await run(p, 0.6);
 ok(await get(() => !document.getElementById('finish').hidden && !document.getElementById('finish').classList.contains('in')), 'at first alone');
 ok((await get(() => [...document.querySelectorAll('#plates > div')].filter(d => !d.hidden).length)) === 3, 'three names');
 await shot('podium');
@@ -188,6 +203,7 @@ panel.up.mode = 'ffa'; // so that a kill can end that one too
 ok(await until('G.phase === "play"', left + 1), 'the next match starts');
 ok(await get(up => NG.world.def.id === up.map && NG.game.cfg.mode === up.mode, panel.up), 'the one that was announced');
 ok(await get(() => !NG.game.winners.on && NG.game.players.size > 1), 'the podium is gone');
+ok((await music()) === null, 'and its music too');
 ok((await get(() => kinds.join())) === 'final,best', 'nothing was shown twice');
 ok((await get(() => heard.filter(n => n === 'slowdown').length)) === 2, 'each film slows down with a sound');
 ok((await get(() => heard.filter(n => n === 'plate').length)) === panel.awards, 'every award locks in place with one');

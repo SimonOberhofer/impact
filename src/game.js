@@ -267,7 +267,7 @@ export class Game {
       this.pingT = 1;
       this.net.ping();
       if (this.isHost && this.net.links.size) this.net.all(this.keep());
-      if (this.isHost && this.net.role && this.phase === 'play') this.scores(); // keeps the pings on the scoreboard fresh
+      if (this.isHost && !this.net.alone && this.phase === 'play') this.scores(); // keeps the pings on the scoreboard fresh
     }
   }
   /** something falls into the water at p; k: how big it is, see fx.splash */
