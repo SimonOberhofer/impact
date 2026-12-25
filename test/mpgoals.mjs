@@ -37,7 +37,7 @@ if (part('bomb')) {
   await until(C, () => NG.game.ms?.atk === NG.game.me.team && NG.game.me.alive && !NG.game.wait);
   await C.evaluate(() => {
     NG.local.mv.reset(NG.game.zones[0].p.clone(), 0);
-    NG.input.k.add('KeyF');
+    NG.input.k.add('KeyG');
   });
   const busy = await until(H, i => NG.game.ms.who === i, id);
   const set = await until(C, () => NG.game.ms.ph === 'set', null, 9000);

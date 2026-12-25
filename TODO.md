@@ -55,7 +55,7 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 **Mit Freunden ausprobieren (nur mit Bots und Skripten geprüft)**
 
 - **Balance der neuen Sachen:** Bei Bots gewinnen die Überlebenden in Infection etwa 2 von 7 Runden. Stellschrauben sind `speed` und `tough` in `ROLES`, beim Colossus `tough` und `prize`.
-- **Zurückwerfen:** Taste F innerhalb von knapp drei Metern (`CATCH`), alles mit `back: true` in `BLAST`, also Splitter-, Blend- und Rauchgranaten. Zu leicht oder zu schwer?
+- **Zurückwerfen:** Taste G innerhalb von knapp drei Metern (`CATCH`), alles mit `back: true` in `BLAST`, also Splitter-, Blend- und Rauchgranaten. Zu leicht oder zu schwer?
 - **Bomb Squad:** 3,5 s legen, 5 s entschärfen, 35 s bis zur Explosion (oben in `src/game/rules/bomb.js`).
 - **Leistung:** In Software gemessen kostet Rauch 1 %, mitten im Rauch 11 %, Feuer nichts Messbares.
 
@@ -227,8 +227,8 @@ Das Wichtigste zuerst.
   - [x] Explosionen, Raketen und die Signalfackel haben dasselbe neue Feuer, Feuerbälle werden zu Rauch
   - [x] Feuer und Rauch sind jetzt auch in der Killcam zu sehen
 - [x] Tastenbelegung nach dem Vorbild von Call of Duty (25.12.2026)
-  - [x] Tödliche Granate auf E, taktische auf Q, Benutzen und Zurückwerfen auf F, Streaks auf 3, 4 und 5
-  - [x] Dafür Messer auf G und schwere Waffe auf 6
+  - [x] Tödliche Granate auf E, taktische auf Q, Streaks auf 3, 4 und 5
+  - [x] Messer bleibt auf F, Zurückwerfen und Bombe legen auf G, schwere Waffe auf 6
   - [x] Selbst gewählte Tasten bleiben, alles andere zieht um, und keine Aktion verliert dabei ihre Taste
 - [x] Paket 8: das ganze Spiel geprüft und aufgeräumt (25.12.2026)
   - [x] Sounds von Molotow, Feuer, Rauch und Blendgranate waren in der Live-Version kaputt

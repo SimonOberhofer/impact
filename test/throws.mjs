@@ -120,7 +120,7 @@ const r = await p.evaluate(() => {
   L.pitch = -0.3;
   A.hp = 60;
   A.sh = 0;
-  NG.input.edge.add('KeyF');
+  NG.input.edge.add('KeyG');
   step(1);
   out.caught = L.catch;
   step(150);
