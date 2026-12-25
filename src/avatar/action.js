@@ -1,11 +1,13 @@
 // Weapon animations seen from outside. They are the same clips as in the first person: the hands follow the weapon,
 // magazines leave it and come back, pumps and bolts move.
 import * as THREE from 'three';
-import { THROW, clipOf, clipTime, gripAt, heldAt, inHand, track, Z } from '../weapons/clips.js';
+import { POCKET, PUT, THROW, clipOf, clipTime, gripAt, heldAt, inHand, reached, track, Z } from '../weapons/clips.js';
 import { carry } from '../weapons/carry.js';
 import { cues } from '../weapons/cues.js';
 import { trackFingers, trackHand } from '../weapons/hands.js';
-import { V, damp, ease } from '../util.js';
+import { FEEL } from '../weapons/feel.js';
+import { V, ease } from '../util.js';
+import { Follow } from '../motion.js';
 
 const D = Math.PI / 180,
   at = V(),
@@ -35,7 +37,9 @@ const /** a small turn of the chest towards what the hand does */
  * What takes the whole arm has a path of its own: [t, x, y, z] from the base of the chest. The first and the last place are left
  * to the weapon. way: where the arm and the thumb point, without it along the arm with the thumb up
  */
-const PLAIN = { look: 0.24, turn: CALM };
+const PLAIN = { look: 0.24, turn: CALM },
+  /** something else came up: what the hand still holds goes back to the belt */
+  STASH = { cam: [[0, ...POCKET]], back: 1 };
 const ARM = {
   ammo: {
     bend: [
@@ -134,8 +138,8 @@ const ARM = {
     turn: [
       [0, 0],
       [0.18, 0.35],
-      [0.42, -0.55],
-      [0.6, -0.45],
+      [0.42, -0.48],
+      [0.6, -0.42],
       [1, 0]
     ]
   },
@@ -151,8 +155,8 @@ const ARM = {
     turn: [
       [0, 0],
       [0.18, 0.45],
-      [0.42, -0.6],
-      [0.6, -0.75],
+      [0.42, -0.48],
+      [0.6, -0.52],
       [1, 0]
     ]
   },
@@ -189,47 +193,49 @@ const ARM = {
     ],
     held: ['t1', 0.2, 2]
   },
+  // the whole body throws: the hips turn first, then the chest, then the arm, and it swings through to the other side
   throw: {
     bend: [
       [0, 0.06],
-      [0.12, 0.12],
-      [0.3, -0.18],
+      [0.12, 0.14],
+      [0.32, -0.26],
+      [0.5, -0.22],
       [1, 0]
     ],
-    dur: 0.56,
+    dur: 0.62,
     path: [
       [0, -0.36, 0.64, 0.08],
-      [0.12, -0.36, 0.68, 0.12],
-      [0.27, -0.12, 0.68, -0.48, 'i'],
-      [0.48, -0.04, 0.26, -0.52, 'o'],
-      [0.68, -0.05, 0.22, -0.48],
+      [0.11, -0.38, 0.7, 0.14],
+      [0.25, -0.12, 0.7, -0.48, 'i'],
+      [0.42, 0.06, 0.2, -0.46, 'o'],
+      [0.6, 0.06, 0.04, -0.34],
       [1, -0.1, 0.2, -0.35]
     ],
     turn: [
       [0, 0.5],
-      [0.12, 0.55],
-      [0.3, -0.45],
-      [0.58, -0.4],
+      [0.11, 0.6],
+      [0.28, -0.46],
+      [0.55, -0.46],
       [1, 0]
     ],
-    held: ['t1', 0, THROW.release / 0.56]
+    held: ['t1', 0, THROW.release / 0.62]
   },
   super: {
     bend: [
       [0, 0],
-      [0.4, 0.14],
-      [0.53, -0.2],
-      [0.66, -0.2],
+      [0.4, 0.16],
+      [0.53, -0.45],
+      [0.66, -0.4],
       [1, 0]
     ],
     path: [
-      [0, -0.2, 0.2, -0.3],
-      [0.16, -0.24, 0.88, -0.12, 'o'],
-      [0.36, -0.24, 0.92, -0.1],
-      [0.42, -0.24, 0.92, 0.04, 'o'],
-      [0.53, -0.1, -0.05, -0.42, 'i'],
-      [0.64, -0.1, 0.02, -0.44, 'o'],
-      [0.76, -0.1, 0.0, -0.42],
+      [0, -0.3, -0.05, -0.2],
+      [0.18, -0.26, 0.8, -0.18, 'o'],
+      [0.36, -0.24, 0.86, -0.1],
+      [0.43, -0.24, 0.84, 0.0, 'o'],
+      [0.53, -0.22, 0.0, -0.52, 'i'],
+      [0.64, -0.24, 0.06, -0.5, 'o'],
+      [0.76, -0.24, 0.04, -0.48],
       [1, -0.1, 0.2, -0.35]
     ],
     turn: [
@@ -238,8 +244,9 @@ const ARM = {
       [0.55, -0.2],
       [1, 0]
     ],
-    held: ['slam', 0.05, 0.52],
-    way: [null, [1, 0, 0]]
+    held: ['slam', 0.05, 0.54],
+    // the handle leans towards the head, or the wrist could not follow over the shoulder
+    way: [null, [0.4, 1, 0]]
   },
   boost: {
     bend: [
@@ -283,6 +290,8 @@ export class Action {
       p: V(),
       q: new THREE.Quaternion(),
       own: false,
+      on: false, // is the hand away from the weapon? k follows it softly, for the elbow and the fingers
+      cut: false, // from this picture on it goes by something else
       k: 0,
       turn: 0,
       held: '',
@@ -295,7 +304,10 @@ export class Action {
       one: 0
     };
     this.work = 0;
-    this.left = [...Z]; // what an ended clip leaves behind, on its way to nothing
+    // the clips say where things go, these give them their weight, see motion.js
+    this.heft = new Follow(6, 4.5, 0.6);
+    this.reach = new Follow(3, 5.5, 0.62);
+    this.body = new Follow(3, 3.6, 0.72); // turn, bend and look: the trunk swings on after the arm
     this.stop();
   }
   stop() {
@@ -313,16 +325,24 @@ export class Action {
   }
   /** the hands are done: whatever has not finished by now is broken off */
   release() {
-    if (this.free?.stay) this.free = null;
+    if (this.free) this.putBy();
     if (this.main && this.main.name !== 'draw' && this.main.t < this.main.dur * 0.8) this.main = null;
   }
   get busy() {
     return !!this.main;
   }
+  /** a clip that is broken off before its end: the thing in the hand does not vanish, it is put away */
+  putBy() {
+    const { arm, free: f } = this;
+    if (!f || f.c === STASH || (!f.stay && f.t > f.dur * 0.75)) return;
+    this.free = arm.held ? { ...PLAIN, c: STASH, held: [arm.held, 0, 2], dur: PUT, t: 0, on: true, ev: [], ei: 0 } : null;
+  }
   play(id, name) {
+    this.heft.tune(2.7 + 0.42 * FEEL[id].push[0], 0.58);
     if (name === 'melee') name = ['melee', 'melee2', 'melee3'][(this.punches = (this.punches || 0) + 1) % 3];
-    if (this.free?.stay) this.free = null;
-    const free = clipOf(id, name);
+    const free = clipOf(id, name),
+      on = this.free?.c?.next === name; // the second half of what it is doing
+    if (!on && name !== 'fire') this.putBy();
     if (ARM[name] || free?.cam) {
       this.free = {
         dur: clipTime(id, name),
@@ -332,6 +352,7 @@ export class Action {
         ...(ARM[name] || PLAIN),
         ...this.begin(id, free, ARM[name]?.dur || clipTime(id, name)),
         one: !name.startsWith('melee'),
+        on,
         t: 0
       };
       if (!name.startsWith('melee')) this.main = null;
@@ -347,9 +368,7 @@ export class Action {
   /** moves the parts of the weapon m (with its anchors in m.a) and works out where the hands belong */
   step(dt, m, pitch = 0) {
     const g = this.gun,
-      P = m.parts,
-      was = [...g],
-      { left } = this;
+      P = m.parts;
     g.fill(0);
     if (this.dirty) {
       for (const n in P) {
@@ -400,9 +419,9 @@ export class Action {
       if (r.t >= r.dur + (key === 'main' && r.name !== 'draw' ? 0.1 : 0)) this[key] = null;
     }
     // one clip breaks into another: the weapon takes the difference along and loses it bit by bit instead of jumping
-    const cut = this.last !== this.main;
-    for (let i = 0; i < 6; i++) g[i] += left[i] = cut ? was[i] - g[i] : damp(left[i], 0, 12, dt);
+    if (this.last !== this.main) this.heft.cut([0, 0, 0, 1, 1, 1]);
     this.last = this.main;
+    this.heft.step(g, dt).forEach((v, i) => (g[i] = v));
     ease(this, 'work', this.main && WORK.has(this.main.name) ? 1 : 0, 11, dt);
     this.stepArm(dt, pitch);
   }
@@ -412,40 +431,43 @@ export class Action {
       f = this.free;
     a.held = '';
     ease(a, 'one', f?.one && (f.stay || f.t < f.dur * 0.75) ? 1 : 0, 10, dt);
+    const swing = (turn, bend, look) => ([a.turn, a.bend, a.look] = this.body.step([turn, bend, look], dt));
+    a.cut = this.lately !== f;
+    this.lately = f;
     if (!f) {
+      a.on = false;
       ease(a, 'k', 0, 14, dt);
-      a.turn = damp(a.turn, 0, 14, dt);
-      a.bend = damp(a.bend, 0, 10, dt);
-      a.look = damp(a.look, 0, 10, dt);
-      return;
+      return swing(0, 0, 0);
     }
-    const t = f.stay ? Math.min(1, (f.t += dt) / f.dur) : (f.t += dt) / f.dur;
+    const t = f.stay ? Math.min(1, (f.t += dt) / f.dur) : (f.t += dt) / f.dur,
+      on = f.stay || t < (f.path ? 0.8 : (f.c?.back ?? 0.8));
     this.hear(f);
-    if (t >= 1 && !f.stay) return void (this.free = null);
-    // a second punch starts where the first one is
-    const k = a.k < 0.05 ? 1 : 1 - Math.exp(-45 * dt);
+    a.cut ||= on !== a.on;
+    if (t >= 1 && !f.stay) this.free = null;
     a.own = !f.path;
+    const from = f.on ? t : reached(t, f.dur);
     if (f.path) {
       track(
         f.path.map(([k, x, y, z, e]) => [k, x, y, z, 0, 0, 0, e]),
-        t,
+        f.held ? from : t,
         o
       );
-      a.p.lerp(at.set(o[0], o[1], o[2]), k);
+      at.set(o[0], o[1], o[2]);
     } else {
-      track(f.c.cam, t, o);
+      track(f.c.cam, f.held ? from : t, o);
       this.before(o, inHand(gripAt(f.held, t), this.kit), Math.max(LOW, pitch - (f.look || 0)), f.far || 1);
-      a.p.lerp(at, k);
-      a.q.slerp(turn, k);
+      a.q.slerp(turn, !a.on || a.cut ? 1 : 1 - Math.exp(-30 * dt));
     }
+    const to = [at.x, at.y, at.z];
+    if (a.cut) this.reach.set(to); // the way there is up to the blend of the avatar
+    a.on = on;
+    a.p.fromArray(this.reach.step(to, dt));
     [a.tap, a.spot] = f.c?.tap ? track(f.c.tap, t, o) : [0, 0];
-    a.turn = damp(a.turn, track(wide(f.turn), t, o)[0], 45, dt);
-    a.bend = damp(a.bend, f.bend ? track(wide(f.bend), t, o)[0] : 0, 20, dt);
-    a.look = damp(a.look, f.look && t < 0.75 ? f.look : 0, 12, dt);
-    a.held = inHand(heldAt(f.held, t), this.kit);
+    swing(track(wide(f.turn), t, o)[0], f.bend ? track(wide(f.bend), t, o)[0] : 0, f.look && t < 0.75 ? f.look : 0);
+    a.held = on && (f.on || t * f.dur > 0.16) ? inHand(heldAt(f.held, t), this.kit) : '';
     a.way = f.way;
     a.fist = !!f.c?.fist;
-    ease(a, 'k', t < Math.min(f.c?.back || 0.8, 0.84) || f.stay ? 1 : 0, 26, dt);
+    ease(a, 'k', on ? 1 : 0, 26, dt);
   }
   /** from in front of the eyes to the chest: `at` and `turn` of the hand for a key of the first person. far: for a longer arm */
   before([x, y, z, ...r], grip, pitch, far) {

@@ -110,6 +110,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/grass.mjs              # no grass comes up through paths, slabs and the like
     node test/botaim.mjs             # bots aim and use sights by the numbers of a weapon, also of ones that do not exist yet
     node test/menu.mjs               # silence in the background, the link to report a bug, the settings, the glow of players
+    node test/motion.mjs             # nothing jumps, freezes or pops up, in every clip and when it is broken off, first person and soldier
     node test/carry.mjs              # the hand has got hold of everything it can hold; `out.jpg [thing ...]` draws a sheet from all sides
     node test/avatar.mjs             # weapons in both hands and no joint too far in every pose and clip; `out.jpg aim ak` draws a sheet of pictures, `out.jpg calls m4` one of all streaks and throws
     node test/scope.mjs              # shooting through a scope, also from behind low cover

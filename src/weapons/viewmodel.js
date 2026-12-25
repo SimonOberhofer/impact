@@ -8,13 +8,14 @@ import { CARRY, carry, putIn, thumbOn } from './carry.js';
 import { WEAPONS, FLASHCOL, HEAVY } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
-import { clipOf, clipTime, gripAt, heldAt, inHand, touches, track, Z } from './clips.js';
+import { POCKET, PUT, REACH, clipOf, clipTime, gripAt, heldAt, inHand, reached, touches, track, Z } from './clips.js';
 import { cues } from './cues.js';
 import { paint } from './screens.js';
 import { prop } from './props.js';
 import { elbowOf, hingeOf, jointOf, relax, swing } from '../rig.js';
 import { FORE, UPPER } from '../avatar/skeleton.js';
 import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';
+import { Blend, Follow, sway } from '../motion.js';
 
 const D = Math.PI / 180,
   E = new THREE.Euler(0, 0, 0, 'YXZ'),
@@ -30,6 +31,8 @@ const D = Math.PI / 180,
     knife: { at: [0.0, -0.02, 0.05, 0, 12, 14], one: true }
   },
   PUNCHES = ['melee', 'melee2', 'melee3'],
+  /** which of the six numbers of a track are degrees */
+  TURNS = [0, 0, 0, 1, 1, 1],
   /** the left shoulder below the eyes, and the chest the arm stays out of */
   SHOULDER = V(-0.2, -0.21, 0.06),
   CHEST = { p: V(0, -0.52, 0.1), q: new THREE.Quaternion() };
@@ -116,17 +119,27 @@ export class ViewModel {
     this.root.add(this.glare);
     this.sPos = new Spring3(5.2, 0.42); // recoil position, recoil rotation, look sway, movement
     this.sRot = new Spring3(4.6, 0.38);
-    this.sway = new Spring3(3.4, 0.62);
-    this.mv = new Spring3(3, 0.7);
+    this.sway = new Spring3(3.2, 0.5);
+    this.mv = new Spring3(2.8, 0.48);
+    // the clips say where weapon and hands go, these give them their weight, see motion.js
+    this.heft = new Follow(6);
+    this.lift = new Follow(6, 5, 0.62); // what the free hand holds
+    this.lifted = false;
+    this.wrist = new Follow(3, 3.4, 0.5); // it trails behind the way it is moved
+    this.recoil = new Follow(3, 4, 0.6); // the weapon answers to the free hand
+    this.goL = new Blend();
+    this.goR = new Blend();
+    this.apart = 0; // how far the free hand is away from the weapon
+    this.ease = new THREE.Quaternion();
+    this.stash = null; // what it still has to put away, because something else came up
+    this.shown = '';
     this.phase = this.sprint = this.slide = this.bobA = this.pump = this.punch = this.freeze = 0;
     // the weapon that is being put away while the next one is on its way up
     this.old = new THREE.Group();
     this.root.add(this.old);
     this.main = null;
     this.fireC = null;
-    this.xf = this.t = this.heat = this.fumes = this.over = this.flashT = this.flP = 0;
-    this.gOff = [...Z];
-    this.gPrev = [...Z];
+    this.t = this.heat = this.fumes = this.over = this.flashT = this.flP = 0;
     this.onEvent = () => {};
     const brass = caseMat();
     this.cases = Array.from({ length: CASES }, () => {
@@ -191,6 +204,8 @@ export class ViewModel {
     this.feel = FEEL[id];
     this.sPos.tune(...this.feel.push);
     this.sRot.tune(...this.feel.flip);
+    // the same numbers as its recoil: what swings slowly there is also slow to be moved about
+    this.heft.tune(2.7 + 0.42 * this.feel.push[0], 0.58);
     if (this.feel.flash) {
       const { front, side } = flashOf(this.feel.flash);
       this.fm.map = front;
@@ -200,13 +215,20 @@ export class ViewModel {
     this.fumes = 0;
     this.drumA = this.drumT = 0;
     this.rest();
-    if (quiet) return;
+    if (quiet) {
+      this.stash = null;
+      this.heft.set(Z);
+      this.goL.reset();
+      this.goR.reset();
+      return;
+    }
     this.play('draw');
-    this.xf = 0; // it comes from below, not from where the old one was
+    this.heft.set(this.main.c.gun[0].slice(1, 7)); // it comes from below, not from where the old one was
   }
   /** the old weapon is out of sight */
   stowed() {
     if (!this.out) return;
+    this.cut();
     this.out.m.group.visible = false;
     this.gun.add(this.out.m.group);
     this.out = null;
@@ -233,9 +255,15 @@ export class ViewModel {
   play(name, pace = 1, then) {
     const key = name === 'melee' ? PUNCHES[this.punch++ % PUNCHES.length] : name,
       c = clipOf(this.id, key);
-    this.snap();
-    this.main = { ...this.start(c, clipTime(this.id, key) * pace), name, pace, then };
-    this.xd = c.cam ? 0.09 : 0.13;
+    const on = this.main?.c.next === name; // the second half of what it is doing, with the same thing in the hand
+    if (!on) this.putBy();
+    this.cut(c.fist ? 34 : 24);
+    if (c.hold && !on) this.goL.cut(32, 480); // a quick grab, so that it is below the picture before the clip lifts what it got
+    this.main = { ...this.start(c, clipTime(this.id, key) * pace), name, pace, then, on };
+  }
+  /** something else comes up while the free hand holds a thing: it goes back where it came from, and does not vanish */
+  putBy() {
+    if (this.shown && !this.stash) this.stash = { id: this.shown, t: 0 };
   }
   /** a clip from its beginning, with everything that is heard and done in it */
   start(c, dur) {
@@ -250,15 +278,16 @@ export class ViewModel {
   }
   stop() {
     if (!this.main) return;
-    this.snap();
+    this.putBy();
+    this.cut();
     this.main = null;
   }
-  /** remember the current pose so the next clip blends out of it */
-  snap() {
-    this.gPrev = [...this.gOff];
-    this.pP = this.hl.position.clone();
-    this.pQ = this.hl.quaternion.clone();
-    this.xf = 1;
+  /** from the next picture on everything goes by something else: it starts from where it is and how it moves now */
+  cut(rate) {
+    this.heft.cut(TURNS);
+    this.lifted = false;
+    this.goL.cut(rate);
+    this.goR.cut(rate);
   }
   /** how bright white smoke looks where the weapon is held: about 1 in the sun, less than half of it in the shade */
   get lit() {
@@ -401,9 +430,13 @@ export class ViewModel {
       if (c.lh) pose.lh = [c.lh, t];
       if (c.rh) pose.rh = [c.rh, t];
       if (c.cam) {
-        pose.cam = track(c.cam, t, [...Z]);
+        // the hand is gone from the weapon until `back`; first it has to get to where the clip begins
+        if (t < (c.back ?? 2)) pose.cam = track(c.cam, c.hold && !r.on ? reached(t, r.dur) : t, [...Z]);
+        else if (!r.home) {
+          r.home = true;
+          this.goL.cut(17);
+        }
         pose.fist = !!c.fist;
-        pose.away = c.back ? 1 - smooth((t - c.back) / (1 - c.back)) : 1;
         pose.hold = inHand(heldAt(c.hold, t), this.kit);
         pose.grip = inHand(gripAt(c.hold, t), this.kit);
         if (c.tap) pose.tap = track(c.tap, t, [...Z]).slice(0, 2);
@@ -416,15 +449,11 @@ export class ViewModel {
       const r = this[k];
       this[k] = null;
       if (k !== 'main') continue;
-      this.snap();
+      this.cut();
       r.then?.();
       if (r.then && this.main) this.main.t = r.t - r.dur; // clips in a row do not lose time to the frame rate
       if (!this.main) this.onEvent('done:' + r.name);
     }
-    this.xf = Math.max(0, this.xf - dt / (this.xd || 0.13));
-    pose.blend = smooth(this.xf);
-    this.gOff = add;
-    if (pose.blend > 0 && !(Math.abs(this.gPrev[3]) > 180)) for (let i = 0; i < 6; i++) add[i] = lerp(add[i], this.gPrev[i], pose.blend);
     return pose;
   }
   // ---------- frame
@@ -439,6 +468,7 @@ export class ViewModel {
       m.parts.drum.rotation.z += this.drumA * D;
     }
     if (m.parts.trigger) m.parts.trigger.rotation.x += (s.trigger ? 14 : 0) * D;
+    this.weigh(dt, pose);
     this.placeGun(dt, s, pose);
     this.putAway(dt);
     this.placeHands(s, pose);
@@ -447,6 +477,37 @@ export class ViewModel {
     this.updateLight(dt, s);
     this.updateDebris(dt, s.hidden);
     this.root.visible = !s.hidden;
+  }
+  /** the clips are where things should be; here they get their weight, and one of them answers to the other */
+  weigh(dt, pose) {
+    if (this.stash) {
+      // down with it first, then the hand is free for whatever comes next
+      this.stash.t += dt;
+      if (this.stash.t < PUT) Object.assign(pose, { cam: [...POCKET], hold: this.stash.id, grip: this.stash.id, fist: false, tap: [0, 0] });
+      else {
+        this.stash = null;
+        this.lifted = false;
+        this.goL.cut();
+      }
+    }
+    if (pose.cam) {
+      const c = pose.cam,
+        L = this.lift;
+      if (!this.lifted) L.set(c); // the way from one thing to the next is up to the blend, see placeHands()
+      this.lifted = true;
+      const x = L.step(c, dt),
+        v = L.v,
+        // whatever hangs behind the wrist comes last: up with the hand means the thing still points down
+        w = this.wrist.step([clamp(v[1] * -11, -16, 16), clamp(v[0] * 9, -14, 14), clamp(v[0] * -13, -18, 18)], dt);
+      pose.cam = x.map((n, i) => n + (i > 2 ? w[i - 3] : 0));
+      this.recoil.step([v[0] * -0.02, v[1] * -0.022, v[2] * -0.016], dt);
+    } else {
+      this.lifted = false;
+      this.wrist.step([0, 0, 0], dt);
+      this.recoil.step([0, 0, 0], dt);
+    }
+    pose.add = [...this.heft.step(pose.add, dt)];
+    this.recoil.x.forEach((v, i) => (pose.add[i] += v));
   }
   /** hip pose, sight pose and everything that moves the weapon in between */
   placeGun(dt, s, pose) {
@@ -478,11 +539,19 @@ export class ViewModel {
       bobX = Math.sin(ph) * 0.0062 * ba,
       bobY = -Math.abs(Math.cos(ph)) * 0.0082 * ba + 0.003 * ba,
       bobR = Math.sin(ph) * 1.1 * ba,
-      breathe = Math.sin(this.t * 1.3),
-      drift = Math.sin(this.t * 0.85 + 1),
+      breathe = Math.sin(this.t * 1.5) * 0.8 + sway(this.t, 3) * 0.4,
+      drift = sway(this.t, 1),
       arc = Math.sin(at * Math.PI),
       ch = s.charge || 0;
-    this.bob = [bobX, bobY + breathe * 0.0016]; // the free hand joins in
+    // the free hand hangs on the same body, and what it holds is never quite still
+    this.bob = [
+      bobX + this.mv.x.x + drift * 0.0022 - this.sway.y.x * 0.0011,
+      bobY + this.mv.y.x + breathe * 0.0024 - this.sway.x.x * 0.0011,
+      this.mv.z.x,
+      this.sway.x.x * -0.8 + this.mv.y.x * -90 + sway(this.t, 5) * 0.9 + Math.cos(ph * 2) * 0.8 * ba,
+      this.sway.y.x * 0.8 + sway(this.t, 7) * 1.1,
+      this.sway.z.x * 0.8 + bobR * -1.4 + sway(this.t, 9) * 0.8
+    ];
     let x = lerp(m.hip[0], -m.sight.x, at),
       y = lerp(m.hip[1], -m.sight.y, at) - arc * 0.012,
       z = lerp(m.hip[2], -m.ads, at),
@@ -505,12 +574,12 @@ export class ViewModel {
     ry += R[4] * S + drag * 4.5 + 8 * sl;
     rz += R[5] * S + late * 4.5 - 26 * sl;
     // layers
-    x += add[0] + bobX + this.mv.x.x + this.sPos.x.x + drift * 0.0009 * A;
-    y += add[1] + bobY + this.mv.y.x + this.sPos.y.x + breathe * 0.0016 * (A * 0.85 + 0.03);
+    x += add[0] + bobX + this.mv.x.x + this.sPos.x.x + drift * 0.0021 * A;
+    y += add[1] + bobY + this.mv.y.x + this.sPos.y.x + breathe * 0.0022 * (A * 0.85 + 0.02);
     z += add[2] + this.mv.z.x + this.sPos.z.x;
-    rx += add[3] + Math.cos(ph * 2) * 0.55 * ba + this.sRot.x.x - this.sway.x.x + this.mv.y.x * -110 * (0.2 + 0.8 * A) + breathe * 0.18 * A;
-    ry += add[4] + bobR * 0.8 + this.sRot.y.x + this.sway.y.x;
-    rz += add[5] + bobR * -1.2 + this.sRot.z.x + this.sway.z.x;
+    rx += add[3] + Math.cos(ph * 2) * 0.55 * ba + this.sRot.x.x - this.sway.x.x + this.mv.y.x * -110 * (0.2 + 0.8 * A) + breathe * 0.32 * A;
+    ry += add[4] + bobR * 0.8 + this.sRot.y.x + this.sway.y.x + sway(this.t, 2) * 0.3 * A;
+    rz += add[5] + bobR * -1.2 + this.sRot.z.x + this.sway.z.x + sway(this.t, 4) * 0.45 * A;
     if (ch > 0) {
       const q = ch * ch;
       x += rnd(-1, 1) * 0.0012 * q;
@@ -567,12 +636,14 @@ export class ViewModel {
     }
     if (cam) {
       this.bob.forEach((v, i) => (cam[i] += v));
-      this.freeHand(left, cam, pose.away, pose.grip);
+      this.freeHand(left, cam, 1, pose.grip);
     }
-    if (pose.blend > 0 && this.pP && !this.out) {
-      left.position.lerp(this.pP, pose.blend);
-      left.quaternion.slerp(this.pQ, pose.blend);
-    }
+    this.goL.step(left.position, left.quaternion, s.dt);
+    this.goR.step(this.hr.position, this.hr.quaternion, s.dt);
+    this.apart = damp(this.apart, cam ? 1 : 0, cam ? 20 : 14, s.dt);
+    // a thing comes into view with the hand from below, not on its way there
+    if (pose.hold !== this.shown && pose.hold && !this.main?.on && this.goL.off > 0.12) pose.hold = '';
+    this.shown = pose.hold;
     if (this.pump > 0.01) {
       // running with one hand: the other one swings below the picture, where it does not get in the way
       const out = smooth(this.pump);
@@ -582,7 +653,7 @@ export class ViewModel {
     // a hand that swings about takes its elbow along
     const swing = this.m.guard ? 0.5 : 0;
     aimArm(this.hr, V(0.3 - 0.1 * at + (this.gun.position.x - this.m.hip[0]) * swing, -0.4 + (this.gun.position.y - this.m.hip[1]) * swing, 0.14));
-    aimArm(left, this.freeArm(left, V(...elbow), cam ? pose.away : 0, s.dt));
+    aimArm(left, this.freeArm(left, V(...elbow), this.apart, s.dt));
     const down = V(0, -1, 0).applyQuaternion(this.root.quaternion.clone().invert());
     for (const id in CARRY) {
       const m = this.held[id];
@@ -600,6 +671,7 @@ export class ViewModel {
   freeArm(h, elbow, k, dt) {
     if (k < 0.01) {
       this.elbow = null;
+      this.ease.identity();
       return elbow;
     }
     const goal = wristAt(-1, h.position, h.quaternion),
@@ -610,11 +682,11 @@ export class ViewModel {
     const at = jointOf(root, goal, this.elbow, UPPER, FORE),
       fore = goal.clone().sub(at).normalize(),
       q = h.quaternion.clone();
-    if (relax(-1, fore, hingeOf(this.elbow, root, goal), q)) {
-      // it turns around the wrist
-      h.quaternion.slerp(q, k);
-      h.position.sub(wristAt(-1, h.position, h.quaternion).sub(goal));
-    }
+    relax(-1, fore, hingeOf(this.elbow, root, goal), q);
+    // the joints ask for this turn; they get it bit by bit, or a hand that comes past the end of a joint would snap round
+    this.ease.slerp(q.multiply(h.quaternion.clone().invert()), 1 - Math.exp(-22 * dt));
+    h.quaternion.premultiply(q.identity().slerp(this.ease, k));
+    h.position.sub(wristAt(-1, h.position, h.quaternion).sub(goal)); // it turns around the wrist
     return at.lerp(elbow, 1 - smooth(k));
   }
   /** what the hand holds throws its light on it */
@@ -654,7 +726,7 @@ export class ViewModel {
     if (pose.cam) {
       const it = pose.hold ? carry(pose.hold) : null,
         P = it ? it.pose : pose.fist ? POSES.fist : POSES.open,
-        k = smooth(pose.away * 1.6 - 0.3);
+        k = smooth(this.apart * 1.6 - 0.3);
       L = L.map((v, i) => lerp(v, P[i], k));
       if (it?.above) thumbOn(it, ...pose.tap).forEach((v, i) => (L[16 + i] = lerp(L[16 + i], v, k)));
     }

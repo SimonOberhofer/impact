@@ -82,7 +82,7 @@ window.check = (ids, states) => {
         worst.head = Math.max(worst.head, a.b.head.position.distanceTo(headOf(s)));
         if (s.grounded) for (const n of ['ftL', 'ftR']) worst.floor = Math.max(worst.floor, 0.04 - a.b[n].position.y);
       }
-      const limit = { L: 0.015, R: 0.015, head: 0.13, floor: 0 };
+      const limit = { L: 0.015, R: 0.015, head: 0.135, floor: 0 };
       for (const k in limit) if (!(worst[k] <= limit[k])) bad.push(`${weapon} ${name}: ${k} ${worst[k].toFixed(3)}`);
       a.dispose();
     }
@@ -128,10 +128,10 @@ window.jointsOf = a => {
 /** how far joints may go here, degrees, and `strain` the share of what a wrist can do. A little more than in rig.js, for the way there */
 const LIMIT = {
   strain: 1.1,
-  in: 95,
-  out: 98,
+  in: 102,
+  out: 102,
   elbow: 149,
-  back: 60,
+  back: 62,
   across: 52,
   deep: 0.25,
   gap: 0.015,

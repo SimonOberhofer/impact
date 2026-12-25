@@ -228,9 +228,9 @@ Order in `Local.update()`: pain â†’ a replay or the podium may take the camera â
 
 ## 9 Animation
 
-**Files:** `src/weapons/clips.js`, `moves.js` (clips), `viewmodel.js` (first person), `hands.js`, `handshape.js`, `grips.js`, `carry.js` (hands), `src/rig.js` (arms), `src/avatar.js`, `src/avatar/` (soldier).
+**Files:** `src/weapons/clips.js`, `moves.js` (clips), `viewmodel.js` (first person), `src/motion.js` (weight and transitions), `hands.js`, `handshape.js`, `grips.js`, `carry.js` (hands), `src/rig.js` (arms), `src/avatar.js`, `src/avatar/` (soldier).
 
-How this system is going to be improved is planned by the animation package; its plan is linked here as soon as it is in `docs/`.
+What makes a movement look good, the rules for clips and what is still planned: [animation.md](animation.md).
 
 ### Clips
 
@@ -253,7 +253,9 @@ A clip is plain data: how long it takes (`dur`) and for each thing that moves a 
 
 ### First person
 
-`ViewModel` puts four layers on top of each other: the pose (hip, sights, sprint), the clip, springs (`src/weapons/feel.js` pushes them, walking and turning swing them), and then the hands, which are solved last. So a hand stays on the weapon whatever the layers above do. The weapon is drawn by a camera of its own with a smaller field of view, in a second pass over the finished scene; `muzzleWorld()` and `thingWorld()` translate a place from there into the world. Never use a position of the view model in the world directly.
+`ViewModel` puts four layers on top of each other: the pose (hip, sights, sprint), the clip with its weight (`weigh()`), springs (`src/weapons/feel.js` pushes them, walking and turning swing them), and then the hands, which are solved last. So a hand stays on the weapon whatever the layers above do.
+
+Whenever a hand goes by something else (another clip, the weapon again, the next weapon), `cut()` is called and a `Blend` carries it over with the speed it had. What the free hand holds is fetched from below the picture (`reached()`), and `putBy()` puts it away when something breaks in. `apart` says how far the free hand has left the weapon, for elbow and fingers. The weapon is drawn by a camera of its own with a smaller field of view, in a second pass over the finished scene; `muzzleWorld()` and `thingWorld()` translate a place from there into the world. Never use a position of the view model in the world directly.
 
 ### Hands and arms
 
@@ -262,9 +264,9 @@ A clip is plain data: how long it takes (`dur`) and for each thing that moves a 
 
 ### The soldier
 
-`Avatar` has a skeleton with one skinned body. Each frame: legs (`poseLegs`, from speed and direction), trunk and head (from the aim), weapon (`HOLDS`: where it sits at the shoulder), then the arms by the same solver as above. `src/avatar/action.js` plays the clip of the first person on the soldier; `ARM` is only for what moves the whole body, like a throw. A kill either shatters or tumbles the soldier (`FALLS`, `CAUSES`).
+`Avatar` has a skeleton with one skinned body. Each frame: legs (`poseLegs`, from speed and direction), trunk and head (from the aim), weapon (`HOLDS`: where it sits at the shoulder), then the arms by the same solver as above. `src/avatar/action.js` plays the clip of the first person on the soldier; `ARM` is only for what moves the whole body, like a throw. Weight and transitions are the same as in the first person: `Follow` for weapon, arm and trunk, `Blend` for the free hand; `tip` lets the trunk swing when the feet start or stop, `lag` lets the weapon come later. A kill either shatters or tumbles the soldier (`FALLS`, `CAUSES`).
 
-Tests: `test/hands.mjs` (every clip, no impossible joint), `test/carry.mjs` (things in the free hand), `test/avatar.mjs` (soldiers), `test/reload.mjs` (clip and gun agree), `test/pose.mjs` and `test/guns.mjs` for pictures.
+Tests: `test/motion.mjs` (nothing jumps, freezes or pops up, also when clips are broken off), `test/hands.mjs` (every clip, no impossible joint), `test/carry.mjs` (things in the free hand), `test/avatar.mjs` (soldiers), `test/reload.mjs` (clip and gun agree), `test/pose.mjs` and `test/guns.mjs` for pictures.
 
 ## 10 Bots
 
@@ -426,7 +428,8 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Tapping:** `press` in `CARRY` is a list of places, `tap` in the clip says when the thumb is on which: `[time, pressed, place]`. The screen (`src/weapons/screens.js`) draws its keys exactly there and gets with `touch` how often it was tapped. The last touch is the call, `on` and `release` belong at the same time.
 - **Joints:** `JOINTS` in `src/rig.js` says how far wrist, forearm, elbow, shoulder, neck and back go. That holds for the first person and for the soldier from outside, also for bots and in the killcam. A weapon at the hip gives way when the wrist can go no further, not while aiming.
 - **Soldier from outside:** it takes the same clip as the first person. A line in `ARM` (`src/avatar/action.js`) is only needed for what moves the whole body, like throwing and striking.
-- **Tests:** `test/hands.mjs` reports clips no arm can do, `test/avatar.mjs` every joint of the soldier that goes too far.
+- **Rules for the keys** and the usual lengths: [animation.md](animation.md).
+- **Tests:** `test/motion.mjs` reports what jumps, freezes or pops up, `test/hands.mjs` clips no arm can do, `test/avatar.mjs` every joint of the soldier that goes too far.
 
 ### A new streak
 
