@@ -129,7 +129,18 @@ export default {
     wall('z', -20, -11.2, -2.8, 0, 3.4, 0.5);
     flat(-20.4, -10.6, -11.4, -2.6, 3.7, 0.42, 'stone');
     wall('z', -15.6, -9, -5, 0, 3.4, 0.4);
-    cover(-13.2, -4.6, 2.2, 0.8, 1.1);
+    // reception desk across from the door, behind the inner wall a sofa, a low table and a shelf on one axis
+    cover(-13.4, -7.1, 0.8, 2.4, 1.1);
+    const lounge = (x, y, w, h, d, m, o) => box(x, y, -7, w, h, d, m, { b: 0.04, seg: 1.4, ...o });
+    lounge(-17.7, 0, 3.4, 0.02, 3.4, 'paint', { ...deco, b: 0 });
+    lounge(-16.3, 0.06, 0.9, 0.36, 2.6, 'cloth');
+    lounge(-15.98, 0.4, 0.26, 0.5, 2.6, 'cloth');
+    for (const s of [-1, 1]) box(-16.3, 0.06, -7 + s * 1.4, 0.9, 0.58, 0.22, 'cloth', { b: 0.04, seg: 1.6 });
+    lounge(-17.7, 0.34, 0.8, 0.08, 1.5, 'wood', { b: 0.02 });
+    for (const s of [-1, 1]) box(-17.7, 0, -7 + s * 0.55, 0.6, 0.35, 0.08, 'dark', { b: 0.02, seg: 2 });
+    lounge(-19.5, 0, 0.45, 0.8, 3, 'wood');
+    lounge(-19.72, 1.2, 0.06, 1.2, 2.1, 'dark', deco);
+    for (const y of [1.08, 2.46]) glow(-19.72, y, -7, 0.05, 0.05, 2.1, { mat: 'lamp' });
     glow(-15.6, 3.1, -4, 6, 0.08, 0.1);
     glow(-15.6, 3.1, -10, 6, 0.08, 0.1);
     glow(-10.72, 2.95, -7.1, 0.06, 0.1, 3);
@@ -142,8 +153,7 @@ export default {
     unit(-15.6, -7, 3.2, 2, 1.3, 3.7);
     box(-18.6, 3.7, -7, 0.5, 2.2, 3, 'stone', { b: 0.05 });
     // plant row on one line, water tank in the corner, billboard on the north edge
-    for (const z of [-15.2, -11.2, -7.2]) unit(-7.4, z, 1.7, 2.6);
-    unit(-7.4, -1.6, 1.7, 2.6);
+    for (const z of [-15.2, -11.2, -7.2, -3.2]) unit(-7.4, z, 1.7, 2.6);
     cyl(-23.6, 1.9, -15.4, 1.7, 1.7, 3.4, 14, 'paint');
     cyl(-23.6, 5.3, -15.4, 1.8, 0.1, 0.9, 14, 'dark');
     for (const a of [0, 1, 2, 3]) box(-23.6 + (a & 1 ? 1.05 : -1.05), 0, -15.4 + (a & 2 ? 1.05 : -1.05), 0.2, 2, 0.2, 'dark', { b: 0.02, seg: 3 });
@@ -169,8 +179,7 @@ export default {
     cover(-25.7, -8, 0.5, 19, 0.95);
     wall('z', -4.3, -10.4, -4.6, 0, 2.8, 0.4);
     glow(-4.07, 2.5, -7.5, 0.05, 0.1, 4.6);
-    cover(-8.8, 1.7, 5, 0.5, 0.95);
-    cover(-23, 1.7, 5, 0.5, 0.95);
+    for (const s of [-1, 1]) cover(-18 + s * 4.8, 1.7, 5.4, 0.5, 0.95);
     // ---------- north east tower: landing pad, stairhead, rotated copy south west
     cyl(15.5, 0, -13, 5.7, 4.2, 0.75, 32, 'copper');
     {
@@ -291,7 +300,7 @@ export default {
       spawns: spawns(
         [
           [-24, 0, -11, -Math.PI / 2, 1],
-          [-17.8, 0, -8, Math.PI, 1],
+          [-17.4, 0, -9.7, Math.PI, 1],
           [-13.4, 0, -14.4, -Math.PI / 2, 1],
           [-5.6, 0, -1.4, -Math.PI / 2, 1],
           [-24, 0, 0, -Math.PI / 2, 1],
@@ -304,7 +313,7 @@ export default {
       pads,
       heavy: V(0, 0.02, 0),
       zones: [V(15.5, 0.75, -13), V(0, 0, 0), V(-15.5, 0.75, 13)],
-      ammo: [V(-13, 0, -8.6), V(13, 0, 8.6), V(20.6, 0, -9), V(-20.6, 0, 9)],
+      ammo: [V(-13.4, 0, -9.7), V(13.4, 0, 9.7), V(20.6, 0, -9), V(-20.6, 0, 9)],
       bounds: { x: 26, z: 19 },
       killY: -16,
       center: V(-9.4, 0, -1.4),

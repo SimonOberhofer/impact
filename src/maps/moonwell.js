@@ -124,23 +124,25 @@ export default {
     glow(3.4, H - 0.3, -8.83, 10, 0.07, 0.05);
     ramp(3.2, 10.5, 0, 9.55, 10.5, H, 2.7);
     // ground floor: broken wall between outer corridor and shaft
-    wall('z', 9.6, -5.2, -1.4, 0, H - 0.35, 0.7);
-    wall('z', 9.6, 3.0, 6.4, 0, H - 0.35, 0.7);
-    wall('x', -9.1, 0.4, 4.8, 0, H - 0.35, 0.7);
+    // the opening in the middle of each side looks at a column
+    wall('z', 9.6, -5.4, -1.8, 0, H - 0.35, 0.7);
+    wall('z', 9.6, 1.8, 5.4, 0, H - 0.35, 0.7);
+    wall('x', -9.1, 1.8, 5.4, 0, H - 0.35, 0.7);
     for (const [x, z] of [
       [9.6, -8.9],
       [9.6, 8.75]
     ])
       pillar(x, z, 0, H - 0.45, 0.85);
-    glow(9.22, 1.5, -3.3, 0.05, 0.09, 2.6);
-    glow(9.22, 1.5, 4.7, 0.05, 0.09, 2.4);
-    glow(2.6, 1.5, -8.73, 3.2, 0.09, 0.05);
-    cover(6.7, 3.4, 1.1, 2.6, 1.2);
-    cover(3.5, -7.0, 1.8, 1.0, 1.2);
-    box(12.95, 0, -5.6, 2.1, H - 0.45, 0.7, 'stone', { b: 0.06, seg: 0.7 });
-    box(10.75, 0, 4.7, 1.7, H - 0.45, 0.7, 'stone', { b: 0.06, seg: 0.7 });
-    cover(12.9, -0.9, 1.3, 1.3, 1.2);
-    box(-0.6, 0, -11.2, 0.7, H - 0.45, 1.6, 'stone', { b: 0.06, seg: 0.7 });
+    glow(9.22, 1.5, -3.6, 0.05, 0.09, 2.6);
+    glow(9.22, 1.5, 3.6, 0.05, 0.09, 2.6);
+    glow(3.6, 1.5, -8.73, 2.6, 0.09, 0.05);
+    // cover beside the columns, turned from side to side around the shaft
+    cover(7.1, 3.7, 1.1, 2.4, 1.2);
+    cover(3.7, -7.1, 2.4, 1.1, 1.2);
+    box(12.95, 0, -5.4, 2.1, H - 0.45, 0.7, 'stone', { b: 0.06, seg: 0.7 });
+    box(10.75, 0, 5.4, 1.7, H - 0.45, 0.7, 'stone', { b: 0.06, seg: 0.7 });
+    cover(12.9, 0, 1.3, 1.3, 1.2);
+    box(0, 0, -11.2, 0.7, H - 0.45, 1.6, 'stone', { b: 0.06, seg: 0.7 });
     for (const [z, d] of [
       [-9, 4],
       [-1.6, 5],
@@ -162,13 +164,13 @@ export default {
     glow(6.42, 2.2, 0, 0.05, 2.6, 0.1);
     glow(0, 2.2, -6.52, 0.1, 2.6, 0.05);
     // gallery cover and the pier that cuts the long sight line
-    box(12.95, H, 1.9, 2.1, 6, 1.3, 'stone', { b: 0.1, seg: 0.8 });
-    box(12.95, H, 1.9, 2.3, 0.35, 1.55, 'dark', { b: 0.05, solid: false });
-    glow(11.86, H + 1.2, 1.9, 0.05, 2.2, 0.12);
-    cover(9.85, -3.2, 0.5, 3.6, 1.05, H);
-    cover(9.85, 6.4, 0.5, 2.6, 1.05, H);
-    cover(2.4, -9.3, 3.2, 0.5, 1.05, H);
-    cover(12.9, -7.2, 1.2, 1.2, 1.3, H);
+    box(12.95, H, 0, 2.1, 6, 1.3, 'stone', { b: 0.1, seg: 0.8 });
+    box(12.95, H, 0, 2.3, 0.35, 1.55, 'dark', { b: 0.05, solid: false });
+    glow(11.86, H + 1.2, 0, 0.05, 2.2, 0.12);
+    for (const z of [-4.2, 4.2]) cover(9.85, z, 0.5, 3.6, 1.05, H);
+    cover(3.6, -9.3, 3.2, 0.5, 1.05, H);
+    cover(12.9, -6.6, 1.2, 1.2, 1.3, H);
+    cover(12.9, 6.6, 1.2, 1.2, 1.3, H);
     // hanging moon clock above the island
     cyl(0, 3.3, 0, 1.0, 1.3, 5.8, 8, 'dark', { ...C, ry: Math.PI / 8 });
     for (const y of [3.65, 5.4, 7.2, 8.6]) cyl(0, y, 0, 1.42, 1.42, 0.16, 8, 'copper', { ...C, solid: false, ry: Math.PI / 8 });
@@ -240,7 +242,7 @@ export default {
     const pads = [];
     for (const s of [1, -1]) {
       const a = V(7.3 * s, 0, -6.4 * s),
-        b = V(-11.0 * s, H, 0.3 * s);
+        b = V(-10.8 * s, H, 0);
       pads.push({ a, b, v: launchVel(a, b, 1.9), r: 1.05 });
     }
     return {
@@ -251,7 +253,7 @@ export default {
           [6.6, 0, -10.7, Math.PI / 2, 0],
           [12.7, H, -10.4, Math.PI, 0],
           [12.7, H, 10.2, 0, 0],
-          [12.4, 0, 0.8, Math.PI / 2, 0],
+          [12.6, 0, 2.6, Math.PI / 2, 0],
           [2.6, H, -10.9, -Math.PI / 2, 0]
         ],
         true

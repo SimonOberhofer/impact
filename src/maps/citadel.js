@@ -101,8 +101,8 @@ export default {
     paint(-23.4, 23.4, 0, 0.014, 6.2, 6.3, 'trim', { seg: 1.2 });
     for (const [x, z, r] of [
       [0, 11, 2.6],
-      [20.6, 6.2, 2.1],
-      [-14, -20, 2.6]
+      [21.4, 7.7, 2.1],
+      [8.8, -20, 2.6]
     ])
       for (const q of [r, r - 0.5]) add(xf(new THREE.RingGeometry(q - 0.1, q, 48), x, 0.015, z, 0, -Math.PI / 2), 'trim', { solid: false });
     const lancet = (x, y, z, w, h, ry) => {
@@ -118,14 +118,14 @@ export default {
       s.holes.push(new THREE.Path(path(0.07)));
       add(xf(new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false }), x, y, z, ry), 'trim', { solid: false });
     };
-    for (const e of [0, Math.PI]) lancet(16.5, 0.8, 9.4 + Math.cos(e) * 0.83, 0.9, 2.9, e);
-    lancet(16.5, 0.8, -10.43, 0.9, 4.4, Math.PI);
+    for (const e of [0, Math.PI]) lancet(16.5, 0.8, 9.5 + Math.cos(e) * 0.83, 0.9, 2.9, e);
+    lancet(16.5, 0.8, -10.33, 0.9, 4.4, Math.PI);
     for (const s of [-1, 1]) lancet(s * 5.6, 0.5, 4.23, 0.8, 1.5, 0);
     for (const z of [-4, -0.4]) for (const s of [-1, 1]) lancet(18.6 + s * 0.43, 0.35, z, 1.2, 2.2, (s * Math.PI) / 2);
     for (const z of [-5.97, 5.97]) lancet(24.92, 3, z, 0.6, 3.4, -Math.PI / 2);
     for (const z of [-7.2, -4.2, 4.2, 7.2]) lancet(24.22, 0.3, z, 1, 1.3, -Math.PI / 2);
     // ---------- red creepers, out of the way on heads and faces of the masonry
-    creeper(16.5, 4.75, 10.4, 0, 1, 1.9);
+    creeper(16.5, 4.75, 10.5, 0, 1, 1.9);
     creeper(17.5, 6.55, -9.4, 1, 0, 3);
     creeper(31.05, 7.8, 7.2, -1, 0, 2.6);
     creeper(31.05, 7.8, -7.2, -1, 0, 1.8);
@@ -150,7 +150,7 @@ export default {
     // cover on the platform
     box(4.2, 3.2, -3.3, 3.2, 1.05, 0.7, 'stone', { b: 0.08, seg: 0.5 });
     box(4.2, 4.2, -3.3, 3.3, 0.12, 0.8, 'copper', { b: 0.03 });
-    box(-1.2, 3.2, 3.9, 0.7, 1.05, 1.2, 'stone', { b: 0.08, seg: 0.5 });
+    for (const x of [-1.2, 1.2]) box(x, 3.2, 3.9, 0.7, 1.05, 1.2, 'stone', { b: 0.08, seg: 0.5 });
     // dial plinth with the heavy weapon
     cyl(0, 3.2, 0, 1.5, 1.35, 0.32, 32, 'dark', C);
     cyl(0, 3.5, 0, 1.12, 1.12, 0.05, 32, 'trim', { ...C, solid: false });
@@ -173,13 +173,12 @@ export default {
     }
     // ---------- mid cover
     // screens join the big pillars, each with one doorway; a balustrade marks the bridge head
-    wall('x', -9.6, 8.4, 15.8, 0, 3.1, 0.7, [[10.6, 13, 2.5]]);
-    wall('x', 9.4, 10, 15.8, 0, 3.1, 0.7, [[11.6, 14, 2.5]]);
+    for (const z of [-9.5, 9.5]) wall('x', z, 8.4, 15.8, 0, 3.1, 0.7, [[10.6, 13, 2.5]]);
     cover(3.4, -13.6, 2.6, 0.8, 1.2);
     cover(-3.4, -13.6, 2.6, 0.8, 1.2);
     for (const [x, z, h] of [
-      [16.5, -9.6, 6.2],
-      [16.5, 9.4, 4.4]
+      [16.5, -9.5, 6.2],
+      [16.5, 9.5, 4.4]
     ]) {
       box(x, 0, z, 1.7, h, 1.7, 'stone', { b: 0.14, seg: 0.6 });
       box(x, 0, z, 2.2, 0.45, 2.2, 'dark', { b: 0.08 });
@@ -227,15 +226,14 @@ export default {
     box(28.3, 0, 19.6, 1.6, 4.0, 1.6, 'stone', { b: 0.12 });
     box(28.5, -2, 19.2, 7, 2, 6.4, 'floor', { b: 0.12, seg: 0.8 });
     ramp(4.6, 18.6, 0, 12, 18.6, 4.5, 2.4);
-    box(17.2, 4.5, 17.45, 4.2, 1.0, 0.45, 'stone', { b: 0.06, seg: 0.5 });
-    box(24.2, 4.5, 17.45, 2.6, 1.0, 0.45, 'stone', { b: 0.06, seg: 0.5 });
-    box(15, 4.5, 21.6, 1.4, 1.35, 1.0, 'stone', { b: 0.07, seg: 0.5 });
+    for (const x of [14.8, 19.5, 24.2]) box(x, 4.5, 17.45, 2.4, 1.0, 0.45, 'stone', { b: 0.06, seg: 0.5 });
+    box(19.5, 4.5, 21.6, 1.4, 1.35, 1.0, 'stone', { b: 0.07, seg: 0.5 });
     // lanes: one gate across each, plus a line of low walls
     wall('z', 16.4, 17.0, 22.2, 0, 4.1, 0.6, [[18.6, 21, 2.7]]);
-    cover(9.6, 22.6, 3, 0.8, 1.15);
-    wall('z', 12.6, -24, -16, 0, 3.3, 0.7, [[-20.6, -18.2, 2.6]]);
-    cover(18.4, -23.4, 3, 0.8, 1.15);
-    cover(6.8, -23.4, 3, 0.8, 1.15);
+    cover(8.8, 23.4, 3, 0.8, 1.15);
+    // this one halves the terrace below the arch, a low wall stands in the middle of either half
+    wall('z', 14, -24, -16, 0, 3.3, 0.7, [[-20.6, -18.2, 2.6]]);
+    for (const x of [8.8, 19]) cover(x, -23.4, 3, 0.8, 1.15);
     box(23.8, 0, -18, 0.4, 0.9, 7, 'stone', { b: 0.06, seg: 0.6 });
     // ---------- outer arches (landmarks) and spires
     const arch = (x, z, r, ry, y = 0) => {
@@ -263,7 +261,7 @@ export default {
     rock(-14, -5.5, 17, 12, 14, 9);
     rock(14, -5.5, -17, 12, 14, 9);
     const pads = [1, -1].flatMap(s => [
-      kit.pad(V(18.6 * s, 0, -21 * s), V(3.8 * s, 3.2, -1.2 * s), 3.2),
+      kit.pad(V(19 * s, 0, -21 * s), V(3.8 * s, 3.2, -1.2 * s), 3.2),
       kit.pad(V(21.8 * s, 0, 12.6 * s), V(22 * s, 4.5, 19.8 * s), 1.8)
     ]);
     const banners = [],
@@ -293,7 +291,7 @@ export default {
       pads,
       heavy: V(0, 3.55, 0),
       zones: [V(12, 0, 12), V(0, 3.53, 0), V(-12, 0, -12)],
-      ammo: [V(8, 0, -21), V(-8, 0, 21), V(-21.5, 0, 0), V(21.5, 0, 0)],
+      ammo: [V(8.8, 0, -20), V(-8.8, 0, 20), V(-21.5, 0, 0), V(21.5, 0, 0)],
       bounds: { x: 33, z: 25 },
       killY: -14,
       center: V(8, 0, 8),
