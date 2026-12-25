@@ -48,7 +48,6 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 
 Found while the guide was written (25 Dec 2026), to be fixed once the packages that run now are done:
 
-- **Sticky Bomb:** `ready` in `THROWS` is `scopein`, the click of a scope, while every other grenade has a sound that fits what the hand does.
 - **Numbers in texts:** `desc` in `MODES` repeats limits that also stand in numbers (`limit` there, `HOT` in `src/game/rules/hotzone.js`). Free for All builds its text from the number already (`src/game.js`), the others would go stale.
 - **Hooks of modes:** `role(p)` and `deed(p)` are used but missing in the list at the top of `src/game/rules.js`.
 - **Old comments:** `knife` in `src/weapons/data.js` says "on the third key", it is on F. In `src/avatar/action.js` the comment "the arm stretched out, thumb on top" stands before `CALM`, to which it does not belong.
@@ -182,6 +181,11 @@ The most important first.
   - [x] In bot matches on Normal 5 instead of 15 % of the kills come from it. Half as many grenades fly, M79 and RPG fire about five times less often.
   - [x] Frag, flash and smoke no longer explode on a direct hit, they bounce off and go off shortly after, the same for everybody
   - [x] Bug fixed: an explosion in water stopped the match
+- [x] Sounds out of one piece (25 Dec 2026)
+  - [x] Remington 870 and AA-12: sharper crack, more bass, fewer mids, both halves of the pump are heard
+  - [x] Every sound of a weapon lands when the part does, whatever the length of the animation; before they were up to 0.16 s off
+  - [x] Other soldiers are heard close by when they reload, pump, throw and call a streak, also in the killcam
+  - [x] One set of sounds for all menus, one sound per click
 - [x] 16 open sounds from free recordings (25 Dec 2026)
   - [x] Armour falling to the ground, shotgun shell, rubble after explosions, burning smoke flare
   - [x] UAV phone, jammer, slow motion at the last kill, awards at the podium

@@ -94,7 +94,7 @@ const TRIM = {
   lever: { shell: 3, levershut: 2 },
   python: { cylopen: 4, cylclose: 3 },
   m79: { cylopen: 2 },
-  rpg: { magin: -5 },
+  rpg: { magin: -2 },
   fusion: { cylopen: 2, magout: 3 },
   beam: { cylopen: 3, magout: 3, magin: -2 },
   all: { dry: 6 }

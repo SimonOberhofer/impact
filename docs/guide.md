@@ -249,7 +249,7 @@ A clip is plain data: how long it takes (`dur`) and for each thing that moves a 
 - Eases: `s` smooth at both ends, `i` and `i3` speeding up, `o` slowing down, `l` steady, `b` overshoots and settles. **A key without an ease is passed through smoothly**, which is what makes a movement of several keys one movement instead of stops and starts.
 - Every weapon has `reload` and `reloadE` (empty) or the shell-by-shell set `rin`, `rshell`, `rout`, `routp`, and `inspect`, `fire`, `draw`. `COMMON` has what every hand can do: melee, throwing, and one clip per streak. `magReload()` in `moves.js` writes the reload of a weapon with a magazine from a few numbers.
 - **Clips are the clock of the game.** `reloadTime()`, `callTime()`, `THROW` and `clipTime()` are read by gunplay, bots, host and tests. There is no second number anywhere.
-- An event belongs to the moment one sees it: the click of a magazine at the key where it stops moving.
+- An event belongs to the moment one sees it. For a sound that is the moment of contact, not the start of the recording: `cues()` in `src/weapons/cues.js` starts it as much earlier as its loudest point lies inside. For magazines, bolts, pumps, lids and thumbs it finds the exact moment itself, at the key where the part arrives, if the written time is within 5 % of the clip. So change `dur` or move keys freely and never shift a sound by hand; `node test/timing.mjs` says what has lost its movement. A new kind of movement is a line in `MOMENT`.
 
 ### First person
 
@@ -352,8 +352,9 @@ Before and after any effect look at the frame rate; the software renderer of the
 
 - All tables are merged into `BANK` and one name exists once. **A later table wins**, that is how a recording replaces a synthesised sound.
 - `play(name, {pos, vol, rate, delay, wet, front})`: with `pos` it is in the world (HRTF, quieter and duller with distance, `dull` through walls), without it belongs to the own head. `handle(weapon, name)` takes the own sound of a weapon or the common one, `step(ground)` the ground, `hold(who, name)` one that goes on as long as it is asked for again and again (beam, drone, fire).
-- **When:** a sound of a movement is an event `ev` in the clip, never a timer. A sound of the world is played in the handler of the event, so that everybody hears it.
+- **When:** a sound of a movement is an event `ev` in the clip, never a timer (see 9). The same events are heard from other soldiers within `HANDS` metres (`listenTo()` in `src/game.js`), live and in replays, so a new clip is heard by everybody without a line of its own. `TOLD` names what has its own event or is too soft. A sound of the world is played in the handler of the event, so that everybody hears it.
 - Chain: voices → `dry` (goes down for a moment under `duck()`) → `muffle` (low health) → compressor. `front` goes past both: hit marks and the interface are always heard. More than 54 voices at once are not started.
+- **Interface:** only `ui('move' | 'press' | 'equip' | 'page')`, table `UI` in `src/audio.js`. All of them are about equally loud and one click makes one sound: what it did, or else the plain click.
 - Footsteps: `loudness()` from speed, crouching and ground, `otherStep()` for others with walls and floors in between, `ownStep()` quieter than those of others, because hearing somebody else is the information.
 - Each value in the tables is seconds and peak: levels are set when packing, not at the place that plays it. `test/sounds.mjs` finds dull, clipped and clicking ones.
 - The MP3 files are missing in the single HTML file without a connection; then there is wind and a few chords.
@@ -448,6 +449,8 @@ Before and after any effect look at the frame rate; the software renderer of the
 
 ### New sounds
 
+- **How loud** (loudest 50 ms as the ear weighs it, what `test/sounds.mjs` measures is close to it): shots -14 to -9 dB by the weight of the weapon, the shotgun at the top; hits -15; what the hands do on the weapon -20 to -14, by movement in `LOUD`; steps and cloth below -23; interface about -25 with its volume. A new sound goes where its neighbours are.
+- **Shotguns:** `mix.py` in the project folder under `sounds/schuesse/shotgun` lays three things on one instant: a short crack, the body and bass of a second 12 gauge, and the tail that all weapons of the game have. Fewer mids and a sharper top is what makes a shot heavy, not more volume.
 - `build.mjs` packs every `*.bake.js` in `src/audio` by itself and stops if one is missing. After new sounds always run `npm run build` and `test/release.mjs` too: once a missing pack sounded right in the test version only.
 - Free recordings (`src/audio/found.js`): the recordings, their origin and `mix.py`, which makes the finished sounds, are in the project folder under `sounds/aufnahmen-cc0/found`. Then `node recordings.mjs <…/aufnahmen-cc0> found`. Claude loads nothing from OpenGameArt and BigSoundBank, both do not want that. Free sounds come from npm and Ubuntu packages with a licence per file.
 
