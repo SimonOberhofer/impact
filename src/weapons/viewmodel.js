@@ -4,11 +4,11 @@ import { weaponModel } from './models.js';
 import { MAT } from './materials.js';
 import { addReticle } from './reticles.js';
 import { POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand, wristAt } from './hands.js';
-import { CARRY, carry, putIn, thumbOn } from './carry.js';
+import { CARRY, carry, putIn, tapping } from './carry.js';
 import { WEAPONS, FLASHCOL, HEAVY } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
-import { POCKET, PUT, REACH, clipOf, clipTime, gripAt, heldAt, inHand, reached, touches, track, Z } from './clips.js';
+import { POCKET, PUT, REACH, clipOf, clipTime, gripAt, heldAt, inHand, reached, thumbAt, touches, track, Z } from './clips.js';
 import { cues } from './cues.js';
 import { paint } from './screens.js';
 import { prop } from './props.js';
@@ -392,7 +392,7 @@ export class ViewModel {
     const P = this.m.parts,
       add = [...Z],
       o = [...Z],
-      pose = { add, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: '', grip: '', tap: [0, 0], t: 0, roll: 0 },
+      pose = { add, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: '', grip: '', tap: null, t: 0, roll: 0 },
       done = [];
     for (const p of Object.values(P)) {
       p.position.copy(p.userData.rest);
@@ -440,7 +440,7 @@ export class ViewModel {
         pose.fist = !!c.fist;
         pose.hold = inHand(heldAt(c.hold, t), this.kit);
         pose.grip = inHand(gripAt(c.hold, t), this.kit);
-        if (c.tap) pose.tap = track(c.tap, t, [...Z]).slice(0, 2);
+        pose.tap = thumbAt(c, t, r.dur);
         if (c.screen && pose.hold) this.onScreen(c.screen, (t - c.on) * r.dur, touches(c, t, r.dur));
         pose.t = t;
       }
@@ -484,7 +484,7 @@ export class ViewModel {
     if (this.stash) {
       // down with it first, then the hand is free for whatever comes next
       this.stash.t += dt;
-      if (this.stash.t < PUT) Object.assign(pose, { cam: [...POCKET], hold: this.stash.id, grip: this.stash.id, fist: false, tap: [0, 0] });
+      if (this.stash.t < PUT) Object.assign(pose, { cam: [...POCKET], hold: this.stash.id, grip: this.stash.id, fist: false, tap: thumbAt() });
       else {
         this.stash = null;
         this.lifted = false;
@@ -733,10 +733,9 @@ export class ViewModel {
     if (m.guard) L = [...POSES.fist];
     if (pose.cam) {
       const it = pose.hold ? carry(pose.hold) : null,
-        P = it ? it.pose : pose.fist ? POSES.fist : POSES.open,
+        P = it?.above ? tapping(it, pose.tap, this.t) : it ? it.pose : pose.fist ? POSES.fist : POSES.open,
         k = smooth(this.apart * 1.6 - 0.3);
       L = L.map((v, i) => lerp(v, P[i], k));
-      if (it?.above) thumbOn(it, ...pose.tap).forEach((v, i) => (L[16 + i] = lerp(L[16 + i], v, k)));
     }
     F.squeeze = damp(F.squeeze, s.trigger && !m.guard ? 1 : 0, 40, dt);
     [2, 9, 7].forEach((v, i) => (R[i] += v * F.squeeze));

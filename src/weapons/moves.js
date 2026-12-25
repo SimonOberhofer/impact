@@ -1,6 +1,23 @@
 // Movements that several weapons share: both kinds of changing a magazine and taking a weapon up. The format is explained in clips.js.
 
 export const Z = [0, 0, 0, 0, 0, 0];
+/**
+ * What the thumb does on a phone, as keys for `tap`: [t, how far it is down, on which spot]. dur: seconds of the clip, L: for every spot
+ * [t of the touch, seconds it stays down, how far it is drawn along towards the next one meanwhile]. It lifts off, is on its way to
+ * the next spot at the same time and comes down there, so that it never stops in the air to change its mind
+ */
+export const taps = (dur, L) => {
+  const DOWN = 0.13, UP = 0.12, keys = [[0, 0, 0], [L[0][0] - DOWN / dur, 0, 0]];
+  L.forEach(([t, hold, drag = 0], i) => {
+    const off = t + hold / dur, next = L[i + 1]?.[0];
+    keys.push([t, 1, i], [off, 1, i + drag]);
+    if (!next) return void keys.push([off + UP / dur, 0, i], [1, 0, i]);
+    // in the air: up while it is on its way, down when it is nearly there
+    const air = next - off;
+    keys.push([off + air * 0.3, 0.25, i + drag + (1 - drag) * 0.25], [off + air * 0.5, 0, i + drag + (1 - drag) * 0.6], [off + air * 0.72, 0.3, i + 1 - (1 - drag) * 0.1]);
+  });
+  return keys.map(([t, ...k]) => [+t.toFixed(4), ...k.map(v => +v.toFixed(3))]);
+};
 /** the pose `T` with something added to it, for the small movements around it */
 export const by = (T, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => [T[0] + x, T[1] + y, T[2] + z, T[3] + rx, T[4] + ry, T[5] + rz];
 export const much = (T, k) => T.map(v => v * k);

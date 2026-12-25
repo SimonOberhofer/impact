@@ -72,7 +72,7 @@ window.check = (ids, states) => {
       const a = new Avatar(scene, '#fff'),
         s = { p: V(), v: V(), yaw: 0, pitch: 0, grounded: true, sliding: false, sprint: false, ads: false, crouch: 0, act: 0, weapon, ...o };
       if (o.go) s.v.set(o.go[0], o.vy || 0, -o.go[1]);
-      const worst = { L: 0, R: 0, head: 0, floor: 0 };
+      const worst = { L: 0, R: 0, head: 0, floor: 0, neck: 0, sight: 0 };
       for (let i = 0; i < 150; i++) {
         a.update(1 / 60, s);
         if (i < 60) continue; // settled
@@ -80,9 +80,17 @@ window.check = (ids, states) => {
         worst.L = Math.max(worst.L, a.gapL);
         worst.R = Math.max(worst.R, a.gapR);
         worst.head = Math.max(worst.head, a.b.head.position.distanceTo(headOf(s)));
+        // the head sits on the neck, and the eye looks through the sight
+        const { head, neck } = a.b,
+          at = p => p.applyQuaternion(head.quaternion).add(head.position);
+        worst.neck = Math.max(worst.neck, V(0, 0.085, 0.005).applyQuaternion(neck.quaternion).add(neck.position).distanceTo(at(V(0, -0.065, 0.02)))); // prettier-ignore
+        if (o.ads && !o.shoot && weapon !== 'knife' && weapon !== 'rpg') {
+          const eye = at(V(0.034, -0.008, -0.1)).applyMatrix4(a.gunH.matrix.clone().invert());
+          worst.sight = Math.max(worst.sight, Math.hypot(eye.x - a.gun.sight.x, eye.y - a.gun.sight.y));
+        }
         if (s.grounded) for (const n of ['ftL', 'ftR']) worst.floor = Math.max(worst.floor, 0.04 - a.b[n].position.y);
       }
-      const limit = { L: 0.015, R: 0.015, head: 0.135, floor: 0 };
+      const limit = { L: 0.015, R: 0.015, head: 0.135, floor: 0, neck: 0.003, sight: 0.012 };
       for (const k in limit) if (!(worst[k] <= limit[k])) bad.push(`${weapon} ${name}: ${k} ${worst[k].toFixed(3)}`);
       a.dispose();
     }
@@ -104,11 +112,17 @@ window.jointsOf = a => {
     const upper = elbow.clone().sub(shoulder),
       fore = wrist.clone().sub(elbow).normalize(),
       hinge = upper.clone().cross(fore).normalize(),
-      j = wristOf(s, fore, hinge, a.b['hd' + n].quaternion);
+      j = wristOf(s, fore, hinge, a.b['hd' + n].quaternion),
+      // how the upper arm is turned around itself against one that was lifted there straight from the side of the body, above 0 inwards
+      back = a.b.chest.quaternion.clone().invert(),
+      u = upper.clone().normalize().applyQuaternion(back),
+      h = hinge.clone().applyQuaternion(back),
+      h0 = V(1, 0, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), u));
     r[n] = {
       strain: strain(j),
       ...j,
       elbow: (upper.angleTo(fore) * 180) / Math.PI,
+      twist: (Math.atan2(h0.clone().cross(h).dot(u), h0.dot(h)) * -s * 180) / Math.PI,
       ...upper.normalize().applyQuaternion(a.b.chest.quaternion.clone().invert()),
       at: elbow.clone(),
       // how deep elbow and forearm are in the chest, 0 to 1
@@ -141,6 +155,11 @@ const LIMIT = {
   hips: 48
 };
 /**
+ * What no joint forbids and still looks twisted: the upper arm in front of the chest, the forearm turned out as far as it goes, the upper
+ * arm turned around itself. Only for poses that are held; `calm` for standing around, where nothing but the weapon's weight matters
+ */
+const EASY = { held: { across: 25, turned: 90, outwards: 38, inwards: 84 }, calm: { across: 8, turned: 70, outwards: 8, inwards: 60 } };
+/**
  * Joints that go further than they can for longer than an eye notices, a tenth of a second. jobs: [weapon, name of the pose, state, clip]
  */
 window.joints = jobs => {
@@ -164,6 +183,9 @@ window.joints = jobs => {
     const first = { throw: 'prime', mark: 'strike' }[clip];
     if (first) (a.action.play(weapon, first), run(1));
     if (clip) a.action.play(weapon, clip);
+    // from standing around to aiming, as in the film that shows a player
+    if (o.then) Object.assign(s, o.then);
+    const easy = !clip && !o.then && EASY[o.calm ? 'calm' : 'held'];
     run(clip ? clipTime(weapon, clip) + 0.2 : 0.8, () => {
       const j = jointsOf(a);
       for (const n of ['L', 'R']) {
@@ -176,6 +198,11 @@ window.joints = jobs => {
         look(n + ' across', (Math.asin(n === 'L' ? q.x : -q.x) * 180) / Math.PI, LIMIT.across);
         look(n + ' deep', q.deep, LIMIT.deep);
         look(n + ' gap', a['gap' + n], LIMIT.gap);
+        if (!easy) continue;
+        look(n + ' upper arm in front of the chest', (Math.asin(n === 'L' ? q.x : -q.x) * 180) / Math.PI, easy.across);
+        look(n + ' forearm twisted', Math.abs(q.turn), easy.turned);
+        look(n + ' upper arm twisted outwards', -q.twist, easy.outwards);
+        look(n + ' upper arm twisted inwards', q.twist, easy.inwards);
       }
       look('headyaw', Math.abs(j.head[1]));
       look('headup', j.head[0]);
