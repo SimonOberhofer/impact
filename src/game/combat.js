@@ -45,7 +45,7 @@ export const Combat = {
     const [r, g, b] = FLASHCOL[w.tracer];
     this.fx.light(m, r / 4, g / 4, b / 4, 16 * w.flash, 22, 8);
     const at = e.h[0];
-    this.fx.flash(m, V(at[0], at[1], at[2]).sub(m).normalize(), e.w);
+    if (at) this.fx.flash(m, V(at[0], at[1], at[2]).sub(m).normalize(), e.w);
     const cam = this.R.camera.position;
     e.h.forEach((h, i) => {
       const q = V(h[0], h[1], h[2]);

@@ -290,7 +290,7 @@ export class FX {
         gr: 14,
         col: 1
       });
-    if (!this.mute) this.decals.hole(p, n, 0.12 * Math.min(1.5, w) * rnd(0.85, 1.2) * Math.sqrt(k), IMPACTS[ground] ? ground : 'stone', k * k);
+    if (!this.mute) this.decals.hole(p, n, 0.12 * Math.min(1.5, w) * rnd(0.85, 1.2) * Math.pow(k, 0.7), IMPACTS[ground] ? ground : 'stone', k * k);
   }
   /** water thrown up at p; k: 0.4 a bullet, 1 somebody who jumps in, 2 a blast */
   splash(p, k = 1) {

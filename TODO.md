@@ -12,7 +12,7 @@ Ein Punkt auf dieser Liste ist noch kein Auftrag. Gebaut wird er erst, wenn Simo
 
 ## Eingang
 
-_Gerade leer._
+- Bei einem Fenster von 1024 × 768 sind in den Settings die Auswahlfelder für Grafik und Bildrate abgeschnitten (`test/layout.mjs 1024x768`). War schon vor Paket 2 so.
 
 ## Offen
 

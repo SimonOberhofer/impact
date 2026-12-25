@@ -492,7 +492,7 @@ export class Local {
         (n(71) * 0.02 * sh + sway(19, 0) * 0.011 * deep + this.dip.v * 0.0016) * calm +
         Math.cos(vm.phase * 2) * bob * 0.5,
       this.yaw + this.rec[1] + (n(63) * 0.02 * sh + sway(16, 2) * 0.008 * deep) * calm,
-      this.roll + this.camR + this.rollK.x + n(55) * 0.03 * sh + sway(13, 4) * 0.028 * deep + Math.sin(vm.phase) * bob,
+      this.roll + this.camR + this.rollK.x * calm + n(55) * 0.03 * sh + sway(13, 4) * 0.028 * deep + Math.sin(vm.phase) * bob,
       'YXZ'
     );
     this.zoomLag = damp(this.zoomLag, 1, 20, dt);

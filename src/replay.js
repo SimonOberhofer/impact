@@ -554,7 +554,7 @@ export class Replay {
     cam.rotation.set(
       clamp(s.pitch + this.kick.x * 0.02 + n(71) * 0.02 + Math.cos(vm.phase * 2) * bob * 0.5, -1.55, 1.55),
       s.yaw + n(63) * 0.02,
-      E.roll + this.twist.x + n(55) * 0.03 + Math.sin(vm.phase) * bob,
+      E.roll + this.twist.x / Math.max(1, this.R.zoom) + n(55) * 0.03 + Math.sin(vm.phase) * bob,
       'YXZ'
     );
     const wide = 0.07 * E.wide * (1 - E.ads) + this.punch.x * PUNCH * (1 - 0.5 * E.ads);
