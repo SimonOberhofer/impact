@@ -4,8 +4,9 @@ import { glowMat } from './materials.js';
 
 const GREEN = [0.5, 3, 1.2];
 /** fragmentation grenade with lever and pin */
-export function grenadeMesh() {
-  const b = new Build(glowMat(5, 0.6, 0.4));
+export const grenadeMesh = () => fragOn(new Build(glowMat(5, 0.6, 0.4))).done({}).group;
+/** the same as a part of something else */
+export function fragOn(b) {
   b.cyl('olive', 0, -0.064, 0, 0.031, 0.014, { axis: 'y', r2: 0.0405, b: 0.003 })
     .cyl('olive', 0, -0.052, 0, 0.0385, 0.076, { axis: 'y' })
     .cyl('olive', 0, 0.022, 0, 0.0415, 0.022, { axis: 'y', r2: 0.024, b: 0.003 });
@@ -43,7 +44,7 @@ export function grenadeMesh() {
     ) // prettier-ignore
     .tor('steel', 0.026, 0.061, 0.022, 0.0185, 0.0019, { rot: [0, 0.6, 0], seg: 32 })
     .cyl('glow', 0, 0.079, 0, 0.004, 0.004, { axis: 'y' });
-  return b.done({}).group;
+  return b;
 }
 /** 40 mm round of the M79 in flight */
 export function shellMesh() {

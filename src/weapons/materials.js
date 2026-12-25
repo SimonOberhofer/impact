@@ -146,6 +146,8 @@ export const MAT = {
   sleeve: sleeveMat({ color: 0x71747e, metalness: 0, roughness: 0.92, vertexColors: true }),
   plate: wearMat({ color: 0x4d5058, metalness: 0.05, roughness: 0.4 }, 0.5),
   glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 }),
+  // glue out of a bucket, still wet
+  paste: wearMat({ color: 0xd6bd8a, metalness: 0, roughness: 0.2 }, 0.35, 1.5),
   // a bottle: clear glass, petrol that light shines through, the paper on it, and a rag, burnt at its end
   bottle: glassMat({ color: 0x86b593, metalness: 0, roughness: 0.06 }),
   fuel: new THREE.MeshStandardMaterial({ color: 0x8f4408, metalness: 0, roughness: 0.12, emissive: 0x5e2200, emissiveIntensity: 0.5 }),

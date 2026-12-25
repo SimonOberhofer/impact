@@ -216,6 +216,7 @@ Das Wichtigste zuerst.
 
 ## Erledigt
 
+- [x] Sticky Bomb neu (25.12.2026): die Splittergranate, dick mit Klebepaste beschmiert, mit eigenem Symbol. An einem Gegner klebt sie jetzt sichtbar außen und dreht sich mit, vorher steckte sie unsichtbar im Körper.
 - [x] 16 offene Sounds aus freien Aufnahmen (25.12.2026)
   - [x] Rüstung fällt zu Boden, Schrothülse, Trümmer nach Explosionen, brennende Rauchfackel
   - [x] UAV-Handy, Störsender, Zeitlupe beim letzten Kill, Awards am Podium

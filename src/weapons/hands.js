@@ -105,7 +105,7 @@ export const POSES = {
  */
 export const HOLD = {
   grenade: { at: [-0.01, 0.0, -0.012], turn: [0, 0, 0], k: 0.72 },
-  sticky: { at: [-0.008, 0, -0.014], turn: [0, 0, 0], k: 0.72 },
+  sticky: { at: [-0.01, 0.0, -0.014], turn: [0, 0, 0], k: 0.72 },
   fire: { at: [-0.01, 0.012, -0.012], turn: [0, 0, 0], k: 0.92, light: [1, 0.5, 0.18, 0.4], flicker: true },
   dagger: { at: [0, 0.035, 0], turn: [90, 0, 0], k: 1 },
   flash: { at: [0, 0, 0], turn: [0, 0, 0], k: 0.92 },

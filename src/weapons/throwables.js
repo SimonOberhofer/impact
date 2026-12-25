@@ -5,24 +5,54 @@ import { flameMesh } from '../blaze.js';
 import { V } from '../util.js';
 import { Build } from './builder.js';
 import { glowMat } from './materials.js';
+import { fragOn } from './projectiles.js';
 
-/** a drum with a skin of rubber studs that holds on to everything, and a red lamp on top */
-export function stickyMesh() {
-  const b = new Build(glowMat(7, 0.4, 0.3));
-  b.cyl('dark', 0, -0.036, 0, 0.041, 0.072, { axis: 'y', b: 0.004, seg: 32 })
-    .cyl('olive', 0, -0.024, 0, 0.0428, 0.012, { axis: 'y', b: 0.0015, seg: 32 })
-    .cyl('olive', 0, 0.012, 0, 0.0428, 0.012, { axis: 'y', b: 0.0015, seg: 32 })
-    .cyl('steel', 0, 0.036, 0, 0.026, 0.006, { axis: 'y', b: 0.0015 })
-    .cyl('dark', 0, 0.042, 0, 0.012, 0.006, { axis: 'y', b: 0.001 })
-    .cyl('glow', 0, 0.048, 0, 0.008, 0.004, { axis: 'y', b: 0.001 })
-    .tor('steel', 0.027, 0.047, 0, 0.012, 0.0016, { rot: [Math.PI / 2, 0, 0], seg: 24 });
-  for (const y of [-0.03, -0.006, 0.018, 0.03])
-    for (let i = 0; i < 10; i++) {
-      const a = ((i + (y > 0 ? 0.5 : 0)) / 10) * 6.283;
-      b.box('rubber', Math.cos(a) * 0.043, y, Math.sin(a) * 0.043, 0.009, 0.0085, 0.009, 0.0022);
+/** the skin of the frag grenade from the middle of its bottom up to the neck: [radius, height] */
+const SKIN = [[0, -0.064], [0.028, -0.064], [0.0405, -0.05], [0.0415, -0.03], [0.0415, 0], [0.041, 0.022], [0.034, 0.033], [0.024, 0.044], [0.0175, 0.05]]; // prettier-ignore
+/**
+ * Paste smeared around a body by hand: thick in some places, wiped thin in others, and where there is none it runs below the skin,
+ * so that its edge is a line of its own. u: 0 to 1 around, v: 0 to 1 from the bottom up
+ */
+function paste() {
+  const N = 96,
+    M = 56,
+    line = new THREE.SplineCurve(SKIN.map(([r, y]) => new THREE.Vector2(r, y))),
+    P = [],
+    I = [];
+  for (let j = 0; j <= M; j++) {
+    const v = j / M,
+      c = line.getPointAt(v),
+      d = line.getTangentAt(v);
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * 6.2832,
+        s = Math.sin,
+        // where a hand has put it: a wide smear at a slant around the body, one across it, the strokes of the fingers and small knobs
+        smear = s(a + v * 5.2 + 0.4) + 0.75 * s(a * 2 - v * 7.5 + 1.1) + 0.35 * s(a * 3 + v * 12),
+        strokes = s(a * 2 + v * 38 + 1.8 * s(a + 0.6)),
+        knobs = s(a * 9 + v * 13) * s(v * 41 - a * 4),
+        much = 0.55 + smear * 0.75 + strokes * 0.16 + knobs * 0.14 - 9 * Math.max(0, v - 0.9 - 0.05 * s(a * 5)),
+        // it rises steeply from its edge and is flat on top
+        h = much > 0 ? 0.0042 * (1 - Math.exp(-much * 2.6)) + 0.0011 * much + 0.0006 * strokes * Math.min(1, much) : Math.max(-0.003, much * 0.012),
+        r = Math.max(0, c.x + h * d.y * (j ? 1 : 0)),
+        y = c.y - h * d.x;
+      P.push(s(a) * r, y, Math.cos(a) * r);
+      if (j < M) {
+        const n = (i + 1) % N;
+        I.push(j * N + i, j * N + n, (j + 1) * N + i, j * N + n, (j + 1) * N + n, (j + 1) * N + i);
+      }
     }
-  return b.done({}).group;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  return g;
 }
+/** a frag grenade that somebody has smeared with thick glue */
+export const stickyMesh = () =>
+  fragOn(new Build(glowMat(7, 0.4, 0.3)))
+    .add('paste', paste())
+    .done({}).group;
 /** something turned on a lathe around y: [radius, height] from the bottom up, `arc` radians of it from `from` on */
 const turned = (pts, seg = 40, from = 0, arc = 6.2832) =>
   new THREE.LatheGeometry(

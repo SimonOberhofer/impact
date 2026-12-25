@@ -151,7 +151,18 @@ const r = await p.evaluate(() => {
   out.dazed = [flash(3), flash(0.5)];
   at('sticky');
   for (let i = 0; i < 90 && !G.projs[0]?.on; i++) step(1);
-  const [stuck] = G.projs;
+  const [stuck] = G.projs,
+    // on the skin, on the side it came from, and it turns with them
+    side = () => {
+      const o = stuck.p.clone().sub(A.s.p).setY(0),
+        from = me.clone().sub(foe).setY(0);
+      return [o.length(), (o.angleTo(from) * 180) / Math.PI];
+    },
+    turn = [side()];
+  A.s.yaw += Math.PI / 2;
+  G.cling(stuck);
+  turn.push(side());
+  out.skin = turn;
   G.kill(A, G.me, 'm4', false);
   step(1);
   G.spawn(A);
@@ -188,6 +199,10 @@ for (const [ty, { off, back, after }] of Object.entries(r.bump))
 for (const k of ['key t1', 'key t2']) ok(r[k].flew === 1 && r[k].left < 0.3, `${k}: one is thrown and used up`);
 ok(r.catchable && r.caught === 'grenade' && r.back?.bk && !r.left && !r.pid, 'a grenade of the enemy goes back to where it came from');
 ok(r.dazed[1] === r.dazed[0], 'a weaker flash does not end a stronger one');
+ok(
+  r.skin.every(([d]) => Math.abs(d - 0.2) < 0.02) && r.skin[0][1] < 30 && Math.abs(r.skin[1][1] - 90) < 30,
+  `it holds on to the outside of the body and turns with it: ${r.skin.map(q => q.map(x => x.toFixed(1)))}`
+);
 ok(r.freed, 'a bomb stays with the body and does not follow into the next life');
 ok(!p.errors.length, 'no errors');
 await b.close();
