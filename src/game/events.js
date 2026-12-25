@@ -312,7 +312,8 @@ export const EVENTS = {
   boom(e) {
     const pr = this.projs.find(q => q.id === e.id && q.n === e.n);
     if (pr) this.rmProj(pr);
-    if (e.id !== this.myId) this.boomFx(V(...e.p), e.ty, e.id);
+    // the own ones have been seen already, only the bomb goes off by itself
+    if (e.id !== this.myId || e.n < 0) this.boomFx(V(...e.p), e.ty, e.id);
   },
   slap(e) {
     const p = this.players.get(e.id);

@@ -105,7 +105,7 @@ export const Areas = {
   },
   flames(z, dt) {
     const k = clamp(z.t / 0.5, 0.2, 1) * smooth(clamp((z.A.dur - z.t) / 1.2, 0, 1));
-    for (let i = times(95 * k * dt); i > 0; i--) {
+    for (let i = times(135 * k * dt); i > 0; i--) {
       const s = z.spots[Math.floor(Math.random() ** 1.3 * z.spots.length)],
         big = rnd(0.7, 1.25) * (0.6 + 0.4 * k),
         p = s.clone().add(V(rnd(-0.5, 0.5), 0.12, rnd(-0.5, 0.5)));
@@ -117,7 +117,7 @@ export const Areas = {
         g: rnd(1.3, 2.1),
         b: 0.35,
         a: 0.22,
-        s0: 0.42 * big,
+        s0: 0.52 * big,
         s1: 0.12,
         k: 2,
         drag: 0.6

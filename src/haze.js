@@ -6,7 +6,10 @@ import { V, clamp, lerp, rnd, smooth } from './util.js';
 const CLOUDS = 8,
   PIECES = 26,
   /** how thick the fog is in the middle of a cloud */
-  DENSE = 0.62;
+  DENSE = 0.62,
+  /** its brightness there, and how far away the sheet hangs that covers what no fog reaches: the sky and lamps */
+  GREY = 0.72,
+  SHEET = 4.5;
 
 /** a tuft of smoke: brightness in red, how much it covers in alpha */
 function tuft() {
@@ -42,12 +45,12 @@ function tuft() {
 export class Haze {
   constructor(scene, cam, world) {
     Object.assign(this, { scene, cam, world });
-    const n = CLOUDS * PIECES,
+    const n = CLOUDS * PIECES + 1,
       g = (this.g = new THREE.InstancedBufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
     this.at = new Float32Array(n * 4); // place and size
-    this.look = new Float32Array(n * 4); // turn, how much it covers, brightness
+    this.look = new Float32Array(n * 4); // turn, how much it covers, brightness, height above the ground (-9: a plain sheet)
     for (const [k, a] of [
       ['at', this.at],
       ['look', this.look]
@@ -56,17 +59,18 @@ export class Haze {
     this.mesh = new THREE.Mesh(
       g,
       new THREE.ShaderMaterial({
+        defines: { GREY },
         uniforms: { map: { value: tuft() }, tint: { value: new THREE.Color(1, 1, 1) } },
         transparent: true,
         depthWrite: false,
         blending: THREE.CustomBlending,
         blendSrc: THREE.OneFactor,
         blendDst: THREE.OneMinusSrcAlphaFactor,
-        vertexShader: `attribute vec4 at,look;varying vec2 u;varying vec2 k;
-      void main(){float c=cos(look.x),s=sin(look.x);u=mat2(c,s,-s,c)*position.xy*.5+.5;vec4 mv=viewMatrix*vec4(at.xyz,1.);mv.xy+=position.xy*at.w;
-      k=vec2(look.y*smoothstep(.5,2.2,-mv.z),look.z*(1.+.16*position.y));gl_Position=projectionMatrix*mv;}`,
-        fragmentShader: `uniform sampler2D map;uniform vec3 tint;varying vec2 u;varying vec2 k;
-      void main(){vec4 t=texture2D(map,u);float a=t.a*k.x;if(a<.004)discard;gl_FragColor=vec4(tint*t.r*k.y*a,a);}`
+        vertexShader: `attribute vec4 at,look;varying vec2 u;varying vec3 k;varying float h;
+      void main(){float plain=step(look.w,-5.),c=cos(look.x),s=sin(look.x);u=mat2(c,s,-s,c)*position.xy*.5+.5;vec4 mv=viewMatrix*vec4(at.xyz,1.);mv.xy+=position.xy*at.w;
+      k=vec3(look.y*smoothstep(.5,2.2,-mv.z),look.z*(1.+.16*position.y*(1.-plain)),plain);h=plain+look.w*(1.-plain)+position.y*at.w*viewMatrix[1][1]*(1.-plain);gl_Position=projectionMatrix*mv;}`,
+        fragmentShader: `uniform sampler2D map;uniform vec3 tint;varying vec2 u;varying vec3 k;varying float h;
+      void main(){vec4 t=mix(texture2D(map,u),vec4(GREY,GREY,GREY,1.),k.z);float a=t.a*k.x*smoothstep(0.,.3,h);if(a<.004)discard;gl_FragColor=vec4(tint*t.r*k.y*a,a);}`
       })
     );
     this.mesh.frustumCulled = false;
@@ -102,6 +106,17 @@ export class Haze {
     const clouds = areas.filter(z => z.cloud).slice(-CLOUDS);
     let n = 0,
       deep = 0;
+    for (const z of clouds)
+      deep = Math.max(
+        deep,
+        smooth(clamp((sizeOf(z) * 0.95 - this.cam.position.distanceTo(z.c)) / 1.3, 0, 1)) * (1 - smooth(clamp((z.t - z.A.dur + 2) / 2, 0, 1)))
+      );
+    if (deep > 0) {
+      const p = this.cam.getWorldDirection(V()).multiplyScalar(SHEET).add(this.cam.position);
+      this.at.set([p.x, p.y, p.z, SHEET * 4], 0);
+      this.look.set([0, deep, clouds.at(-1).cloud.lit, -9], 0);
+      n++;
+    }
     for (const z of clouds) {
       const now = sizeOf(z),
         k = now / z.A.r,
@@ -111,10 +126,9 @@ export class Haze {
         const { x, y, z: c } = q.d,
           w = Math.sin(z.t * 0.5 + q.w) * 0.16;
         this.at.set([z.c.x + x * k + w, z.c.y + y * k + w * 0.5, z.c.z + c * k - w, q.size * (0.35 + 0.65 * k)], n * 4);
-        this.look.set([q.turn, 0.9 * out * Math.min(1, z.t * 4), z.cloud.lit * (0.9 + 0.12 * (y / z.A.r)), 0], n * 4);
+        this.look.set([q.turn, 0.9 * out * Math.min(1, z.t * 4), z.cloud.lit * (0.9 + 0.12 * (y / z.A.r)), z.c.y - z.p.y + y * k + w * 0.5], n * 4);
         n++;
       }
-      deep = Math.max(deep, smooth(clamp((now * 0.95 - this.cam.position.distanceTo(z.c)) / 1.3, 0, 1)) * out);
     }
     this.mesh.visible = n > 0;
     this.g.instanceCount = n;
@@ -134,7 +148,7 @@ export class Haze {
       { fog } = this.scene,
       grey = this.mesh.material.uniforms.tint.value;
     fog.density = lerp(density, DENSE, k * k);
-    fog.color.setRGB(...col).lerp(grey.clone().multiplyScalar(0.72 * lit), k);
+    fog.color.setRGB(...col).lerp(grey.clone().multiplyScalar(GREY * lit), k);
     this.world.surf.shared.airCol.value.copy(fog.color);
   }
 }

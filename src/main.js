@@ -310,8 +310,8 @@ async function boot() {
     tell(what, p) {
       const me = p === game.me;
       if (what === 'infected')
-        big(me ? 'You are infected' : `${p.name} is infected`, me ? 'Get them all with your knife' : 'Stay away and stay together');
-      if (what === 'last') big(me ? 'You are the last one' : `${p.name} is the last one`, me ? 'Hold out until the time is up' : '');
+        big(me ? 'You are infected' : 'Infected', me ? 'Get them all with your knife' : `${p.name} has turned. Stay away and stay together`);
+      if (what === 'last') big(me ? 'You are the last one' : 'One left', me ? 'Hold out until the time is up' : `Only ${p.name} is still standing`);
       if (what === 'colossus') {
         if (me) big('You are the Colossus', 'Every kill is a point');
         else hud.toast(`${p.name} is the Colossus`, 'Bring it down');
