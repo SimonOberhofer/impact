@@ -26,7 +26,7 @@ Empty.
 
 ### Handover to the next package
 
-What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 20 maps. Not built, because Simon did not want them yet: gadgets on key X, the relay server, skins.
+What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 20 maps. Not built, because Simon did not want them yet: gadgets on key X, the relay server. Planned and approved, not begun: [Accounts, levels and skins](#accounts-levels-and-skins).
 
 What one has to know to work on a part, and how to add a mode, grenade, streak, map or something for the hand, is in [docs/guide.md](docs/guide.md). Only what is open belongs here.
 
@@ -48,6 +48,94 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 - Who joins during the podium sees only the map until the next match.
 - Picture and flow are checked with scripts and pictures, not yet by real players in a round with friends.
 - The intro of the Play of the Game has no sound of its own yet, see [Sounds for ChatGPT](#sounds-for-chatgpt).
+
+### Accounts, levels and skins
+
+Approved by Simon, in this order. **Nothing of it is built until Simon says so.** Each package goes live by itself; 1 and 2 belong together. All numbers are starting values, to be set with real matches. Names of files, tables and functions that do not exist yet are proposals.
+
+**What it is for:** a reason to come back, for those who want one. Whoever just wants a quick match notices nothing: no sign-in before playing, no message during a match, no extra click between two matches.
+
+**Settled by Simon**
+
+- All weapons, grenades and streaks are free for everybody from the start. Only looks and proof of what somebody has done are earned.
+- Matches against bots give half the XP, the shooting range gives none.
+- After level 50 one can start again at level 1 with a prestige badge and keeps everything.
+- **Not wanted:** challenges, a friends list, leaderboards. **Left out on purpose:** shop, real money, loot boxes, attachments that change the balance.
+
+**How it becomes one piece with the game**
+
+- It uses what is there: XP are the `POINTS` (`src/game/points.js`) and `MEDALS` (`src/game/medals.js`) of the match, no second system of points. Tables decide (ranks, skins, card parts), as everywhere else.
+- No menu of its own beside the others: skins are chosen on the weapon's page in the loadout, the soldier and the card where name and colour are chosen, XP appear beside the podium. The only new page is the profile. All of them with `seg()`, `sound.ui()` and the look from the guide, chapter 16.
+- Skins and armour follow "Models" in [CLAUDE.md](CLAUDE.md). Own side blue, other side red, and the shape of a soldier stay as easy to read as without them.
+- A match never waits for the database, and nothing is sent to it during one.
+
+#### Set up by Simon (Supabase, free plan)
+
+- Project `https://ovfshohdtigctkalrxnd.supabase.co`, region Ireland. Publishable key, public by design: `sb_publishable_Wf8hsxIzrmhQZN1GzEU-RQ_oj0Nlh03`.
+- Google is the only sign-in, e-mail is switched off.
+- **Never in the repository, which is public:** the client secret of Google, the database password, the `service_role` key. Simon has them; what a workflow needs is a secret of the repository.
+- **To check first in package 1:** a full sign-in from start to end, the Site URL and the list of allowed addresses (`https://simonoberhofer.github.io/trigger-impact/`), whether the Google app is published and not only open to test users, and whether the GitHub integration is active.
+- **A folder `supabase/` on `main` is live:** with the integration active, every push applies new files in `supabase/migrations/` to the real database. So the folder comes with package 1 and not before. A migration that has been pushed is never edited, a correction is a further one, and each is tried on a local database first.
+- **Limits of the free plan:** 500 MB of data, 5 GB of traffic a month, no backups, and a pause after about a week with little use. Simon gets an e-mail before that and wakes it up in the dashboard, the data stays.
+
+#### Package 1: account and saving
+
+- [ ] **Sign in with Google** in the menu, a guest plays exactly as before.
+  - Redirect with PKCE: it comes back with `?code=` in the address and leaves the part behind `#` to the room code (`src/room.js`). Three traps: the redirect reloads the page, so it is offered only outside a room; an invitation in the address is noted before leaving (`note()`) and used after coming back; and `?code=` has to be out of the address before anything else, because `inviteLink()` and `clearAddress()` keep the part behind `?`.
+  - Only on the website. The file on a disk, the dev build and the tests have no button and never call the database; tests get an answer made up by the test.
+  - One module for everything that talks to Supabase (`src/account.js`). Signing in and refreshing by the official `@supabase/auth-js`, the rest by `fetch`. Compare the size of `dist/impact.html` before and after.
+- [ ] **What follows the player:** name, colour, the five loadouts, keys, sensitivity and habits. What belongs to the computer stays there: quality, frame rate, full screen, volume, size of the minimap. One list beside `DEFAULTS` in `src/settings.js` says which is which. `localStorage` stays the copy the game reads, the later change wins, and what comes from the database goes through the same checks as what comes from storage.
+- [ ] **Tables**, each with row level security, so that everybody reads only their own rows:
+
+  | Table      | Holds                                                                        |
+  | ---------- | ---------------------------------------------------------------------------- |
+  | `profiles` | name, colour, settings, XP, prestige, chosen skins and card                  |
+  | `weapons`  | per weapon: kills, headshots                                                 |
+  | `modes`    | per mode: matches, wins, kills, deaths, time                                 |
+  | `matches`  | the last 50 of each player: mode, map, result, own numbers. No other players |
+
+  Rights are given one by one, by default nobody has any. Players may write name, colour, settings and what they have chosen, all of it by functions that check it. XP and counts are only written by `report_match()`.
+
+- [ ] **`report_match()`**: the browser sends what happened (points, kills, medals, result, seconds), never XP. The database works out the XP, with a limit per minute of play and no more play than time has passed. Each match has an id made by the browser, so one that is sent twice counts once.
+  - Somebody can still invent plausible matches, because the match runs on the computers of the players. That is accepted: only looks can be won with it, and nobody is compared with anybody.
+- [ ] **One queue for guests, bad lines and a paused database:** a finished match goes into a list in `localStorage` and is sent when there is an account and an answer. So a guest's progress moves over at the first sign-in by sending the list, and nothing is lost when Supabase does not answer.
+- [ ] **Delete account** (with everything in the tables, after a second click) and **sign out** in the settings, and a short privacy page on the website: what is stored, where, what for, how to delete it. Only the id of the Google account is used; address and name from Google stay in the sign-in table of Supabase, the game neither shows nor copies them, and the page says so.
+- [ ] **Backup** once a week by a workflow, encrypted before it is stored, because anybody can load the files of a public repository's workflows. The key to open it is only with Simon. Try once whether it can be restored.
+- [ ] **Tests:** one player cannot read or write the rows of another, `report_match()` refuses what is impossible and counts nothing twice, and the game starts and plays with the database out of reach.
+
+#### Package 2: XP, levels and statistics
+
+- [ ] **XP** = the points of the match, plus something for playing to the end and for winning. Half without another human in the match, none on the shooting range (`practice`). Whoever leaves early keeps the points without the bonus.
+- [ ] **50 levels**, quick at first, level 50 after roughly 150 matches. Measure first what a match gives in every mode, then draw the curve, so that no mode is the best one for collecting. Curve and bonus stand in one table in the code; the database has the same numbers, and a test compares the two.
+- [ ] **Prestige:** a button on the profile at level 50, never by itself.
+- [ ] **Counting:** every machine sees the events, so each counts for its own player: kills by weapon, headshots, medals, with one more listener beside `COUNT` in `src/game/awards.js`, which only runs on the host. Shots and hits for the accuracy are not counted anywhere yet, the place is `src/game/combat.js`. It has to survive a change of host and a reload.
+- [ ] **After a match:** beside the podium (`src/ui/finish.js`) a bar fills up, with level-up and what it unlocked. It comes with the awards and never delays the next match. Nothing about XP during the match.
+- [ ] **Profile page:** level, K/D, wins, accuracy, favourite weapon, medals, best match. A guest sees it too, from the list in the browser, with the button to sign in.
+- [ ] **Level in the lobby and on the scoreboard**, small beside the name; bots have none.
+
+#### Package 3: weapon skins
+
+- [ ] **Earned with the weapon:** simple camos at 25, 75 and 150 kills, a special one for headshots, then Gold. The knife has tasks of its own. Gold on all weapons unlocks one moving top skin for every weapon.
+- [ ] **Earned by level:** about 12 more, for example carbon, worn steel, desert, neon.
+- [ ] **How a skin is made:** a line in a table `SKINS` (`src/weapons/skins.js`): colours, pattern, roughness, wear. It replaces only the main colour of a weapon (polymer, wood); `dark`, `steel`, brass, markings and glass stay, so the weapon remains the same thing in another finish, with the same worn edges.
+  - Pattern as one more kind of `wearMat()` (`src/weapons/materials.js`), its numbers as uniforms: all skins then share one shader, which `Stock` (`src/stock.js`) makes ready at the start like the others.
+  - `weaponModel(id, ownGlow)` (`src/weapons/models.js`) gives out copies that share geometry; a skin only changes the material of a copy. Each model says which of its materials is the main colour.
+  - A skin does not glow with a whole face (rule 4 under "Models"). The neon one has thin lines, the top skin moves its pattern and its shine, not its light.
+- [ ] **Everyone sees them:** first person, soldiers, killcam, Play of the Game, podium, lobby, loadout. The choice travels with the loadout in `hello` and `pub()`; whoever receives it checks that the skin exists, an unknown one is the plain weapon. Only the database knows whether it was earned.
+- [ ] **Bots** carry plain weapons, so a skin always means a person has earned it.
+- [ ] **Check:** every skin on every weapon in one picture, `test/solid.mjs`, frame time with twelve different skins.
+
+#### Package 4: soldier and player card
+
+- [ ] **Soldier:** helmets, visors, patterns of the armour, poses for the podium, unlocked by levels and medals. Parts are built with `Build` and fitted in `src/avatar/body.js`; the size of head and body for hits stays the same whatever is worn. No part in the blue or red of the sides (`SIDES`).
+- [ ] **Card:** emblem, title and level, for example "Headhunter" for 100 headshots. Emblems are drawn like the medals (`src/ui/emblems.js`).
+- [ ] **Where it shows:** lobby, killcam and Play of the Game (`src/ui/frame.js`), where the name stands already. Not during the fight.
+
+#### Open questions, to be asked when the package begins
+
+- Package 1: volume and size of the minimap stay on the computer. Right for Simon?
+- Package 3: do kills of bots count fully for the camos, or half like the XP? Proposal: half.
+- Package 3: the RPG is only found in a match. Does "Gold on all weapons" include it? Proposal: no.
 
 ### Larger maps
 
@@ -91,7 +179,6 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 ### Later
 
 - [ ] **Relay server for multiplayer:** joining can fail in strict networks, a relay would solve it. Can wait, says Simon.
-- [ ] **Skins for weapons and knife.** The problem: the game saves everything only in the browser, so what one unlocked is quickly gone. Possible solution: standard skins that are free for everybody from the start.
 
 ## Sounds for ChatGPT
 
@@ -129,10 +216,7 @@ Collected, nothing decided.
 
 ### From the critique of the game
 
-The most important first.
-
 - **Phone:** the menu overlaps and there are no touch controls.
-- **A reason for "one more match":** there is none, personal records could help.
 
 ### Around the game
 
