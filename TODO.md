@@ -26,9 +26,17 @@ Gerade leer.
 
 ### Übergabe an das nächste Paket
 
-Stand nach Paket 5 (25.12.2026), als Nächstes kommt Paket 6: die erste große Map mit Minimap, danach neue Modi, Throwables und Gadgets. Der Auftrag steht unter [Zuerst: größere Maps](#zuerst-größere-maps).
+Stand nach dem Grafik-Paket (25.12.2026), als Nächstes kommt Paket 6: die erste große Map mit Minimap, danach neue Modi, Throwables und Gadgets. Der Auftrag steht unter [Zuerst: größere Maps](#zuerst-größere-maps).
 
-**Was eine neue Map jetzt noch braucht**
+**Was eine neue Map für den neuen Look braucht**
+
+- **Licht:** warme Sonne, kühler Schatten, dazu `sky.puffs`, `fog.haze` und `grade` im `theme`. Werte und alle Bausteine stehen in [docs/map-overhaul.md](docs/map-overhaul.md), am schnellsten geht es, das `theme` einer ähnlichen Map zu übernehmen.
+- **Partikel:** eine Zeile `drift` im `theme`. Gras, Blätter, Laub, Schaum am Ufer und Kontaktschatten entstehen beim Laden von selbst.
+- **Leistung:** Gemessen ist nur in Software, ohne echte Grafikkarte. Dort braucht ein Bild auf den meisten Maps bis zu 20 % länger, auf Northwatch etwa 35 % und auf Overgrowth wegen der vielen Blätter etwa 45 %. Auf einem echten Rechner ist das noch zu prüfen. Auf einer großen Map zuerst die Pflanzen zählen: Menge und Entfernung stehen oben in `src/flora.js` (`SORTS`, `THIN`, `SHARE`).
+- **Große Map:** Der Abstand zu Wänden (`src/space.js`) wird beim Laden berechnet, bisher in 0,07 bis 0,28 Sekunden. Bei der vierfachen Fläche die Kästchen größer machen oder die Zeit messen.
+- **Licht zuletzt berechnen:** `node bake.mjs <map> 160`, auch nach kleinen Änderungen an der Form. Sonst steht in der Konsole „Light bake missing or out of date“.
+
+**Was eine neue Map sonst noch braucht**
 
 - **Podium und Lobby:** `src/spot.js` sucht den Platz der Figuren selbst, mit Blick auf das Ziel von `view`. Passt er nicht, legt `podium: [[x, y, z], [x, y, z]]` in der Map ihn fest: Platz der Figuren und was dahinter stehen soll. So machen es Blossom, Canals, Ferry, Northwatch und Skyline.
 - **Suchzeit:** Die Suche läuft beim Laden der Map und dauerte auf dem Testrechner 0,1 bis 0,5 Sekunden. Eine große Map hat mehr Plätze, dort lieber gleich `podium` eintragen. Die Lobby sucht weiter selbst.
@@ -67,28 +75,10 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 ### Maps
 
-- [ ] **Map-Overhaul für die übrigen elf Maps**, genau wie bei Quarry, Citadel, Orbit und Depot: erst Vorlagen mit ChatGPT, dann im Spiel umsetzen. Anleitung: [docs/map-overhaul.md](docs/map-overhaul.md)
-  - [ ] Moonwell
-  - [ ] Gallery
-  - [ ] Suburb
-  - [ ] Blossom
-  - [ ] Bazaar
-  - [ ] Overgrowth
-    - Der Fluss hört plötzlich an einer grünen Fläche auf, er soll durchgehen (vermutlich ist diese Map gemeint: „die grüne Map“)
-  - [ ] Ferry
-  - [ ] Canals
-  - [ ] Skyline
-  - [ ] Northwatch
-  - [ ] Terminal
-- [ ] **Partikel auf den Maps** wie Staub oder Laub, wo es passt. Teil des Map-Overhauls.
 - [ ] **Mehr Maps** (bisher 15), kleine bis mittelgroße, eher mittelgroß: verschachtelter, mit mehr Deckung und gutem Leveldesign
 - [ ] **Mehr Leben auf den Maps:** zum Beispiel ein fahrender Zug auf Terminal, zerbrechendes Glas oder explosive Fässer
 - [ ] **Map-Ereignisse:** einmal pro Match passiert etwas, zum Beispiel fällt auf Terminal der Strom aus oder auf Ferry kommt Seegang auf
   - Für diesen Punkt und „Mehr Leben auf den Maps“ gilt: nur einfach Umsetzbares wie der fahrende Zug, nicht übertreiben und nicht zu viel Arbeit hineinstecken.
-
-### Grafik
-
-- [ ] **Grafik verbessern**, Hand in Hand mit dem Map-Overhaul, vor allem das Licht. Der Grafikstil gefällt Simon schon und bleibt, er wird nur einheitlicher. Vorbild ist, warum große Spiele gut aussehen. Welche Techniken sich lohnen, entscheidet Claude. Erst einmal nur Planung, der Plan steht bei den Vorschlägen.
 
 ### Waffen und Ausrüstung
 
@@ -181,15 +171,11 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 
 ## Vorschläge von Claude
 
-### Plan für die Grafik
+### Grafik, nächste Schritte
 
-Aus dem Code gelesen (`src/render.js`, `bake.mjs`), noch nichts gemessen.
-
-- **Schon da:** Kantenglättung (MSAA 4x auf High), Bloom, filmische Farben (ACES), PBR-Materialien mit Normal Maps, vorberechnetes Himmels- und Lampenlicht pro Eckpunkt und Sonnenschatten.
-- **Zuerst, fast kostenlos:** ein gemeinsamer Lichtstandard für alle Maps (Belichtung, Sonne gegen Schatten, Dunst, Farbstimmung), feineres Licht beim Backen und mitgebackene Kontaktschatten in Ecken.
-- **Danach, nur wenn die Messung passt:** SMAA oder eine ähnliche Nachglättung gegen Flimmern, Umgebungsverdeckung (SSAO) für Figuren und Objekte, Lichtstrahlen auf einzelnen Maps und vorberechnete lokale Spiegelungen.
-- **Nicht:** Raytracing, Bewegungsunschärfe, starke Tiefenunschärfe und TAA, weil es Gegner beim Bewegen unscharf macht.
-- **Ablauf:** erst eine Muster-Map mit Vorher-Nachher-Bildern und FPS, dann die anderen beim Overhaul.
+- **Auf echten Rechnern prüfen:** Bildrate auf Overgrowth, Citadel und Northwatch bei Simon und seinen Freunden (Zähler in den Settings). Ist eine Map zu langsam, zuerst weniger Blätter.
+- **Noch offen:** lokale Spiegelungen auf Metall und Wasser, sie spiegeln bisher nur den Himmel.
+- **Bewusst nicht:** Raytracing, Bewegungsunschärfe, starke Tiefenunschärfe und TAA, weil es Gegner beim Bewegen unscharf macht. SSAO auch nicht, die Kontaktschatten aus `src/space.js` sehen ähnlich aus und kosten weniger.
 
 ### Große Maps
 
@@ -219,10 +205,23 @@ Das Wichtigste zuerst.
 6. Erste große Map mit Minimap, dann neue Modi, Throwables und Gadgets
 7. Ganz am Schluss, nach allen anderen Paketen: das komplette Spiel auf Konsistenz prüfen, Bugs beheben, Code und Logik verbessern, unnötige Redundanz entfernen (Simon, 25.12.2026)
 
-Der Map-Overhaul läuft in kleinen Runden nebenher.
+Der Map-Overhaul und die Grafik sind fertig, das große Aufräumen bleibt ganz am Schluss.
 
 ## Erledigt
 
+- [x] Grafik und Map-Overhaul (25.12.2026)
+  - [x] Licht auf allen 15 Maps nach einem Standard: warme Sonne, kühle Schatten, Dunst, Wolken und eine Farbstimmung pro Map
+  - [x] Weiche Kontaktschatten in Ecken, unter Kanten und unter den Füßen der Figuren, feinere Kanten (FXAA nach MSAA), ruhigere Oberflächen in der Ferne
+  - [x] Wasser mit Wellen, klarem Rand und Schaum am Ufer, echtes Gras und einzelne Blätter
+  - [x] Partikel auf allen Maps: Staub, Sand, Pollen, Blätter, Blüten, Schnee, Gischt, Funken und Eis, dazu Laub am Boden
+  - [x] Overgrowth: Der Fluss läuft durch die ganze Map und entspringt einem Wasserfall
+  - [x] Suburb: Wasserturm und Stromleitungen. Blossom: großes Tor in den Wolken, Seerosen
+  - [x] Bazaar: türkise Kuppeln, Palmen, Wimpel. Canals: Glockenturm, Lichterketten, Wäscheleinen
+  - [x] Ferry: Leuchtturm, bewaldete Inseln, Flaggen. Terminal: große Uhr unter dem Glasdach, Zuganzeige, helle Fenster
+  - [x] Moonwell: Wasser und Kristalle im Schacht. Gallery: Mobile unter der Decke, neue Bilder mit Lampen
+  - [x] Skyline: hoher Turm, Lichterketten, neue Leuchtreklame. Northwatch: Eiszapfen, Tannen, warme Lampen
+  - [x] Citadel, Depot, Quarry und Orbit im neuen Licht
+  - [x] Layout, Deckungen und Wege sind gleich geblieben. Neu im Weg stehen nur die dünnen Strommasten auf Suburb und zwei dünne Lichtmasten auf Skyline.
 - [x] Paket 5 (25.12.2026)
   - [x] Lobby von Grund auf neu: Oben steht, was als Nächstes gespielt wird, darunter Modus, Map, Bots und Bot-Stärke, unten die Plätze. „Copy code“ verschiebt nichts mehr.
   - [x] Der Host hat die volle Kontrolle: Bots aus, eine feste Zahl oder „Even teams“, jeder Bot lässt sich einzeln wegklicken oder dazuholen

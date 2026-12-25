@@ -1,7 +1,7 @@
 # Eine Map nach Vorlage überarbeiten
 
-So sind Quarry, Citadel, Orbit und Depot entstanden (Commit `e4c179c`). Der Ablauf gilt genauso für die anderen elf:
-Moonwell, Gallery, Suburb, Blossom, Bazaar, Overgrowth, Ferry, Canals, Skyline, Northwatch und Terminal.
+So sind Quarry, Citadel, Orbit und Depot entstanden (Commit `e4c179c`), mit Vorlagen von ChatGPT. Die übrigen elf hat Claude am 25.12.2026
+nach denselben Regeln ohne Vorlagen überarbeitet, dann fallen die Schritte 2 und 3 weg. Beides geht, auch bei neuen Maps.
 
 Kurz: Screenshot aus dem Spiel, ChatGPT malt ihn über, die Ideen daraus werden in Code nachgebaut, am Ende Vergleichsbild.
 Am besten drei oder vier Maps pro Runde. Simon schaut sich das Ergebnis an, bevor die nächste Runde beginnt.
@@ -75,6 +75,8 @@ Von groß nach klein, dann stimmt das Bild früh:
 1. **`theme` der Map** (`src/maps/<id>.js`): Sonne, Himmel, Dunst, `pal` (Farben), `tex` (Muster), `metal`, `albedo`. Das macht den größten Unterschied.
 2. **Hintergrund:** `land` in `src/backdrop.js`. Einzelne Teile lassen sich mit `tint` färben. Eine neue Landschaft bekommt einen eigenen Namen
    (so entstanden `gardens` und `harbour`), damit andere Maps gleich bleiben.
+   Zum Lichtstandard gehören bei jeder Map warme Sonne gegen kühlen Schatten, `sky.puffs` (Wolken), `fog.haze` (Dunst) und `grade` (Farbstimmung).
+   `sunCol` liegt im Freien bei etwa 2,7 bis 3,1 im Rotwert, bei weißem Stein bei 2.
 3. **Kanten und Streifen** im Material `accent`.
 4. **Wahrzeichen**, dann erst Kleinteile.
 
@@ -88,10 +90,17 @@ Fertige Bausteine:
 | `paint` | gemalte Fläche auf Boden oder Wand |
 | `slash` | schräger Streifen auf einer Wand |
 | `sconce` | flache Wandlampe |
-| `creeper` | hängende Ranke, Farbe über `leaf` |
+| `creeper`, `bush` | Ranke und Busch, Farbe über `leaf`, mit `mat` über ein anderes Material |
+| `palm`, `fir`, `tree` | Palme, verschneite Tanne, Baum |
+| `rope`, `bunting` | durchhängendes Seil, an dem etwas hängen kann (Lampen, Wäsche), und Wimpelkette |
+| `pool`, `fall` | Wasser zum Durchwaten und Wasserfall, Schaum am Ufer kommt von selbst |
+| `drift` im `theme` | Partikel in der Luft, Arten in `DRIFT` (`src/drift.js`): Staub, Sand, Pollen, Blätter, Schnee, Gischt, Funken |
+| `grows` in `MATERIALS` | Gras und Blätter wachsen von selbst auf `grass` und `leaves`, darunter liegt Laub |
+| `grade` im `theme` | Farbe der dunklen (`lo`) und hellen (`hi`) Bildteile |
+| `fog.haze`, `fog.shafts` | Dunst pro Meter und Sonnenstrahlen, Strahlen höchstens 0,01, sonst sieht man ihr Muster |
 | Muster `marble`, `deck`, `pool` | Marmor, große Metallplatten, Wasser mit Lichtnetz |
 
-`paint`, `slash`, `sconce` und `creeper` stehen in `src/maps/parts.js`, die Muster in `src/surfaces.js`.
+`paint`, `slash`, `sconce`, `creeper` und die Pflanzen und Seile stehen in `src/maps/parts.js`, die Muster in `src/surfaces.js`.
 Was zwei Maps brauchen, gehört dorthin und nicht in die Map.
 
 Dabei gelernt:
@@ -100,6 +109,8 @@ Dabei gelernt:
 - Viele Lichtleisten färben beim Berechnen die ganze Map ein. Dann `lamps` senken (Orbit: 0,12).
 - Weniger Dunst (`fog.density`), sonst verschwindet der neue Hintergrund.
 - Ein helles Wahrzeichen braucht Himmel hinter sich. In Quarry ist deshalb die unerreichbare Wand hinter dem Kran niedriger.
+- Was in Reichweite auf dem Weg steht, braucht Kollision. Seile, Wimpel und Lampenketten hängen mindestens drei Meter über dem höchsten Platz, auf dem man stehen kann.
+- Das Material `facade` leuchtet nur mit dem Muster `facade`, für Dächer oder Rinde darf man es also nehmen.
 - Laub aus einzelnen Blättern bauen (`creeper`). Verformte Kugeln sehen aus der Nähe wie Stoff aus.
 
 ## 5. Licht berechnen und prüfen
