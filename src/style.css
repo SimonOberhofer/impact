@@ -1499,7 +1499,7 @@ h2 {
 }
 .acts.col .btn {
   padding: 0.44em 1em 0.48em;
-  font-size: calc(12px + 2.4vh);
+  font-size: calc(11px + 2.2vh);
   min-width: 11.6em;
   text-align: left;
 }

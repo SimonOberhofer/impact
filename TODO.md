@@ -20,18 +20,25 @@ _Gerade leer._
 
 **Regel fürs Testen:** Einzelne Features werden mit automatischen Tests geprüft, also mit Skripten und Testcode. Von Hand und mit Bildern wird erst einmal nach jedem großen Paket getestet. Keine doppelten Tests, das spart Tokens.
 
-**Regel für alle neuen Sounds:** zuerst öffentliche, frei nutzbare Aufnahmen suchen (am besten CC0). ChatGPT nur, wenn sich nichts Passendes findet.
+**Regel für alle neuen Sounds:** zuerst öffentliche, frei nutzbare echte Aufnahmen suchen (am besten CC0). Findet sich nichts Gutes, bleibt der Sound offen und kommt mit fertigem Prompt in den Abschnitt [Sounds für ChatGPT](#sounds-für-chatgpt), Simon erzeugt ihn dann. Lieber offen lassen als ein schlechter Sound.
 
-### Mögliche Bugs
+**Nicht geplant:** weiterer Aufwand für Controller, Tutorials oder Einstiegshinweise. Gespielt wird mit Tastatur und Maus.
 
-- [ ] Einige Wände auf Gallery und die Busse auf Suburb sind durchsichtig (von Simon gemeldet, noch nicht behoben)
-  - Vermutete Ursache, nur im Code gelesen: Seit e4c179c setzt `apply` in `src/surfaces.js` `mat.transparent = m === 'water'` statt `t === 'water'`. Damit ist der Material-Platz „water“ immer durchsichtig, auch mit dem Muster „matte“ wie auf diesen beiden Maps.
-  - Lösung: Durchsichtigkeit am Muster festmachen („water“ und „pool“), dazu ein Test in `test/geometry.mjs`.
-  - Gleicher Grund: Treffer auf diese Flächen klingen nach Wasser (`surfaceOf` in `src/theme.js`).
+### Übergabe an das nächste Paket
+
+Stand nach Paket 1 (25.12.2026):
+
+- **Materialien:** Alles steht in `MATERIALS` in `src/theme.js`. Eine Map kann mit `theme.sound` sagen, wonach ein einfarbiger Platz klingt. Neuer Platz `paint3` für eine weitere Farbe. `test/geometry.mjs` prüft alle Maps.
+- **Spawns:** Die Auswahl steht in `src/game/spawns.js`, die Blickrichtung in `outlook` in `src/nav.js`. Beides rechnet aus der Map, neue Maps brauchen nichts extra. `test/spawns.mjs` prüft alle Maps.
+- **Bots:** Sie zielen (`MISS`) und zoomen (`sightFrom`) nach den Werten der Waffe. Neue Spezialwaffen brauchen in `data.js` nur `botUse`, neue Geschosse einen Eintrag in `BLAST`.
+- **Schein der Figuren:** `GLOW` in `src/avatar.js`, Farbe aus `Game.colorOf`.
+- **Settings:** neue Einträge in `GROUPS` in `src/ui/options.js`, dazu der Standardwert in `src/settings.js`.
 
 ### Zuerst: größere Maps
 
 - [ ] **Größere Maps wie in Call of Duty.** Sie sind die Voraussetzung für die neue Spieltiefe: Neue Modi, Throwables, Streaks und Gadgets brauchen Platz, damit sie funktionieren. Auch Capture the Point (im Spiel: Zones) spielt sich dort besser.
+  - [ ] Wie in Call of Duty: längere Laufwege zwischen Spawn und Zonen und mehr Deckung, damit niemand direkt neben einem Punkt spawnt
+  - [ ] Gadgets auf X erst mal noch nicht
 
 Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle und schnelle Runden sinnvoll (Ergänzung von Claude).
 
@@ -44,12 +51,14 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
   - [ ] Blossom
   - [ ] Bazaar
   - [ ] Overgrowth
+    - Der Fluss hört plötzlich an einer grünen Fläche auf, er soll durchgehen (vermutlich ist diese Map gemeint: „die grüne Map“)
   - [ ] Ferry
   - [ ] Canals
   - [ ] Skyline
   - [ ] Northwatch
   - [ ] Terminal
-- [ ] **Mehr Maps** (bisher 15)
+- [ ] **Partikel auf den Maps** wie Staub oder Laub, wo es passt. Teil des Map-Overhauls.
+- [ ] **Mehr Maps** (bisher 15), kleine bis mittelgroße, eher mittelgroß: verschachtelter, mit mehr Deckung und gutem Leveldesign
 - [ ] **Schießstand:** eine kleine Map mit Zielen, um jede Waffe allein zu testen. Hilft auch beim Balancen und bei den Sounds.
 - [ ] **Mehr Leben auf den Maps:** zum Beispiel ein fahrender Zug auf Terminal, zerbrechendes Glas oder explosive Fässer
 - [ ] **Map-Ereignisse:** einmal pro Match passiert etwas, zum Beispiel fällt auf Terminal der Strom aus oder auf Ferry kommt Seegang auf
@@ -59,12 +68,6 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 - [ ] **Grafik verbessern**, Hand in Hand mit dem Map-Overhaul, vor allem das Licht. Der Grafikstil gefällt Simon schon und bleibt, er wird nur einheitlicher. Vorbild ist, warum große Spiele gut aussehen. Welche Techniken sich lohnen, entscheidet Claude. Erst einmal nur Planung, der Plan steht bei den Vorschlägen.
 
-### Spawns
-
-- [ ] **Bessere Spawns**
-  - [ ] Blick beim Spawnen: an etwa jedem fünften Spawn schaut man ins Leere, vor allem auf Skyline und Overgrowth
-  - [ ] Auf großen Maps nie direkt vor Gegnern, aber auch ohne ewige Laufwege
-
 ### Waffen und Ausrüstung
 
 - [ ] 🗺️ **Mehr Throwables** neben der Splittergranate, der bisher einzigen
@@ -73,6 +76,7 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
   - [ ] Brandgranate oder Molotow
   - [ ] Klebende Granate
   - [ ] Wurfmesser: ein Treffer tötet, und man kann es wieder aufheben
+  - [ ] Idee: zwei Plätze für Granaten wie in Call of Duty. Claude entscheidet, wenn neue Granaten dazukommen.
 - [ ] **Granaten zurückwerfen:** liegt eine vor dir, hebst du sie auf und wirfst sie zurück. Darf nicht zu stark sein, Granaten sollen dadurch nicht zu sehr geschwächt werden.
   - Taste E, Simons Vorschlag. Sie ist in der Standardbelegung frei.
 - [ ] **Mehr Waffen** (bisher 17 mit RPG-7 und Messer)
@@ -92,6 +96,7 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 ### Lobby
 
+- [ ] **Lobby-Seite von Grund auf neu gestalten.** Dabei mit beheben: Fährt man über „Copy code“, ändert die Link-Zeile ihre Breite.
 - [ ] **Bessere Optionen in der Lobby**, aber schlank und nicht überladen
   - [ ] Der Host hat die volle Kontrolle: Es taucht nie ein Bot auf, den niemand wollte
   - [ ] Alle Kombinationen aus Map und Modus ergeben Sinn, auch bei Zufall
@@ -109,7 +114,6 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
   - [ ] Umrisse der Umgebung zeigen, damit man Wände und Gebäude erkennt
   - [ ] Größe in den Einstellungen anpassbar
 - [ ] **Ping-System:** mit einer Taste Gegner oder Orte für das eigene Team markieren
-- [ ] **Gegner besser erkennen:** ein leichter Schein in der Spielerfarbe, so wie bei den alten Modellen
 - [ ] **Übersicht im Kampf prüfen:** Es muss auch dann gut passen, wenn alle Anzeigen gleichzeitig erscheinen
 - [ ] **Bots verbessern**, zum Beispiel mit Charakter: einer campt, einer rusht, einer wirft ständig Granaten
 - [ ] **Dynamische Musik:** wird es am Ende knapp, zieht die Musik an
@@ -130,13 +134,13 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 ### Sound
 
-- [ ] **Stumm im Hintergrund:** kein Ton, wenn das Spiel minimiert oder nicht im Fokus ist, in den Einstellungen abschaltbar
 - [ ] **Gegner besser hören.** Die verschiedenen Schritte je Material waren ein guter erster Schritt.
   - [ ] Richtung, Höhe und Entfernung der Schritte klar unterscheidbar machen
   - [ ] Lautstärke organisch nach Bewegung, passend zum Boden: Sprinten laut, Gehen leiser, Schleichen und Ducken kaum hörbar
 
 ### Killcam
 
+- [ ] **Genauer bei Bots:** Was die Killcam zeigt, stimmt bei Bots teilweise nicht, zumindest sichtbar
 - [ ] **Granate verfolgen:** tötet eine Granate, folgt die Kamera in der Killcam der Granate
 
 ### Match-Ende
@@ -161,23 +165,24 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
   - [ ] Airstrike: ein Laserpointer
   - [ ] Supply Drop: eine Rauchfackel
 
-### Menü
-
-- [ ] **Knopf „Bug melden“**, der <https://github.com/SimonOberhofer/trigger-impact/issues/new> öffnet. Zum Absenden braucht man ein GitHub-Konto.
-
-### Code, Engine und Materialien
+### Code und Engine
 
 - [ ] **Allgemeine Code-Verbesserungen**
 - [ ] **Leistung im Blick behalten**, vor allem bei neuen Effekten, ohne die Qualität zu senken. Zuerst suchen, was ohne sichtbaren Unterschied schneller geht.
-- [ ] **Materialien klar trennen**, damit so etwas wie die durchsichtigen Wände auf Gallery und Busse auf Suburb nicht wieder passiert
-  - [ ] Pro Material eindeutig festlegen: Aussehen, Durchsichtigkeit, Treffersound und Schrittsound
-  - [ ] Wasser und Glas als eigene Materialien, die keine Map als bloße Farbe verwenden kann
-  - [ ] Ein Test für alle Maps, der falsch durchsichtige Flächen findet
 
 ### Später
 
 - [ ] **Relay-Server für den Multiplayer:** Bei strengen Netzen kann der Beitritt scheitern, ein Relay würde das lösen. Kann laut Simon warten.
 - [ ] **Skins für Waffen und Messer.** Problem: Das Spiel speichert alles nur im Browser, Freigeschaltetes wäre also schnell wieder weg. Mögliche Lösung: Standard-Skins, die von Anfang an für alle frei sind.
+
+## Sounds für ChatGPT
+
+Sounds, für die es keine gute freie Aufnahme gibt. Jeder bekommt eine Zeile mit Zweck, Länge und fertigem englischen Prompt. Simon erzeugt sie, Claude baut sie ein.
+
+| Wofür | Länge | Prompt |
+| ----- | ----- | ------ |
+
+_Gerade ist nichts offen._ Der Sturz ins Wasser klingt jetzt wie das Gehen im Wasser.
 
 ## Lose Ideen
 
@@ -244,7 +249,6 @@ Im Code: `src/game/medals.js`, `kill` und `died` in `src/ui/hud.js`.
 
 Das Wichtigste zuerst.
 
-- **Einstieg:** Niemand erklärt Doppelsprung, Sliden, Jump Pads oder Streaks. Kurze Hinweise im ersten Match würden reichen.
 - **Weniger Explosionen:** In Bot-Spielen kam etwa jeder dritte Kill von Granaten, M79 oder RPG.
 - **Handy:** Das Menü überlappt, und es gibt keine Touch-Steuerung.
 - **Grund für „noch ein Match“:** Es fehlt einer, persönliche Rekorde könnten helfen.
@@ -254,11 +258,10 @@ Das Wichtigste zuerst.
 - **Leistung:** automatische Grafikeinstellung beim ersten Start für schwächere Rechner, besonders vor den großen Maps.
 - **Ladezeit:** Maps erst laden, wenn man sie spielt.
 - **Einstellungen für alle:** Farben für Farbenblinde, eigenes Fadenkreuz und weniger Kamerawackeln.
-- **„Bug melden“ vorausfüllen:** Map, Modus, Version und Browser stehen über den Link schon im Issue.
 
 ### Reihenfolge
 
-1. Reparaturen: durchsichtige Wände mit Materialregeln, Spawns, stumm im Hintergrund, „Bug melden“
+1. ~~Reparaturen: durchsichtige Wände mit Materialregeln, Spawns, stumm im Hintergrund, „Bug melden“~~ (erledigt)
 2. Schießstand, Gunplay, Explosionen und Spuren, Zerfallen, Schritte
 3. Medaillen und Kill-Anzeige, Collaterals, Granaten-Killcam
 4. Streak-Animationen
@@ -269,4 +272,14 @@ Der Map-Overhaul läuft in kleinen Runden nebenher.
 
 ## Erledigt
 
+- [x] Paket 1 (25.12.2026)
+  - [x] Wände auf Gallery und Busse auf Suburb sind wieder undurchsichtig, Materialien klar getrennt, Test für alle Maps
+  - [x] Spawns: Der Blick geht auf die Map statt ins Leere, und niemand startet in Sicht eines Gegners, solange es einen freien Platz gibt
+  - [x] Stumm im Hintergrund, in den Settings abschaltbar
+  - [x] Knopf „Bug melden“ auf der Startseite und im Pausemenü, mit Map, Modus, Version und Browser
+  - [x] Gegner leuchten leicht in ihrer Farbe, im Team-Modus in der Teamfarbe
+  - [x] Settings in Gruppen, die beiden Regler für Controller nur noch, wenn einer angeschlossen ist
+  - [x] Bots treffen mit Granatwerfer und RPG weniger und zoomen nicht mehr nervös
+  - [x] Der Sturz ins Wasser klingt wie das Gehen im Wasser
+  - [x] `CLAUDE.md`
 - [x] Map-Overhaul für Quarry, Citadel, Orbit und Depot (24.12.2026)
