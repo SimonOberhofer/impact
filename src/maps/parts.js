@@ -328,8 +328,11 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
       at = t => [x + Math.cos(lean) * t * t * h * 0.12, y + t * h, z + Math.sin(lean) * t * t * h * 0.12],
       n = 5;
     for (let i = 0; i < n; i++) {
-      const [a, b] = [at(i / n), at((i + 1) / n)];
-      cyl((a[0] + b[0]) / 2, a[1] - 0.04, (a[2] + b[2]) / 2, 0.24 - i * 0.02, 0.17 - i * 0.015, h / n + 0.08, 8, trunk, o);
+      const [a, b] = [V(...at(i / n)), V(...at((i + 1) / n))],
+        g = new THREE.CylinderGeometry(0.17 - i * 0.015, 0.24 - i * 0.02, a.distanceTo(b) + 0.08, 8);
+      g.deleteAttribute('uv');
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()));
+      add(g.translate(...a.lerp(b, 0.5).toArray()), trunk, o);
     }
     const [cx, cy, cz] = at(1),
       pos = [],

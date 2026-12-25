@@ -121,6 +121,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
     node test/world.mjs depot view   # screenshots of a map; `compare.mjs` puts pictures side by side
     node test/flights.mjs            # walks up and down every flight of stairs on every map
+    node test/hanging.mjs            # columns, posts and rods that end just short of what they carry or stand on
     node test/overlap.mjs            # blocks that lie inside each other, things in the way on stairs
     node test/water.mjs              # wading, splashes, airstrikes and supply drops through an open roof
     node test/sounds.mjs out         # no sound is dull, clips or clicks; writes them all to out/ as WAV files
