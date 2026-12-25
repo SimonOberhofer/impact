@@ -1,17 +1,26 @@
-// node test/avatar.mjs out.jpg [hold|aim|rest|run] [weapon ...]     sheets of soldiers from outside
+// node test/avatar.mjs out.jpg [hold|aim|rest|run|calls] [weapon ...]     sheets of soldiers from outside; calls: streaks and throws
 import esbuild from 'esbuild';
 import { chromium } from 'playwright';
 import fs from 'fs';
+import { clipTime } from '../src/weapons/clips.js';
 import { WEAPON_IDS } from '../src/weapons/data.js';
 const [, , out = '/tmp/avatar.jpg', kind = 'hold', ...ids] = process.argv,
   guns = ids.length ? ids : WEAPON_IDS;
+const CALLS = ['uav', 'jam', 'drone', 'ammo', 'strike', 'mark', 'crate', 'sentry', 'super', 'boost', 'prime', 'throw'];
 /** what the sheets show; `guns` ones have a row per weapon, the others a row per situation */
 const each = (g, state, views, more = '') => views.map(v => `{s:{weapon:'${g}',${state}},view:'${v}'${more}}`),
   SHEETS = {
     hold: g => each(g, '', ['front', 'side', 'right', 'back']),
     aim: g => each(g, 'ads:true', ['front', 'side', 'right', 'face'], ',at:1.32,zoom:1.45'),
     rest: g => each(g, 'calm:true', ['front', 'side', 'right', 'face']),
-    run: g => [0, 0.25, 0.5, 0.75].map(k => `{s:{weapon:'${g}',sprint:true},go:[0,9],run:1,act:a=>{a.phase=${k}},view:'front',then:0.02}`)
+    run: g => [0, 0.25, 0.5, 0.75].map(k => `{s:{weapon:'${g}',sprint:true},go:[0,9],run:1,act:a=>{a.phase=${k}},view:'front',then:0.02}`),
+    calls: g =>
+      CALLS.flatMap(n =>
+        [0.15, 0.3, 0.45, 0.65].map(
+          (k, i) =>
+            `{s:{weapon:'${g}'},act:a=>a.action.play('${g}','${n}'),then:${(k * clipTime(g, n)).toFixed(2)},view:'${i % 2 ? 'side' : 'front'}'}`
+        )
+      )
   };
 const src = ids[0]?.startsWith('[') ? ids[0] : '[' + guns.flatMap(SHEETS[kind]).join(',') + ']',
   cols = +(process.env.COLS || 4),

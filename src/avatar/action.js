@@ -18,6 +18,7 @@ const CALM = [
     [1, 0]
   ],
   PHONE = held => ({
+    look: 0.22,
     path: [
       [0, -0.2, 0.1, -0.3],
       [0.22, -0.07, 0.4, -0.36, 'o'],
@@ -41,7 +42,8 @@ const CALM = [
   ];
 /**
  * The free hand on its own: [t, x, y, z] from the base of the chest, and how far the chest turns with it.
- * The first and the last place are left to the weapon. way: where fingers and thumb point, without it along the arm.
+ * The first and the last place are left to the weapon. way: where fingers and thumb point,
+ * without it along the arm. bend: how far the back goes with it, below 0 to the front; look: how far the head goes down.
  */
 const ARM = {
   // the streaks, see weapons/clips.js: they take as long as in the first person
@@ -49,6 +51,13 @@ const ARM = {
   jam: PHONE('jammer'),
   drone: PHONE('remote'),
   ammo: {
+    bend: [
+      [0, 0],
+      [0.42, -0.06],
+      [0.56, -0.08],
+      [1, 0]
+    ],
+    look: 0.25,
     path: [
       [0, -0.2, 0.1, -0.3],
       [0.22, -0.1, 0.34, -0.4, 'o'],
@@ -95,6 +104,13 @@ const ARM = {
     way: AHEAD
   },
   crate: {
+    bend: [
+      [0, 0],
+      [0.5, 0],
+      [0.63, 0.12],
+      [0.74, -0.18],
+      [1, 0]
+    ],
     path: [
       [0, -0.2, 0.2, -0.3],
       [0.27, -0.16, 0.4, -0.38, 'o'],
@@ -118,11 +134,19 @@ const ARM = {
     ]
   },
   sentry: {
+    bend: [
+      [0, 0],
+      [0.26, 0.06],
+      [0.5, -0.2],
+      [0.65, -0.2],
+      [1, 0]
+    ],
+    look: 0.3,
     path: [
       [0, -0.34, 0.0, -0.1],
       [0.26, -0.28, 0.08, -0.34, 'o'],
-      [0.5, -0.12, -0.34, -0.52, 'i'],
-      [0.62, -0.12, -0.34, -0.52],
+      [0.5, -0.14, -0.2, -0.46, 'i'],
+      [0.62, -0.14, -0.2, -0.46],
       [1, -0.1, 0.2, -0.35]
     ],
     turn: [
@@ -204,6 +228,12 @@ const ARM = {
     held: ['grenade', 0.2, 2]
   },
   throw: {
+    bend: [
+      [0, 0.06],
+      [0.12, 0.12],
+      [0.3, -0.18],
+      [1, 0]
+    ],
     dur: 0.56,
     path: [
       [0, -0.36, 0.64, 0.08],
@@ -223,13 +253,22 @@ const ARM = {
     held: ['grenade', 0, THROW.release / 0.56]
   },
   super: {
+    bend: [
+      [0, 0],
+      [0.4, 0.14],
+      [0.53, -0.2],
+      [0.66, -0.2],
+      [1, 0]
+    ],
     dur: 1.35,
     path: [
       [0, -0.2, 0.2, -0.3],
-      [0.16, -0.24, 0.92, -0.1, 'o'],
-      [0.42, -0.24, 0.94, -0.08],
-      [0.52, -0.1, -0.05, -0.42, 'i'],
-      [0.7, -0.1, -0.05, -0.42],
+      [0.16, -0.24, 0.88, -0.12, 'o'],
+      [0.36, -0.24, 0.92, -0.1],
+      [0.42, -0.24, 0.92, 0.04, 'o'],
+      [0.53, -0.1, -0.05, -0.42, 'i'],
+      [0.64, -0.1, 0.02, -0.44, 'o'],
+      [0.76, -0.1, 0.0, -0.42],
       [1, -0.1, 0.2, -0.35]
     ],
     turn: [
@@ -241,6 +280,13 @@ const ARM = {
     held: ['slam', 0.05, 0.52]
   },
   boost: {
+    bend: [
+      [0, 0],
+      [0.3, 0.04],
+      [0.52, -0.12],
+      [1, 0]
+    ],
+    look: 0.25,
     dur: 0.8,
     path: [
       [0, -0.2, 0.2, -0.3],
@@ -258,12 +304,15 @@ const ARM = {
   }
 };
 
+/** a track of single numbers in the shape track() wants */
+const wide = keys => keys.map(([t, v]) => [t, v, 0, 0, 0, 0, 0]);
+
 export class Action {
   constructor() {
     this.gun = [...Z]; // offset of the weapon and its turn, like in the clips
     this.lh = { p: V(), q: new THREE.Quaternion(), fingers: [] }; // place, turn and what the fingers do
     this.rh = { p: V(), q: new THREE.Quaternion(), fingers: [] };
-    this.arm = { p: V(), k: 0, turn: 0, held: '', way: null }; // the free hand and what is in it
+    this.arm = { p: V(), k: 0, turn: 0, held: '', way: null, bend: 0, look: 0 }; // the free hand and what is in it
     this.work = 0;
     this.left = [...Z]; // what an ended clip leaves behind, on its way to nothing
     this.stop();
@@ -361,6 +410,8 @@ export class Action {
     if (!f) {
       ease(a, 'k', 0, 14, dt);
       a.turn = damp(a.turn, 0, 14, dt);
+      a.bend = damp(a.bend, 0, 10, dt);
+      a.look = damp(a.look, 0, 10, dt);
       return;
     }
     const t = f.stay ? Math.min(1, (f.t += dt) / f.dur) : (f.t += dt) / f.dur;
@@ -373,16 +424,9 @@ export class Action {
     // a second punch starts where the first one is
     const k = a.k < 0.05 ? 1 : 1 - Math.exp(-45 * dt);
     a.p.lerp(at.set(o[0], o[1], o[2]), k);
-    a.turn = damp(
-      a.turn,
-      track(
-        f.turn.map(([k, y]) => [k, y, 0, 0, 0, 0, 0]),
-        t,
-        o
-      )[0],
-      45,
-      dt
-    );
+    a.turn = damp(a.turn, track(wide(f.turn), t, o)[0], 45, dt);
+    a.bend = damp(a.bend, f.bend ? track(wide(f.bend), t, o)[0] : 0, 20, dt);
+    a.look = damp(a.look, f.look && t < 0.75 ? f.look : 0, 12, dt);
     a.held = heldAt(f.held, t);
     a.way = f.way;
     ease(a, 'k', t < 0.8 || f.stay ? 1 : 0, 26, dt);

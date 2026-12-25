@@ -438,7 +438,11 @@ export class Avatar {
     C.position.set(P.position.x * 0.5, y + 0.09 + breath * 0.0025 * stand, z);
     this.nod = -Math.cos(ph * 2 - 0.6) * 0.03 * S.sprint * k;
     this.roll = roll;
-    this.tilt = clamp(-this.lean + this.nod + s.pitch * 0.35 - clamp(this.fx1.x, -0.45, 0.45) + breath * 0.006 * stand, -0.95, 0.95);
+    this.tilt = clamp(
+      -this.lean + this.nod + s.pitch * 0.35 - clamp(this.fx1.x, -0.45, 0.45) + breath * 0.006 * stand + this.action.arm.bend,
+      -0.95,
+      0.95
+    );
     const side = roll + clamp(this.fz1.x, -0.4, 0.4),
       blade = hold.blade * (1 - 0.45 * S.sprint) * (1 - 0.4 * S.calm);
     turned(this.tilt, -blade + swing * 1.5 + this.action.arm.turn + clamp(this.twist.x, -0.5, 0.5), side, C.quaternion);
@@ -611,7 +615,7 @@ export class Avatar {
       loose = 1 - near;
     // it sits on the chest: leaning, swinging and nodding go through to it, the neck only takes back a part
     turned(
-      s.pitch * 0.78 - clamp(this.hx.x, -0.9, 0.9) - 0.3 * work - 0.1 * near + (this.nod - this.lean * 0.4) * loose,
+      s.pitch * 0.78 - clamp(this.hx.x, -0.9, 0.9) - 0.3 * work - this.action.arm.look - 0.1 * near + (this.nod - this.lean * 0.4) * loose,
       0.12 * work + idle * 0.3 * (0.4 + S.calm) + this.swing * loose,
       clamp(this.hz.x, -0.7, 0.7) - 0.17 * near + this.roll * loose,
       H.quaternion

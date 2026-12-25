@@ -106,7 +106,7 @@ export const POSES = {
 export const HOLD = {
   grenade: { at: [-0.01, 0.0, -0.012], turn: [0, 0, 0], k: 0.72, how: { still: true } },
   slam: { at: [0.006, 0, -0.106], turn: [90, 90, 0], k: 0.62, how: { still: true }, light: [1, 0.35, 0.13, 1] },
-  drive: { at: [0, 0, 0], turn: [-90, 0, 0], k: 0.9, how: { still: true } },
+  drive: { at: [0, 0, 0], turn: [-90, 0, 0], k: 0.9, how: { still: true }, light: [1, 0.6, 0.15, 0.14] },
   phone: {
     at: [0.012, 0.042, -0.012],
     turn: [-24, -90, 0],
