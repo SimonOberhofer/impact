@@ -366,8 +366,9 @@ export function makeKit(detail = 1, twin = {}) {
   };
   return { detail, add, xf, box, ramp, cyl, glow, water, fall, pad, finish };
 }
+/** low: nothing below that height is ground to walk on, only what holds the map up; a map with a pit says how deep it is */
 export function buildMap(def) {
   const kit = makeKit(def.detail, def.twin),
     info = def.build(kit);
-  return { center: V(), banners: [], heavy: null, ammo: [], pads: [], killY: -14, ...info, ...kit.finish() };
+  return { center: V(), banners: [], heavy: null, ammo: [], pads: [], killY: -14, low: -0.9, ...info, ...kit.finish() };
 }

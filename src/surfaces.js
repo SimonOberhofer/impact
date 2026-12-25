@@ -50,6 +50,9 @@ vec4 S(vec2 uv){ // height, tone, roughness, second colour
  if(kind==23){vec2 q=uv+vec2(n-.5,m-.5)*.05;float a=1.-abs(vn(q*9.,9.)*2.-1.),b=1.-abs(vn(q*13.+5.,13.)*2.-1.);float web=pow(a,7.)*.7+pow(b,7.)*.5;return vec4(n*.5,.68+.3*web+.2*(l-.5),.06,clamp(web,0.,1.));}
  if(kind==24){vec2 id;vec2 f=brick(uv,vec2(2.,2.),id);float e=edge(f,vec2(2.),.03),t=h21(id+2.);vec2 g=(.5-abs(f-.5))*2.;float bolt=smoothstep(.035,.02,length(g-.13));float seam=smoothstep(.012,.0,abs(g.x-.62))*step(.5,t);
   return vec4(e*.45+bolt*.2-seam*.2+n*.04,.80+.14*t+.14*(n-.5)-.34*(1.-e)-.16*seam-.12*bolt,.46+.2*n,l);}
+ if(kind==25){vec2 p=uv*vec2(72.,8.);float r=floor(p.y),y=fract(p.y);p.x+=h21(vec2(r,1.))*72.;float i=floor(p.x);p.x+=(h21(vec2(mod(i,72.),r+20.))-.5)*.3;i=mod(floor(p.x),72.);float f=fract(p.x),t=h21(vec2(i,r)),c=h21(vec2(i,r+40.)),tall=.62+.24*h21(vec2(floor(i/3.),r+60.))+.05*c;
+  float in_=step(y,tall),back=sqrt(max(0.,1.-pow(2.*f-1.,2.))),band=step(.45,t)*(smoothstep(.022,.012,abs(y-tall*.78))+smoothstep(.022,.012,abs(y-tall*.18)));
+  return vec4(in_*(.25+.6*back),in_*(.42+.5*t)*(.45+.55*smoothstep(0.,.55,back))+in_*band*.35*back+.05,mix(.95,.62-.2*band,in_),c);}
  if(kind==18)return vec4(m*.12,.92+.05*(m-.5),.82+.1*m,.4);
  return vec4(n*.15,.85+.4*(n-.5),.3+.3*m,l);
 }

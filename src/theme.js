@@ -52,7 +52,9 @@ export const MATERIALS = {
   siding: { kind: 21, bump: 2.6, sound: 'wood' },
   shingle: { kind: 22, bump: 3, sound: 'stone' },
   pool: { kind: 23, bump: 1.1, sound: 'water', clear: true },
-  deck: { kind: 24, bump: 2, sound: 'metal' }
+  deck: { kind: 24, bump: 2, sound: 'metal' },
+  /** rows of books, one every half metre: boards belong at multiples of that */
+  books: { kind: 25, bump: 3, sound: 'wood' }
 };
 
 /** Bounce colour per slot for the light bake. Values above 1 brighten interiors. */

@@ -132,6 +132,14 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
       if (lo) put(l - 0.08, r + 0.08, lo - 0.08, lo + 0.04, t + 0.2);
     }
   };
+  /** bars of a window with its middle at u and its sill at y: light, shots and grenades go through between them, people do not */
+  const bars = (axis, at, u, y, w, h, mat, o = {}) => {
+    const n = Math.round(w / 0.5),
+      f = (p, yy, l, hh, t, e) =>
+        axis === 'x' ? box(p, yy, at, l, hh, t, mat, { b: 0, ...o, ...e }) : box(at, yy, p, t, hh, l, mat, { b: 0, ...o, ...e });
+    for (let i = 1; i < n; i++) f(u - w / 2 + (i * w) / n, y, 0.09, h, 0.12, { open: true, seg: 9 });
+    for (let k = 1; k < 4; k++) f(u, y + (k * h) / 4, w, 0.09, 0.1, { ...deco, seg: 9 });
+  };
   /** parked car, 4.3 m long, as cover. Rises to 1.45 m */
   const car = (x, z, axis, mat, y = 0, o = {}) => {
     const f = (u, v, y0, l, w, h, m, e) =>
@@ -547,6 +555,7 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     panel,
     wall,
     facade,
+    bars,
     car,
     prism,
     arch,

@@ -10,8 +10,9 @@ const FLARE = 0.7; // seconds until a flare lies there, about
 
 export const Pickups = {
   dropSpot(p) {
-    const h = p.y > -1 && this.world.col.ray(p.clone().add(V(0, 0.6, 0)), V(0, -1, 0), 14);
-    if (h && h.normal.y > 0.5 && h.point.y > -0.9) return h.point;
+    const low = this.world.map.low,
+      h = p.y > low - 0.1 && this.world.col.ray(p.clone().add(V(0, 0.6, 0)), V(0, -1, 0), 14);
+    if (h && h.normal.y > 0.5 && h.point.y > low) return h.point;
     const n = this.nav.near(p);
     return n ? V(n.x, n.y, n.z) : V(0, 3.6, 0);
   },

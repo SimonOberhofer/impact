@@ -15,6 +15,7 @@ import ferry from './ferry.js';
 import orbit from './orbit.js';
 import highvale from './highvale.js';
 import funfair from './funfair.js';
+import foundry from './foundry.js';
 import range from './range.js';
 import moonwellLight from './moonwell.bake.js';
 import galleryLight from './gallery.bake.js';
@@ -33,6 +34,7 @@ import ferryLight from './ferry.bake.js';
 import orbitLight from './orbit.bake.js';
 import highvaleLight from './highvale.bake.js';
 import funfairLight from './funfair.bake.js';
+import foundryLight from './foundry.bake.js';
 import rangeLight from './range.bake.js';
 /** Smallest first; the menu keeps this order. */
 export const MAPS = [
@@ -48,6 +50,7 @@ export const MAPS = [
   canals,
   skyline,
   orbit,
+  foundry,
   quarry,
   northwatch,
   terminal,
@@ -80,5 +83,6 @@ export const LIGHT = {
   orbit: orbitLight,
   highvale: highvaleLight,
   funfair: funfairLight,
+  foundry: foundryLight,
   range: rangeLight
 };

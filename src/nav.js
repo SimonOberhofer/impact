@@ -16,10 +16,10 @@ export class Nav {
         let y = 9;
         const L = [];
         for (let k = 0; k < 10; k++) {
-          const h = col.ray(V(i, y, j), dn, y + 1);
+          const h = col.ray(V(i, y, j), dn, y + 0.1 - map.low);
           if (!h) break;
           const p = h.point;
-          if (h.normal.y > 0.75 && p.y > -0.9 && !h.back) {
+          if (h.normal.y > 0.75 && p.y > map.low && !h.back) {
             const c = col.ray(V(i, p.y + 0.1, j), up, 1.8);
             if (!c) {
               let clear = true;
@@ -38,7 +38,7 @@ export class Nav {
             }
           }
           y = p.y - 0.2;
-          if (y < -0.9) break;
+          if (y < map.low) break;
         }
         if (L.length) this.cells.set(key(i, j), L);
       }
