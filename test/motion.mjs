@@ -1,0 +1,68 @@
+// node test/motion.mjs          checks how everything moves: no jumps, nothing that stands still like a statue, nothing that pops into the picture
+// LOG=1 node test/motion.mjs    also lists the hardest changes of speed
+// Every clip on its own and broken off by everything that can break it off, in the first person and on the soldier. The rules: docs/animation.md
+import esbuild from 'esbuild';
+import { chromium } from 'playwright';
+import fs from 'fs';
+const LIMIT = {
+    // millimetres and degrees that a speed may change by from one picture to the next. An arm that strikes gets to about 100
+    first: { jump: 135, turn: 40, still: 0.3 },
+    soldier: { jump: 260, turn: 56, still: 0.5 }
+  },
+  CLIPS = ['melee', 'prime', 'super', 'boost', 'uav', 'jam', 'ammo', 'strike', 'crate', 'sentry', 'drone', 'inspect', 'reloadE'],
+  NEXT = { prime: [1, 'throw'], strike: [1.2, 'mark'] },
+  GUNS = ['m4', 'awm', 'python', 'knife', 'rpg'],
+  play = (n, g) => (g ? `a.action.play('${g}','${n}')` : `vm.play('${n}')`),
+  jobs = who => {
+    const g = who === 'soldier',
+      list = GUNS.flatMap(
+        w =>
+        CLIPS.filter(c => w !== 'knife' || c !== 'reloadE').map(c => [w, c, [[0, play(c, g && w)], ...(NEXT[c] ? [[NEXT[c][0], play(NEXT[c][1], g && w)]] : [])], 3.6]) // prettier-ignore
+      );
+    // the ground slam cannot be broken off
+    for (const c of CLIPS.filter(c => c !== 'super'))
+      for (const t of [0.15, 0.45, 0.9]) {
+        const then = g
+          ? { draw: play('draw', 'm4'), end: 'a.action.release()', melee: play('melee', 'm4') }
+          : { swap: "vm.set('python')", stop: 'vm.stop()', melee: play('melee') };
+        for (const n in then) list.push(['m4', `${c}, ${n} after ${t}`, [[0, play(c, g && 'm4')], [t, then[n]]], 1.8]); // prettier-ignore
+      }
+    return list;
+  };
+const r = await esbuild.build({ entryPoints: ['test/_motion-page.js'], bundle: true, write: false, format: 'iife', define: { DEV: 'true' } }),
+  h = `/tmp/motion${process.pid}.html`;
+fs.writeFileSync(h, `<body><script>${r.outputFiles[0].text.replace(/<\/script/g, '<\\/script')}</script>`);
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }),
+  bad = [],
+  hard = [];
+let n = 0;
+await Promise.all(
+  ['first', 'soldier'].map(async who => {
+    const p = await b.newPage(),
+      limit = LIMIT[who];
+    p.on('pageerror', e => bad.push('ERR ' + e.stack.slice(0, 500)));
+    await p.goto('file://' + h);
+    await p.waitForFunction('window.ok', null, { timeout: 30000 });
+    const J = jobs(who),
+      out = await p.evaluate(([who, J]) => window[who](J), [who, J]);
+    n += out.length;
+    out.forEach(({ name, worst, pops }, i) => {
+      for (const x of pops) bad.push(`${name}: ${x}`);
+      for (const k in worst)
+        for (const what in limit) {
+          const v = worst[k][what],
+            at = worst[k][what + 'At'];
+          // standing still counts for what is in the hand; after the clip everything may rest
+          if (what === 'still' && (['left', 'right', 'weapon', 'head', 'chest', 'hips'].includes(k) || J[i][1].includes(' after '))) continue;
+          if (what === 'jump') hard.push([v, `${name}: ${k} at ${at?.toFixed(2)} s`]);
+          if (v > limit[what])
+            bad.push(`${name}: ${k} ${{ jump: `jumps by ${v.toFixed(0)} mm`, turn: `snaps round by ${v.toFixed(0)} degrees`, still: `is frozen for ${v.toFixed(2)} s` }[what]} at ${at.toFixed(2)} s`); // prettier-ignore
+        }
+    });
+  })
+);
+await b.close();
+if (process.env.LOG) for (const [v, x] of hard.sort((a, b) => b[0] - a[0]).slice(0, 30)) console.log(v.toFixed(0).padStart(5), x);
+for (const x of bad) console.log('FAIL', x);
+if (bad.length) process.exitCode = 1;
+else console.log(`ok   ${n} clips and interruptions, first person and soldier`);
