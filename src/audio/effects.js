@@ -190,7 +190,7 @@ export const EFFECTS = {
   lose: () =>
     chord(
       3,
-      0.45,
+      0.8,
       [
         [196, 0],
         [233, 0],

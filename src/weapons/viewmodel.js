@@ -5,10 +5,11 @@ import { MAT } from './materials.js';
 import { addReticle } from './reticles.js';
 import { POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand, wristAt } from './hands.js';
 import { CARRY, carry, putIn, thumbOn } from './carry.js';
-import { WEAPONS, FLASHCOL, HEAVY, THROWS } from './data.js';
+import { WEAPONS, FLASHCOL, HEAVY } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
 import { clipOf, clipTime, gripAt, heldAt, inHand, touches, track, Z } from './clips.js';
+import { cues } from './cues.js';
 import { paint } from './screens.js';
 import { prop } from './props.js';
 import { elbowOf, hingeOf, jointOf, relax, swing } from '../rig.js';
@@ -233,9 +234,13 @@ export class ViewModel {
     const key = name === 'melee' ? PUNCHES[this.punch++ % PUNCHES.length] : name,
       c = clipOf(this.id, key);
     this.snap();
-    c.ev?.sort((a, b) => a[0] - b[0]);
-    this.main = { c, name, pace, dur: clipTime(this.id, key) * pace, t: 0, ei: 0, then };
+    this.main = { ...this.start(c, clipTime(this.id, key) * pace), name, pace, then };
     this.xd = c.cam ? 0.09 : 0.13;
+  }
+  /** a clip from its beginning, with everything that is heard and done in it */
+  start(c, dur) {
+    const thrown = c.hold && inHand(heldAt(c.hold, 0), this.kit);
+    return { c, dur, t: 0, ei: 0, ev: cues(c, dur, name => this.sound.lead(this.id, name), thrown) };
   }
   /** a punch lands: the fist stops dead for a moment and the shock runs through the arms */
   impact() {
@@ -265,7 +270,7 @@ export class ViewModel {
   /** has the running clip already gone past this event? */
   passed(kind) {
     const r = this.main;
-    return !!r?.c.ev?.some((e, i) => i < r.ei && e[1] === kind);
+    return !!r?.ev.some((e, i) => i < r.ei && e[1] === kind);
   }
   /** a clip that waits at its end for what comes next: the grenade is ready to be thrown */
   get waiting() {
@@ -280,7 +285,7 @@ export class ViewModel {
     this.sPos.kick(rnd(-1, 1) * k.z * 3, k.y * 26 * a, k.z * 33 * (1 - 0.25 * this.ads));
     this.sRot.kick(k.up * 27 * a, rnd(-1, 1) * k.up * 5 * a, rnd(-1, 1) * k.roll * 26 * a);
     const c = clipOf(this.id, 'fire');
-    if (c) this.fireC = { c, dur: c.dur, t: 0, ei: 0 };
+    if (c) this.fireC = this.start(c, c.dur);
     if (w.drum) this.drumT += 60;
     const shape = FLASH[this.feel.flash];
     this.fm.color.setRGB(...col);
@@ -339,17 +344,12 @@ export class ViewModel {
   }
   // ---------- clips
   events(r) {
-    const ev = r.c.ev;
-    if (!ev) return;
-    while (r.ei < ev.length && ev[r.ei][0] <= r.t / r.dur) {
-      const [, kind, val, vol] = ev[r.ei++];
+    while (r.ev[r.ei]?.[0] <= r.t) {
+      const [, kind, val, vol] = r.ev[r.ei++];
       if (kind === 's') this.sound.handle(this.id, val, { vol: vol ?? 0.75, wet: 0.12 });
       else if (kind === 'k') {
         this.sPos.kick(0, val * 0.9, val * 0.3);
         this.sRot.kick(val * 160, rnd(-1, 1) * val * 40, rnd(-1, 1) * val * 90);
-      } else if (kind === 'ready') {
-        const id = inHand(heldAt(r.c.hold, 0), this.kit);
-        this.sound.handle(this.id, THROWS[id]?.ready || 'pin', { vol: 0.75, wet: 0.12 });
       } else if (kind === 'shells') this.eject(6, true);
       else if (kind === 'dropmag') this.dropMag();
       else if (kind === 'case') {

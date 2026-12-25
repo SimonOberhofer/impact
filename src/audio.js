@@ -1,6 +1,6 @@
 // Playback: 3D voices, reverb, the muffled low-health mix, background and music. Most sounds lie there finished, the others are synthesised at start-up.
 import { rnd, clamp } from './util.js';
-import { SR, room, seed } from './audio/synth.js';
+import { SR, loudest, room, seed } from './audio/synth.js';
 import { GUNS } from './audio/guns.js';
 import { EFFECTS } from './audio/effects.js';
 import { HANDLING } from './audio/handling.js';
@@ -11,6 +11,8 @@ import { Tracks } from './audio/tracks.js';
 const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED, ...FOUNDS };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
 const TAKES = { whoosh: 2 };
+/** the interface: [sound, volume]. All of it is about as loud as a click; `equip` is the only one that sounds like a weapon */
+const UI = { move: ['ui', 0.8], press: ['uiok', 0.8], equip: ['all.magin', 0.45], page: ['page', 1.4] };
 const WIND = 0.22,
   /** the music of a match */
   MATCH = ['start', 'point', 'final', 'victory', 'defeat'];
@@ -18,11 +20,13 @@ const WIND = 0.22,
 export class Sound {
   constructor() {
     this.buf = {};
+    this.leads = {};
     this.take = {};
     this.vol = 0.7;
     this.music = 0.5;
     this.away = false;
     this.voices = 0;
+    this.said = -1e3;
     this.held = new Map();
     this.pos = [0, 0, 0];
   }
@@ -106,10 +110,29 @@ export class Sound {
     g.setTargetAtTime(0.5, t + 0.035, 0.012);
     g.setTargetAtTime(1, t + 0.17, 0.09);
   }
-  /** a movement of a weapon: its own sound, or the one that fits every weapon */
+  /** the name of a movement of a weapon: its own sound, or the one that fits every weapon */
+  nameOf(weapon, name) {
+    return [`${weapon}.${name}`, `all.${name}`].find(n => this.buf[n]) || name;
+  }
   handle(weapon, name, o) {
-    const own = `${weapon}.${name}`;
-    return this.play(this.buf[own] ? own : this.buf['all.' + name] ? 'all.' + name : name, o);
+    return this.play(this.nameOf(weapon, name), o);
+  }
+  /** seconds from the start of a movement to the moment one hears, see weapons/cues.js */
+  lead(weapon, name) {
+    const n = this.nameOf(weapon, name),
+      b = this.buf[n]?.[0];
+    return b ? (this.leads[n] ??= loudest(b.getChannelData(0)) / b.sampleRate) : 0;
+  }
+  /**
+   * A sound of the interface, see UI. A click says one thing: what it did comes first, and the plain click of the button,
+   * which is told by the page around it, no longer counts then
+   */
+  ui(kind) {
+    const now = performance.now();
+    if (now - this.said < 60) return;
+    this.said = now;
+    const [name, vol] = UI[kind];
+    this.play(name, { vol, wet: 0.1 });
   }
   /** a foot on the ground; every ground without its own sound is as hard as stone */
   step(ground, o) {

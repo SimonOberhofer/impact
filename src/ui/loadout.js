@@ -158,7 +158,7 @@ export class Loadout {
   }
   changed() {
     this.save();
-    this.sound.play('all.magin', { vol: 0.8 });
+    this.sound.ui('equip');
     if (this.game.phase !== 'menu') this.game.req({ k: 'load', ...cleanLoadout(this.kit) });
     this.draw();
     this.panel();
@@ -218,7 +218,7 @@ export class Loadout {
     this.stage.show(id);
     this.panel();
     if (same) return;
-    this.sound.play('ui');
+    this.sound.ui('move');
     replay($('shN'), 'go');
     if (this.near) this.title.set(this.heading);
   }

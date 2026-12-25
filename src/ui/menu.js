@@ -60,7 +60,7 @@ export class Menu {
       this.sound.init();
       const to = e.target.closest('[data-go]');
       if (to) this.go(to.dataset.go);
-      if (e.target.closest('button')) this.sound.play('uiok', { vol: 0.6 });
+      if (e.target.closest('button')) this.sound.ui('press');
     });
     $('title').addEventListener('pointerdown', e => {
       this.title.hit(e.clientX, e.clientY, 1.5);
@@ -117,7 +117,7 @@ export class Menu {
     }
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
       replay($('wipe'), s ? 'go' : 'go out');
-      if (this.sound.ctx) this.sound.play('page', { wet: 0.15 });
+      this.sound.ui('page');
     }
   }
   /** another headline for a page, also while it is open */
@@ -153,7 +153,7 @@ export class Menu {
     if (this.on === 'join' && $('code').value && document.activeElement === $('code') && k !== 'join') return;
     this.on = k;
     for (const r of document.querySelectorAll('.rw')) r.classList.toggle('on', r.dataset.r === k);
-    this.sound.play('ui');
+    this.sound.ui('move');
   }
   keys(e) {
     if (e.target.tagName === 'INPUT' || e.repeat) return;

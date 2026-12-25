@@ -74,7 +74,7 @@ export class Maps {
       game.setRules({ map: v && !vote ? v : game.draw({ map }).map });
     }
     this.save();
-    this.sound.play('all.magin', { vol: 0.8 });
+    this.sound.ui('press');
     this.draw();
   }
 
@@ -117,7 +117,7 @@ export class Maps {
     this.seen = mapOf(id);
     this.panel();
     replay($('mapT'), 'go');
-    this.sound.play('ui');
+    this.sound.ui('move');
     this.cover();
   }
   /**

@@ -18,7 +18,7 @@ const env = new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(), 0.04).
   },
   STILL = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 0.8, sunDir: V(-0.5, 0.8, 0.3), mag: 5 };
 R_.vmScene.background = new THREE.Color(0x8d959e);
-const vm = (window.vm = new ViewModel(R_, { play() {}, handle() {} }));
+const vm = (window.vm = new ViewModel(R_, { play() {}, handle() {}, lead: () => 0 }));
 vm.kit = { t1: 'grenade', t2: 'smoke' };
 /** rows: [{gun, s: state, at: [seconds of the pictures], go(t, vm, s): called before every step}], drawn from left to right */
 window.film = (rows, w, h) => {

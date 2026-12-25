@@ -31,7 +31,7 @@ const burnt = e => (e.k === 'boom' && AREAS[BLAST[e.ty]?.leaves]?.dur) || 0;
 const LEAD = 0.9;
 /** so much of the film is gone through unseen before it starts: a reload or a raised sight is then already on its way */
 const UNSEEN = 3;
-const HUSH = { handle() {} };
+const HUSH = { handle() {}, lead: () => 0 };
 /** longest pause between two bolts of the same pull of a trigger */
 const BOLTS = 0.3;
 /** time slows down towards the last shot and picks up again after it, and in the best kills a little at every one before that */
@@ -404,7 +404,10 @@ export class Replay {
     });
     for (const [id, w] of clip.who) {
       if (id === clip.by && !clip.rides.length && !this.hero) continue; // seen from outside only while the camera is elsewhere
-      if (!this.ghosts.has(id)) this.ghosts.set(id, { av: new Avatar(this.world.scene, w.color), s: state() });
+      if (!this.ghosts.has(id)) {
+        this.ghosts.set(id, { av: new Avatar(this.world.scene, w.color), s: state() });
+        G.listenTo(this.ghosts.get(id).av);
+      }
       this.ghosts.get(id).av.action.kit = w;
       this.ghosts.get(id).av.g.scale.setScalar(w.big || 1);
       const p = { ...w, id };

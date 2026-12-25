@@ -33,6 +33,9 @@ import { spots } from './spot.js';
 
 /** events a replay needs besides the positions; blasts and the own shots are noted where they happen */
 const FILMED = new Set(['fire', 'proj', 'kill', 'dmg', 'slap']);
+/** metres at which one hears what the hands of others do, and what has its own event in game/events.js or is too soft */
+const HANDS = 15,
+  TOLD = new Set(['cloth', 'leap', 'miss', 'slash']);
 
 export class Game {
   constructor(ctx) {
@@ -216,6 +219,7 @@ export class Game {
   avatar(p) {
     if (!p.av) {
       p.av = new Avatar(this.world.scene, this.colorOf(p));
+      this.listenTo(p.av);
     }
     return p.av;
   }
@@ -290,6 +294,18 @@ export class Game {
     const o = otherStep(loud, s.p, ear, this.world.col.los(chestOf(s), ear), this.local.roof, this.sided && p.team === this.me?.team);
     if (slid) this.sound.play('slide', o);
     else this.sound.step(ground, o);
+  }
+  /** what the hands of a soldier do can be heard close by, dull through a wall: reloading, pumping, a pin that is pulled */
+  listenTo(av) {
+    av.action.voice = {
+      lead: (weapon, name) => this.sound.lead(weapon, name),
+      hear: (weapon, name, vol = 0.75) => {
+        const pos = av.g.position.clone().add(V(0, 1.2, 0));
+        if (TOLD.has(name) || !av.g.visible || this.sound.reach({ pos, quiet: HANDS }) < 0) return;
+        const open = this.world.col.los(pos, V(...this.sound.pos));
+        this.sound.handle(weapon, name, { pos, vol, quiet: HANDS, ref: 3, wet: 0.2, dull: open ? 0 : 0.5 });
+      }
+    };
   }
   /** body, footsteps and glow of another player */
   show(p, dt) {

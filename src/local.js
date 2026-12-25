@@ -154,7 +154,6 @@ export class Local {
     this.stock();
     this.sprintLock = this.meleeCd = 0;
     this.arm(e);
-    this.sound.play('uiok', { vol: 0.5 });
     this.hud.spawned();
   }
   /** fresh weapons in both hands, and nothing left of what the old ones were doing */

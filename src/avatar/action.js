@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { THROW, clipOf, clipTime, gripAt, heldAt, inHand, track, Z } from '../weapons/clips.js';
 import { carry } from '../weapons/carry.js';
+import { cues } from '../weapons/cues.js';
 import { trackFingers, trackHand } from '../weapons/hands.js';
 import { V, damp, ease } from '../util.js';
 
@@ -271,7 +272,9 @@ for (const n of ['prime', 'throw']) ARM[n + 2] = { ...ARM[n], held: ['t2', ...AR
 const wide = keys => keys.map(([t, v]) => [t, v, 0, 0, 0, 0, 0]);
 
 export class Action {
+  /** voice: { lead(weapon, name), hear(weapon, name, volume) } for what the hands do, if anybody listens */
   constructor() {
+    this.voice = null;
     this.gun = [...Z]; // offset of the weapon and its turn, like in the clips
     this.lh = { p: V(), q: new THREE.Quaternion(), fingers: [] }; // place, turn and what the fingers do
     this.rh = { p: V(), q: new THREE.Quaternion(), fingers: [] };
@@ -298,6 +301,16 @@ export class Action {
   stop() {
     this.main = this.fire = this.free = null;
   }
+  /** the sounds of a clip that is just beginning */
+  begin(id, c, dur) {
+    const { voice } = this,
+      ev = voice && c?.ev ? cues(c, dur, name => voice.lead(id, name), c.hold && inHand(heldAt(c.hold, 0), this.kit)).filter(e => e[1] === 's') : [];
+    return { id, ev, ei: 0 };
+  }
+  /** what has become due by now */
+  hear(r) {
+    while (r.ev[r.ei]?.[0] <= r.t) this.voice?.hear(r.id, ...r.ev[r.ei++].slice(2));
+  }
   /** the hands are done: whatever has not finished by now is broken off */
   release() {
     if (this.free?.stay) this.free = null;
@@ -317,6 +330,7 @@ export class Action {
         held: free?.hold,
         c: free,
         ...(ARM[name] || PLAIN),
+        ...this.begin(id, free, ARM[name]?.dur || clipTime(id, name)),
         one: !name.startsWith('melee'),
         t: 0
       };
@@ -325,7 +339,8 @@ export class Action {
     }
     const c = clipOf(id, name);
     if (!c) return;
-    const r = { c, name, t: 0, dur: clipTime(id, name) };
+    const dur = clipTime(id, name),
+      r = { c, name, t: 0, dur, ...this.begin(id, c, dur) };
     if (name === 'fire') this.fire = r;
     else this.main = r;
   }
@@ -356,6 +371,7 @@ export class Action {
       if (!r) continue;
       const { c } = r,
         t = Math.min(1, (r.t += dt) / r.dur);
+      this.hear(r);
       this.dirty = true;
       if (c.gun) {
         track(c.gun, t, o);
@@ -404,6 +420,7 @@ export class Action {
       return;
     }
     const t = f.stay ? Math.min(1, (f.t += dt) / f.dur) : (f.t += dt) / f.dur;
+    this.hear(f);
     if (t >= 1 && !f.stay) return void (this.free = null);
     // a second punch starts where the first one is
     const k = a.k < 0.05 ? 1 : 1 - Math.exp(-45 * dt);
