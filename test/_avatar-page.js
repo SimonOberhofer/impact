@@ -72,7 +72,7 @@ window.check = (ids, states) => {
       const a = new Avatar(scene, '#fff'),
         s = { p: V(), v: V(), yaw: 0, pitch: 0, grounded: true, sliding: false, sprint: false, ads: false, crouch: 0, act: 0, weapon, ...o };
       if (o.go) s.v.set(o.go[0], o.vy || 0, -o.go[1]);
-      const worst = { L: 0, R: 0, head: 0, floor: 0, neck: 0, sight: 0, empty: 0 };
+      const worst = { L: 0, R: 0, head: 0, floor: 0, neck: 0, bend: 0, sight: 0, empty: 0 };
       for (let i = 0; i < 150; i++) {
         a.update(1 / 60, s);
         if (i < 60) continue; // settled
@@ -88,17 +88,24 @@ window.check = (ids, states) => {
         const { head, neck } = a.b,
           at = p => p.applyQuaternion(head.quaternion).add(head.position);
         worst.neck = Math.max(worst.neck, V(0, 0.085, 0.005).applyQuaternion(neck.quaternion).add(neck.position).distanceTo(at(V(0, -0.065, 0.02)))); // prettier-ignore
+        worst.bend = Math.max(worst.bend, ...bendOf(a));
         if (o.ads && !o.shoot && weapon !== 'knife' && weapon !== 'rpg') {
           const eye = at(V(0.034, -0.008, -0.1)).applyMatrix4(a.gunH.matrix.clone().invert());
           worst.sight = Math.max(worst.sight, Math.hypot(eye.x - a.gun.sight.x, eye.y - a.gun.sight.y));
         }
         if (s.grounded) for (const n of ['ftL', 'ftR']) worst.floor = Math.max(worst.floor, 0.04 - a.b[n].position.y);
       }
-      const limit = { L: 0.015, R: 0.015, head: 0.135, floor: 0, neck: 0.003, sight: 0.012, empty: 0.08 };
+      const limit = { L: 0.015, R: 0.015, head: 0.135, floor: 0, neck: 0.003, bend: o.ads ? NECK.ads : NECK.free, sight: 0.012, empty: 0.08 };
       for (const k in limit) if (!(worst[k] <= limit[k])) bad.push(`${weapon} ${name}: ${k} ${worst[k].toFixed(3)}`);
       a.dispose();
     }
   return bad;
+};
+/** the most the neck leans against the chest, and the head against the neck, in degrees: more on this short a neck looks broken. Behind the sight much less */
+const NECK = { free: 29, ads: 18 };
+const bendOf = a => {
+  const up = [a.trunk, a.b.neck.quaternion, a.b.head.quaternion].map(q => V(0, 1, 0).applyQuaternion(q));
+  return [up[0].angleTo(up[1]), up[1].angleTo(up[2])].map(x => (x * 180) / Math.PI);
 };
 const shoulder = V(),
   elbow = V(),
@@ -208,6 +215,10 @@ window.joints = jobs => {
         look(n + ' upper arm twisted outwards', -q.twist, easy.outwards);
         look(n + ' upper arm twisted inwards', q.twist, easy.inwards);
       }
+      const [low, high] = bendOf(a),
+        most = s.ads ? NECK.ads : NECK.free;
+      look('neck against the chest', low, most);
+      look('head against the neck', high, most);
       look('headyaw', Math.abs(j.head[1]));
       look('headup', j.head[0]);
       look('headdown', -j.head[0]);

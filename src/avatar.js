@@ -74,8 +74,6 @@ function pump(w, a) {
 }
 /** the most a shoulder comes out towards a hand that is too far away */
 const SHRUG = 0.03;
-/** how far the neck bends down to a sight, in radians */
-const BOW = 0.8;
 /** the bones of a hand on their way to the fingers, see bend() */
 const bent = Array.from({ length: SKELETON }, () => new THREE.Matrix4());
 
@@ -182,8 +180,6 @@ export class Avatar {
     this.debris = null;
     this.t = this.phase * 3;
     this.bent = new THREE.Quaternion(); // how far the weapon gives way to the wrist, see yieldTo()
-    this.bow = V(); // how the neck is bent down to the sight: an axis as long as the angle
-    this.meet = V(); // and how far the weapon comes up to the eye
     this.hot = 0;
     this.shotAt = -1;
     this.feet = null; // the way the feet point in the world while standing
@@ -415,8 +411,6 @@ export class Avatar {
     for (const f of [this.tip, this.lag]) f.set([0, 0]);
     for (const b of [this.goL, this.goG]) b.reset();
     this.bent.identity();
-    this.bow.set(0, 0, 0);
-    this.meet.set(0, 0, 0);
     this.u.gone.value = 0;
     for (const [k] of this.meshes) k.castShadow = true;
     this.gunH.scale.setScalar(1);
@@ -724,7 +718,7 @@ export class Avatar {
       H = this.b.head,
       N = this.b.neck,
       work = this.action.work,
-      near = S.aim * (1 - S.sprint) * (1 - work) * (1 - this.action.low),
+      near = smooth(S.aim * (1 - S.sprint) * (1 - work) * (1 - this.action.low)),
       idle = Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1) * (1 - S.go) * (1 - S.aim),
       loose = 1 - near;
     // it sits on the chest: leaning, swinging and nodding go through to it, the neck only takes back a part
@@ -738,41 +732,22 @@ export class Avatar {
     // the neck bends half as far, and the head turns on top of it
     N.quaternion.copy(this.trunk).slerp(H.quaternion, 0.5);
     N.position.set(0, 0.41, 0).applyQuaternion(this.trunk).add(C.position);
-    const neck = V(0, 0.085, 0.005).applyQuaternion(N.quaternion),
-      skull = V(0, 0.065, -0.02).applyQuaternion(H.quaternion),
-      bow = V(),
-      come = V();
-    if (near > 0.01) {
-      // from the eye to the line through the sight
-      const m = this.gun,
-        G = this.gunH,
-        along = V(0, 0, -1).applyQuaternion(G.quaternion),
-        across = v => v.addScaledVector(along, -v.dot(along)),
-        eye = V(0.034, -0.008, -0.1).applyQuaternion(H.quaternion).add(skull).add(neck).add(N.position),
-        to = across(V(m.sight.x, m.sight.y, 0).applyMatrix4(G.matrix).sub(eye)).clampLength(0, 0.12),
-        // the head stays on the neck: that bends to the side and forwards until the eye is there, as far as it goes
-        long = neck.length(),
-        end = across(neck.clone())
-          .add(to)
-          .clampLength(0, long * 0.98);
-      end.addScaledVector(along, Math.sqrt(long * long - end.lengthSq()));
-      bow.copy(neck).cross(end).normalize().multiplyScalar(Math.min(neck.angleTo(end), BOW * (1 - 0.6 * clamp(-s.pitch, 0, 1)))); // prettier-ignore
-      // the weapon comes to meet it for the rest
-      come.copy(neck).applyAxisAngle(way.copy(bow).normalize(), bow.length()).sub(neck).sub(to); // prettier-ignore
-      across(come).clampLength(0, 0.05);
-      G.position.add(this.meet);
-      G.updateMatrix();
-    }
-    // a lever or a bolt swings the sight about faster than a head goes after it
-    const k = 1 - Math.exp(-18 * dt),
-      angle = this.bow.lerp(bow.multiplyScalar(near), k).length();
-    this.meet.lerp(come.multiplyScalar(near), k);
-    if (angle > 1e-4) {
-      q1.setFromAxisAngle(way.copy(this.bow).divideScalar(angle), angle);
-      N.quaternion.premultiply(q1);
-      neck.applyQuaternion(q1);
-    }
-    H.position.copy(N.position).add(neck).add(skull);
+    H.position
+      .set(0, 0.085, 0.005)
+      .applyQuaternion(N.quaternion)
+      .add(N.position)
+      .add(V(0, 0.065, -0.02).applyQuaternion(H.quaternion));
+    if (near < 0.001) return;
+    // Nobody bends the neck down to a sight: it only leans over a little, as above, and the weapon comes up to the eye. The way is
+    // worked out from where the sight rests, not from where it is right now, or the weapon would hold still under recoil and sway
+    const { sight, hold } = this.gun,
+      along = turned(s.pitch, 0, 0, q1),
+      to = V(0.034, -0.008, -0.1).applyQuaternion(H.quaternion).add(H.position);
+    to.sub(V(hold.x, hold.y, hold.z).applyQuaternion(this.trunk).add(C.position)).applyQuaternion(q2.copy(along).invert());
+    to.x -= sight.x;
+    to.y -= sight.y - hold.y + hold.gy;
+    this.gunH.position.add(to.setZ(0).clampLength(0, hold.meet).multiplyScalar(near).applyQuaternion(along)); // prettier-ignore
+    this.gunH.updateMatrix();
   }
   /** the shoulder of a side: 1 right, -1 left */
   shoulder(w) {
