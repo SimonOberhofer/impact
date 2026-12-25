@@ -116,6 +116,9 @@ window.check = () => {
       if (off[1].length() > 4) bad.push(`${id}: the thumb misses button ${i} by ${off[1].length().toFixed(1)} mm`);
       if (off[0].dot(side) < 3) bad.push(`${id}: the thumb lifts off button ${i} by only ${off[0].dot(side).toFixed(1)} mm`);
     });
+    // a thumb cannot turn around itself: from one button to the next it does so by a little at most
+    const roll = [...(it.down || []), ...(it.above || [])].map(a => a[2]);
+    if (Math.max(...roll) - Math.min(...roll) > 20) bad.push(`${id}: the thumb twists between its buttons`);
     window.log.push([id, ...far.map(d => +d.toFixed(1))]);
   }
   return bad;

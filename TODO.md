@@ -37,6 +37,7 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 - **Sticky Bomb:** stronger since 25 Dec as well. The knobs are `fuse`, `dmg`, `r` and `reach` (how close it has to pass to stick to somebody) of `sticky` in `BLAST` (`src/weapons/data.js`).
 - **Throwing back:** key G within just under three metres (`CATCH`), everything with `back: true` in `BLAST`: frag, flash and smoke. Too easy or too hard?
 - **Bomb Squad:** 3.5 s to plant, 5 s to defuse, 35 s to the explosion (top of `src/game/rules/bomb.js`).
+- **Leaves on High:** about twice as many are drawn as before 25 Dec, in software 3 to 13 % per frame, not yet measured on a graphics card. The knobs are `near` and `thin` of `SHOWN` in `src/flora.js`.
 - **Performance:** measured in software, smoke costs 1 %, standing in it 11 %, fire about 2 %, right in front of it.
 
 **Open edge cases**
@@ -151,6 +152,11 @@ The most important first.
 
 ## Done
 
+- [x] Nothing is see-through from one side any more (25 Dec 2026), `test/solid.mjs` looks for it on every map, weapon, thing and soldier
+  - [x] Vases and globe in Library, satellite dish on Orbit, awnings in Funfair, bridge in Canals, windows in Terminal, wheels of all cars
+  - [x] Weapons and devices: walls of holes (AA-12, Fusion Rifle, Vector), ends of tubes, grip of the Python, knife, rag of the molotov
+  - [x] Textures on round things are no longer smeared, on all maps
+- [x] Grass and leaves no longer pop in: they grow and shrink smoothly with the distance, and get fewer only from 14 m on High instead of 6 m (25 Dec 2026)
 - [x] Stronger Sticky Bomb (25 Dec 2026): it goes off 1 instead of 1.3 s after it sticks, sticks to enemies a little more easily, and also kills at full life when it lands within about a metre of somebody (215 instead of 185 damage, radius 5.4 instead of 4.8 m). The frag grenade keeps the bigger radius, the shorter fuse and the bounce round corners. Bots throw the Sticky Bomb from 6 instead of 5 m on.
 - [x] Menus from one piece (25 Dec 2026), the rules are in the guide under "Interface"
   - [x] Settings with the same buttons as the lobby, readable in front of every map
@@ -173,7 +179,7 @@ The most important first.
   - [x] Molotov: burns 4.7 m wide in every direction instead of 3.7, with 92 damage a second instead of 68. A full life is over after about 2.3 instead of 3 seconds. It still burns for six seconds; bots throw it from 8 m on so that they do not stand in it.
   - [x] Remington 870: 80 instead of 72 rounds a minute, a slightly tighter pattern, full damage up to 11 instead of 9 m. Two shots kill up to twelve metres, one alone still never does at full life. The AA-12 is unchanged.
 - [x] Streaks after Simon's test (25 Dec 2026)
-  - [x] Airstrike: the streak key only takes out the laser pointer, it stays up and one looks around freely. The trigger picks the place, the dot draws a ring as wide as the impact, then the call goes out. Streak key or weapon change puts it away.
+  - [x] Airstrike: the streak key only takes out the laser pointer, it stays up and one looks around freely. The trigger picks the place, the dot stays there, the ground lights up once, and the call goes out. Streak key or weapon change puts it away.
   - [x] Loadout: every streak stands next to the device that calls it, with a running screen
   - [x] One UAV and one Counter-UAV at a time for each side at most, else "Airspace occupied" and the streak is kept. A new streak gets the rule with `air` in `STREAKS`.
   - [x] No case hangs in front of the model in the loadout any more after leaving a match while shooting

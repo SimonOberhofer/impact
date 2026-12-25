@@ -96,7 +96,7 @@ function ragMesh(pts, from, to) {
         b = i * M + ((j + 1) % M);
       I.push(a, b, a + M, b, b + M, a + M);
     }
-  for (let j = 1; j < M - 1; j++) I.push(N * M, N * M + j, N * M + j + 1);
+  for (let j = 1; j < M - 1; j++) I.push(0, j + 1, j, N * M, N * M + j, N * M + j + 1);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setIndex(I);

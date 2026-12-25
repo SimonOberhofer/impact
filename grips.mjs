@@ -270,8 +270,12 @@ function grasp(dist, how = {}) {
   best.at.forEach((q, k) => (best.P[21 + k] = q * 1000));
   return [best.P.map(q => +q.toFixed(1)), best.note.join(' ')];
 }
-/** the thumb with its pad on a button, or `high` above it: { a: its five angles, far: by how much it misses }. near: angles to stay close to */
-function press(P, dist, spot, side, high, near) {
+/**
+ * The thumb with its pad on a button, or `high` above it: { a: its five angles, far: by how much it misses }. near: angles to stay close to.
+ * roll: how it is turned around itself. A thumb cannot do that on its own, so it is the same for all buttons of a thing, or it would twist
+ * between two of them
+ */
+function press(P, dist, spot, side, high, near, roll) {
   const Q = [...P],
     to = spot.clone().addScaledVector(side, 0.0112 + high),
     // the pad of the thumb comes down flat, not with its nail
@@ -292,13 +296,14 @@ function press(P, dist, spot, side, high, near) {
           deep * 3 +
           Math.max(0, along.dot(side)) * 0.01 +
           odd * 6e-5 +
-          (near ? near.reduce((s, v, i) => s + Math.abs(v - a[i]), 0) * 2e-5 : 0)
+          Math.abs(a[2] - roll) * 3e-4 +
+          (near ? near.reduce((s, v, i) => s + Math.abs(v - a[i]), 0) * 5e-5 : 0)
       };
     };
   let best = null;
   for (let a = 0; a <= 84; a += 12)
     for (let b = -35; b <= 60; b += 12)
-      for (const c of [-75, -50, -25, 0])
+      for (const c of [roll])
         for (let m = -10; m <= 55; m += 13)
           for (let i = 0; i <= 60; i += 15) {
             const q = look([a, b, c, m, i]);
@@ -370,17 +375,31 @@ function work(id) {
     const back = at.q.clone().invert(),
       off = V(-pose[21], pose[22], pose[23]).divideScalar(1000),
       free = (x, y, z) => dist(x + pose[21] / 1000, y + pose[22] / 1000, z + pose[23] / 1000);
-    for (const [x, y, z, ...n] of c.press || []) {
+    const spots = (c.press || []).map(([x, y, z, ...n]) => {
       const spot = V(x, y, z).multiplyScalar(c.k).applyQuaternion(at.turn).sub(at.p).applyQuaternion(back).sub(off), // prettier-ignore
         side = V(...n).applyQuaternion(at.turn).applyQuaternion(back); // prettier-ignore
       spot.x *= -1;
       side.x *= -1;
-      // the next spot from the last one, so that the thumb does not turn over on its way
-      const down = press(pose, free, spot, side, 0, G.down?.at(-1)),
-        above = press(pose, free, spot, side, 0.011, down.a);
-      (G.down ||= []).push(down.a);
-      (G.above ||= []).push(above.a);
-      said.push(`${id.padEnd(8)} thumb misses its button by ${(down.far * 1000).toFixed(1)} mm`);
+      return [spot, side];
+    });
+    let best = null;
+    for (let roll = spots.length ? -70 : 9; roll <= 0; roll += 10) {
+      const q = { sum: 0, down: [], above: [], far: [] };
+      for (const s of spots) {
+        // the next spot from the last one, and the way up from the way down
+        const down = press(pose, free, ...s, 0, q.down.at(-1), roll),
+          above = press(pose, free, ...s, 0.011, down.a, roll);
+        q.sum += down.score + above.score;
+        q.down.push(down.a);
+        q.above.push(above.a);
+        q.far.push((down.far * 1000).toFixed(1));
+      }
+      if (!best || q.sum < best.sum) best = q;
+    }
+    if (best) {
+      G.down = best.down;
+      G.above = best.above;
+      said.push(`${id.padEnd(8)} thumb misses its buttons by ${best.far.join(', ')} mm`);
     }
     return [G, said];
   }

@@ -140,7 +140,7 @@ export const LocalStreaks = {
   /** the button is pressed, or it has left the hand: to where the player looks by now, if that is a place */
   callIn() {
     const { u, at: first } = this.calling,
-      at = PLACE[u] ? (u !== 'strike' && PLACE[u].call(this)) || first : undefined; // the ring is already drawn
+      at = PLACE[u] ? (u !== 'strike' && PLACE[u].call(this)) || first : undefined; // that place is picked already
     this.calling = null;
     if (this.G.phase !== 'play') return;
     if (this.skyFull(u)) return; // somebody else of the team was faster

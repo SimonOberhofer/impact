@@ -65,6 +65,7 @@ if (process.argv.length < 3) {
     // joints: every weapon in every pose and with its own clips, everything the free hand does with a long, a small and an odd weapon
     jobs = WEAPON_IDS.flatMap(g => [
       ...Object.entries(S).map(([n, o]) => [g, n, o]),
+      [g, 'taking aim', { calm: true, then: { calm: false, ads: true } }],
       ...['reload', 'reloadE', 'inspect'].filter(n => clipOf(g, n)).map(n => [g, n, {}, n]),
       ...(['m4', 'awm', 'python', 'rpg', 'knife'].includes(g) ? FREE.map(n => [g, n, {}, n]) : [])
     ]).concat(FREE.flatMap(n => [-1, 1].map(pitch => ['m4', n + (pitch > 0 ? ' up' : ' down'), { pitch }, n]))),

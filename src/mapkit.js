@@ -125,8 +125,8 @@ function plainBox(w, h, d, b, seg) {
   g.deleteAttribute('uv');
   return g;
 }
-/** Wedge rising from z=+d/2 (y=0) to z=-d/2 (y=h). */
-function wedge(w, h, d, seg) {
+/** Wedge rising from z=+d/2 (y=0) to z=-d/2 (y=h). under: with a face below, for one that somebody can look at from there */
+function wedge(w, h, d, seg, under) {
   const pos = [],
     nor = [],
     idx = [],
@@ -160,6 +160,11 @@ function wedge(w, h, d, seg) {
   pos.push(-w / 2, 0, -d / 2, w / 2, 0, -d / 2, w / 2, h, -d / 2, -w / 2, h, -d / 2);
   for (let i = 0; i < 4; i++) nor.push(0, 0, -1);
   idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+  if (under) {
+    pos.push(-w / 2, 0, d / 2, w / 2, 0, d / 2, w / 2, 0, -d / 2, -w / 2, 0, -d / 2);
+    for (let i = 0; i < 4; i++) nor.push(0, -1, 0);
+    idx.push(b + 4, b + 6, b + 5, b + 4, b + 7, b + 6);
+  }
   return shape(pos, nor, idx);
 }
 
@@ -311,7 +316,7 @@ export function makeKit(detail = 1, twin = {}) {
     c.deleteAttribute('normal');
     add(c, mat, { ...o, show: false });
     if (o.smooth) {
-      add(xf(wedge(w, h, L, 0.8), (x0 + x1) / 2, y0, (z0 + z1) / 2, ry), mat, { ...o, solid: false });
+      add(xf(wedge(w, h, L, 0.8, o.under), (x0 + x1) / 2, y0, (z0 + z1) / 2, ry), mat, { ...o, solid: false });
       return;
     }
     const n = Math.round(h / 0.2),

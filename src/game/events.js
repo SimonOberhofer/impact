@@ -264,7 +264,7 @@ export const EVENTS = {
       b.earn('medal', extra(e));
       for (const id of e.as || []) this.players.get(id)?.earn('assist', POINTS.assist);
     }
-    this.fallApart(v.id === this.myId ? null : v.av, v.s, v, e);
+    this.fallApart(v.id === this.myId ? null : v.av, v.s, e);
     if (v.id === this.myId) this.local.die(e, b);
     else {
       if (e.b === this.myId) this.local.killed(e, v);

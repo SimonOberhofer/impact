@@ -13,6 +13,44 @@ const balls = [],
     }
     return balls[fine].clone();
   };
+/**
+ * Gives an open surface a back, which would not be drawn otherwise: `t` metres of thickness behind it and a rim around its open edges.
+ * Without thickness it is cloth with two sides. back: false for a rim only, where something else closes it
+ */
+export const shell = (g, t = 0, back = true) => {
+  for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
+  g = mergeVertices(g, 1e-4);
+  g.computeVertexNormals();
+  const P = g.attributes.position,
+    N = g.attributes.normal,
+    I = [...g.index.array],
+    pos = [...P.array],
+    nor = [...N.array],
+    idx = [...I],
+    at = (i, d) => V().fromBufferAttribute(P, i).addScaledVector(V().fromBufferAttribute(N, i), -d), // prettier-ignore
+    put = (p, n) => (pos.push(p.x, p.y, p.z), nor.push(n.x, n.y, n.z), pos.length / 3 - 1),
+    edges = new Map();
+  if (back) {
+    for (let i = 0; i < P.count; i++) put(at(i, t), V().fromBufferAttribute(N, i).negate());
+    for (let i = 0; i < I.length; i += 3) idx.push(I[i] + P.count, I[i + 2] + P.count, I[i + 1] + P.count);
+  }
+  for (let i = 0; i < I.length; i++) {
+    const a = I[i],
+      b = I[i % 3 === 2 ? i - 2 : i + 1];
+    if (!edges.delete(`${b},${a}`)) edges.set(`${a},${b}`, [a, b]);
+  }
+  if (t)
+    for (const [a, b] of edges.values()) {
+      const q = [at(a, 0), at(a, t), at(b, t), at(b, 0)],
+        n = V().subVectors(q[1], q[0]).cross(V().subVectors(q[2], q[0])).normalize(),
+        [i, j, k, l] = q.map(p => put(p, n));
+      idx.push(i, j, k, i, k, l);
+    }
+  const s = new THREE.BufferGeometry();
+  s.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  s.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return s.setIndex(idx);
+};
 /** seed and facets only change the shape of rocks and leaves; slab: bevel, light grid and thickness of `flat` and `mass` on this map */
 export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
   const { box, ramp, cyl, water, add, xf } = kit,
@@ -189,6 +227,8 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     // the rim is a shallow cone, so that light picks it out of the tyre
     const rim = new THREE.CylinderGeometry(r * 0.24, r * 0.68, 0.03, 20, 1, true).rotateX((out * Math.PI) / 2).translate(0, 0, out * (w / 2 + 0.015));
     add(xf(rim, x, y, z, turn), 'copper', e);
+    const hub = new THREE.CircleGeometry(r * 0.24, 20).rotateY(out > 0 ? 0 : Math.PI).translate(0, 0, out * (w / 2 + 0.03));
+    add(xf(hub, x, y, z, turn), 'dark', e);
   };
   /**
    * Body of a vehicle, w wide: its side view as an outline [forward, up] from the front end of its lower edge over the roof to the rear end,

@@ -186,6 +186,21 @@ await run(p, 0.6);
 ok(await get(() => !document.getElementById('finish').hidden && !document.getElementById('finish').classList.contains('in')), 'at first alone');
 ok((await get(() => [...document.querySelectorAll('#plates > div')].filter(d => !d.hidden).length)) === 3, 'three names');
 await shot('podium');
+/** the headline before, during and after a look at the pause menu; meanwhile runs while it is open */
+const paused = meanwhile =>
+  get(f => {
+    const { menu } = NG,
+      out = [menu.title.word];
+    NG.show('pause');
+    new Function('NG', f)(NG);
+    out.push(menu.title.word);
+    NG.show(null);
+    return [...out, menu.title.word].join();
+  }, meanwhile);
+const said = await get(() => NG.menu.banner);
+ok(['VICTORY', 'DEFEAT'].includes(said) && (await paused('')) === `${said},PAUSED,${said}`, `a pause at the podium leaves ${said} as it was`);
+ok((await paused('NG.menu.announce("DRAW")')) === `${said},PAUSED,DRAW`, 'a result that comes during the pause waits for its end');
+await get(said => NG.menu.announce(said), said);
 await run(p, 2.4);
 ok(await get(() => document.getElementById('finish').classList.contains('in')), 'after three seconds awards and the next match come in');
 const panel = await get(() => ({

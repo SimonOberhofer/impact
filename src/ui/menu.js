@@ -121,7 +121,7 @@ export class Menu {
         drawChoices(this);
         padRows();
       }
-    }
+    } else if (this.banner) this.title.set(this.banner); // back to the result of the match
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
       replay($('wipe'), s ? 'go' : 'go out');
       this.sound.ui('page');
@@ -236,10 +236,10 @@ export class Menu {
     if (this.screen === 'maps') this.maps.frame();
     if (this.screen || this.banner) this.title.draw(dt);
   }
-  /** a word in splinters over the running game, for the end of a match */
+  /** a word in splinters over the running game, for the end of a match. An open page keeps its own headline until it closes, see show() */
   announce(word) {
     this.banner = word;
     document.body.classList.toggle('e', !!word);
-    if (word) this.title.set(word);
+    if (word && !this.screen) this.title.set(word);
   }
 }

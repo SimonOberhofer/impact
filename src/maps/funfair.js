@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { V } from '../util.js';
-import { parts, spawns, face } from './parts.js';
+import { parts, spawns, face, shell } from './parts.js';
 /** upper floor: haunted house, boardwalk and the roof of the bumper cars are on one level */
 const U = 3.6;
 export default {
@@ -156,7 +156,7 @@ export default {
       const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / gap));
       for (let i = 0; i <= n; i++) bulb(...a.map((v, k) => v + ((b[k] - v) * i) / n), o);
     };
-    /** part of a cone or cylinder in stripes of the materials in turn, seen from outside */
+    /** part of a cone or cylinder in stripes of the materials in turn, seen from outside, or `both` from inside as well */
     const striped = (x, z, y0, r0, y1, r1, n, mats, o = {}) => {
       const list = mats.map(() => []),
         rows = Math.max(1, Math.round(Math.hypot(r1 - r0, y1 - y0) / 2));
@@ -173,9 +173,7 @@ export default {
       list.forEach((p, i) => {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-        const m = mergeVertices(g);
-        m.computeVertexNormals();
-        add(m, mats[i], o);
+        add(shell(g, 0, !!o.both), mats[i], o);
       });
     };
     /** awning in stripes. axis: along which it runs, at and out: its high edge and where it slopes to */
@@ -266,7 +264,7 @@ export default {
       cyl(x, 0.3, z, 0.1, 0.1, 3.9, 8, 'accent');
     });
     cyl(0, 4.15, 0, 6.1, 6.1, 0.2, 32, 'wood', N);
-    striped(0, 0, 4.0, 6.25, 4.75, 6.25, 32, ['cloth', 'trim'], N);
+    striped(0, 0, 4.0, 6.25, 4.75, 6.25, 32, ['cloth', 'trim'], { ...N, both: true });
     striped(0, 0, 4.75, 6.5, 7.7, 0.7, 32, ['cloth', 'trim'], N);
     cyl(0, 4.7, 0, 6.5, 6.5, 0.1, 32, 'accent', { ...N, ...deco });
     cyl(0, 7.6, 0, 0.75, 0.55, 0.9, 12, 'accent', N);
@@ -587,7 +585,7 @@ export default {
       box(19.4 + Math.cos(a) * d, 0, -0.6 + Math.sin(a) * d, 2.15, 2.8, 0.12, i % 2 ? 'trim' : 'cloth', { ry: Math.PI / 2 - a, seg: 1 });
     }
     striped(19.4, -0.6, 2.75, 3.4, 5.6, 0.12, 16, ['cloth', 'trim']);
-    striped(19.4, -0.6, 2.5, 3.4, 2.78, 3.4, 16, ['trim', 'cloth'], deco);
+    striped(19.4, -0.6, 2.5, 3.4, 2.78, 3.4, 16, ['trim', 'cloth'], { ...deco, both: true });
     cyl(19.4, 2.7, -0.6, 3.3, 3.3, 0.1, 16, 'trim');
     cyl(19.4, 5.4, -0.6, 0.04, 0.04, 1.4, 6, 'accent', deco);
     box(19.75, 6.4, -0.6, 0.7, 0.36, 0.03, 'accent', deco);

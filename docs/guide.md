@@ -187,7 +187,7 @@ Order in `Local.update()`: pain → a replay or the podium may take the camera �
 - **Hits:** `Combat.scan()` follows the ray, `Combat.shoot()` spreads it, bends it a little towards a target close to the line (`magnet`) and lets it go through bodies up to `THROUGH`. From the hip `hipSpread()` opens with movement and jumping.
 - **Recoil** rises fast and comes back by itself; its pattern is the same every time so that it can be learned.
 - **Feel of a kill:** `killFeel()`. A kill by a hit in the head makes the next reloads faster for a few seconds (`QUICK`).
-- **Calling a streak:** `CAST` for those that act on the own body, `PLACE` for those that need a spot, `NOWHERE` for the rest, `OUT` for what happens at the moment it goes out. The Airstrike has two steps: first the laser pointer comes out, then the trigger picks the spot. A streak is only spent when it goes out, so a call can be broken off; the two in `CAST` go out at once.
+- **Calling a streak:** `CAST` for those that act on the own body, `PLACE` for those that need a spot, `NOWHERE` for the rest, `OUT` for what happens at the moment it goes out. The Airstrike has two steps: first the laser pointer comes out, then the trigger picks the spot: the dot stays on it, the ground lights up once, and the call goes out. A streak is only spent when it goes out, so a call can be broken off; the two in `CAST` go out at once.
 - **After a death:** killcam, then a request `go`; in modes with rounds one watches the own side.
 
 ## 7 Weapons as data
@@ -224,7 +224,8 @@ Order in `Local.update()`: pain → a replay or the podium may take the camera �
 - **Shared parts** are in `src/weapons/fittings.js`: `corners`, `latch`, `hole`, `can` (ammo box), `warhead` (PG-7), `screws`, sights. Look there before building one more.
 - **Even effort:** a thing for the hand has 2000 to 8000 triangles, one that stands in the world up to 16000, like the M4A1. Hold a new model next to the others before it goes in.
 - **Hollow things** need something inside where a finger presses: `grips.mjs` measures the distance to the nearest surface and puts the thumb into an empty housing.
-- Checks: `test/geometry.mjs` (broken normals), `test/floating.mjs` (loose pieces; both also check everything in `PROPS`), `test/zfight.mjs`, and pictures by `test/guns.mjs`.
+- **Only the front of a face is drawn.** `Build` closes what it makes: lids on `tube` and on a `tor` with `arc`, walls in holes whichever way round they are written down. A bevel wider than the corners of an outline have room for turns faces inside out; give it less or round the corner.
+- Checks: `test/geometry.mjs` (broken normals), `test/solid.mjs` (backs one can see), `test/floating.mjs` (loose pieces; both also check everything in `PROPS`), `test/zfight.mjs`, and pictures by `test/guns.mjs`.
 
 ## 9 Animation
 
@@ -260,11 +261,13 @@ Whenever a hand goes by something else (another clip, the weapon again, the next
 ### Hands and arms
 
 - A grip has two halves. **Where:** an anchor of the weapon, or for a thing in the free hand a line in `CARRY`. **How the fingers close:** 24 numbers in `src/weapons/grips.js`, worked out by `node grips.mjs`, which closes each finger until it touches the model.
-- `src/rig.js` knows how far wrist, forearm, elbow and shoulder go (`JOINTS`), and looks for the elbow with the least strain. It is the same for the first person and for soldiers. If something looks broken, the test names the joint; do not bend the joints to fit a clip, change the clip or the grip.
+- `src/rig.js` knows how far wrist, forearm, elbow and shoulder go (`JOINTS`), and looks for the elbow with the least strain. It is the same for the first person and for soldiers. Limits alone are not enough: an arm can keep to all of them and still look twisted, so an elbow that leaves its own side of the body costs more long before the limit (`across`), and the test has tighter limits for poses that are held (`EASY` in `test/_avatar-page.js`). If something looks broken, the test names the joint; do not bend the joints to fit a clip, change the clip or the grip.
+- **A supporting hand is not always turned the same.** Behind the sight the palm looks up under the barrel. With a weapon that hangs or points down the arm would have to twist for that, so the hand moves around the barrel: `lay` (standing around) and `steep` (looking down) in `HOLDS`. A hand around a post has both at 0 (`POST`).
+- **The thumb on a device:** `press` in `CARRY` says where the buttons are, `grips.mjs` finds the angles, all with the same turn of the thumb around itself, because a thumb cannot do that. `taps()` in `moves.js` writes the track of a clip, `tapping()` in `carry.js` moves all five fingers: the thumb goes from button to button in a bow, its tip after its root, and the others press against it.
 
 ### The soldier
 
-`Avatar` has a skeleton with one skinned body. Each frame: legs (`poseLegs`, from speed and direction), trunk and head (from the aim), weapon (`HOLDS`: where it sits at the shoulder), then the arms by the same solver as above. `src/avatar/action.js` plays the clip of the first person on the soldier; `ARM` is only for what moves the whole body, like a throw. Weight and transitions are the same as in the first person: `Follow` for weapon, arm and trunk, `Blend` for the free hand; `tip` lets the trunk swing when the feet start or stop, `lag` lets the weapon come later. A kill either shatters or tumbles the soldier (`FALLS`, `CAUSES`).
+`Avatar` has a skeleton with one skinned body. Each frame: legs (`poseLegs`, from speed and direction), trunk and head (from the aim), weapon (`HOLDS`: where it sits at the shoulder), then the arms by the same solver as above. Behind the sight the head never leaves the neck: that bends (`bow`, up to `BOW`) until the eye looks through the sight, and the weapon comes up for what is missing (`meet`). Where the wrist at the grip cannot go, the weapon gives way (`yieldTo()`). `src/avatar/action.js` plays the clip of the first person on the soldier; `ARM` is only for what moves the whole body, like a throw. Weight and transitions are the same as in the first person: `Follow` for weapon, arm and trunk, `Blend` for the free hand; `tip` lets the trunk swing when the feet start or stop, `lag` lets the weapon come later. A kill either shatters or tumbles the soldier (`FALLS`, `CAUSES`).
 
 Tests: `test/motion.mjs` (nothing jumps, freezes or pops up, also when clips are broken off), `test/hands.mjs` (every clip, no impossible joint), `test/carry.mjs` (things in the free hand), `test/avatar.mjs` (soldiers), `test/reload.mjs` (clip and gun agree), `test/pose.mjs` and `test/guns.mjs` for pictures.
 
@@ -295,10 +298,12 @@ A map is an object: `id`, `name`, `desc`, `players: [from, to]`, `view` (camera 
 - `MATERIALS` decides everything that follows from a texture: look, sound of steps and hits, whether grass grows on it, whether one sees through it. `soundOf()` is the only place that answers what something sounds like.
 - **Water:** `water()` makes a sheet people wade through, `fall()` one that is only looked at. The slot throws an error anywhere else.
 - **Light is baked per vertex:** `bake.mjs` sends rays from every vertex to the sky, the sun and the lamps (`glow`, `lamp`). It is stored in the order of `MATS` and then of the vertices. After any change of the geometry the number of vertices is wrong, the console says so and the map is lit flat until it is baked again. `albedo` above 1 is on purpose: it lifts dark rooms so that nobody can hide in black corners. The grid of vertices (`seg`, `detail`) is the resolution of the light.
+- **Backs are not drawn.** Open shapes (lathes, parts of balls, cloth) go through `shell(g, t, back)` from `parts.js`: a second side, and with `t` a thickness and a rim. A `wedge` or `ramp` that is seen from below takes `under`.
+- **Textures lie on by the side a surface faces** (`boxUv` in `src/world.js`), one side for each triangle. Corners between two sides are doubled there, after the light has been handed out, so the bake does not know about them.
 - **Crates and vehicles come from `parts.js`:** `crate`, `car`, `container`, and `hull` and `wheel` for buses and vans. What is solid is one plain box (`show: false`), all the rest is only drawn, so the look can change without touching the cover. A drawn face may lie up to 8 cm inside the solid box, `bake.mjs` looks for the way out that far; deeper ones take the light of their neighbours.
 - **What happens on loading** (`World.parts()`): geometry → tree for collisions → `Space` (distance to the next wall and height of the roofs) → meshes → grass and leaves → textures. `enter()` swaps it all in at once.
 
-Tests after changing a map: `test/nav.mjs`, `test/spawns.mjs`, `test/climb.mjs`, `test/fit.mjs`, `test/hanging.mjs`, `test/overlap.mjs`, `test/flights.mjs`, `test/zfight.mjs`, `test/spot.mjs`, each with the id of the map where it takes one, then pictures with `test/world.mjs`.
+Tests after changing a map: `test/solid.mjs`, `test/nav.mjs`, `test/spawns.mjs`, `test/climb.mjs`, `test/fit.mjs`, `test/hanging.mjs`, `test/overlap.mjs`, `test/flights.mjs`, `test/zfight.mjs`, `test/spot.mjs`, each with the id of the map where it takes one, then pictures with `test/world.mjs`.
 
 ## 12 Drawing
 
@@ -322,6 +327,7 @@ Rules that keep it fast, each found by measuring:
 - Point lights are few and always there, dark when nobody needs them; another number of lights would compile every shader again.
 - Everything ends in `opaque_fragment`, patched to stop broken or huge pixels: the bloom would smear one of them into a large block.
 - Materials and shaders have `customProgramCacheKey`. If you change what `onBeforeCompile` does by a condition, the condition belongs in the key.
+- **Plants never pop:** `SHOWN` in `src/flora.js` says per quality from where grass and leaves get fewer with the distance. `show()` leaves out plants of a square on the processor, the shader in `src/surfaces.js` has shrunk exactly those to nothing before, by the same numbers (`sown`, `BAND`). Change both or neither; `test/plants.mjs` compares the picture with one where nothing is left out.
 - Quality levels differ in resolution, smoothing, bloom and the number of plants and drifting particles. Smoke, fire, light and shadows are the same on all of them, so nobody sees more of an enemy with a lower one.
 
 Before and after any effect look at the frame rate; the software renderer of the tests says nothing about a real graphics card, so say so and ask Simon to look.

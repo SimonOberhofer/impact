@@ -29,39 +29,58 @@ function lightBytes(v = '') {
   }
   return a;
 }
-/** texture coordinates by the side a surface faces, four metres to a tile. lying: pieces whose grain runs along them, see mapkit.js */
+/** the side a surface with this normal faces: 0 is x, 1 is y, 2 is z */
+const sideOf = (x, y, z) => {
+  const [ax, ay, az] = [Math.abs(x), Math.abs(y), Math.abs(z)];
+  return ay > 0.6 * Math.hypot(x, y, z) && ay >= Math.max(ax, az) * 0.9 ? 1 : ax > az ? 0 : 2;
+};
+/**
+ * Texture coordinates by the side a surface faces, four metres to a tile. lying: pieces whose grain runs along them, see mapkit.js.
+ * On something round the corners of one triangle can face different sides, and the texture would be smeared across it. Such a triangle takes
+ * one side for all three, and corners that its neighbours need for another side are doubled.
+ */
 function boxUv(g, lying = []) {
+  const N = g.attributes.normal,
+    count = N.count,
+    laid = new Uint8Array(count),
+    side = Array.from({ length: count }, (_, i) => sideOf(N.getX(i), N.getY(i), N.getZ(i))),
+    index = g.index?.array,
+    twins = new Map(),
+    from = [];
+  for (const [, first, n] of lying) laid.fill(1, first, first + n);
+  for (let t = 0; index && t < index.length; t += 3) {
+    const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
+    if (laid[a] || (side[a] === side[b] && side[b] === side[c])) continue;
+    const s = sideOf(N.getX(a) + N.getX(b) + N.getX(c), N.getY(a) + N.getY(b) + N.getY(c), N.getZ(a) + N.getZ(b) + N.getZ(c));
+    for (let k = t; k < t + 3; k++) {
+      const i = index[k],
+        key = i * 3 + s;
+      if (side[i] === s) continue;
+      if (!twins.has(key)) (twins.set(key, count + from.length), from.push(i), side.push(s));
+      index[k] = twins.get(key);
+    }
+  }
+  if (from.length)
+    for (const [name, a] of Object.entries(g.attributes)) {
+      const w = a.itemSize,
+        L = new a.array.constructor((count + from.length) * w);
+      L.set(a.array);
+      from.forEach((i, k) => L.set(a.array.subarray(i * w, (i + 1) * w), (count + k) * w));
+      g.setAttribute(name, new THREE.BufferAttribute(L, w, a.normalized));
+    }
   const P = g.attributes.position,
-    N = g.attributes.normal,
     uv = new Float32Array(P.count * 2);
   for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i),
-      y = P.getY(i),
-      z = P.getZ(i),
-      ax = Math.abs(N.getX(i)),
-      ay = Math.abs(N.getY(i)),
-      az = Math.abs(N.getZ(i));
-    let u, v;
-    if (ay > 0.6 && ay >= Math.max(ax, az) * 0.9) {
-      u = x;
-      v = z;
-    } else if (ax > az) {
-      u = z;
-      v = y;
-    } else {
-      u = x;
-      v = y;
-    }
-    uv[i * 2] = u / 4;
-    uv[i * 2 + 1] = v / 4;
+    uv[i * 2] = (side[i] ? P.getX(i) : P.getZ(i)) / 4;
+    uv[i * 2 + 1] = (side[i] === 1 ? P.getZ(i) : P.getY(i)) / 4;
   }
-  for (const [, first, count, x, z] of lying)
-    for (let i = first; i < first + count; i++) {
+  for (const [, first, n, x, z] of lying)
+    for (let i = first; i < first + n; i++) {
       const across = P.getZ(i) * x - P.getX(i) * z;
       uv[i * 2] = (Math.abs(N.getY(i)) > 0.7 ? across : P.getY(i)) / 4;
       uv[i * 2 + 1] = (P.getX(i) * x + P.getZ(i) * z) / 4;
     }
-  return uv;
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 export class World {
   constructor(renderer, scene, mapId) {
@@ -181,9 +200,10 @@ export class World {
       const g = visual[m];
       if (!g) continue;
       const n = g.attributes.position.count;
-      g.setAttribute('uv', new THREE.BufferAttribute(boxUv(g, MATERIALS[theme.tex[m]]?.grain && lying.filter(q => q[0] === m)), 2));
       g.setAttribute('gi', new THREE.BufferAttribute(baked ? bytes.subarray(off * 3, (off + n) * 3) : new Uint8Array(n * 3).fill(120), 3, true));
       off += n;
+      // after the light: it is stored for the corners as they come out of the map
+      boxUv(g, MATERIALS[theme.tex[m]]?.grain && lying.filter(q => q[0] === m));
       const mesh = new THREE.Mesh(g, this.mats[m]);
       mesh.receiveShadow = !LIGHTS[m];
       mesh.castShadow = !LIGHTS[m] && m !== 'rock' && !isClear(theme, m);
@@ -323,7 +343,7 @@ export class World {
     const { lo, hi } = this.theme.grade;
     final.grade(lo, hi);
     this.space.stand(this.scene, camera.position);
-    this.flora.show(camera, quality);
+    this.flora.show(camera, quality, this.surf.shared.sown.value);
     this.drift.follow(camera, this.light.shadow.map?.texture, quality);
   }
 }
