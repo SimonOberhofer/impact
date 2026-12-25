@@ -307,6 +307,7 @@ A map is an object: `id`, `name`, `desc`, `players: [from, to]`, `view` (camera 
 - **Backs are not drawn.** Open shapes (lathes, parts of balls, cloth) go through `shell(g, t, back)` from `parts.js`: a second side, and with `t` a thickness and a rim. A `wedge` or `ramp` that is seen from below takes `under`.
 - **Textures lie on by the side a surface faces** (`boxUv` in `src/world.js`), one side for each triangle. Corners between two sides are doubled there, after the light has been handed out, so the bake does not know about them.
 - **Crates and vehicles come from `parts.js`:** `crate`, `car`, `container`, and `hull` and `wheel` for buses and vans. What is solid is one plain box (`show: false`), all the rest is only drawn, so the look can change without touching the cover. A drawn face may lie up to 8 cm inside the solid box, `bake.mjs` looks for the way out that far; deeper ones take the light of their neighbours.
+- **Nothing stands at random.** Rooms and squares follow the rules under [Furnishing](#furnishing).
 - **What happens on loading** (`World.parts()`): geometry → tree for collisions → `Space` (distance to the next wall and height of the roofs) → meshes → grass and leaves → textures. `enter()` swaps it all in at once.
 
 Tests after changing a map: `test/solid.mjs`, `test/nav.mjs`, `test/spawns.mjs`, `test/climb.mjs`, `test/fit.mjs`, `test/hanging.mjs`, `test/overlap.mjs`, `test/flights.mjs`, `test/zfight.mjs`, `test/spot.mjs`, each with the id of the map where it takes one, then pictures with `test/world.mjs`.
@@ -465,6 +466,24 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Loading:** `World.parts()`, `Nav.parts()` and `spots()` work a map out in small pieces (generators with `yield`), only `enter()` swaps them in. In menus `game.work()` does one piece per frame, `setMap(id, true)`. A match still loads in one go. New work at loading time therefore needs a `yield` too.
 - **Spawns in Domination and Hardpoint:** nobody starts beside a point, the rule is `ZONE` in `src/game/spawns.js`. A mode with a moving zone gets this by itself if its points are in `zones`.
 - **Bake the light last:** `node bake.mjs <map> 160`, just under two minutes.
+
+### Furnishing
+
+Simon's test for every room: is there a system in it, or does it look procedural? These rules make the system. They hold for new maps and for every piece that is added to an old one.
+
+1. **A purpose first.** Every room is something: reading room, print shop, café, ticket hall. Only what belongs to it stands in it, and that is also the cover. A lone block that is only cover is the last resort.
+2. **One axis.** It comes from what is fixed: a door, the middle of a window front, a flight of stairs, a bridge. One thing stands in the middle of the axis (desk, well, tree, sculpture), and what belongs together shares one centre: carpet, table, chairs and the lamp above them.
+3. **Rows** have one length, one distance and ends in line: shelves, cars, containers, crates, pillars. To break a long view every second row moves by half a distance, like bricks. Never by a different amount for every piece.
+4. **Pairs** stand left and right of doors, windows, stairs and gates: lanterns, planters, plinths, stalls.
+5. **The rest stands at a wall,** its back to it and square to it: crates beside the door they go through, benches below the window. Nothing loose in the middle of a way.
+6. **Things look at something.** A stall faces the lane of its customers, a bench its picture or the sea, a bar the door. What moves shows its order as well: bumper cars drive in one circle, boats lie between their two posts.
+7. **Right angles.** Turned pieces only around a centre (corners of a square, carousel), in nature (rocks, ice, roots) or where something has fallen.
+8. **Ways stay free:** 1.2 m at doors, 1.4 m between rows, nothing in front of the foot of a flight of stairs or where a jump pad lands (1 m around it).
+9. **As much cover as before,** when an old map is changed. The first line of `test/sight.mjs` says how much of the map is in view and how far, it should stay within about two points and 3 m.
+
+A piece is repeated turned by 180 degrees. A room in the middle of the map therefore gets a mirror image only if a piece is placed at `(x, z)` and at `(x, -z)`.
+
+`node test/plan.mjs <map> 2.3 6` draws a floor plan cut at each height. A room without an order is seen there at a glance, sooner than in the game. Then `sight`, `nav`, `spawns`, `spot`, `climb`, `overlap`, `hanging`, `flights` and `solid` from `test/`, one match with `test/bots.mjs zones 1 1 <map>`, and bake last.
 
 ### New sounds
 
