@@ -12,6 +12,7 @@ Open `impact.html` in a current Chrome, Edge or Firefox.
 - **Create room** gives you a six-character code and an invite link, each with a button that copies it. Both stay hidden until you click the code.
   The link leads friends straight into the room.
   They can also open the website or the file, choose **Join room** and type the code in.
+- **Play against bots** starts at once, without internet too. It is a room as well: the code is in the lobby, the link also in the pause menu.
 
 All keys and controller buttons can be changed under **Controls**.
 
@@ -145,5 +146,5 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
 that must not change the game can be checked against the version before it.
 
-`test/mp.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/invite.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
+`test/mp.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/invite.mjs`, `test/dropin.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
 a PeerServer (9002) and `dist/dev.html` served on port 9003.

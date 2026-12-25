@@ -1,0 +1,32 @@
+// node test/dropin.mjs   a match against bots is a room as well: its code can be seen in the lobby, a friend joins in the middle of the match, and a menu then no longer stops it (servers as in mp.mjs)
+import { ok } from './_page.mjs';
+import { closeAll, enter, join } from './_room.mjs';
+const [H, C] = await Promise.all([join('Host'), join('Guest')]);
+await H.evaluate(() => document.getElementById('bSolo').click());
+await H.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive, null, { timeout: 15000 });
+const code = await H.evaluate(() => NG.net.code);
+ok(/^[A-Z0-9]{6}$/.test(code), 'a match against bots has a code');
+await H.evaluate(() => {
+  document.getElementById('click').hidden = true;
+  NG.show('pause');
+});
+const time = p => p.evaluate(() => NG.game.time);
+const still = await time(H);
+await H.waitForTimeout(600);
+ok((await time(H)) === still, 'alone a menu stops it');
+await H.waitForFunction(() => NG.net.sig?.up, null, { timeout: 15000 });
+const bots = await H.evaluate(() => NG.game.roster.filter(p => p.bot).length);
+await enter(C, code);
+await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me, null, { timeout: 20000 });
+ok(await H.evaluate(() => NG.game.humans === 2), `a friend comes into the running match, with ${bots} bots in it`);
+const on = await time(H);
+await H.waitForTimeout(600);
+ok((await time(H)) > on, 'and the menu no longer stops it');
+await H.evaluate(() => document.getElementById('bToLobby').click());
+await C.waitForSelector('#lobby:not([hidden])', { timeout: 8000 });
+ok(await H.evaluate(() => !document.getElementById('lobby').hidden && !document.getElementById('codeC').disabled), 'back in the lobby');
+await H.click('#codeB');
+ok((await H.evaluate(() => document.getElementById('codeB').textContent)) === code, 'a click shows the code');
+ok(!H.errors.length && !C.errors.length, 'no errors');
+await closeAll();
+process.exit(process.exitCode);

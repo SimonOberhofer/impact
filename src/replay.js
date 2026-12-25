@@ -55,9 +55,26 @@ function runtime(from, to, slow) {
 }
 /** the result stands alone for so long before the films start */
 const INTRO = 1.8;
-/** The best kill first shows who did it: from outside, in a moment that stands still. Seconds, metres to the camera, how far the camera
- *  goes round, how fast the soldier still moves, and the places it may look from, straight ahead being 0 */
-const HERO = { time: 2.1, far: 2.5, round: 0.3, breath: 0.12, from: [0.55, -0.55, 0.9, -0.9, 0.2, 1.5, -1.5, 2.3, -2.3, 3.1] };
+/**
+ * The best kill first shows who did it, from outside. They stand there with the weapon low, turn towards the camera, raise it, and then time
+ * stands almost still. The camera comes round them quickly and from further away, and drifts on from there.
+ * time: seconds; far: metres to the camera, and so many more at the start; round: how far it comes round, and how far it drifts (radians);
+ * turn: how far they look past the camera, at first and at last; up, aim: seconds until the weapon comes up and is at the shoulder;
+ * slow: from when to when time slows down, and to what; breath: how fast everybody else still moves;
+ * from: the places it may look from, straight ahead being 0
+ */
+const HERO = {
+  time: 3.4,
+  far: 2.5,
+  out: 0.7,
+  round: [0.75, 0.16],
+  turn: [1.5, 0.4],
+  up: 0.5,
+  aim: 1.6,
+  slow: [1.75, 2.4, 0.1],
+  breath: 0.12,
+  from: [0.55, -0.55, 0.9, -0.9, 0.2, 1.5, -1.5, 2.3, -2.3, 3.1]
+};
 /** from the death to the start of the killcam */
 export const CAM_DELAY = 1;
 /** how long people are left with the killcam: whatever flies is shown from the start on */
@@ -420,23 +437,45 @@ export class Replay {
       const there = c.who.has(id) && this.at(c, id, this.t, g.s);
       for (let i = 0; there && i < 24; i++) g.av.update(1 / 30, g.s, true);
     }
-    const { s } = this.eye;
+    const { s } = this.eye,
+      { far, out, round, from } = HERO;
     this.at(c, c.by, this.t, s);
-    const room = a => this.world.col.ray(chestOf(s), dirFrom(s.yaw + a, 0.05), HERO.far + 0.4)?.dist ?? HERO.far + 0.4,
-      L = HERO.from.map(a => ({ a, room: Math.min(room(a), room(a + HERO.round * Math.sign(a))) }));
-    this.side = L.find(q => q.room > HERO.far) || L.reduce((a, b) => (b.room > a.room ? b : a));
+    // on their feet, wherever they were running, sliding or flying at that moment
+    const floor = this.world.col.ray(V(s.p.x, s.p.y + 0.5, s.p.z), V(0, -1, 0), 12);
+    this.star = { ...state(), p: floor ? floor.point : s.p.clone(), weapon: WEAPON_IDS.includes(c.e.w) ? c.e.w : s.weapon, hp: s.hp, sh: s.sh };
+    const most = far + out + 0.4,
+      // at the height of the chest, and below it, where a table would stand in the picture
+      room = a => Math.min(...[0.05, -0.2].map(up => this.world.col.ray(chestOf(this.star), dirFrom(s.yaw + a, up), most)?.dist ?? most)),
+      // free all the way that the camera comes round
+      L = from.map(a => ({ a, room: Math.min(...[-round[0], -round[0] / 2, 0, round[1]].map(r => room(a + r))) }));
+    this.side = L.find(q => q.room >= far + 0.3) || L.reduce((a, b) => (b.room > a.room ? b : a));
+    this.side.out = Math.max(0, Math.min(out, room(this.side.a - round[0]) - 0.3 - far));
+    for (let i = 0; i < 24; i++) this.perform(1 / 30, 0);
+  }
+  /** what the killer does in front of the camera, t seconds after it began */
+  perform(dt, t) {
+    const { star: s, side, clip } = this,
+      { turn, up, aim } = HERO;
+    s.calm = t < up;
+    s.ads = t > aim;
+    s.yaw = this.eye.s.yaw + side.a - lerp(turn[0], turn[1], smooth((t - up * 0.5) / (aim - up * 0.5)));
+    this.ghosts.get(clip.by).av.update(dt, s, true);
   }
   /** the killer from outside while time stands still */
   introduce(dt, c) {
     this.hero -= dt;
-    for (const [id, g] of this.ghosts) g.av.update(dt * HERO.breath, g.s, c.who.has(id) && this.at(c, id, this.t, g.s));
-    const { cam, side, eye } = this,
-      k = 1 - this.hero / HERO.time,
-      way = dirFrom(eye.s.yaw + side.a + HERO.round * Math.sign(side.a) * k, 0),
-      at = chestOf(eye.s),
+    const { cam, side, eye, star } = this,
+      { time, far, out, round, slow, breath } = HERO,
+      t = time - this.hero,
+      k = t / time;
+    for (const [id, g] of this.ghosts) if (id !== c.by) g.av.update(dt * breath, g.s, c.who.has(id) && this.at(c, id, this.t, g.s));
+    this.perform(dt * lerp(1, slow[2], smooth((t - slow[0]) / (slow[1] - slow[0]))), t);
+    const come = Math.exp(-3.6 * t),
+      way = dirFrom(eye.s.yaw + side.a + round[1] * k - round[0] * come, 0),
+      at = chestOf(star),
       across = V(way.z, 0, -way.x);
-    cam.position.copy(at).addScaledVector(way, Math.min(HERO.far - 0.35 * k, side.room - 0.3));
-    cam.position.y += 0.02;
+    cam.position.copy(at).addScaledVector(way, Math.max(0.6, Math.min(far - 0.4 * k, side.room - 0.3) + side.out * come));
+    cam.position.y += 0.02 - 0.25 * come;
     cam.lookAt(at.setY(at.y + 0.16).addScaledVector(across, -0.62)); // the name stands beside the figure
     this.R.setFov(1.75);
     cam.updateMatrixWorld();

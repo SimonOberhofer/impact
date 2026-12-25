@@ -12,7 +12,7 @@ const BROKERS = [
 const brokers = () => {
   if (DEV) {
     const b = new URLSearchParams(location.search).get('broker');
-    if (b) return b.split(',').map(x => (x.startsWith('peer:') ? ['peer', x.slice(5)] : ['mqtt', x]));
+    return b ? b.split(',').map(x => (x.startsWith('peer:') ? ['peer', x.slice(5)] : ['mqtt', x])) : []; // the tests leave the public ones alone
   }
   return BROKERS;
 };
@@ -428,6 +428,10 @@ export class Net {
     this.links.set(to, l);
     old?.send({ k: '_bye', r: 'seat' });
     if (old) setTimeout(() => old.end(), 200);
+  }
+  /** nobody else is connected: no room, or one that is still empty */
+  get alone() {
+    return this.role !== 'client' && ![...this.links.values()].some(l => l.open);
   }
   get count() {
     return 1 + this.links.size;

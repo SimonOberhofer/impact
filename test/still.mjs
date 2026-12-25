@@ -63,11 +63,11 @@ const quick = await state();
 await run(p, 0.5, '', false);
 ok((await state()) !== quick, 'the loadout key does not stop it');
 await get(() => NG.show('pause'));
-await get(() => (NG.net.role = 'host'));
+await get(() => Object.defineProperty(NG.net, 'alone', { value: false, configurable: true }));
 const room = await state();
 await run(p, 0.5, '', false);
 ok((await state()) !== room, 'nor does a menu in a room with others');
-await get(() => ((NG.net.role = null), NG.show(null)));
+await get(() => (delete NG.net.alone, NG.show(null)));
 
 // ---------- the end
 await get(() => {

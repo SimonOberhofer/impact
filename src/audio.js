@@ -256,6 +256,12 @@ export class Sound {
       if (this.music) for (const n of MATCH) this.tunes.load(n);
     }
   }
+  /** the music of the menu for the best three, called with every picture: once the victory or defeat is over, until the next match */
+  setPodium(on) {
+    if (!this.tunes || this.padOn) return;
+    if (!on) return void (this.tunes.name === 'menu' && this.tunes.loop(null));
+    if (this.music && !this.tunes.name) this.tunes.loop('menu');
+  }
   /** a piece of music in the match. False if there is none, then the caller has a sound of its own */
   tune(name, delay) {
     return !!this.music && !!this.tunes?.once(name, delay);

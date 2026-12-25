@@ -107,7 +107,7 @@ async function boot() {
     capture.release();
     $('click').hidden = true;
     $('bInvite').hidden = !net.role;
-    $('bToLobby').hidden = !game.isHost;
+    $('bToLobby').hidden = !game.isHost || game.practice;
     menu.show('pause');
   };
   const quickLoadout = () => {
@@ -127,7 +127,7 @@ async function boot() {
   $('click').onclick = $('bRes').onclick = resume;
   addEventListener('beforeunload', e => {
     // leaving would hurt others, and Ctrl+W is one slip away while sliding forward
-    if (inMatch() && (net.role || input.k.has('ControlLeft'))) {
+    if (inMatch() && (!net.alone || input.k.has('ControlLeft'))) {
       e.preventDefault();
       e.returnValue = '';
     }
@@ -155,6 +155,8 @@ async function boot() {
     net.close();
     game.cfg = { ...config(), rot: S.map ? 0 : 1, streaks: true, ...cfg };
     game.openLobby(me());
+    // friends can come in at any time; the range stays private
+    if (!game.practice) room.announce();
     begin();
   };
   $('bSolo').onclick = () => alone({ bots: S.bots });
@@ -388,8 +390,10 @@ async function boot() {
   net.onSignal = () => lobby.draw();
   net.onMsg = (id, m) =>
     safely(() => {
-      if (game.isHost) game.handle(id, m);
-      else if (m && m.k) game.on(m);
+      if (game.isHost) {
+        game.handle(id, m);
+        if (m?.k === 'hello') room.seated(); // from now on a reload leads back: somebody is waiting
+      } else if (m && m.k) game.on(m);
     });
   net.onState = (id, b) => safely(() => game.gotState(id, b));
 
@@ -417,10 +421,10 @@ async function boot() {
     menu.back();
   };
   /** alone against bots a menu stops the match. With others in the room it goes on, and so it does behind the loadout key */
-  const paused = () => inMatch() && !net.role && menu.screen !== null && !(menu.screen === 'loadout' && menu.loadout.quick);
+  const paused = () => inMatch() && net.alone && menu.screen !== null && !(menu.screen === 'loadout' && menu.loadout.quick);
   const step = (dt, vis) => {
     let I = input.poll();
-    if (I.chat && !chatOpen && inMatch() && !menu.screen && net.role) openChat();
+    if (I.chat && !chatOpen && inMatch() && !menu.screen && !net.alone) openChat();
     if (I.loadout && menu.screen === null && !chatOpen && game.phase === 'play') quickLoadout();
     else if (menu.screen === 'loadout') loadoutKeys(I);
     if (menu.screen !== null || chatOpen || !$('click').hidden) I = input.idle(I);
@@ -477,6 +481,7 @@ async function boot() {
     panels(play, I.score);
     menu.frame(dt);
     sound.setScene(play ? world.def.sounds || world.id : null);
+    sound.setPodium(play && game.winners.on);
     R.render(dt);
     hud.txt('fps', S.showFps ? `${pace.fps} FPS` : '');
     watch(dt, play);
