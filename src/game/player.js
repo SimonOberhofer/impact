@@ -19,7 +19,7 @@ export const COLORS = [
   '#99623a'
 ];
 /** Players in a match at most. The host sends everybody's place to everybody and thinks for all bots, so both grow faster than this
- *  number, and more than twelve find no quiet place to start on most maps (`node test/spawns.mjs`). There are as many COLORS as seats */
+ *  number, and with sixteen every second life on Terminal and Citadel started in sight of an enemy. There are as many COLORS as seats */
 export const SEATS = 12;
 /** Everybody sees the own team in blue and the other one in red, whichever of the two it is: [own, other], see Game.side */
 export const SIDES = [
