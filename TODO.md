@@ -48,7 +48,8 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 
 **Eine neue Granate bauen**
 
-- Eine Zeile in `THROWS`, eine in `BLAST` und, wenn etwas liegen bleibt, eine in `AREAS` (`src/weapons/data.js`), dazu das Modell in `src/weapons/throwables.js`, ein Symbol in `src/ui/icons.js`, Aussehen und Ton in `BOOMS` (`src/weapons/feel.js`). Bots werfen sie dann von selbst (`src/botarm.js`).
+- Eine Zeile in `THROWS`, eine in `BLAST` und, wenn etwas liegen bleibt, eine in `AREAS` (`src/weapons/data.js`), dazu das Modell in `src/weapons/throwables.js`, ein Symbol in `src/ui/icons.js`, Aussehen und Ton in `BOOMS` (`src/weapons/feel.js`). Bots werfen sie dann von selbst (`src/botarm.js`). Wie oft sie überhaupt an etwas denken, das fliegt, egal ob geworfen oder abgefeuert, steht dort als `KEEN`, wie weit sie danebenliegen als `MISS`. Beides gilt auch für jede neue Waffe mit `shot`.
+- **Abprallen:** Was `bounce` hat, prallt auch von Spielern ab und geht erst nach `fuse` hoch.
 - **Sehen:** Ob jemand einen anderen sieht, sagt nur noch `inSight(a, b)` (`src/game/areas.js`), Rauch zählt dort mit. Nicht `col.los` nehmen, außer es geht wirklich nur um Wände.
 - **Awards:** ein neuer Titel ist eine Zeile in `AWARDS` (`src/game/awards.js`), gezählt wird in `COUNT` darunter.
 
@@ -134,7 +135,7 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 ### Balancing
 
 - [ ] **Balancing**, wichtig. Simon meldet sich dafür selbst, vorher nichts ändern. Insgesamt ist es schon recht gut.
-  - [ ] Bots auf Normal töten manchmal mit einem Schuss. Noch zu prüfen: womit, zum Beispiel AWM, Granaten, M79 oder RPG. Passt zum Punkt „Weniger Explosionen“ aus der Spielkritik.
+  - [ ] Bots auf Normal töten manchmal mit einem Schuss. Noch zu prüfen: womit, zum Beispiel AWM, Granaten, M79 oder RPG. Bots werfen und schießen seit dem 25.12. viel seltener mit Explosivem, der Schaden ist gleich geblieben.
     - Nur aus `src/weapons/data.js` gelesen, nicht im Spiel geprüft: Bei 100 Leben und 100 Schild reicht ein Treffer mit AWM in den Kopf (300), RPG (290), Fusion Rifle mit allen sieben Bolzen (252), Messerstich in den Rücken (250), M79-Volltreffer (80 + 130) oder naher Splittergranate (205).
 
 ### Code und Engine
@@ -201,7 +202,6 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 
 Das Wichtigste zuerst.
 
-- **Weniger Explosionen:** In Bot-Spielen kam etwa jeder dritte Kill von Granaten, M79 oder RPG.
 - **Handy:** Das Menü überlappt, und es gibt keine Touch-Steuerung.
 - **Grund für „noch ein Match“:** Es fehlt einer, persönliche Rekorde könnten helfen.
 
@@ -225,6 +225,12 @@ Das Wichtigste zuerst.
 ## Erledigt
 
 - [x] Sticky Bomb neu (25.12.2026): die Splittergranate, dick mit Klebepaste beschmiert, mit eigenem Symbol. An einem Gegner klebt sie jetzt sichtbar außen und dreht sich mit, vorher steckte sie unsichtbar im Körper.
+- [x] Bots und Explosivwaffen (25.12.2026)
+  - [x] Bots denken nur noch in einem Teil der Kämpfe an Granaten, M79 oder RPG und dann höchstens einmal, danach zählt wieder die Waffe. Eine Regel für alles, was fliegt, auch für neue Waffen.
+  - [x] Sie zielen damit ungenauer, der Schaden ist gleich geblieben
+  - [x] In Bot-Matches auf Normal kommen noch 5 statt 15 % der Kills davon. Es fliegen halb so viele Granaten, und M79 und RPG schießen etwa fünfmal seltener.
+  - [x] Splitter-, Blend- und Rauchgranaten explodieren nicht mehr beim direkten Treffer, sondern prallen ab und zünden kurz danach, für alle gleich
+  - [x] Fehler behoben: Eine Explosion im Wasser hielt das Match an
 - [x] 16 offene Sounds aus freien Aufnahmen (25.12.2026)
   - [x] Rüstung fällt zu Boden, Schrothülse, Trümmer nach Explosionen, brennende Rauchfackel
   - [x] UAV-Handy, Störsender, Zeitlupe beim letzten Kill, Awards am Podium

@@ -41,6 +41,36 @@ for (const id in WEAPONS)
       `${WEAPONS[id].name}: misses by ${m.map(x => x.toFixed(1))} m on Easy, Normal and Hard, blast ${r} m`
     );
   }
+// how often it thinks of what flies: whatever it is, also a launcher that does not exist yet, only in some fights and once in each
+WEAPONS.newLauncher = { ...WEAPONS.m79, shot: 'big' };
+for (const spe of ['newLauncher', 'm79', 'awm']) {
+  const b = bot(1);
+  Object.assign(b.G, { time: 0 });
+  Object.assign(b, {
+    p: { kit: { pri: 'm4', spe }, s: {} },
+    mv: { pos: V(0, 0, spe === 'awm' ? 15 : 0) },
+    w: 'm4',
+    heavy: 0,
+    res: 9,
+    rel: 0,
+    mindTill: 0
+  });
+  b.ammo = { m4: 30, [spe]: 1 };
+  let up = 0,
+    shots = 0;
+  for (let i = 0; i < 40000; i++) {
+    b.G.time += 0.15;
+    b.cd = 0;
+    b.choose();
+    if (b.w !== spe) continue;
+    up++;
+    if (WEAPONS[spe].shot) (shots++, b.spent()); // as after a shot
+  }
+  if (WEAPONS[spe].shot)
+    ok(shots > 20 && shots / (b.G.time / 60) < 5, `${spe}: ${(shots / (b.G.time / 60)).toFixed(1)} shots in a minute of fighting`);
+  else ok(up === 40000, `${spe} does not fly, a bot takes it whenever the distance is right`);
+}
+delete WEAPONS.newLauncher;
 ok(
   Object.values(WEAPONS).every(w => w.slot !== 1 || w.botUse?.length === 2),
   'every special weapon says from where bots use it'
