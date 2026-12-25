@@ -463,7 +463,7 @@ export class FX {
     const k = r / 6,
       col = this.world.col,
       up = p.clone().add(V(0, 0.3, 0)),
-      g = !wet && col.ray(up, V(0, -1, 0), 2.6),
+      g = wet ? null : col.ray(up, V(0, -1, 0), 2.6),
       [clouds, grey] = look.smoke,
       hot = look.fire > 0;
     this.light(p, ...(hot ? [1, 0.5, 0.2] : [0.6, 0.8, 1]), 130 * (1 + k * 0.5), 7, r * 4);
