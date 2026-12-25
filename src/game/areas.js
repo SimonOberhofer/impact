@@ -28,13 +28,12 @@ function through(a, b, c, r) {
 }
 
 export const Areas = {
-  addArea(a, p, by, t = 0) {
+  /** an area as everybody sees it, t seconds after it began; null if there is no ground for it. Changes nothing in the match */
+  layArea(a, p, by, t = 0) {
     const A = AREAS[a],
       up = p.clone().add(V(0, 0.4, 0)),
       z = { a, A, p: p.clone(), by, t, tick: 0, c: p.clone().add(V(0, A.hides ? RISE : 0, 0)), spots: [] };
     if (A.hides) {
-      // it smothers what burns there
-      for (const f of this.areas) if (f.A.dmg && f.p.distanceTo(p) < A.r) f.t = Math.max(f.t, f.A.dur - 0.4);
       z.cloud = this.haze.add(z, this.world);
     } else {
       // the fire runs along the ground from where the bottle burst, not through walls and not over water
@@ -45,9 +44,17 @@ export const Areas = {
           g = this.world.col.los(up, to) && this.world.col.ray(to, DOWN, 2.6);
         if (g && g.normal.y > 0.5 && !this.world.col.depth(g.point)) z.spots.push(g.point);
       }
-      if (!z.spots.length) return;
-      z.hum = this.sound.play('burning', { pos: p, vol: 0.8, ref: 4 });
+      if (!z.spots.length) return null;
+      z.tongues = this.blaze.lay(z);
     }
+    return z;
+  },
+  addArea(a, p, by, t) {
+    const z = this.layArea(a, p, by, t);
+    if (!z) return;
+    // smoke smothers what burns there
+    if (z.A.hides) for (const f of this.areas) if (f.A.dmg && f.p.distanceTo(p) < z.A.r) f.t = Math.max(f.t, f.A.dur - 0.4);
+    if (z.A.dmg) z.hum = this.sound.play('burning', { pos: p, vol: 0.8, ref: 4 });
     this.areas.push(z);
   },
   /** for somebody who comes later */
@@ -58,6 +65,7 @@ export const Areas = {
     for (const z of this.areas) z.hum?.stop();
     this.areas = [];
     this.haze.clear();
+    this.blaze.clear();
   },
   /** is there too much smoke between two places to see through? */
   hazed(a, b) {
@@ -86,13 +94,28 @@ export const Areas = {
         z.tick -= z.A.every;
         this.scorch(z);
       }
-      if (visual && z.A.dmg) this.flames(z, dt);
     }
     if (this.areas.some(z => z.t >= z.A.dur)) {
       for (const z of this.areas) if (z.t >= z.A.dur) z.hum?.stop();
       this.areas = this.areas.filter(z => z.t < z.A.dur);
     }
-    if (visual) this.haze.update(dt, this.areas, z => this.sizeOf(z));
+    if (visual && !this.replay.clip) this.showAreas(dt, this.areas, [...this.players.values()].filter(p => p.id !== this.myId && p.av?.g.visible)); // prettier-ignore
+  },
+  /** draws them, and flames on those of `who` ({ s, big }) who stand in the fire. A replay brings its own */
+  showAreas(dt, areas, who) {
+    const worn = [];
+    for (const p of who) {
+      const on = p.alive !== false && this.burns(p.s.p, areas);
+      p.lit = clamp((p.lit || 0) + (on ? 5 : -2.2) * dt, 0, 1); // it takes a moment to go out
+      if (p.lit > 0) worn.push([p.s.p, (headOf(p.s, off).y - p.s.p.y) * 0.95, p.lit]);
+    }
+    for (const z of areas) {
+      if (!z.A.dmg) continue;
+      if (!z.pool) this.pool(z);
+      this.embers(z, dt);
+    }
+    this.haze.update(dt, areas, z => this.sizeOf(z));
+    this.blaze.update(dt, areas, worn);
   },
   /** host: hurts everybody in it, whoever threw it as well, but less */
   scorch(z) {
@@ -108,28 +131,38 @@ export const Areas = {
       this.damage(v, by, z.A.dmg * (v === by ? 0.5 : 1), false, z.A.cause, [0, 0.4, 0]);
     }
   },
-  flames(z, dt) {
-    const k = clamp(z.t / 0.5, 0.2, 1) * smooth(clamp((z.A.dur - z.t) / 1.2, 0, 1));
-    for (let i = times(135 * k * dt); i > 0; i--) {
-      const s = z.spots[Math.floor(Math.random() ** 1.3 * z.spots.length)],
-        big = rnd(0.7, 1.25) * (0.6 + 0.4 * k),
-        p = s.clone().add(V(rnd(-0.5, 0.5), 0.12, rnd(-0.5, 0.5)));
+  /** the burning fuel on the ground, only where the fire reaches */
+  pool(z) {
+    z.pool = true;
+    const g = this.world.col.ray(z.p.clone().add(V(0, 0.4, 0)), DOWN, 2.6),
+      far = (s, q) => Math.hypot(s.x - q.x, s.z - q.z),
+      high = V(0, 0.3, 0),
+      wet = q => {
+        const s = z.spots.reduce((a, b) => (far(b, q) < far(a, q) ? b : a));
+        return far(s, q) < 1.6 && this.world.col.los(s.clone().add(high), q.clone().add(high));
+      };
+    if (g) this.fx.decals.burn(g.point, g.normal, z.A.r * 1.25, 'fuel', z.A.dur, z.t, wet);
+  },
+  /** what a fire sends up: sparks that sail away and dark smoke, thin enough to see through */
+  embers(z, dt) {
+    const k = smooth(clamp(z.t / 0.5, 0.2, 1)) * smooth(clamp((z.A.dur - z.t) / 1.2, 0, 1)),
+      from = () => {
+        const s = z.spots[Math.floor(Math.random() * z.spots.length)];
+        return s.clone().add(V(rnd(-0.5, 0.5), rnd(0.2, 0.9), rnd(-0.5, 0.5)));
+      };
+    for (let i = times(42 * k * dt); i > 0; i--)
       this.fx.spawn({
-        p,
-        v: V(rnd(-0.3, 0.3), rnd(1.4, 2.9) * big, rnd(-0.3, 0.3)),
-        life: rnd(0.35, 0.7),
-        r: 4.6,
-        g: rnd(1.3, 2.1),
-        b: 0.35,
-        a: 0.22,
-        s0: 0.52 * big,
-        s1: 0.12,
-        k: 2,
-        drag: 0.6
+        p: from(),
+        v: V(rnd(-0.8, 0.8), rnd(1.4, 3.6), rnd(-0.8, 0.8)),
+        life: rnd(0.6, 1.7),
+        r: 7,
+        g: 2.6,
+        b: 0.4,
+        s0: rnd(0.009, 0.02),
+        s1: 0.003,
+        drag: 0.7
       });
-      if (i % 3 === 0) this.fx.spawn({ p, v: V(rnd(-0.6, 0.6), rnd(1.5, 4), rnd(-0.6, 0.6)), life: rnd(0.5, 1.2), r: 7, g: 2.8, b: 0.5, s0: rnd(0.01, 0.022), s1: 0.004, drag: 0.8 }); // prettier-ignore
-      if (i % 5 === 0) this.fx.smoke(p.clone().addScaledVector(UP, 0.9), UP, 1, 0.7, 1.4, [0.1, 0.1, 0.1], 0.3);
-    }
+    for (let i = times(9 * k * dt); i > 0; i--) this.fx.smoke(from().addScaledVector(UP, 0.7), UP, 1, 0.8, 1.9, [0.09, 0.085, 0.08], 0.26);
   },
   /** host: a flash at p blinds whoever looks that way, less from the side and from further away; `by` is not spared */
   dazzle(p, by, { r, time }) {

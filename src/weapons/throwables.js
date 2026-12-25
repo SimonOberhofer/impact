@@ -1,5 +1,8 @@
 // What a hand throws besides the frag grenade: sticky bomb, molotov, throwing knife, flashbang and smoke grenade. In metres, upright
 // in the fist; only the knife points forward, along -z.
+import * as THREE from 'three';
+import { flameMesh } from '../blaze.js';
+import { V } from '../util.js';
 import { Build } from './builder.js';
 import { glowMat } from './materials.js';
 
@@ -20,21 +23,94 @@ export function stickyMesh() {
     }
   return b.done({}).group;
 }
-/** a bottle with a burning rag in its neck */
+/** something turned on a lathe around y: [radius, height] from the bottom up, `arc` radians of it from `from` on */
+const turned = (pts, seg = 40, from = 0, arc = 6.2832) =>
+  new THREE.LatheGeometry(
+    pts.map(([r, y]) => new THREE.Vector2(r, y)),
+    seg,
+    from,
+    arc
+  );
+/** a strip of cloth along the points, w wide, with folds along it; it faces away from the axis of the bottle */
+function strip(pts, w, folds, seed) {
+  const N = 18,
+    M = 9,
+    curve = new THREE.CatmullRomCurve3(pts.map(p => V(...p))),
+    P = [],
+    I = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N,
+      c = curve.getPoint(t),
+      along = curve.getTangent(t),
+      out = V(c.x, 0.004, c.z).normalize(),
+      side = V().crossVectors(along, out).normalize(),
+      up = V().crossVectors(side, along).normalize(),
+      wide = w * (0.62 + 0.5 * t + 0.07 * Math.sin(t * 9 + seed));
+    for (let j = 0; j < 2 * M; j++) {
+      const front = j < M,
+        a = (front ? j : 2 * M - 1 - j) / (M - 1) - 0.5,
+        fold = Math.sin(a * folds + seed + t * 1.6) * 0.0021 * (0.4 + t),
+        q = c
+          .clone()
+          .addScaledVector(side, a * wide)
+          .addScaledVector(up, fold - a * a * 0.012 + (front ? 0.0007 : -0.0007));
+      if (i === N) q.addScaledVector(along, 0.003 * Math.sin(a * 23 + seed)); // a torn end
+      P.push(q.x, q.y, q.z);
+    }
+  }
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < 2 * M; j++) {
+      const a = i * 2 * M + j,
+        b = i * 2 * M + ((j + 1) % (2 * M));
+      I.push(a, b, a + 2 * M, b, b + 2 * M, a + 2 * M);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  return g;
+}
+/** a glass bottle two thirds full of petrol, a rag tied into its neck, and that burns */
 export function molotovMesh() {
-  const b = new Build(glowMat(9, 3.6, 0.7));
-  b.cyl('amber', 0, -0.078, 0, 0.0335, 0.094, { axis: 'y', b: 0.006, seg: 32 })
-    .cyl('amber', 0, 0.016, 0, 0.0335, 0.036, { axis: 'y', r2: 0.0145, seg: 32 })
-    .cyl('amber', 0, 0.052, 0, 0.0142, 0.036, { axis: 'y', seg: 24 })
-    .cyl('amber', 0, 0.084, 0, 0.0165, 0.008, { axis: 'y', b: 0.002, seg: 24 })
-    .cyl('tan', 0, -0.052, 0, 0.0342, 0.044, { axis: 'y', b: 0.0006, seg: 32 })
-    .cyl('cuff', 0, 0.09, 0, 0.0125, 0.012, { axis: 'y', r2: 0.0165, b: 0.002 })
-    .box('cuff', 0.012, 0.082, 0.004, 0.011, 0.034, 0.02, 0.003)
-    .box('cuff', -0.011, 0.088, -0.004, 0.01, 0.026, 0.016, 0.003)
-    .cyl('glow', 0, 0.1, 0, 0.0115, 0.03, { axis: 'y', r2: 0.001 })
-    .cyl('glow', 0.008, 0.096, 0.005, 0.0065, 0.02, { axis: 'y', r2: 0.001 })
-    .cyl('glow', -0.007, 0.098, -0.004, 0.006, 0.016, { axis: 'y', r2: 0.001 });
-  return b.done({}).group;
+  const b = new Build(glowMat(1, 1, 1)),
+    // what is in it moves the light through the glass: petrol up to 5 mm below the shoulder, then its flat surface
+    fuel = [[0, -0.0725], [0.026, -0.0725], [0.0304, -0.069], [0.0306, 0.0015], [0.0298, 0.0027], [0, 0.002]], // prettier-ignore
+    glass = [
+      [0, -0.0755], [0.012, -0.0762], [0.027, -0.078], [0.0318, -0.0765], [0.0335, -0.0725], [0.0335, 0.01], [0.0326, 0.0185], [0.0295, 0.0275],
+      [0.0245, 0.0365], [0.0195, 0.0445], [0.016, 0.053], [0.0142, 0.063], [0.0134, 0.081], [0.0136, 0.0815], [0.0164, 0.0825], [0.017, 0.085],
+      [0.0168, 0.09], [0.0158, 0.092], [0.0122, 0.092], [0.0118, 0.088]
+    ]; // prettier-ignore
+  b.add('fuel', turned(fuel))
+    .add('bottle', turned(glass, 48))
+    // what is left of the label, and a ring where the glass is thick
+    .add('paper', turned([[0.0338, -0.05], [0.03395, -0.0498], [0.03395, -0.0142], [0.0338, -0.014]], 40, 0.5, 4.3)) // prettier-ignore
+    .add('red', turned([[0.03405, -0.0425], [0.0341, -0.042], [0.0341, -0.036], [0.03405, -0.0355]], 40, 0.55, 4.2)) // prettier-ignore
+    .add('red', turned([[0.03405, -0.0225], [0.0341, -0.022], [0.0341, -0.0205], [0.03405, -0.02]], 40, 0.55, 4.2)) // prettier-ignore
+    .cyl('rag', 0, 0.07, 0, 0.0108, 0.024, { axis: 'y', b: 0.002 })
+    .add('rag', strip([[0.004, 0.092, 0.002], [0.0125, 0.0985, 0.003], [0.0185, 0.09, 0.004], [0.0182, 0.074, 0.005], [0.022, 0.052, 0.007], [0.03, 0.036, 0.009]], 0.021, 15, 1)) // prettier-ignore
+    .add('rag', strip([[-0.003, 0.092, 0.002], [-0.0105, 0.0975, -0.005], [-0.0165, 0.089, -0.008], [-0.0165, 0.075, -0.0085], [-0.0195, 0.06, -0.011]], 0.019, 13, 4)); // prettier-ignore
+  // the wick: crumpled cloth, burnt black at the top
+  for (const [mat, r, y] of [
+    ['rag', 0.0125, 0.0965],
+    ['char', 0.0105, 0.1035]
+  ]) {
+    const g = new THREE.IcosahedronGeometry(r, 3),
+      P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const [x, h, z] = [P.getX(i), P.getY(i), P.getZ(i)],
+        k = 1 + 0.17 * Math.sin(x * 620 + y * 900) * Math.sin(z * 540 + 1) + 0.12 * Math.sin(h * 700 + x * 300);
+      P.setXYZ(i, x * k, h * k * 0.8 + y, z * k);
+    }
+    g.computeVertexNormals();
+    b.add(mat, g);
+  }
+  // cord around the neck that holds the rag
+  for (const [y, tilt] of [[0.0705, 0.05], [0.0735, -0.06], [0.0762, 0.03]]) b.tor('strap', 0, y, 0, 0.0184, 0.0015, { rot: [Math.PI / 2 + tilt, 0, 0] }); // prettier-ignore
+  const { group } = b.done({}),
+    flame = flameMesh(0.105);
+  flame.position.y = 0.1;
+  group.add(flame);
+  return group;
 }
 /** one piece of steel, both edges ground, with cord around the grip */
 export function daggerMesh() {

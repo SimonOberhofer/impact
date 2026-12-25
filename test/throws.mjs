@@ -77,6 +77,7 @@ const r = await p.evaluate(() => {
     step(40);
     const o = (out[ty] = {
       areas: G.areas.map(z => z.a).join(),
+      flames: G.blaze.n,
       blind: A.blindT - G.time,
       picks: [...G.picks.values()].filter(k => k.y === 'dagger').length
     });
@@ -138,11 +139,26 @@ const r = await p.evaluate(() => {
   G.spawn(A);
   step(1);
   out.freed = !!stuck && !stuck.on;
+  // the killcam shows the fire that burned at that time, and the fire of the match is still the only one that counts
+  G.clearAreas();
+  place();
+  A.hp = 1e4; // there is no film out of the eyes of the dead
+  at('fire');
+  step(90);
+  G.kill(G.me, A, 'm4', false);
+  for (let i = 0; i < 240 && !(G.replay.clip && G.replay.age > 1.6); i++) step(1);
+  out.film = { on: !!G.replay.clip, flames: G.blaze.n, areas: G.areas.length };
+  G.replay.stop();
+  G.clearAreas();
+  step(40); // whoever stood in it burns a moment longer
+  out.out = G.blaze.n;
   return out;
 });
 ok(r.g.kill && r.sticky.kill?.on, 'the frag and the one that sticks to somebody kill');
 ok(r.dagger.kill?.w === 'dagger' && r.dagger.picks === 1, 'the throwing knife kills and lies there to be picked up');
 ok(r.fire.areas === 'fire' && r.fire.kill?.w === 'fire', 'fire on the ground burns whoever stays in it');
+ok(r.fire.flames > 20 && !r.g.flames && !r.out, `and it is there to see (${r.fire.flames} flames)`);
+ok(r.film.on && r.film.flames > 20 && r.film.areas === 1, 'also in the killcam');
 ok(!r.flash.kill && r.flash.blind > 0.5, `the flash blinds for a while (${r.flash.blind.toFixed(1)} s left)`);
 ok(!r.smoke.kill && r.smoke.areas === 'smoke' && !r.smoke.sees, 'nobody sees through the smoke');
 for (const k of ['key t1', 'key t2']) ok(r[k].flew === 1 && r[k].left < 0.3, `${k}: one is thrown and used up`);

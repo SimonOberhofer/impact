@@ -2,7 +2,7 @@
 // so nothing extra goes over the wire.
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
-import { BLADE_CLIPS, HEAVY, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
+import { AREAS, BLADE_CLIPS, BLAST, HEAVY, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
 import { FEEL } from './weapons/feel.js';
 import { chestOf, headOf, raySeg, spotOf } from './game/player.js';
 import { actOf } from './game/acts.js';
@@ -25,6 +25,8 @@ const EVERY = 1 / 40, // seconds between two pictures
 const KILL = { before: 2.2, after: 0.8, longest: 3.6 },
   BEST = { before: 1.8, after: 0.8, longest: 8, gap: 4.2 }, // gap: between two kills that belong together
   FINAL = { before: 1.5, after: 0.8, longest: 3 };
+/** seconds for which a blast leaves something behind */
+const burnt = e => (e.k === 'boom' && AREAS[BLAST[e.ty]?.leaves]?.dur) || 0;
 /** and before something leaves the hand or the barrel */
 const LEAD = 0.9;
 /** so much of the film is gone through unseen before it starts: a reload or a raised sight is then already on its way */
@@ -211,7 +213,8 @@ export class Replay {
       data,
       who,
       times: at.map(i => this.times[i]),
-      events: this.events.filter(x => x.at >= from - UNSEEN && x.at <= to),
+      // fire and smoke from before are still there
+      events: this.events.filter(x => x.at >= from - Math.max(UNSEEN, burnt(x.e)) && x.at <= to),
       flights: [...this.flights.values()].filter(f => f.path.at(-1)[0] >= from && f.path[0][0] <= to).map(f => this.landed(f)),
       ...this.lag(e.b)
     };
@@ -346,6 +349,7 @@ export class Replay {
     this.clip = clip;
     this.hero = clip.kind === 'best' ? HERO.time : 0;
     this.t = clip.start;
+    this.lying = new Map(); // fire and smoke of this film, by the blast they came from
     this.age = this.ei = 0;
     this.eye = {
       id: null,
@@ -500,7 +504,7 @@ export class Replay {
     // the live match goes on unseen
     for (const p of this.game.players.values()) if (p.av) p.av.g.visible = false;
     for (const q of this.game.projs) q.m.visible = false;
-    if (this.hero) return (this.introduce(dt, c), true);
+    if (this.hero) return (this.introduce(dt, c), this.ground(c, 0), true);
     this.fx.mute = this.sound.mute = false;
     while (this.ei < c.events.length && c.events[this.ei].at <= this.t) this.happen(c.events[this.ei++].e);
     for (const [id, g] of this.ghosts) {
@@ -513,11 +517,25 @@ export class Replay {
       if (there && g.av.debris && g.av.debris.t > 0.6) g.av.revive();
       g.av.update(step, g.s, there);
     }
+    this.ground(c, step);
     this.fly(c, step);
     this.look(step);
     this.follow(c, step);
     this.fx.mute = this.sound.mute = true;
     return true;
+  }
+  /** what lay on the ground at that time: fire and smoke */
+  ground(c, dt) {
+    const { game: G, lying } = this;
+    for (const x of c.events) {
+      const { e, at } = x,
+        a = e.k === 'boom' && BLAST[e.ty].leaves;
+      if (!a || at > this.t) continue;
+      if (!lying.has(x)) lying.set(x, G.layArea(a, V(...e.p), e.id));
+      const z = lying.get(x);
+      if (z) z.t = this.t - at;
+    }
+    G.showAreas(dt, [...lying.values()].filter(z => z && z.t < z.A.dur), [...this.ghosts.values()].filter(g => g.av.g.visible)); // prettier-ignore
   }
   /** out of the eyes of the killer and after the grenade */
   follow(c, dt) {

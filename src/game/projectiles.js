@@ -218,8 +218,9 @@ export const Projectiles = {
         const p = q.p.clone().addScaledVector(q.v, -0.008),
           v = V(rnd(-0.4, 0.4), rnd(-0.4, 0.4), rnd(-0.4, 0.4));
         this.fx.spawn({ p, v, life: 0.8, r: 0.24, g: 0.24, b: 0.25, a: 0.32, s0: 0.08, s1: 0.42, k: 2 });
-        this.fx.spawn({ p, life: 0.1, r: 6, g: 4, b: 1.8, s0: 0.15, s1: 0.02 });
-      } else if (q.ty === 'fire') this.fx.spawn({ p: q.p, life: 0.25, r: 5, g: 2, b: 0.5, a: 0.2, s0: 0.09, s1: 0.02, k: 2 });
+        this.fx.spawn({ p, life: 0.07, r: 6, g: 4, b: 1.8, s0: 0.13, s1: 0.02 });
+        this.fx.fire(p, q.v.clone().multiplyScalar(0.12), rnd(0.1, 0.2), 0.13, 0.05, 0.03, 0);
+      } else if (q.ty === 'fire') this.fx.fire(q.p, q.v.clone().multiplyScalar(0.25), rnd(0.2, 0.36), 0.1, 0.05, 0.03, 2);
       else this.fx.spawn({ p: q.p, life: 0.35, r: 0.2, g: 0.2, b: 0.21, a: 0.24, s0: 0.03, s1: 0.09, k: 2 });
     }
   },

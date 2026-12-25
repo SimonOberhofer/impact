@@ -591,7 +591,7 @@ export class ViewModel {
     if (!k) return;
     L.color.setRGB(r, g, b);
     if (pose.hold === 'slam') L.intensity += pose.t * 3.5; // more and more until it goes off
-    if (pose.hold === 'torch') L.intensity *= rnd(0.75, 1.15);
+    if (HOLD[pose.hold].flicker) L.intensity *= rnd(0.75, 1.15);
     // in front of the palm, at the upper end of what it holds
     L.position.set(0.05, 0.07, 0).applyQuaternion(left.quaternion).add(left.position);
   }

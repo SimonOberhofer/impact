@@ -101,12 +101,12 @@ export const POSES = {
 };
 /**
  * what the free hand can hold: where in it, how it is turned (degrees) and its size. `thumb`: its five
- * angles (see POSE) above a button and while it presses it. `light`: [r, g, b, strength] of what shines on the hand
+ * angles (see POSE) above a button and while it presses it. `light`: [r, g, b, strength] of what shines on the hand, `flicker`: as a flame does
  */
 export const HOLD = {
   grenade: { at: [-0.01, 0.0, -0.012], turn: [0, 0, 0], k: 0.72 },
   sticky: { at: [-0.008, 0, -0.014], turn: [0, 0, 0], k: 0.72 },
-  fire: { at: [-0.01, 0.012, -0.012], turn: [0, 0, 0], k: 0.92, light: [1, 0.55, 0.2, 0.7] },
+  fire: { at: [-0.01, 0.012, -0.012], turn: [0, 0, 0], k: 0.92, light: [1, 0.5, 0.18, 0.4], flicker: true },
   dagger: { at: [0, 0.035, 0], turn: [90, 0, 0], k: 1 },
   flash: { at: [0, 0, 0], turn: [0, 0, 0], k: 0.92 },
   smoke: { at: [-0.002, 0.004, -0.004], turn: [0, 0, 0], k: 0.86 },
@@ -153,7 +153,7 @@ export const HOLD = {
     light: [1, 0.15, 0.1, 0.3]
   },
   flare: { at: [0, 0, 0], turn: [0, 0, 0], k: 1 },
-  torch: { at: [0, 0, 0], turn: [0, 0, 0], k: 1, light: [1, 0.3, 0.16, 1.2] },
+  torch: { at: [0, 0, 0], turn: [0, 0, 0], k: 1, light: [1, 0.3, 0.16, 1.2], flicker: true },
   case: { at: [0, 0, 0], turn: [90, 90, 0], k: 0.62 },
   pouch: { at: [-0.012, -0.01, -0.02], turn: [0, -90, 0], k: 0.95, light: [0.4, 1, 0.5, 0.08] }
 };

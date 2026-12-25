@@ -32,6 +32,7 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 
 - **Schatten (`src/shade.js`):** Der Schatten der Map wird einmal gezeichnet und behalten, danach nur noch dort neu, wo sich etwas bewegt. Darum gehört alles, was fest steht, in `World.group`, und alles, was sich bewegt und Schatten wirft, direkt in die Szene.
 - **Sounds in der Release:** `build.mjs` packt jede `*.bake.js` in `src/audio` von selbst ein und bricht ab, wenn eine fehlt. Vorher fehlte die mit Molotow, Feuer, Rauch und Blendgranate, sie klangen live kaputt und nur in der Testversion richtig. Nach neuen Sounds darum immer auch `npm run build` und `test/release.mjs`.
+- **Feuer (`src/blaze.js`):** Alle Flammen haben dieselben Farben (`GLOW`) und dasselbe Rauschbild. Etwas, das in der Hand oder an einem Modell brennt, bekommt `flameMesh(Höhe, Farbe)`, ein Feuerball ist `fx.fire()`, verspritztes Benzin und Scherben sind `drops` und `shards` in `BOOMS`. Was in `AREAS` liegt, zeichnet nur noch `showAreas()`, auch in der Killcam.
 - **Tasten (`src/keys.js`):** Die Standardbelegung folgt Call of Duty am PC, Taste X bleibt für die Gadgets frei. Wer eine Standardtaste ändert, erhöht `KEYSET` und trägt die alte Taste in `BEFORE` ein, dann ziehen gespeicherte Belegungen von selbst um.
 - **Acht Plätze** stehen als `SEATS` in `src/game/player.js`, das schnelle Nachladen nach einem Kopfschuss als `QUICK` in `src/weapons/data.js`.
 
@@ -220,6 +221,12 @@ Das Wichtigste zuerst.
 
 ## Erledigt
 
+- [x] Molotow und alle Flammen neu (25.12.2026)
+  - [x] Molotow als Glasflasche mit Benzin, Etikett und Lappen, der in der Hand und im Flug brennt
+  - [x] Beim Aufprall spritzen Benzin und Scherben, das Feuer läuft von der Mitte nach außen, flackert, wirft Licht und hinterlässt Ruß und Glut
+  - [x] Wer im Feuer steht, brennt sichtbar und noch einen Moment weiter (nur Aussehen, der Schaden ist gleich)
+  - [x] Explosionen, Raketen und die Signalfackel haben dasselbe neue Feuer, Feuerbälle werden zu Rauch
+  - [x] Feuer und Rauch sind jetzt auch in der Killcam zu sehen
 - [x] Tastenbelegung nach dem Vorbild von Call of Duty (25.12.2026)
   - [x] Tödliche Granate auf E, taktische auf Q, Benutzen und Zurückwerfen auf F, Streaks auf 3, 4 und 5
   - [x] Dafür Messer auf G und schwere Waffe auf 6

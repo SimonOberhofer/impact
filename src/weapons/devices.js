@@ -1,6 +1,7 @@
 // What a player calls a streak with: two phones, the remote with the picture of the drone, a laser pointer, a flare, the case of the
 // Sentry Gun and a pouch full of magazines. In metres, -z is forward; whatever has a screen shows it to the back, towards the eyes.
 import * as THREE from 'three';
+import { flameMesh } from '../blaze.js';
 import { Build } from './builder.js';
 import { glowMat } from './materials.js';
 import { SCREENS, screenMat } from './screens.js';
@@ -94,12 +95,15 @@ function flare(burning) {
     .cyl('black', 0, -0.082, 0, 0.0158, 0.022, { axis: 'y', b: 0.002 })
     .cyl('white', 0, 0.028, 0, 0.0149, 0.012, { axis: 'y', b: 0.0005 })
     .cyl('white', 0, 0.048, 0, 0.0149, 0.005, { axis: 'y', b: 0.0005 });
-  if (burning)
-    b.cyl('dark', 0, 0.074, 0, 0.0125, 0.008, { axis: 'y' })
-      .cyl('glow', 0, 0.081, 0, 0.0105, 0.01, { axis: 'y', r2: 0.006 })
-      .cyl('glow', 0, 0.09, 0, 0.0062, 0.026, { axis: 'y', r2: 0.0012 });
+  if (burning) b.cyl('dark', 0, 0.074, 0, 0.0125, 0.008, { axis: 'y' }).cyl('glow', 0, 0.081, 0, 0.0105, 0.01, { axis: 'y', r2: 0.006 });
   else b.cyl('black', 0, 0.066, 0, 0.0162, 0.036, { axis: 'y', b: 0.003 }).tor('steel', 0, 0.107, 0, 0.0085, 0.0013);
-  return b.done({}).group;
+  const { group } = b.done({});
+  if (burning) {
+    const f = flameMesh(0.09, [2.6, 0.75, 0.9]);
+    f.position.y = 0.086;
+    group.add(f);
+  }
+  return group;
 }
 export const flareMesh = () => flare(false);
 export const torchMesh = () => flare(true);

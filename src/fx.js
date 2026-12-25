@@ -5,6 +5,7 @@ import { FEEL, FLASH, IMPACTS, flames } from './weapons/feel.js';
 import { surfaceOf } from './theme.js';
 import { Decals } from './decals.js';
 import { RUBBLE } from './litter.js';
+import { CLOCK, GLOW, NOISE } from './blaze.js';
 const MAX = 2600,
   UP = V(0, 1, 0);
 export class FX {
@@ -37,10 +38,15 @@ export class FX {
       blending: THREE.CustomBlending,
       blendSrc: THREE.OneFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
-      vertexShader: `attribute vec3 ip,id;attribute vec4 ic,is;varying vec2 u;varying vec4 c;varying float k;varying float sd;
-      void main(){u=position.xy;c=ic;k=is.z;sd=is.w;vec4 mv=viewMatrix*vec4(ip,1.);if(is.y>0.){vec3 d=(viewMatrix*vec4(id,0.)).xyz;vec3 s=cross(d,normalize(mv.xyz));float l=length(s);s=l>.001?s/l:vec3(1,0,0);float w=max(is.x,-mv.z*.0009);mv.xyz+=d*position.y*is.y+s*position.x*w;}else{float a=is.w*6.2832;mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));mv.xy+=r*position.xy*is.x;}c*=clamp((-mv.z-.12)/(is.z>1.5&&is.z<2.5?1.4:.35),0.,1.);gl_Position=projectionMatrix*mv;}`,
-      fragmentShader: `varying vec2 u;varying vec4 c;varying float k;varying float sd;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){float a,q=1.;if(k<.5){a=pow(max(0.,1.-length(u)),1.6);}else if(k<1.5){a=smoothstep(1.,.0,abs(u.x));a*=a;a*=smoothstep(1.,.6,abs(u.y));}else if(k<2.5||k>3.5){float r=length(u),t=(k<3.?k-2.:k-4.)/.45;vec2 w=vec2(n(u*1.7+sd*17.+t),n(u*1.7-sd*23.-t*1.3))-.5;q=n((u+w*.8)*2.2+sd*40.)*.52+n((u+w*1.2)*5.+sd*80.-t)*.32+n(u*11.+sd*60.)*.16;a=smoothstep(1.,.15,r+q*(.5+t*.4))*.9;q=.72+.56*q;}else{float r=length(u);a=smoothstep(.08,.0,abs(r-.88))*smoothstep(1.,.95,r);}
+      uniforms: { noise: NOISE },
+      vertexShader: `attribute vec3 ip,id;attribute vec4 ic,is;varying vec2 u;varying vec4 c;varying float k;varying float sd;varying float up;
+      void main(){up=9.;u=position.xy;c=ic;k=is.z;sd=is.w;vec4 mv=viewMatrix*vec4(ip,1.);if(is.y>0.){vec3 d=(viewMatrix*vec4(id,0.)).xyz;vec3 s=cross(d,normalize(mv.xyz));float l=length(s);s=l>.001?s/l:vec3(1,0,0);float w=max(is.x,-mv.z*.0009);mv.xyz+=d*position.y*is.y+s*position.x*w;}else{float a=is.w*6.2832;mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));vec2 o=r*position.xy*is.x;mv.xy+=o;if(is.z>4.9)up=ip.y-id.y+o.y*viewMatrix[1][1];}c*=clamp((-mv.z-.12)/((is.z>1.5&&is.z<2.5)||is.z>4.9?1.4:.35),0.,1.);gl_Position=projectionMatrix*mv;}`,
+      fragmentShader: `uniform sampler2D noise;${GLOW}varying vec2 u;varying vec4 c;varying float k;varying float sd;varying float up;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      // a ball of fire: bright where it is thick, dark smoke as soon as it has cooled down
+      vec4 fire(){float r=length(u),t=(k-5.)/.45;vec2 w=texture2D(noise,u*.16+sd*7.+t*.07).rg-.5,p=u*.24+w*.3+sd*3.;
+      float q=texture2D(noise,p-t*.1).r*.6+texture2D(noise,p*2.3+t*.16).g*.4,a=smoothstep(0.,.34,1.-r*.92-(1.-q)*(.45+.4*t))*smoothstep(0.,.45,up),heat=clamp((1.25-1.75*t)*(.22+q*1.05)-r*(.12+.35*t),0.,1.);
+      return vec4(glowing(heat)*c.r*a+c.g*(.6+.8*q)*a*smoothstep(.55,.2,heat),c.a*a*mix(1.,.6,heat));}
+      void main(){if(k>4.9){gl_FragColor=fire();if(gl_FragColor.a<.004)discard;return;}float a,q=1.;if(k<.5){a=pow(max(0.,1.-length(u)),1.6);}else if(k<1.5){a=smoothstep(1.,.0,abs(u.x));a*=a;a*=smoothstep(1.,.6,abs(u.y));}else if(k<2.5||k>3.5){float r=length(u),t=(k<3.?k-2.:k-4.)/.45;vec2 w=vec2(n(u*1.7+sd*17.+t),n(u*1.7-sd*23.-t*1.3))-.5;q=n((u+w*.8)*2.2+sd*40.)*.52+n((u+w*1.2)*5.+sd*80.-t)*.32+n(u*11.+sd*60.)*.16;a=smoothstep(1.,.15,r+q*(.5+t*.4))*.9;q=.72+.56*q;}else{float r=length(u);a=smoothstep(.08,.0,abs(r-.88))*smoothstep(1.,.95,r);}
       gl_FragColor=vec4(c.rgb*a*q,c.a*a);if(a<.003)discard;}`
     });
     const mesh = new THREE.Mesh(g, m);
@@ -75,7 +81,8 @@ export class FX {
     });
     this.bi = 0;
   }
-  /** k is the look: 0 soft dot, 1 streak, 2 smoke that thins out near the eye, 3 ring, 4 smoke of the own muzzle, which is always near */
+  /** k is the look: 0 soft dot, 1 streak, 2 smoke that thins out near the eye, 3 ring, 4 smoke of the own muzzle, which is always near,
+   *  5 fire that turns into smoke: r how bright it burns, g how bright its smoke is, a how much it covers */
   spawn(o) {
     const q = this.p[(this.i = (this.i + 1) % MAX)];
     q.on = !this.mute; // while a replay runs, the live match leaves no sparks in it
@@ -96,6 +103,7 @@ export class FX {
     q.k = o.k ?? 0;
     q.gr = o.gr || 0;
     q.drag = o.drag || 0;
+    q.floor = o.floor ?? -1e3;
     q.rot = Math.random();
     q.col = !!o.col;
     q.fade = o.fade ?? 1;
@@ -415,7 +423,42 @@ export class FX {
     b.m.material.uniforms.c.value.setRGB(...c);
     b.m.visible = true;
   }
-  /** look: one of BOOMS; wet: in the water, which leaves nothing to see on its ground */
+  /** a cloud of flame that rises and cools down to smoke, from s0 to s1 metres. floor: the height of the ground, where it ends softly */
+  fire(p, v, life, s0, s1, soot = 0.05, drag = 4, floor) {
+    this.spawn({ p, v, life, r: 1.5, g: soot, a: 0.85, s0, s1, k: 5, drag, gr: -2.2, floor });
+  }
+  /** burning fuel and broken glass that a bottle throws out, for what has `drops` and `shards` */
+  spill(p, { drops = 0, shards = 0 }, k) {
+    const out = (lo, hi, up) => {
+      const a = rnd(6.28),
+        s = rnd(lo, hi) * Math.sqrt(k);
+      return V(Math.cos(a) * s, rnd(0.6, up), Math.sin(a) * s);
+    };
+    for (let i = 0; i < drops; i++) {
+      const v = out(2, 9, 6.5);
+      this.spawn({ p, v, life: rnd(0.4, 0.9), r: 7, g: 2.6, b: 0.4, s0: rnd(0.025, 0.05), s1: 0.012, len: 0.12, k: 1, gr: 14, col: 1 });
+      if (i % 2) this.fire(p, v.multiplyScalar(0.8), rnd(0.25, 0.5), 0.09, 0.26, 0.03, 1);
+    }
+    for (let i = 0; i < shards; i++) {
+      const c = rnd(0.35, 1);
+      this.spawn({
+        p,
+        v: out(1.5, 6, 5),
+        life: rnd(0.5, 1),
+        r: 0.55 * c,
+        g: 0.75 * c,
+        b: 0.5 * c,
+        a: 0.5,
+        s0: 0.011,
+        s1: 0.008,
+        len: 0.04,
+        k: 1,
+        gr: 14,
+        col: 1
+      });
+    }
+  }
+  /** look: one of BOOMS, what spills fuel bursts without a shock wave; wet: in the water, which leaves nothing to see on its ground */
   explosion(p, r, look, wet) {
     const k = r / 6,
       col = this.world.col,
@@ -424,15 +467,17 @@ export class FX {
       [clouds, grey] = look.smoke,
       hot = look.fire > 0;
     this.light(p, ...(hot ? [1, 0.5, 0.2] : [0.6, 0.8, 1]), 130 * (1 + k * 0.5), 7, r * 4);
-    this.ball(p, r, hot ? [0.7, 0.5, 0.32] : [0.8, 1.1, 1.5], 0.36);
+    if (!look.drops) this.ball(p, r, hot ? [0.7, 0.5, 0.32] : [0.8, 1.1, 1.5], 0.36);
     if (hot) this.spawn({ p, life: 0.1, r: 9, g: 5, b: 2, s0: r * 0.62, s1: r * 0.3 });
+    this.spill(up, look, k);
+    this.smoke(up, UP, clouds, 2.3 * k, 2.5, [grey, grey, grey * 1.04], 0.72);
+    // after the smoke, so that it lies in front of it
     for (let i = 0; i < look.fire; i++) {
       const v = V(rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1))
         .normalize()
         .multiplyScalar(rnd(3, 14) * k);
-      this.spawn({ p, v, life: rnd(0.3, 0.75), r: 3.6, g: rnd(1.1, 1.9), b: 0.4, a: 0.3, s0: 0.7 * k, s1: rnd(1.6, 2.7) * k, k: 2, drag: 4 });
+      this.fire(p, v, rnd(0.45, 1.05), 0.7 * k, rnd(1.6, 2.7) * k, grey * 0.4, 4, g?.point.y);
     }
-    this.smoke(up, UP, clouds, 2.3 * k, 2.5, [grey, grey, grey * 1.04], 0.72);
     this.sparks(p, UP, look.sparks, hot ? [7, 3, 0.8] : [3, 4, 5], 16, 0.12);
     // embers that sail down slowly
     for (let i = 0; i < look.fire; i++)
@@ -487,7 +532,7 @@ export class FX {
         drag: 4.5
       });
     }
-    if (this.mute) return;
+    if (this.mute || !look.mark) return;
     for (let i = 0; i < look.chunks; i++) {
       const a = rnd(6.28),
         out = rnd(1.5, 6) * Math.sqrt(k);
@@ -598,6 +643,7 @@ export class FX {
   }
   update(dt) {
     this.du.time.value += dt;
+    CLOCK.value = (CLOCK.value + dt) % 1000;
     this.litter?.update(dt);
     let n = 0;
     const { ip, id, ic, is } = this.a,
@@ -623,12 +669,13 @@ export class FX {
       }
       q.p.addScaledVector(q.v, dt);
       const t = q.t / q.life,
-        smoky = q.k === 2 || q.k === 4,
-        f = q.fade ? (smoky ? Math.min(1, t * 8) * (1 - t) : 1 - t * t) : 1;
+        smoky = q.k === 2 || q.k >= 4,
+        f = q.fade ? (q.k === 5 ? Math.min(1, t * 10) * (1 - t * t) : smoky ? Math.min(1, t * 8) * (1 - t) : 1 - t * t) : 1;
       ip[n * 3] = q.p.x;
       ip[n * 3 + 1] = q.p.y;
       ip[n * 3 + 2] = q.p.z;
       let l = q.len;
+      if (q.k === 5) id[n * 3 + 1] = q.floor;
       if (l) {
         if (q.fd) {
           id[n * 3] = q.d.x;

@@ -106,6 +106,20 @@ function sleeveMat(o) {
   m.customProgramCacheKey = () => 'sleeve';
   return m;
 }
+/** glass one looks through: clear from the front, coloured at the edges, and what it mirrors covers what is behind */
+function glassMat(o) {
+  const m = new THREE.MeshStandardMaterial({ ...o, transparent: true, depthWrite: false });
+  m.onBeforeCompile = s => {
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `float rimmed=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);
+      diffuseColor.a=clamp(.13+.75*rimmed+dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.5)),0.,1.);
+      #include <opaque_fragment>`
+    );
+  };
+  m.customProgramCacheKey = () => 'glass';
+  return m;
+}
 const STEEL = [0.42, 0.43, 0.45, 0.85],
   PLASTIC = [0.16, 0.165, 0.175, 0.7];
 export const MAT = {
@@ -132,8 +146,12 @@ export const MAT = {
   sleeve: sleeveMat({ color: 0x71747e, metalness: 0, roughness: 0.92, vertexColors: true }),
   plate: wearMat({ color: 0x4d5058, metalness: 0.05, roughness: 0.4 }, 0.5),
   glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 }),
-  // a brown bottle with something in it
-  amber: new THREE.MeshStandardMaterial({ color: 0x4a1f06, metalness: 0.1, roughness: 0.07, emissive: 0x2a0d00, emissiveIntensity: 0.6 }),
+  // a bottle: clear glass, petrol that light shines through, the paper on it, and a rag, burnt at its end
+  bottle: glassMat({ color: 0x86b593, metalness: 0, roughness: 0.06 }),
+  fuel: new THREE.MeshStandardMaterial({ color: 0x8f4408, metalness: 0, roughness: 0.12, emissive: 0x5e2200, emissiveIntensity: 0.5 }),
+  paper: wearMat({ color: 0x9a8a6c, metalness: 0, roughness: 0.9 }, 1.1, 2),
+  rag: wearMat({ color: 0x6f6657, metalness: 0, roughness: 0.95 }, 1.3, 5),
+  char: wearMat({ color: 0x14110f, metalness: 0, roughness: 1 }, 1.2, 6),
   // coated window of a sight you look through
   lens: new THREE.MeshStandardMaterial({ color: 0x5f8fa8, metalness: 1, roughness: 0.08, transparent: true, opacity: 0.13, depthWrite: false })
 };

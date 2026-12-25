@@ -184,13 +184,14 @@ export const fallOf = w => {
  * What a blast looks like, by its type in BLAST; `m` is a machine that is shot to pieces.
  * fire     clouds of flame, sparks: splinters that glow, smoke: [clouds, grey], how dark it is
  * dirt     how much of the ground goes up in a column, chunks: solid pieces of it
- * mark     what stays on the ground, see KINDS in decals.js, and its size as a share of the radius
+ * mark     what stays on the ground, see KINDS in decals.js, and its size as a share of the radius; without it something else sees to the ground
+ * drops    burning fuel that sprays out, shards: pieces of glass
  * size     how big it looks, for what has no blast of its own. What is missing here only throws a few sparks
  */
 export const BOOMS = {
   g: { fire: 9, sparks: 70, smoke: [10, 0.3], dirt: 0.8, chunks: 16, mark: ['scorch', 0.36] },
   sticky: { fire: 12, sparks: 56, smoke: [10, 0.22], dirt: 0.7, chunks: 14, mark: ['scorch', 0.4] },
-  fire: { size: 2.6, fire: 22, sparks: 30, smoke: [5, 0.1], dirt: 0, chunks: 0, mark: ['scorch', 0.9] },
+  fire: { size: 3.4, fire: 20, sparks: 24, smoke: [3, 0.1], dirt: 0, chunks: 0, drops: 34, shards: 26 },
   flash: { size: 2.4, fire: 0, sparks: 70, smoke: [6, 0.75], dirt: 0, chunks: 0, mark: ['scorch', 0.16] },
   smoke: { size: 1.2, fire: 0, sparks: 10, smoke: [8, 0.7], dirt: 0, chunks: 0, mark: ['scorch', 0.14] },
   n: { fire: 14, sparks: 40, smoke: [12, 0.2], dirt: 0.7, chunks: 14, mark: ['scorch', 0.42] },
