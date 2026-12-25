@@ -26,14 +26,17 @@ Ein Punkt auf dieser Liste ist noch kein Auftrag. Gebaut wird er erst, wenn Simo
 
 ### Übergabe an das nächste Paket
 
-Stand nach Paket 2 (25.12.2026), als Nächstes kommt Paket 3 (Medaillen und Kill-Anzeige, Collaterals, Granaten-Killcam):
+Stand nach Paket 3 (25.12.2026), als Nächstes kommt Paket 4 (Streak-Animationen). Der Auftrag steht unter [Animationen](#animationen), Ideen für die übrigen Streaks unter „Vorschläge von Claude“.
 
-- **Schießstand:** eigene Map `range`, startet über `bRange` im Menü und steht nicht in `MAPS`. Regeln in `src/game/range.js`. Gut für Tests: `test/hits.mjs`, `test/gunplay.mjs`, `test/marks.mjs` laufen alle dort und malen mit `out.jpg` einen Bilderbogen.
-- **Gefühl als Tabellen** in `src/weapons/feel.js`: `FEEL` je Waffe, `FLASH` Mündungsfeuer, `FALLS` Zerfallen, `BOOMS` Sprengsätze, `IMPACTS` je Boden. Eine neue Waffe braucht dort eine Zeile, sonst meckert `test/gunplay.mjs`.
-- **Trefferstelle:** `hit`, `dmg` und `kill` tragen jetzt `p`, die Stelle ab den Füßen des Getroffenen (`spotOf` und `onBody` in `src/game/player.js`). Medaillen können damit arbeiten, zum Beispiel für Beintreffer.
-- **Farben der Treffer:** `SHIELD`, `WHITE`, `AMBER` und `RED` für den Kill in `src/ui/dom.js`. Die Abzeichen sollten dazu passen.
-- **Collaterals:** Schüsse enden noch am ersten Gegner, siehe `scan` in `src/game/combat.js`.
-- **Granaten-Killcam:** Der Film kennt die Flugbahnen schon, siehe `flights` und `fly` in `src/replay.js`. `boomLook` zeigt den Knall auch im Film, aber ohne Beben und ohne dumpfe Ohren.
+- **So läuft es heute:** `src/local/streaks.js`, Tabelle `CAST`. UAV, Counter-UAV und Resupply wirken sofort und ohne Bewegung (`use`). Airstrike, Supply Drop, Sentry und Drone gehen über `throwTo`: Clip `prime`, dann `throw`, und bei dessen Ereignis `release` meldet `callIn` es dem Host. Wer vorher stirbt, behält die Streak, das soll so bleiben.
+- **Hände und Gegenstände:** Clips in `src/weapons/clips.js` (`COMMON`, Aufbau wie `prime` und `boost`). `hold` nennt den Gegenstand in der freien Hand, bisher Granate, Shockwave und Overdrive. Gebaut werden sie in `src/weapons/props.js`.
+- **Achtung, Platz:** `src/game/acts.js` schickt in vier Bits, was die Hände tun, also höchstens 16 Einträge mit dem leeren. 12 sind belegt. Für mehr als vier neue Bewegungen muss die Übertragung breiter werden, oder ein Eintrag „Streak“ reicht und die Art kommt extra.
+- **Überall zeigen:** Dieselbe Bewegung brauchen auch die Figuren von außen (`src/avatar/action.js`), die Bots (`castStreak` und `throws` in `src/bots.js`) und die Killcam (`hands` in `src/replay.js`, nimmt die Clips von selbst, wenn sie in `ACTS` stehen).
+- **Killcam:** Die Kamera folgt allem, was in `BLAST` (`src/weapons/data.js`) steht und eine Reichweite hat, auch den Granaten des Airstrikes und später neuen Throwables (`src/flightcam.js`).
+- **Medaillen:** Eine neue ist eine Zeile in `MEDALS` (`src/game/medals.js`) und eine in `LOOK` (`src/ui/emblems.js`). Bewegung und Ton stehen in `src/ui/medals.js`.
+- **Durchschlag:** `pierce` in `src/weapons/data.js` sagt, welcher Anteil des Schadens hinter jedem Körper übrig bleibt. Ohne die Zahl endet der Schuss am ersten Gegner.
+- **Tests, die passen:** `test/streaks.mjs`, `test/mpstreaks.mjs`, `test/hands.mjs`, `test/avatar.mjs`, für den Film `test/replay.mjs` und `test/botcam.mjs`, für die Anzeigen `test/medals.mjs`.
+- **Schießstand** zum Ausprobieren: Map `range`, Regeln in `src/game/range.js`.
 - **Molotow später:** `fx.decals.burn` legt eine Brandspur auf jeden Boden, auch an Kanten.
 
 ### Zuerst: größere Maps
@@ -105,17 +108,10 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 ### Im Match
 
-- [ ] **Medaillen beim Kill schöner umsetzen**, angelehnt an Modern Warfare 3
-  - [ ] Oben mittig zeigen statt alles in der Zeile unter dem Fadenkreuz
-  - [ ] Die vielen Medaillen bleiben, auch mehrere pro Kill, zum Beispiel Headshot, Airborne und Afterlife. Es darf ruhig etwas Eye Candy sein.
-  - [ ] Namen wie „Nemesis“ verständlich machen
-  - [ ] Schön gestaltete Abzeichen, passend zum Stil des Spiels, ruhig etwas größer und schön animiert, zum Beispiel mit einem kleinen Glänzen, der Name in schöner Schrift daneben. Beispiel: ein rotes Abzeichen mit Headshot-Symbol, daneben „Headshot Kill“.
-  - Design: gut gestaltet und von Call of Duty inspiriert, es soll sich natürlich und spaßig anfühlen. Die Embleme zeichnen wir selbst, Grafiken und Sounds aus Call of Duty übernehmen wir nicht.
 - [ ] **Minimap verbessern**
   - [ ] Umrisse der Umgebung zeigen, damit man Wände und Gebäude erkennt
   - [ ] Größe in den Einstellungen anpassbar
 - [ ] **Ping-System:** mit einer Taste Gegner oder Orte für das eigene Team markieren
-- [ ] **Übersicht im Kampf prüfen:** Es muss auch dann gut passen, wenn alle Anzeigen gleichzeitig erscheinen
 - [ ] **Bots verbessern**, zum Beispiel mit Charakter: einer campt, einer rusht, einer wirft ständig Granaten
 - [ ] **Dynamische Musik:** wird es am Ende knapp, zieht die Musik an
 
@@ -124,12 +120,6 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 - [ ] **Balancing**, wichtig. Simon meldet sich dafür selbst, vorher nichts ändern. Insgesamt ist es schon recht gut.
   - [ ] Bots auf Normal töten manchmal mit einem Schuss. Noch zu prüfen: womit, zum Beispiel AWM, Granaten, M79 oder RPG. Passt zum Punkt „Weniger Explosionen“ aus der Spielkritik.
     - Nur aus `src/weapons/data.js` gelesen, nicht im Spiel geprüft: Bei 100 Leben und 100 Schild reicht ein Treffer mit AWM in den Kopf (300), RPG (290), Fusion Rifle mit allen sieben Bolzen (252), Messerstich in den Rücken (250), M79-Volltreffer (80 + 130) oder naher Splittergranate (205).
-
-
-### Killcam
-
-- [ ] **Genauer bei Bots:** Was die Killcam zeigt, stimmt bei Bots teilweise nicht, zumindest sichtbar
-- [ ] **Granate verfolgen:** tötet eine Granate, folgt die Kamera in der Killcam der Granate
 
 ### Match-Ende
 
@@ -172,6 +162,8 @@ Sounds, für die es keine gute freie Aufnahme gibt. Jeder bekommt eine Zeile mit
 | Teile eines zerfallenen Soldaten fallen auf den Boden. Bisher klirrt nur seine Waffe. | 0,7 s | Several pieces of hard plastic and ceramic body armour dropping onto a concrete floor one after another within half a second, dull heavy knocks with short plastic clatter, close microphone, dry, no reverb, no voice, no music |
 | Schrothülse fällt auf den Boden. Bisher eine tiefer gestellte Messinghülse. | 0,5 s | A single empty plastic shotgun shell with a brass base dropping onto concrete, bouncing two or three times, hollow light plastic taps with a faint brass click, close microphone, dry, no reverb, no music |
 | Trümmer prasseln nach einer Explosion herunter. Bisher einzelne Einschläge von Kugeln. | 1,5 s | Small rocks, gravel and dirt raining down on concrete after an explosion, dense at first and then thinning out to a few last pebbles, no explosion itself, no rumble, close microphone, dry, no music |
+| Seltene Medaille (Gold) rastet ein, zum Beispiel Triple Kill. Bisher der normale Medaillenton, höher gestellt. | 0,6 s | A heavy polished metal badge snapping into place with a crisp solid click, followed at once by a short bright golden shimmer with two rising bell-like notes, confident and rewarding, game interface sound, clean, very short tail, no voice, no music |
+| Epische Medaille rastet ein, zum Beispiel Collateral oder Penta Kill. Bisher der normale Medaillenton, noch höher gestellt. | 1,0 s | A massive metal emblem slamming into place with a deep punchy impact, then a bright metallic ring and a rising sparkling shimmer of three notes, powerful and triumphant, game interface sound, clean, short tail, no voice, no music |
 
 Der Sturz ins Wasser klingt jetzt wie das Gehen im Wasser.
 
@@ -179,8 +171,6 @@ Der Sturz ins Wasser klingt jetzt wie das Gehen im Wasser.
 
 Spontan gesammelt, noch nichts davon ist entschieden.
 
-- **Collateral** wie in Call of Duty: zwei oder mehr Gegner mit einer Kugel töten (von Simon).
-  - Vorschlag von Claude: Starke Waffen wie AWM, FAL und Revolver durchschlagen Gegner, und es gibt eine eigene Medaille.
 - 🗺️ **Spezial-Gadgets auf Taste X**, wie in Call of Duty: ein Platz im Loadout für ein Gadget, das sich nach einiger Zeit wieder auflädt, so wie die Granate.
   - Von Simon:
     - Mine: an Türen oder auf den Boden, piept kurz, bevor sie hochgeht
@@ -197,8 +187,6 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 ## Vorschläge von Claude
 
 - **Animationen für die übrigen Streaks:** ein Tablet für das Counter-UAV, die Sentry Gun als Koffer, den man hinstellt und aufklappt, Resupply als Munitionstasche.
-- **Gunplay Waffe für Waffe:** Rückstoß, Kamerawackeln, Mündungsfeuer, Hülsen, Rauch, Trefferanzeige und Sound als ein Ganzes durchgehen, damit sich jede Waffe eigen anfühlt.
-- **Kamera folgt auch anderen Geschossen:** in der Killcam dasselbe wie bei der Granate für M79, RPG und später das Wurfmesser, auch im Play of the Game.
 
 ### Plan für die Grafik
 
@@ -209,16 +197,6 @@ Aus dem Code gelesen (`src/render.js`, `bake.mjs`), noch nichts gemessen.
 - **Danach, nur wenn die Messung passt:** SMAA oder eine ähnliche Nachglättung gegen Flimmern, Umgebungsverdeckung (SSAO) für Figuren und Objekte, Lichtstrahlen auf einzelnen Maps und vorberechnete lokale Spiegelungen.
 - **Nicht:** Raytracing, Bewegungsunschärfe, starke Tiefenunschärfe und TAA, weil es Gegner beim Bewegen unscharf macht.
 - **Ablauf:** erst eine Muster-Map mit Vorher-Nachher-Bildern und FPS, dann die anderen beim Overhaul.
-
-### Medaillen beim Kill
-
-Im Code: `src/game/medals.js`, `kill` und `died` in `src/ui/hud.js`.
-
-- **Punkte und Reihenfolge:** Neben dem Namen stehen die Punkte. Mehrere Medaillen erscheinen kurz nacheinander.
-- **Drei Stufen:** normal, selten und episch, jeweils mit eigener Farbe, Größe und eigenem Ton.
-- **Unter dem Fadenkreuz** bleiben nur Gegnername und Punkte.
-- **Unklare Namen** wie Nemesis bekommen eine kurze Erklärung darunter, zum Beispiel „3 kills on Alex in a row“.
-- **Todesbildschirm:** Klartext wie „Killed you 3 times in a row“ statt „Nemesis“.
 
 ### Lobby und große Maps
 
@@ -248,7 +226,7 @@ Das Wichtigste zuerst.
 
 1. ~~Reparaturen: durchsichtige Wände mit Materialregeln, Spawns, stumm im Hintergrund, „Bug melden“~~ (erledigt)
 2. ~~Schießstand, Gunplay, Explosionen und Spuren, Zerfallen, Schritte~~ (erledigt)
-3. Medaillen und Kill-Anzeige, Collaterals, Granaten-Killcam
+3. ~~Medaillen und Kill-Anzeige, Collaterals, Granaten-Killcam~~ (erledigt)
 4. Streak-Animationen
 5. Lobby und Match-Ende
 6. Erste große Map mit Minimap, dann neue Modi, Throwables und Gadgets
@@ -258,6 +236,14 @@ Der Map-Overhaul läuft in kleinen Runden nebenher.
 
 ## Erledigt
 
+- [x] Paket 3 (25.12.2026)
+  - [x] Medaillen: 30 selbst gezeichnete Abzeichen oben in der Mitte, mehrere pro Kill nacheinander, in drei Stufen, mit Einrasten und Glanz (`src/ui/emblems.js`, `src/ui/medals.js`)
+  - [x] Unter dem Fadenkreuz stehen nur noch Gegnername und Punkte. Die Totenköpfe dort sind weg, sie stecken jetzt in den Abzeichen.
+  - [x] Unklare Namen wie Nemesis haben eine kurze Erklärung, der Todesbildschirm sagt zum Beispiel „Killed you 3 times in a row“
+  - [x] Collaterals: AWM, FAL, Colt Python und Model 1894 durchschlagen Gegner, dahinter mit weniger Schaden, mit eigener Medaille
+  - [x] Killcam folgt Granate, M79 und RPG bis zur Explosion, auch im Play of the Game. Flüge unter einer Drittelsekunde bleiben beim Schützen.
+  - [x] Killcam bei Bots: Das Fadenkreuz liegt auf dem Getroffenen. Gemessen bei 98 von 100 Treffern höchstens 0,22 m daneben, vorher rund 0,45 m.
+  - [x] Übersicht im Kampf geprüft: Alle Anzeigen gleichzeitig passen in Free for All, Zones und Gun Game
 - [x] Paket 2 (25.12.2026)
   - [x] Schießstand: im Hauptmenü unter „Play against bots“, Ziele von 8 bis 70 m, die sagen, wie viele Treffer und wie lange es gedauert hat
   - [x] Gunplay: jede Waffe mit eigenem Rückstoß, Mündungsfeuer, Rauch und Hall, Hülsen fallen in die Welt und klirren (`src/weapons/feel.js`)
