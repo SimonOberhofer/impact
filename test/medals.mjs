@@ -65,26 +65,45 @@ const show = await p.evaluate(() => {
   const M = NG.hud.overlay.medals,
     v = [...NG.game.players.values()][1],
     seen = [],
-    step = () => {
-      NG.hud.draw(1 / 60);
-      if (M.now && seen.at(-1) !== M.now.m.id) seen.push(M.now.m.id);
-    };
+    at = [];
+  let t = 0;
+  const step = () => {
+    NG.hud.draw(1 / 60);
+    t += 1 / 60;
+    if (M.now && seen.at(-1) !== M.now.m.id) (seen.push(M.now.m.id), at.push(t));
+  };
   M.clear();
   NG.hud.kill({ w: 'awm', c: 1, m: 3, co: 2, ds: 52, rv: 3, run: 1 }, v);
-  let t = 0;
-  for (; t < 9 && (M.now || M.queue.length); t += 1 / 60) step();
-  const row = seen.join(' ');
+  const small = M.row.map(r => r.m.id + (r.t < -0.4 ? '' : ' at once')).join();
+  while (t < 12 && M.busy) step();
+  const row = seen.join(' '),
+    all = t,
+    gaps = at.map((x, i) => x - (at[i - 1] ?? 0));
+  // a kill while the last medal is still there: the new one waits its time as well
+  const v2 = { w: 'm4', ai: 1 };
+  NG.hud.kill({ w: 'm4', c: 1 }, v);
+  for (let i = 0; i < 120; i++) step();
+  const kill = t;
+  NG.hud.kill(v2, v);
+  while (t < kill + 3 && seen.at(-1) !== 'airborne') step();
+  const later = t - kill;
+  M.clear();
   // far more than anybody can read: ordinary ones go straight to the row
   for (let i = 0; i < 6; i++) NG.hud.kill({ w: 'm4', c: 1, ai: 1, lo: 1, m: i + 1 }, v);
   const waiting = M.queue.length;
   NG.hud.hush();
-  return { row, t, waiting, left: M.queue.length };
+  return { row, small, all, gaps, later, waiting, left: M.queue.length };
 });
 ok(
-  show.row === 'longshot headshot revenge multi3 collateral' && show.t < 5,
-  `the best one comes last, all over after ${show.t.toFixed(1)} s: ${show.row}`
+  show.row === 'headshot revenge multi3 collateral' && show.small === 'longshot' && show.all < 7,
+  `the best one comes last, all over after ${show.all.toFixed(1)} s: ${show.row}`
 );
-ok(show.waiting <= 5 && !show.left, 'never more than five wait, and nothing stays for the scoreboard');
+ok(
+  show.gaps[0] > 0.45 && show.gaps[0] < 0.7 && show.gaps.slice(1).every(g => g > 0.9 && g < 1.4),
+  `the kill first, then one medal after the other: ${show.gaps.map(g => g.toFixed(2)).join(', ')} s apart`
+);
+ok(show.later > 0.45 && show.later < 0.7, `the medal of the next kill waits as well: ${show.later.toFixed(2)} s`);
+ok(show.waiting <= 4 && !show.left, 'never more than four wait, and nothing stays for the scoreboard');
 const cost = await p.evaluate(() => {
   const v = [...NG.game.players.values()][1],
     o = NG.hud.overlay,

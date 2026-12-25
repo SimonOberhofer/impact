@@ -4,10 +4,12 @@ import { clamp, damp, lerp, smooth } from '../util.js';
 import { emblem, tints, REACH } from './emblems.js';
 import { WHITE, font } from './dom.js';
 
-/** seconds: before the first one, until it has landed, how long it stays when another one waits and when it is the last, and until everything has faded */
-const FIRST = 0.1, // after the kill itself
+/** seconds: from the kill to its first medal, until one has landed, how long it stays when another one waits and when it is the last, the
+ *  pause between two, and until everything has faded. The kill has its own moment first, and every medal is read before the next one comes */
+const FIRST = 0.5,
   SLAM = 0.13,
-  NEXT = [0.6, 0.42], // the second one while many wait
+  NEXT = [1, 0.8], // the second one while many wait
+  PAUSE = 0.2,
   STAY = 2.1,
   FADE = 0.35;
 /** all in units of the HUD: height of a plate, of a small one, of the name and the line below it */
@@ -17,7 +19,7 @@ const SIZE = [0, 88, 96, 108],
   WHY = 16,
   GAP = 16;
 /** more than this many never wait: ordinary ones go straight to the row */
-const MOST = 5;
+const MOST = 4;
 /** how the sound of the badge changes with its tier: [volume, rate] */
 const SOUND = [null, [0.34, 1], [0.48, 1.12], [0.6, 1.26]];
 const out = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
@@ -34,15 +36,15 @@ export class MedalShow {
     this.now = null;
     this.sparks = [];
     this.gone = 0; // seconds since the last one had its time
+    this.t = this.wait = 0; // the clock, and when the next one may come
   }
   end = 0; // where they end, in units of the HUD
   get busy() {
-    return !!this.now;
+    return !!this.now || this.queue.length > 0;
   }
   /** L: medals of a kill, the best first; why: a line for each, or '' */
   add(L, why) {
-    if (!this.now && !this.queue.length) this.wait = FIRST;
-    this.queue.push(...L.map(m => ({ m, why: why(m) })).reverse());
+    this.queue.push(...L.map(m => ({ m, why: why(m), from: this.t + FIRST })).reverse());
     while (this.queue.length > MOST) {
       const i = this.queue.findIndex(q => q.m.tier === 1);
       this.toRow(this.queue.splice(Math.max(0, i), 1)[0], null);
@@ -50,26 +52,32 @@ export class MedalShow {
     if (this.now && this.gone) this.gone = 0; // it was about to go
   }
   toRow(q, from) {
-    this.row.push({ m: q.m, t: 0, from, x: null });
+    // straight from the kill it waits like all the others
+    this.row.push({ m: q.m, t: from ? 0 : Math.min(0, this.t - q.from), from, x: null });
     if (this.row.length > 8) this.row.shift();
   }
   step(dt) {
     const { now, queue } = this;
     this.dt = dt;
+    this.t += dt;
     for (const r of this.row) r.t += dt;
     if (now) {
       now.t += dt;
       if (!now.landed && now.t >= SLAM) this.land(now);
       const hold = queue.length ? NEXT[+(queue.length > 2)] : STAY;
       if (now.t > hold && queue.length) {
-        this.toRow(now, true);
-        this.now = null;
+        // it only makes room when the next one is about to come
+        if (this.t >= queue[0].from - PAUSE) {
+          this.toRow(now, true);
+          this.now = null;
+          this.wait = this.t + PAUSE;
+        }
       } else if (now.t > hold) {
         this.gone += dt;
         if (this.gone > FADE) this.clear();
       }
     }
-    if (!this.now && queue.length && (this.wait -= dt) <= 0) {
+    if (!this.now && queue.length && this.t >= Math.max(this.wait, queue[0].from)) {
       this.now = Object.assign(queue.shift(), { t: 0 });
       this.gone = 0;
     }

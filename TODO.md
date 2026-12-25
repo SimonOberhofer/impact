@@ -293,6 +293,7 @@ Das Wichtigste zuerst.
   - [x] Der Körper der Figur geht bei Würfen und Streaks mit
 - [x] Paket 3 (25.12.2026)
   - [x] Medaillen: 30 selbst gezeichnete Abzeichen oben in der Mitte, mehrere pro Kill nacheinander, in drei Stufen, mit Einrasten und Glanz (`src/ui/emblems.js`, `src/ui/medals.js`)
+    - Ruhiger nacheinander: die erste eine halbe Sekunde nach dem Kill, dann etwa jede Sekunde eine. Höchstens vier warten, weitere normale stehen gleich klein darunter.
   - [x] Unter dem Fadenkreuz stehen nur noch Gegnername und Punkte. Die Totenköpfe dort sind weg, sie stecken jetzt in den Abzeichen.
   - [x] Unklare Namen wie Nemesis haben eine kurze Erklärung, der Todesbildschirm sagt zum Beispiel „Killed you 3 times in a row“
   - [x] Collaterals: AWM, FAL, Colt Python und Model 1894 durchschlagen Gegner, dahinter mit weniger Schaden, mit eigener Medaille
