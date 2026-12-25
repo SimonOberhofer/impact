@@ -65,12 +65,12 @@ export class Podium {
       }
       Object.assign(c, { av: new Avatar(this.world.scene, c.color), p: at.setY(at.y + h), rgb: color, look: rnd(-0.06, 0.06), next: 5 + i * 3.4 });
       // settled before anybody sees them
-      for (let k = 0; k < 30; k++) this.pose(c, i, 1 / 30);
+      c.av.settle(this.pose(c, i));
     });
   }
-  pose(c, i, dt) {
+  pose(c, i) {
     const { f } = this.spot;
-    c.av.update(dt, {
+    return {
       p: c.p,
       yaw: Math.atan2(-f.x, -f.z) - PLACES[i][0] * 0.14 + c.look,
       pitch: -0.04,
@@ -81,7 +81,7 @@ export class Podium {
       sprint: 0,
       calm: true,
       weapon: c.weapon
-    });
+    };
   }
   /** takes the camera once the films are over; true while it holds it */
   step(dt) {
@@ -110,7 +110,7 @@ export class Podium {
         c.av.action.play(c.weapon, 'inspect');
         c.next = rnd(11, 16);
       }
-      this.pose(c, i, dt);
+      c.av.update(dt, this.pose(c, i));
       // embers in the colour of the player, more of them around the first
       for (let k = times((i ? 5 : 16) * dt); k > 0; k--) {
         const a = rnd(6.28),

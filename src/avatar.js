@@ -477,6 +477,20 @@ export class Avatar {
     this.poseArms(dt, s);
     this.g.updateMatrixWorld();
   }
+  /** put down somewhere else at once: the feet are there already, nothing steps or swings after them */
+  plant() {
+    this.feet = null;
+    this.st.legs = this.st.turn = 0;
+    this.yaw = undefined;
+  }
+  /** stands there as if it had done so for a while. For soldiers who come into the picture and are not in a match; s as in update() */
+  settle(s) {
+    this.action.stop();
+    if (s.weapon) this.setGun(s.weapon);
+    this.action.stop();
+    this.plant();
+    for (let i = 0; i < 30; i++) this.update(1 / 30, s);
+  }
   /** the hands of the player got busy with something else */
   follow(act) {
     const name = actOf(act);

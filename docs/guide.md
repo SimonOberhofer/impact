@@ -271,6 +271,8 @@ Whenever a hand goes by something else (another clip, the weapon again, the next
 
 Never write fields of your own onto an `Avatar` from outside: the menu once kept its `next` there, which is also the weapon that comes up next, and every soldier in the menu hung in a weapon change that never ended. Keep them beside it, as `src/ui/stage.js` does. `test/menu.mjs` checks both hands of the soldier in the menu with every weapon.
 
+**Outside a match** (menu, lobby, podium) nobody walks into place: `settle()` lets a new soldier stand there as if they always had, `plant()` puts one down somewhere else, feet and all, for example when teams change. Without it the feet stay where they were and take a step after the body. `test/lobby.mjs` watches the feet.
+
 **Changing weapons:** `change()` lowers the old weapon first (`stow`), swaps the model down at the hip and lets the next one come up from there, while the free hand lets go and waits in front of the belly (`LOOSE`). `setGun()` swaps at once and is only for a new life or when something must not wait, like a shot.
 
 Tests: `test/live.mjs` (running matches, where walking, hits, clips and weapon changes come together), `test/motion.mjs` (nothing jumps, freezes or pops up, also when clips are broken off), `test/hands.mjs` (every clip, no impossible joint), `test/carry.mjs` (things in the free hand), `test/avatar.mjs` (soldiers), `test/reload.mjs` (clip and gun agree), `test/pose.mjs` and `test/guns.mjs` for pictures.
