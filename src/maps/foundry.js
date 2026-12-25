@@ -231,9 +231,9 @@ export default {
       for (let i = 1; i < n; i++) box(x - w / 2 + (i * w) / n, y + h - 0.02, z, 0.12, 0.08, d - 0.2, 'dark', { ...o, ...deco, seg: 3 });
       for (const s of [-1, 1]) box(x + s * (w / 2 + 0.05), y + h * 0.35, z, 0.16, 0.2, d * 0.6, 'dark', { ...o, ...deco, seg: 3 });
     };
-    mould(3.4, 1.9, 2.4, 1.3, 1.15, P);
-    mould(1.7, -4.5, 1.3, 2.6, 1.15, P);
-    mould(5.2, -0.4, 1.2, 2, 1.9, P);
+    // one on each side of the place where the ladle pours, two high and two low; the stairs come down between them
+    mould(4, 0, 1.3, 2.6, 1.9, P);
+    mould(0, 4.1, 2.6, 1.3, 1.15, P);
     const N = { sym: false };
     cyl(0, P, 0, 1.7, 1.6, 0.1, 28, 'copper', N);
     cyl(0, P + 0.08, 0, 1.25, 1.25, 0.04, 28, 'trim', { ...N, ...deco });
@@ -286,7 +286,7 @@ export default {
       sconce('z', wallX + 0.25, z, 3.35, 1, 1.4);
       sconce('z', wallX - 0.25, z, 3.35, -1, 1.4);
     }
-    // the bay: coils of sheet, a lorry, pallets
+    // the bay
     /** coil of sheet steel on its wedge, lies along `axis` */
     const coil = (x, z, axis, r = 1, w = 1.5, m = 'cloth') => {
       const rot = axis === 'x' ? { rz: Math.PI / 2 } : { rx: Math.PI / 2 };
@@ -304,10 +304,8 @@ export default {
       }
       axis === 'x' ? box(x, 0, z, w * 0.8, 0.26, r * 1.7, 'wood') : box(x, 0, z, r * 1.7, 0.26, w * 0.8, 'wood');
     };
-    coil(26.6, -12.6, 'x', 1.05);
-    coil(26.6, -10.3, 'x', 1.05);
-    coil(27.4, 13, 'z', 1.15, 1.6);
-    coil(25.4, 11.9, 'z', 0.9, 1.4, 'copper');
+    // one kind of load in front of each gate, along the middle of the bay: coils, the lorry, pallets
+    for (const z of [-13.2, -11, -8.8]) coil(26.9, z, 'x', 1.05);
     // lorry with a flat bed
     box(26.9, 0.75, 1.2, 2.3, 0.3, 6, 'dark', { b: 0.05 });
     box(26.9, 0.5, -3.1, 2.3, 2.3, 1.9, 'paint', { b: 0.14, seg: 1 });
@@ -323,10 +321,9 @@ export default {
       for (const s of [-0.4, 0.4])
         box(x + Math.cos(ry) * s, y + 0.16, z - Math.sin(ry) * s, 0.05, n * 0.4 + 0.02, 1.13, 'dark', { ...deco, ry, seg: 3 });
     };
-    pallet(25.2, -18.9, 3, 'trim', 0.1);
-    pallet(28.4, 18.4, 3, 'copper', 0.2);
-    pallet(28.6, 7.2, 2, 'trim', -0.15);
-    pallet(25.2, 5, 3, 'copper');
+    for (const [i, z] of [8.4, 10.5, 12.6].entries()) pallet(26.9, z, i === 1 ? 2 : 3, i === 1 ? 'trim' : 'copper');
+    // and one on every pier between the gates
+    for (const z of [-16.4, -5.3, 5.5, 16]) pallet(29.15, z, 3, 'trim', Math.PI / 2);
 
     // ---------- control house in the north aisle: machines below, control room above, both open to the hall
     const [cx0, cx1, cz0, cz1] = [9.4, 22, -21, -12.6],
@@ -385,15 +382,16 @@ export default {
     };
     desk(11.6, -14.2, 2.4);
     desk(19.4, -14.2, 2.6);
-    box(15.4, U, -16.6, 2.6, 2.1, 0.8, 'facade', { b: 0.05, seg: 1 });
-    box(12, 0, -16, 1.6, 1.9, 2.4, 'paint', { b: 0.08, seg: 1 });
-    cyl(12, 1.9, -16, 0.6, 0.45, 0.5, 16, 'accent');
+    box(15.2, U, -16.6, 2.6, 2.1, 0.8, 'facade', { b: 0.05, seg: 1 });
+    // below, one machine in the middle of each room
+    box(13.1, 0, -15.8, 1.6, 1.9, 2.4, 'paint', { b: 0.08, seg: 1 });
+    cyl(13.1, 1.9, -15.8, 0.6, 0.45, 0.5, 16, 'accent');
     box(16.6, 0, -15.6, 0.3, U - 0.3, 5.2, 'paint3', { seg: 1.2 });
-    box(19.4, 0, -16.4, 1.8, 1.2, 1.4, 'paint', { b: 0.08, seg: 1 });
-    cyl(19.4, 1.2, -16.4, 0.4, 0.4, 0.5, 14, 'accent');
+    box(19.3, 0, -15.8, 1.6, 1.2, 2.4, 'paint', { b: 0.08, seg: 1 });
+    cyl(19.3, 1.2, -15.8, 0.4, 0.4, 0.5, 14, 'accent');
     for (const [x, z] of [
-      [13.6, -14.4],
-      [19.4, -14.6]
+      [13.1, -14.2],
+      [19.3, -14.2]
     ])
       for (const y of [U - 0.37, U + E - 0.07]) box(x, y, z, 2.8, 0.08, 0.24, 'lamp', deco);
 
@@ -409,8 +407,8 @@ export default {
       box(x, 1.05, z - r - 0.22, 1.05, 1.05, 0.06, 'glow', deco);
       for (let i = -1; i <= 1; i++) box(x + i * 0.32, 1.05, z - r - 0.26, 0.08, 1.05, 0.06, 'dark', deco);
     };
-    hearth(20.4, 18.2, 2, 5.6);
-    hearth(12.2, 18.6, 1.8, 5);
+    hearth(20.4, 18.4, 1.9, 5.4);
+    hearth(12.2, 18.4, 1.9, 5.4);
     flat(9.4, 22.6, 11.6, 14, U, 0.24, 'copper');
     for (const [x, z] of [
       [9.7, 11.9],
@@ -432,15 +430,14 @@ export default {
         f(0, 0, y + 0.1, len, 0.34, 0.86, y > 1.5 ? 'cloth' : 'copper', { b: 0.06, seg: 1.2 });
       }
     };
-    rack(16.2, 16.2, 'z', 3.2);
-    rack(7.4, 16.6, 'z', 3.6);
-    mould(-1.2, 16.6, 3.2, 1.5, 1.2);
-    pallet(-5.2, 18.8, 3, 'copper', 0.1);
-    pallet(3.2, 19.4, 2, 'trim', -0.1);
-    rack(-3.4, 13.2, 'x', 3.6);
-    coil(3.2, 12.8, 'x', 1, 1.5);
-    coil(1.6, 12.8, 'x', 1, 1.5, 'copper');
-    coil(20.2, 9.6, 'z', 0.95, 1.5, 'copper');
+    rack(16.3, 15.9, 'z', 3.2);
+    // store: racks side by side at even distances, in their middle a mould that cools down, coils towards the pit
+    for (const x of [-6.6, -3.3, 3.3, 6.6]) rack(x, 16.6, 'z', 3.2);
+    mould(0, 16.6, 3.2, 1.5, 1.2);
+    for (const s of [-1, 1]) {
+      pallet(s * 0.9, 19.7, 3, 'copper');
+      coil(s * 0.8, 12.8, 'x', 1, 1.5, s > 0 ? 'cloth' : 'copper');
+    }
 
     // ---------- rolling lines on both sides of the pit: tables of rollers with hot steel on them, stands to roll it
     const line = 12.6;
@@ -494,12 +491,12 @@ export default {
     cover(15.9, 2.6, 1.1, 0.5, 1.15, U, { mat: 'paint', cap: 'accent' });
 
     // cover between pit and line, on the way to the houses
-    cover(9.4, 8.8, 2.4, 0.8, 1.15, 0, { mat: 'stone', cap: 'trim' });
-    cover(9.2, -8.6, 0.8, 2.6, 1.15, 0, { mat: 'stone', cap: 'trim' });
-    pallet(19.4, -4.4, 3, 'trim', 0.2);
-    pallet(19.2, -2.9, 2, 'copper', -0.1);
-    coil(20.6, 1.6, 'x', 1.05, 1.6);
-    pallet(18.8, -9.6, 3, 'copper', 0.1);
+    for (const s of [-1, 1]) cover(9.2, s * 8.6, 0.8, 2.6, 1.15, 0, { mat: 'stone', cap: 'trim' });
+    // what waits for the lorry, in one row that leaves the ways to the gates free
+    pallet(19.8, -9.2, 3, 'copper');
+    pallet(19.8, -3.2, 3, 'trim');
+    pallet(19.8, -1.7, 2, 'copper');
+    for (const z of [5.4, 7.6]) coil(19.8, z, 'x', 1.05, 1.6, z > 6 ? 'copper' : 'cloth');
 
     // ---------- marks on the floor, pipes on the walls, lamps under the aisles
     hazard(7.1, 7.4, -6.9, 6.9);
@@ -553,7 +550,7 @@ export default {
           [29, 0, 4.4],
           [25.4, 0, 8.4],
           [28.6, 0, 10],
-          [28.6, 0, 15.6],
+          [28.2, 0, 14.2],
           [25.4, 0, 19.4],
           [25.2, 0, -15],
           [22.9, 0, 19.8]
@@ -562,8 +559,8 @@ export default {
       ),
       pads: [kit.pad(V(17.6, 0, -7), V(15.3, U, 7.4), 2.6), kit.pad(V(-17.6, 0, 7), V(-15.3, U, -7.4), 2.6)],
       heavy: V(0, P + 0.12, 0),
-      zones: [V(15.4, 0, 18), V(0, P + 0.1, 0), V(-15.4, 0, -18)],
-      ammo: [V(14.6, 0, -14), V(-14.6, 0, 14), V(18, U, 12.8), V(-18, U, -12.8), V(5, 0, 10), V(-5, 0, -10)],
+      zones: [V(16.3, 0, 18.8), V(0, P + 0.1, 0), V(-16.3, 0, -18.8)],
+      ammo: [V(15.4, 0, -15.8), V(-15.4, 0, 15.8), V(18, U, 12.8), V(-18, U, -12.8), V(5, 0, 10), V(-5, 0, -10)],
       bounds: { x: 30, z: 21 },
       killY: -14,
       low: -PIT - 0.1,
