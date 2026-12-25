@@ -13,7 +13,7 @@ ok(
 );
 await H.click('#codeB');
 ok(!(await H.evaluate(shows, code)), 'and another one hides it');
-ok(/^Version \d+, \d+ \w+ \d{4}$/.test(await text(H, 'ver')), await text(H, 'ver'));
+ok(/^Version \d+, \d+ \w+ \d{4}$/.test(await text(H, 'verT')), await text(H, 'verT'));
 // one click on the link, in a tab that is already open
 await C.evaluate(c => (location.hash = c), code);
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });

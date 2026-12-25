@@ -83,12 +83,14 @@ try {
   // not a git checkout
 }
 // where GitHub Pages puts the website, read from the address of the repository, so it stays right when that is renamed
-let SITE = '';
+let SITE = '',
+  REPO = ''; // where bugs are reported
 try {
   const [owner, repo] = git('remote get-url origin')
     .replace(/(\.git)?\/?$/, '')
     .split(/[/:]/)
     .slice(-2);
+  REPO = `https://github.com/${owner}/${repo}`;
   SITE = `https://${owner.toLowerCase()}.github.io/${repo}/`;
 } catch {
   // no repository on GitHub
@@ -100,7 +102,13 @@ const r = await esbuild.build({
   format: 'iife',
   target: 'es2022',
   write: false,
-  define: { DEV: String(dev), BUILD: JSON.stringify(BUILD), RELEASE: JSON.stringify(RELEASE), SITE: JSON.stringify(SITE) },
+  define: {
+    DEV: String(dev),
+    BUILD: JSON.stringify(BUILD),
+    RELEASE: JSON.stringify(RELEASE),
+    SITE: JSON.stringify(SITE),
+    REPO: JSON.stringify(REPO)
+  },
   legalComments: 'none',
   loader: { '.webp': 'binary' },
   plugins: dev ? [mapPictures] : [mapPictures, packData]

@@ -10,9 +10,6 @@ export const SIDES = [
   { name: 'Your team', color: '#3e8bff' },
   { name: 'Enemy team', color: '#e5484d' }
 ];
-/** the light around a body tells friend from foe */
-export const FOE = '#ff3b3b',
-  FRIEND = '#5aa2ff';
 /** unit is what the score counts, time the length of a match in seconds */
 export const MODES = {
   ffa: { name: 'Free for All', limit: 20, team: false, time: 360, unit: 'Kills', desc: '' },

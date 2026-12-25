@@ -37,17 +37,25 @@ const SK = [
 const COVER = { hp: 45, time: 5.5, calm: [0, 0.35, 0.6] };
 /** metres by which a bot is wrong about where somebody is whom it cannot see, by what its radar shows (see radarOf) */
 const VAGUE = { uav: 0, '': 9, jam: 25 };
-/** distances at which a bot reaches for its special weapon */
-const SPECIAL_RANGE = { r870: [0, 10], aa12: [0, 7], fusion: [4, 17], awm: [24, 99], m79: [9, 20], beam: [4, 24] };
+const DEG = Math.PI / 180;
+/**
+ * How a bot misses with anything that flies and bursts, by skill. No weapon has rules of its own here, all of it follows from its numbers:
+ * `guess` is the share by which it is wrong about where somebody runs meanwhile and how far the shot drops, so slow shots and high arcs miss more;
+ * `loose` is the share of the blast it is content to be off by, because a big blast invites sloppy aim.
+ */
+const MISS = { guess: [1, 0.75, 0.4], loose: [1.15, 0.9, 0.55] };
+/** how long the sight stays up at least once it is up (on top of the time it takes), and stays down once it is down (seconds) */
+const SIGHT = { up: 0.7, down: 0.5 };
+/** from how far away a weapon needs its sight: where shots from the hip begin to stray past the middle of a body */
+const sightFrom = w => clamp(0.2 / Math.tan(Math.max(0.01, w.spread - w.adsSpread) * DEG), 3, 14);
 
 /** shells a bot puts in before it looks up again */
 const SHELLS = 4;
 
-const TIMERS = ['think', 'cd', 'nade', 'slap', 'wait', 'strT', 'repath', 'hop', 'crouchT'];
+const TIMERS = ['think', 'cd', 'nade', 'slap', 'wait', 'strT', 'repath', 'hop', 'crouchT', 'sightT'];
 /** no key pressed, see Mover.step */
 const STILL = { x: 0, z: 0, jump: false, sprint: false, crouch: false, ads: false };
-const DEG = Math.PI / 180,
-  yawTo = (a, b) => Math.atan2(a.x - b.x, a.z - b.z),
+const yawTo = (a, b) => Math.atan2(a.x - b.x, a.z - b.z),
   pitchTo = (a, b) => Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z));
 
 /** plays like a person: moves, looks and shoots through the same controls and rules */
@@ -93,6 +101,8 @@ export class Bot {
       crouchT: 0,
       aimHead: false,
       zone: undefined,
+      sight: false, // looks through it, see sights()
+      sightT: 0,
       calm: Math.random(),
       hide: null, // where to and until when
       ducked: null, // the grenade it has already run from
@@ -214,9 +224,9 @@ export class Bot {
       node = this.travel(inp, go);
     this.unstick(dt, inp, T);
     const aim = T ? this.fight(dt, T, eye, inp, go, node) : this.roam(dt, inp);
+    inp.ads = this.sights(T, eye);
     this.slam(dt);
     this.swingArm(dt, eye);
-    if (this.toss > 0) inp.ads = false;
     if (this.toss <= 0) this.reload(dt, T);
     if (aim) {
       const k = 1 - Math.exp(-this.sk.turn * dt),
@@ -342,7 +352,6 @@ export class Bot {
     if (!this.hide) this.dance(inp, go, fx, fz, blade ? +(d > w.bot[0]) : clamp((d - w.bot[0]) / 5, -1, 1), blade ? null : node);
     if (blade) inp.sprint = d > 5 && mv.grounded;
     inp.crouch = this.crouchT > 0;
-    inp.ads = d > (w.aimOnly ? 3 : 9) && !w.pump && !blade;
     const aim = this.aimAt(dt, T, c, eye, d, fx, fz),
       off = Math.hypot(angDiff(mv.yaw, aim.yaw), mv.pitch - aim.pitch) / DEG;
     if (this.toss > 0) return aim; // one hand is busy
@@ -353,6 +362,17 @@ export class Bot {
       this.throws(from => this.throwNade(T, from));
     } else if (this.wait < 0) this.useStreak(T, d, fx, fz);
     return aim;
+  }
+  /** the sight comes up for somebody far away and stays there for a while, also when they are gone behind a corner for a moment */
+  sights(T, eye) {
+    const w = WEAPONS[this.w],
+      from = sightFrom(w);
+    if (this.toss > 0 || w.mode === 'blade') return (this.sight = false);
+    const d = T ? chestOf(T.s).distanceTo(eye) : 0,
+      want = T ? d > (this.sight ? from * 0.75 : from) : false;
+    if (want === this.sight || this.sightT > 0) return this.sight;
+    this.sightT = want ? w.ads + SIGHT.up : SIGHT.down;
+    return (this.sight = want);
   }
   /** footwork in a fight: closer or away (ap), sideways, now and then a jump; never over an edge */
   dance(inp, go, fx, fz, ap, node) {
@@ -584,7 +604,7 @@ export class Bot {
     }
     if (this.heavy > 0 && this.tgt && d > 6) w = HEAVY;
     else if (this.res > 0 && this.ammo[S] > 0) {
-      const [from, to] = SPECIAL_RANGE[S];
+      const [from, to] = WEAPONS[S].botUse;
       if (d > from && d < to) w = S;
     }
     if (w !== this.w && this.rel <= 0 && this.cd < 0.1) {
@@ -610,6 +630,21 @@ export class Bot {
     if (this.charge) this.hum?.stop();
     this.charge = 0;
   }
+  /** the way a shot that flies really takes: dir, but at a spot beside or short of the target, see MISS */
+  lob(dir, d, w) {
+    const { r, gravity } = BLAST[w.shot],
+      skill = this.G.cfg.skill,
+      t = d / w.speed,
+      run = this.tgt ? Math.hypot(this.tgt.s.v.x, this.tgt.s.v.z) * t : 0,
+      off = MISS.loose[skill] * r + MISS.guess[skill] * (run + (gravity * t * t) / 2),
+      a = rnd(6.283),
+      k = off * Math.sqrt(Math.random()); // anywhere in a circle around it
+    return dir
+      .clone()
+      .multiplyScalar(d)
+      .add(V(Math.cos(a) * k, 0, Math.sin(a) * k))
+      .normalize();
+  }
   attack(dt, d, eye) {
     if (this.cd > 0 || this.rel > 0 || this.ammo[this.w] <= 0 || (this.w === HEAVY && this.heavy <= 0)) return;
     const G = this.G,
@@ -627,11 +662,7 @@ export class Bot {
     }
     if (w.mode === 'launch') {
       if (d < 5) return;
-      const off = 0.02 + sk.err * 0.02, // nobody lobs perfectly
-        v = dir
-          .clone()
-          .add(V(rnd(-off, off), rnd(-off, off), rnd(-off, off)))
-          .multiplyScalar(w.speed);
+      const v = this.lob(dir, d, w).multiplyScalar(w.speed);
       v.y += (BLAST[w.shot].gravity * d) / w.speed / 2; // aim above the target by the drop
       G.launch(this.p, w.shot, eye.clone().addScaledVector(dir, 0.6), v);
       this.cd = 2.4;

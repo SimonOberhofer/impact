@@ -17,7 +17,6 @@ export const MOVES = {
   onglass: [3, 0.22, 0.73],
   onwater: [3, 0.3, 0.79],
   pad: [1, 0.42, 0.68], // compressed air and a blow on wood
-  stepwater: [4, 0.34, 0.24], // shoes in shallow water
-  splash: [1, 0.66, 0.8] // something big falls into it
+  stepwater: [4, 0.34, 0.24] // shoes in shallow water, and whatever falls into it
 };
 export const MOVEMENT = bank(DATA, MOVES);

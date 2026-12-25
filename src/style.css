@@ -1530,6 +1530,15 @@ input:not([type='range'], [type='checkbox']):focus {
   color: var(--grey);
   text-shadow: 0 0 4px var(--black);
 }
+#ver button {
+  margin-right: 14px;
+  color: var(--white);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#ver button:hover {
+  text-decoration-thickness: 2px;
+}
 /* name and colour, under the soldier */
 #tag {
   position: fixed;
@@ -2327,21 +2336,43 @@ body:has(#maps:not([hidden])) #shade {
 }
 
 /* settings and controls */
+#menu #sett {
+  width: min(61vw, 960px);
+}
 #setl {
+  columns: 2;
+  column-gap: 44px;
+  padding-right: 12px;
+}
+#setl > div {
+  break-inside: avoid;
   display: grid;
-  gap: 10px;
-  max-width: 620px;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+@media (max-width: 1000px) {
+  #menu #sett {
+    width: 93vw;
+  }
+  #setl {
+    columns: 1;
+    max-width: 620px;
+  }
 }
 @media (max-height: 820px) {
-  #setl {
+  #setl > div {
     gap: 2px;
+    margin-bottom: 12px;
   }
 }
 #setl label {
   display: grid;
-  grid-template-columns: 230px 1fr 56px;
-  gap: 16px;
+  grid-template-columns: 170px 1fr 48px;
+  gap: 12px;
   align-items: center;
+}
+#setl label[hidden] {
+  display: none;
 }
 #setl output {
   text-align: right;

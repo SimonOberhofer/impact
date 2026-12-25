@@ -20,6 +20,7 @@ export class Sound {
     this.take = {};
     this.vol = 0.7;
     this.music = 0.5;
+    this.away = false;
     this.voices = 0;
     this.held = new Map();
     this.pos = [0, 0, 0];
@@ -52,7 +53,7 @@ export class Sound {
     if (!C) return;
     const x = (this.ctx = new C({ latencyHint: 'interactive' }));
     this.master = x.createGain();
-    this.master.gain.value = this.vol;
+    this.master.gain.value = this.away ? 0 : this.vol;
     const c = x.createDynamicsCompressor();
     c.threshold.value = -14;
     c.ratio.value = 5;
@@ -78,7 +79,13 @@ export class Sound {
   }
   setVol(v) {
     this.vol = v;
-    if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
+    if (this.master) this.master.gain.setTargetAtTime(this.away ? 0 : v, this.ctx.currentTime, 0.02);
+  }
+  /** silence while nobody looks at the game. Everything goes on underneath, so that it is all in place when they come back */
+  setAway(away) {
+    if (this.away === away) return;
+    this.away = away;
+    this.setVol(this.vol);
   }
   setMusic(v) {
     this.music = v;

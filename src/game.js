@@ -4,7 +4,7 @@ import { V, rnd, times } from './util.js';
 import { Avatar } from './avatar.js';
 import { Nav } from './nav.js';
 import { MAPS } from './maps/index.js';
-import { FOE, FRIEND, MODES, SIDES, chestOf, limitFor } from './game/player.js';
+import { MODES, SIDES, chestOf, limitFor } from './game/player.js';
 import { EVENTS } from './game/events.js';
 import { Host } from './game/host.js';
 import { Spawns } from './game/spawns.js';
@@ -146,16 +146,11 @@ export class Game {
   }
   // ---------- looks
   recolor() {
-    for (const p of this.players.values()) p.av?.setColor(this.colorOf(p), this.rim(p));
-  }
-  rim(p) {
-    const me = this.me;
-    return me && this.enemy(me, p) ? FOE : FRIEND;
+    for (const p of this.players.values()) p.av?.setColor(this.colorOf(p));
   }
   avatar(p) {
     if (!p.av) {
       p.av = new Avatar(this.world.scene, this.colorOf(p));
-      p.av.setColor(this.colorOf(p), this.rim(p));
     }
     return p.av;
   }
@@ -206,7 +201,8 @@ export class Game {
   /** something falls into the water at p; k: how big it is, see fx.splash */
   plunge(p, k = 1) {
     this.fx.splash(this.world.afloat(p), k);
-    this.sound.play('splash', { pos: p, vol: Math.min(1, 0.35 + 0.45 * k), rate: 1.3 - 0.25 * k, ref: 6, vary: 0.08 });
+    // the same recording as when wading, only a little louder
+    this.sound.play('stepwater', { pos: p, vol: 0.8 + 0.5 * k, ref: 6 });
   }
   /** body, footsteps and glow of another player */
   show(p, dt) {

@@ -3,7 +3,7 @@
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
 import { BLADE_CLIPS, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
-import { FOE, FRIEND, chestOf, headOf, raySeg } from './game/player.js';
+import { chestOf, headOf, raySeg } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf, clipTime } from './weapons/clips.js';
 import { eyeHeight } from './physics.js';
@@ -273,7 +273,7 @@ export class Replay {
       if (id === clip.by) continue;
       if (!this.ghosts.has(id)) this.ghosts.set(id, { av: new Avatar(this.world.scene, w.color), s: state() });
       const p = { ...w, id };
-      this.ghosts.get(id).av.setColor(G.colorOf(p), G.mode.team && p.team === G.own ? FRIEND : FOE);
+      this.ghosts.get(id).av.setColor(G.colorOf(p));
       this.ghosts.get(id).av.revive();
     }
     this.warm(clip);

@@ -70,6 +70,10 @@ const SHRUG = 0.03;
 /** the bones of a hand on their way to the fingers, see bend() */
 const bent = Array.from({ length: SKELETON }, () => new THREE.Matrix4());
 
+/** how bright the edges of a soldier shine */
+const GLOW = 0.5,
+  WHITE = new THREE.Color(1, 1, 1);
+
 export class Avatar {
   constructor(scene, color) {
     const G = geos();
@@ -144,12 +148,18 @@ export class Avatar {
   get springs() {
     return [this.fx1, this.fz1, this.hx, this.hz, this.back, this.up, this.dip];
   }
-  setColor(c, rim) {
+  /** clothes and the light around the edges, in the colour of the player or of the team, see Game.colorOf */
+  setColor(c) {
     const k = new THREE.Color(c);
     this.color = k;
     this.mats.team.color.copy(k);
     this.mats.team.emissive.copy(k).multiplyScalar(0.14);
-    this.u.rim.value.copy(rim ? new THREE.Color(rim) : k).multiplyScalar(0.35);
+    // dark colours shine as brightly as light ones, and a little white keeps blue and red readable in the shade
+    const l = 0.3 * k.r + 0.6 * k.g + 0.1 * k.b;
+    this.u.rim.value
+      .copy(k)
+      .lerp(WHITE, 0.08)
+      .multiplyScalar(GLOW / Math.max(0.22, Math.sqrt(l)));
   }
   /** the weapon needs one hand only */
   get single() {

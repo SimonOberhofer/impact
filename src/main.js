@@ -20,6 +20,7 @@ import { Menu } from './ui/menu.js';
 import { Lobby } from './ui/lobby.js';
 import { Stage } from './ui/stage.js';
 import { boardHtml } from './ui/board.js';
+import { remember } from './ui/report.js';
 import { castFrom, voteHtml } from './ui/vote.js';
 import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
@@ -211,6 +212,7 @@ async function boot() {
       ui.onHold(null);
       menu.stat('');
       if (inMatch()) {
+        remember({ game, world, net });
         $('top').hidden = false;
         stage.clear();
         local.reset();
@@ -236,6 +238,7 @@ async function boot() {
         menu.show(null);
         capture.take();
       }
+      remember({ game, world, net });
       big(world.def.name, `${game.mode.name}. ${game.mode.desc}`);
     },
     onEnd(w) {
@@ -354,6 +357,12 @@ async function boot() {
       else if (m && m.k) game.on(m);
     });
   net.onState = (id, b) => safely(() => game.gotState(id, b));
+
+  // ---------- silent while another window or tab is in front
+  const listen = () => sound.setAway(S.muteAway && (document.hidden || !document.hasFocus()));
+  for (const e of ['focus', 'blur']) addEventListener(e, listen);
+  document.addEventListener('visibilitychange', listen);
+  listen();
 
   // ---------- frame loop
   addEventListener('resize', () => {

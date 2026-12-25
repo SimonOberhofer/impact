@@ -9,6 +9,7 @@
 // kick       camera recoil [up, side], kickRet how fast it settles
 // vm         recoil of the weapon itself
 // bot        [preferred distance, seconds between shots on top of the fire rate]
+// botUse     distances at which a bot takes up this special weapon: from, to
 // force      how hard a kill throws the pieces
 // equip      seconds to take it up
 // shell      rounds go in one by one
@@ -85,42 +86,42 @@ export const WEAPONS = {
     mode: 'semi', rpm: 72, mag: 5, reserve: 4, reserveMax: 12, brick: 4, shell: true,
     body: 15, crit: 16, pellets: 12, cone: 2.6, adsCone: 2.05, r0: 9, r1: 19, min: 0.12, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
     kick: [4.6, 0.9], kickRet: 6, vm: { z: 0.13, up: 13, roll: 5, y: 0.02 }, move: 1, shake: 1.6, equip: 0.51, pump: true,
-    tracer: 'pellet', flash: 1.5, caseScale: 1.8, loud: true, reticle: 'spread', bot: [5, 0.1], force: 8
+    tracer: 'pellet', flash: 1.5, caseScale: 1.8, loud: true, reticle: 'spread', bot: [5, 0.1], botUse: [0, 10], force: 8
   },
   aa12: {
     name: 'AA-12', type: 'Automatic Shotgun', slot: 1, desc: 'Hold the trigger and walk forward.',
     mode: 'auto', rpm: 300, mag: 8, reserve: 8, reserveMax: 24, brick: 8,
     body: 8, crit: 10, pellets: 8, cone: 3.3, adsCone: 2.8, r0: 6, r1: 14, min: 0.12, zoom: 1.2, ads: 0.19, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.2,
     kick: [1.5, 0.6], kickRet: 7, vm: { z: 0.07, up: 4, roll: 2.6, y: 0.008 }, move: 0.95, shake: 0.9, equip: 0.61,
-    tracer: 'pellet', flash: 1.3, eject: 1.8, loud: true, reticle: 'spread', bot: [4, 0.05], force: 7
+    tracer: 'pellet', flash: 1.3, eject: 1.8, loud: true, reticle: 'spread', bot: [4, 0.05], botUse: [0, 7], force: 7
   },
   awm: {
     name: 'AWM', type: 'Sniper Rifle', slot: 1, desc: 'Bolt action. A headshot always ends it.',
     mode: 'semi', rpm: 62, mag: 4, reserve: 4, reserveMax: 10, brick: 3,
     body: 120, crit: 300, r0: 90, r1: 140, min: 0.8, zoom: 4.2, ads: 0.234, spread: 3.4, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.28, aimOnly: true,
     kick: [4.8, 0.8], kickRet: 5, vm: { z: 0.12, up: 10, roll: 4, y: 0.015 }, move: 0.95, shake: 1.7, equip: 0.64, bolt: true, scoped: true, fullScope: true, glint: true,
-    tracer: 'sniper', flash: 1.6, caseScale: 1.5, loud: true, reticle: 'dot', bot: [34, 0.3], force: 8
+    tracer: 'sniper', flash: 1.6, caseScale: 1.5, loud: true, reticle: 'dot', bot: [34, 0.3], botUse: [24, 99], force: 8
   },
   m79: {
     name: 'M79', type: 'Grenade Launcher', slot: 1, desc: 'Lobs a 40 mm grenade. Aim high, stay clear.',
     mode: 'launch', shot: 'n', speed: 34, rpm: 60, mag: 1, reserve: 4, reserveMax: 8, brick: 3,
     body: 150, crit: 150, r0: 99, r1: 99, min: 1, zoom: 1.25, ads: 0.17, spread: 0.3, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0,
     kick: [3.4, 0.7], kickRet: 6, vm: { z: 0.12, up: 10, roll: 4, y: 0.016 }, move: 1, shake: 1.2, equip: 0.53,
-    tracer: '', flash: 1.2, caseScale: 2.6, reticle: 'arc', bot: [13, 0.3], force: 9
+    tracer: '', flash: 1.2, caseScale: 2.6, reticle: 'arc', bot: [13, 0.3], botUse: [9, 20], force: 9
   },
   fusion: {
     name: 'Fusion Rifle', type: 'Prototype', slot: 1, desc: 'Hold to charge, then seven plasma bolts at once.',
     mode: 'charge', charge: 0.7, rpm: 90, mag: 4, reserve: 4, reserveMax: 12, brick: 4,
     body: 36, crit: 36, pellets: 7, boltGap: 0.024, cone: 2.3, adsCone: 0.95, r0: 17, r1: 32, min: 0.35, zoom: 1.45, ads: 0.156, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
     kick: [3.4, 0.8], kickRet: 6, vm: { z: 0.11, up: 8, roll: 4, y: 0.016 }, move: 0.98, shake: 1.3, equip: 0.53,
-    tracer: 'fusion', flash: 1.3, reticle: 'charge', bot: [12, 0.2], force: 5.5
+    tracer: 'fusion', flash: 1.3, reticle: 'charge', bot: [12, 0.2], botUse: [4, 17], force: 5.5
   },
   beam: {
     name: 'Beam Rifle', type: 'Prototype', slot: 1, desc: 'A constant beam that burns hotter the longer it stays on target.',
     mode: 'beam', rpm: 720, mag: 60, reserve: 40, reserveMax: 180, brick: 50,
     body: 12, crit: 16, ramp: 0.75, rampTime: 1.1, r0: 24, r1: 34, min: 0.35, zoom: 1.5, ads: 0.17, spread: 0.12, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
     kick: [0.05, 0.05], kickRet: 10, vm: { z: 0.004, up: 0.2, roll: 0.2, y: 0 }, move: 0.98, shake: 0.08, equip: 0.53,
-    tracer: 'beam', flash: 0.45, reticle: 'beam', bot: [14, 0], force: 4
+    tracer: 'beam', flash: 0.45, reticle: 'beam', bot: [14, 0], botUse: [4, 24], force: 4
   },
   rpg: {
     name: 'RPG-7', type: 'Rocket Launcher', slot: 2, desc: 'One rocket. Clears rooms, including yours.',

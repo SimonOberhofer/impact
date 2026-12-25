@@ -4,39 +4,49 @@ import { $ } from './dom.js';
 const pct = v => Math.round(v * 100) + ' %',
   two = v => (+v).toFixed(2),
   plain = String;
-// key, label, min, max, step, format
-const SLIDERS = [
-  ['sens', 'Mouse sensitivity', 0.1, 4, 0.05, two],
-  ['adsSens', 'Aiming sensitivity', 0.1, 3, 0.05, two],
-  ['scopeSens', 'Scope sensitivity', 0.1, 3, 0.05, two],
-  ['padSens', 'Controller sensitivity', 1, 10, 0.5, plain],
-  ['fov', 'Field of view', 80, 120, 1, plain],
-  ['vol', 'Volume', 0, 1, 0.05, pct],
-  ['music', 'Music', 0, 1, 0.05, pct],
-  ['shake', 'Camera shake', 0, 1, 0.1, pct]
+// what is on the page: headings, sliders [key, label, min, max, step, format], switches [key, label] and the two lists.
+// Whatever starts with `pad` or `rumble` only shows while a controller is plugged in
+const GROUPS = [
+  [
+    'Controls',
+    ['sens', 'Mouse sensitivity', 0.1, 4, 0.05, two],
+    ['adsSens', 'Aiming sensitivity', 0.1, 3, 0.05, two],
+    ['scopeSens', 'Scope sensitivity', 0.1, 3, 0.05, two],
+    ['padSens', 'Controller sensitivity', 1, 10, 0.5, plain],
+    ['rumble', 'Controller vibration'],
+    ['invert', 'Invert Y axis'],
+    ['adsToggle', 'Toggle aim'],
+    ['crouchToggle', 'Toggle crouch'],
+    ['autoSprint', 'Always sprint']
+  ],
+  ['Sound', ['vol', 'Volume', 0, 1, 0.05, pct], ['music', 'Music', 0, 1, 0.05, pct], ['muteAway', 'Mute in the background']],
+  [
+    'Picture',
+    ['fov', 'Field of view', 80, 120, 1, plain],
+    ['qual', 'Graphics', '<option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>'],
+    ['pace', 'Frame rate', ''],
+    ['full', 'Full screen'],
+    ['showFps', 'Show FPS'],
+    ['shake', 'Camera shake', 0, 1, 0.1, pct],
+    ['killcam', 'Killcam']
+  ]
 ];
-const SWITCHES = [
-  ['adsToggle', 'Toggle aim'],
-  ['crouchToggle', 'Toggle crouch'],
-  ['autoSprint', 'Always sprint'],
-  ['showFps', 'Show FPS'],
-  ['killcam', 'Killcam'],
-  ['full', 'Full screen'],
-  ['invert', 'Invert Y axis'],
-  ['rumble', 'Controller vibration']
-];
+const SLIDERS = GROUPS.flat().filter(q => q.length === 6),
+  PAD = ['padSens', 'rumble'];
 
 export function buildSettings(menu) {
   const { set: S, save, sound, R, pace } = menu;
   const fill = e => e.style.setProperty('--v', (e.value - e.min) / (e.max - e.min));
-  $('setl').innerHTML =
-    SLIDERS.map(
-      ([k, n, a, b, s, f]) =>
-        `<label><span>${n}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${S[k]}"><output>${f(S[k])}</output></label>`
-    ).join('') +
-    `<label><span>Graphics</span><select id="qual"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>` +
-    `<label><span>Frame rate</span><select id="pace"></select></label>` +
-    SWITCHES.map(([k, n]) => `<label><span>${n}</span><input type="checkbox" data-c="${k}" ${S[k] ? 'checked' : ''}></label>`).join('');
+  const field = ([k, n, a, b, step, f]) =>
+    f
+      ? `<input type="range" data-k="${k}" min="${a}" max="${b}" step="${step}" value="${S[k]}"><output>${f(S[k])}</output>`
+      : a === undefined
+        ? `<input type="checkbox" data-c="${k}" ${S[k] ? 'checked' : ''}>`
+        : `<select id="${k}">${a}</select>`;
+  $('setl').innerHTML = GROUPS.map(
+    ([name, ...rows]) =>
+      `<div><h2>${name}</h2>${rows.map(r => `<label${PAD.includes(r[0]) ? ' data-pad' : ''}><span>${r[1]}</span>${field(r)}</label>`).join('')}</div>`
+  ).join('');
   for (const e of $('setl').querySelectorAll('[data-k]')) {
     const [k, , , , , f] = SLIDERS.find(q => q[0] === e.dataset.k);
     fill(e);
@@ -73,6 +83,12 @@ export function buildSettings(menu) {
     save();
   };
   drawPace({ pace });
+}
+
+/** runs whenever the settings open, too */
+export function padRows() {
+  const pad = [...(navigator.getGamepads?.() || [])].some(Boolean);
+  for (const e of document.querySelectorAll('#setl [data-pad]')) e.hidden = !pad;
 }
 
 /** the numbers behind the choices are only known once the monitor has been measured, so this runs whenever the settings open */

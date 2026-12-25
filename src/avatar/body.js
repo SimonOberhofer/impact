@@ -595,7 +595,7 @@ export function rimMat(o, u) {
     q = put(
       q,
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor;{float q=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);totalEmissiveRadiance+=rim*q+fl*(.45+1.3*q);}'
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor;{float q=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);totalEmissiveRadiance+=rim*(q+.05)+fl*(.45+1.3*q);}'
     );
     s.fragmentShader = q;
   };

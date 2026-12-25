@@ -41,8 +41,12 @@ const wet = await p.evaluate(() => {
     r = { water: speed(new V(-2, 0.05, 2.6)), land: speed(new V(3, 2.45, 5)) };
   mv.reset(new V(3.4, 3, 1), 0);
   T.heard.length = 0;
+  const plunge = G.plunge;
+  r.jump = 0;
+  G.plunge = (...a) => (r.jump++, plunge.apply(G, a));
   T.run(1);
-  r.jump = T.heard.filter(n => n === 'splash').length;
+  G.plunge = plunge;
+  r.sound = T.heard.includes('stepwater');
   r.deep = mv.depth;
   r.ground = G.world.ground(mv.pos);
   // the bed of the canal is a stone, but a bullet never gets there
@@ -56,7 +60,7 @@ const wet = await p.evaluate(() => {
   return r;
 });
 ok(wet.water < wet.land * 0.85 && wet.water > wet.land * 0.6, `wading is slower: ${wet.water.toFixed(1)} instead of ${wet.land.toFixed(1)} m/s`);
-ok(wet.jump === 1 && wet.deep > 0.4, `one splash when somebody jumps in, ${wet.deep.toFixed(2)} m deep`);
+ok(wet.jump === 1 && wet.sound && wet.deep > 0.4, `one splash when somebody jumps in, with the sound of wading, ${wet.deep.toFixed(2)} m deep`);
 ok(wet.ground === 'water' && wet.shot === 'onwater' && wet.dry === 'onstone', 'steps and bullets sound like water in it and only there');
 
 const roof = await p.evaluate(() => {

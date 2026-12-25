@@ -9,7 +9,8 @@ import { Shards } from './shards.js';
 import { Controls } from './controls.js';
 import { HEADING, Loadout, picture } from './loadout.js';
 import { Maps } from './maps.js';
-import { buildSettings, drawPace } from './options.js';
+import { buildSettings, drawPace, padRows } from './options.js';
+import { reportButtons } from './report.js';
 
 const TITLES = { home: NAME, lobby: 'LOBBY', loadout: HEADING, maps: 'MAPS', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
 /** [id, name] of every mode, for the pickers */
@@ -40,7 +41,8 @@ export class Menu {
     this.title = new Shards($('title'));
     this.home();
     this.tag();
-    $('ver').textContent = RELEASE;
+    $('verT').textContent = RELEASE;
+    reportButtons(this);
     buildSettings(this);
     this.controls = new Controls(this);
     this.loadout = new Loadout(this);
@@ -100,7 +102,10 @@ export class Menu {
       if (s === 'home') this.refresh();
       if (s === 'loadout') this.loadout.enter(quick);
       if (s === 'maps') this.maps.enter();
-      if (s === 'sett') drawPace(this);
+      if (s === 'sett') {
+        drawPace(this);
+        padRows();
+      }
     }
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
       replay($('wipe'), s ? 'go' : 'go out');

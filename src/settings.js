@@ -18,6 +18,7 @@ const DEFAULTS = {
   fov: 100,
   vol: 0.7,
   music: 0.5,
+  muteAway: true, // silent while another window or tab is in front
   quality: 'high',
   pace: 1, // a new picture on every, every second, third or fourth refresh of the monitor
   showFps: false,
