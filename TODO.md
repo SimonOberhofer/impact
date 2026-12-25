@@ -161,6 +161,12 @@ The most important first.
 
 ## Done
 
+- [x] All models from one mould (25 Dec 2026)
+  - [x] Style rules for every model in CLAUDE.md under "Models": shape, edges, material, light, and each thing only once
+  - [x] Built again next to the weapons: supply crate, ammo can, bomb, tag, Sentry Gun, drone, both planes, shells, launch pads, and everything a hand calls a streak with
+  - [x] The Shockwave is a heavy stick grenade that stands in the fist, an Airstrike drops bombs instead of rockets of the RPG
+  - [x] Frag grenade, flashbang and throwing knife got the details of the others
+  - [x] Wooden crates, cars, school buses and the van on seven maps, cover unchanged
 - [x] More molotov, a little more shotgun (25 Dec 2026)
   - [x] Molotov: burns 4.7 m wide in every direction instead of 3.7, with 92 damage a second instead of 68. A full life is over after about 2.3 instead of 3 seconds. It still burns for six seconds; bots throw it from 8 m on so that they do not stand in it.
   - [x] Remington 870: 80 instead of 72 rounds a minute, a slightly tighter pattern, full damage up to 11 instead of 9 m. Two shots kill up to twelve metres, one alone still never does at full life. The AA-12 is unchanged.

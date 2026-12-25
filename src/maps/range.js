@@ -60,7 +60,7 @@ export default {
   },
   build(kit) {
     const { box, glow, water } = kit,
-      { mass, flat, cover, pillar } = parts(kit),
+      { mass, flat, cover, crate, pillar } = parts(kit),
       one = { sym: false },
       deco = { sym: false, solid: false };
     // ground in one piece, with a hole for the basin at the end of the material wall
@@ -111,8 +111,7 @@ export default {
     mass(-W, -10.4, 17.4, 17.8, 0, 2.6, 'stone', one);
     cover(-8.5, LINE - 14 + 1.1, 2.6, 0.5, 0.75, 0, one);
     mass(-6.4, -2.6, LINE - 26.6, LINE - 23.4, 0, 1.2, 'wood', one);
-    for (const d of [35, 50, 70])
-      for (const s of [-1, 1]) box(s * 8, 0, LINE - d + 2, 1.4, 1.3, 1.4, s > 0 ? 'copper' : 'wood', { ...one, seg: 0.8 });
+    for (const d of [35, 50, 70]) for (const s of [-1, 1]) crate(s * 8, 0, LINE - d + 2, 1.4, 1.3, 1.4, one);
     return {
       spawns: spawns([
         [0, 0, LINE + 2, 0],

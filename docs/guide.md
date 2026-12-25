@@ -220,7 +220,11 @@ Order in `Local.update()`: pain → a replay or the podium may take the camera �
 - **A weapon also brings its data for the hands:** `muzzle`, `sight`, `eject`, `hip`, `ads` and anchors: `R` the trigger hand, `L` the front hand, `Lm` at the magazine, `Lb` and `Rb` at the bolt.
 - `weaponModel(id)` and `prop(name)` build a model once and give out copies that share geometry and material. `bare()` hides labels and loose parts, for a weapon that nobody holds. Never build a second version of something for the menu or the ground.
 - Materials are `MeshStandardMaterial` with procedural grain. `MAT` is the whole list. `glowMat` is for lamps.
-- Checks: `test/geometry.mjs` (broken normals), `test/floating.mjs` (loose pieces), `test/zfight.mjs`, and pictures by `test/guns.mjs`.
+- **Shapes from above:** `plan` draws an outline seen from above upwards, `prof` one from the side, `frame` one from the front.
+- **Shared parts** are in `src/weapons/fittings.js`: `corners`, `latch`, `hole`, `can` (ammo box), `warhead` (PG-7), `screws`, sights. Look there before building one more.
+- **Even effort:** a thing for the hand has 2000 to 8000 triangles, one that stands in the world up to 16000, like the M4A1. Hold a new model next to the others before it goes in.
+- **Hollow things** need something inside where a finger presses: `grips.mjs` measures the distance to the nearest surface and puts the thumb into an empty housing.
+- Checks: `test/geometry.mjs` (broken normals), `test/floating.mjs` (loose pieces; both also check everything in `PROPS`), `test/zfight.mjs`, and pictures by `test/guns.mjs`.
 
 ## 9 Animation
 
@@ -289,6 +293,7 @@ A map is an object: `id`, `name`, `desc`, `players: [from, to]`, `view` (camera 
 - `MATERIALS` decides everything that follows from a texture: look, sound of steps and hits, whether grass grows on it, whether one sees through it. `soundOf()` is the only place that answers what something sounds like.
 - **Water:** `water()` makes a sheet people wade through, `fall()` one that is only looked at. The slot throws an error anywhere else.
 - **Light is baked per vertex:** `bake.mjs` sends rays from every vertex to the sky, the sun and the lamps (`glow`, `lamp`). It is stored in the order of `MATS` and then of the vertices. After any change of the geometry the number of vertices is wrong, the console says so and the map is lit flat until it is baked again. `albedo` above 1 is on purpose: it lifts dark rooms so that nobody can hide in black corners. The grid of vertices (`seg`, `detail`) is the resolution of the light.
+- **Crates and vehicles come from `parts.js`:** `crate`, `car`, `container`, and `hull` and `wheel` for buses and vans. What is solid is one plain box (`show: false`), all the rest is only drawn, so the look can change without touching the cover. A drawn face may lie up to 8 cm inside the solid box, `bake.mjs` looks for the way out that far; deeper ones take the light of their neighbours.
 - **What happens on loading** (`World.parts()`): geometry → tree for collisions → `Space` (distance to the next wall and height of the roofs) → meshes → grass and leaves → textures. `enter()` swaps it all in at once.
 
 Tests after changing a map: `test/nav.mjs`, `test/spawns.mjs`, `test/climb.mjs`, `test/fit.mjs`, `test/hanging.mjs`, `test/overlap.mjs`, `test/flights.mjs`, `test/zfight.mjs`, `test/spot.mjs`, each with the id of the map where it takes one, then pictures with `test/world.mjs`.
