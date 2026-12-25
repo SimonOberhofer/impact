@@ -316,9 +316,9 @@ async function boot() {
       if (what === 'infected')
         big(me ? 'You are infected' : 'Infected', me ? 'Get them all with your knife' : `${p.name} has turned. Stay away and stay together`);
       if (what === 'last') big(me ? 'You are the last one' : 'One left', me ? 'Hold out until the time is up' : `Only ${p.name} is still standing`);
-      if (what === 'colossus') {
-        if (me) big('You are the Colossus', 'Every kill is a point');
-        else hud.toast(`${p.name} is the Colossus`, 'Bring it down');
+      if (what === 'juggernaut') {
+        if (me) big('Juggernaut', 'They are all after you. Every kill is a point');
+        else hud.toast(`${p.name} is the Juggernaut`, 'Bring it down');
       }
       sound.play(what === 'last' ? 'heavy' : 'turned', { vol: 0.6 });
     },

@@ -135,6 +135,41 @@ const swap = await js(() => {
 });
 ok(swap, 'switching the team');
 
+// ---------- the line-up stands: nobody lands, steps or lifts a foot, neither on arrival nor when teams or the map change places
+const steps = await js(() => {
+  const { game: G, stage: S } = NG,
+    out = {},
+    { scene } = S;
+  S.scene = () => {}; // only this test moves the time
+  press('bots', 5);
+  const watch = (name, f) => {
+    f();
+    let far = 0;
+    const from = new Map();
+    for (let i = 0; i < 90; i++) {
+      scene.call(S, 1 / 60, 'lobby', { label() {} });
+      for (const [id, { a }] of S.soldiers)
+        for (const n of ['ftL', 'ftR']) {
+          const at = a.b[n].position;
+          if (!i) from.set(id + n, at.clone());
+          far = Math.max(far, from.get(id + n).distanceTo(at));
+        }
+      for (const { a } of S.soldiers.values()) far = Math.max(far, Math.abs(a.g.position.y - S.spot.feet.y));
+    }
+    out[name] = S.soldiers.size + ' soldiers, ' + (far * 1000).toFixed(0) + ' mm';
+    out.worst = Math.max(out.worst || 0, far);
+  };
+  watch('arrival', () => S.clear());
+  watch('other team', () => document.querySelector('[data-side]').click());
+  watch('back again', () => document.querySelector('[data-side]').click());
+  watch('no teams', () => press('mode', 'ffa'));
+  watch('teams', () => press('mode', 'tdm'));
+  delete S.scene;
+  press('bots', 0);
+  return out;
+});
+ok(steps.worst < 0.03, 'everybody in the lobby keeps both feet on the ground: ' + JSON.stringify(steps));
+
 // ---------- nothing moves
 const boxes = () =>
   js(() => [...document.querySelectorAll('#invite > *, #lobby .acts > *')].map(e => [e.offsetLeft, e.offsetWidth].join()).join(' '));

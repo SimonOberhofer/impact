@@ -12,9 +12,9 @@ import { TAGS } from './rules/tags.js';
 import { HOT } from './rules/hotzone.js';
 import { BOMB, BOMB_REQUESTS } from './rules/bomb.js';
 import { INFECTION } from './rules/infection.js';
-import { COLOSSUS } from './rules/colossus.js';
+import { JUGGERNAUT } from './rules/juggernaut.js';
 
-const RULES = { tags: TAGS, hot: HOT, bomb: BOMB, infection: INFECTION, colossus: COLOSSUS },
+const RULES = { tags: TAGS, hot: HOT, bomb: BOMB, infection: INFECTION, juggernaut: JUGGERNAUT },
   PLAIN = {};
 
 export const Rules = {
