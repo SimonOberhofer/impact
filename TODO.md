@@ -12,7 +12,7 @@ Ein Punkt auf dieser Liste ist noch kein Auftrag. Gebaut wird er erst, wenn Simo
 
 ## Eingang
 
-- Bei einem Fenster von 1024 × 768 sind in den Settings die Auswahlfelder für Grafik und Bildrate abgeschnitten (`test/layout.mjs 1024x768`). War schon vor Paket 2 so.
+Gerade leer.
 
 ## Offen
 
@@ -26,23 +26,27 @@ Ein Punkt auf dieser Liste ist noch kein Auftrag. Gebaut wird er erst, wenn Simo
 
 ### Übergabe an das nächste Paket
 
-Stand nach Paket 4 (25.12.2026), als Nächstes kommt Paket 5 (Lobby und Match-Ende). Der Auftrag steht unter [Lobby](#lobby) und [Match-Ende](#match-ende), Claudes Ideen dazu unter „Lobby und große Maps“ bei den Vorschlägen.
+Stand nach Paket 5 (25.12.2026), als Nächstes kommt Paket 6: die erste große Map mit Minimap, danach neue Modi, Throwables und Gadgets. Der Auftrag steht unter [Zuerst: größere Maps](#zuerst-größere-maps).
 
-**Match-Ende**
+**Was eine neue Map jetzt noch braucht**
 
-- **Ablauf heute:** `checkEnd` in `src/game/host.js` setzt `phase = 'end'` und rechnet aus, wann es weitergeht: Länge des Films (`replay.finaleTime`) plus `BOARD_TIME` plus `VOTE_TIME` bei Abstimmung. Alle anderen sehen das Ereignis `end` (`src/game/events.js`), es ruft `replay.finale()` und `ui.onEnd`. `tickHost` startet danach die nächste Runde. Wer den Final Kill davorsetzt, muss die Zeit dort mitzählen.
-- **Film:** `src/replay.js`. `finale` spielt den besten Kill, jeder Rechner filmt für sich selbst. Der Final Kill kann ein weiterer Clip über `cut` und `play` sein. Die Geräte in der Hand laufen im Film schon mit.
-- **Anzeige:** `src/main.js` (um Zeile 436) zeigt Scoreboard und Abstimmung erst, wenn der Film vorbei ist. Scoreboard: `src/ui/board.js`, Abstimmung: `src/ui/vote.js` und `src/game/vote.js`.
-- **Podium:** Reihenfolge der Spieler aus `ranking` in `src/game/points.js`. Der Kamerablick aufs Wahrzeichen ist `view` in jeder Map, dieselbe Stelle wie beim Kartenbild. Figuren kommen aus `src/avatar.js`.
-- **Awards:** Gezählt werden bisher Kills, Tode, Assists, Schaden und woher die Punkte kommen (`p.from`). Kopfschüsse, weitester Kill und Stürze stecken nur in den einzelnen `kill`-Ereignissen und müssen noch mitgezählt werden.
+- **Podium und Lobby:** `src/spot.js` sucht den Platz der Figuren selbst, mit Blick auf das Ziel von `view`. Passt er nicht, legt `podium: [[x, y, z], [x, y, z]]` in der Map ihn fest: Platz der Figuren und was dahinter stehen soll. So machen es Blossom, Canals, Ferry, Northwatch und Skyline.
+- **Suchzeit:** Die Suche läuft beim Laden der Map und dauerte auf dem Testrechner 0,1 bis 0,5 Sekunden. Eine große Map hat mehr Plätze, dort lieber gleich `podium` eintragen. Die Lobby sucht weiter selbst.
+- **Zufall:** `players` in der Map ist die passende Spielerzahl, danach zieht `fitting` in `src/maps/index.js`.
 
-**Lobby**
+**Was ein neuer Modus jetzt noch braucht**
 
-- **Seite:** `src/ui/lobby.js`, Texte und Knöpfe entstehen in `rules`. Geändert wird `game.cfg`, dann `emit({ k: 'cfg' })` und `fillBots`.
-- **Bots:** `cfg.bots` ist eine feste Zahl, `fillBots` füllt immer darauf auf. „Aus“ und „Teams auffüllen“ gibt es noch nicht.
-- **Zufall:** Der Modus wird in `start` (`src/game/host.js`, bei `anyMode`) ohne Blick auf die Spielerzahl gezogen, danach die Map über `fitting` (`src/game/vote.js`), ohne Blick auf den Modus. `balance` gleicht Teams auf höchstens einen Spieler Unterschied aus.
+- **Zufall:** `from` in `MODES` (`src/game/player.js`) ist die kleinste Zahl von Köpfen, ab der ihn der Zufall zieht, `room` die Größe, die seine Maps haben müssen. Alles Weitere dazu steht in `src/game/vote.js`.
+- **Match-Ende:** `checkEnd(byKill)` in `src/game/host.js`. `byKill` nur setzen, wenn wirklich ein Kill das Match beendet, dann gibt es einen Final Kill.
+- **Awards:** ein neuer Titel ist eine Zeile in `AWARDS` (`src/game/awards.js`), gezählt wird in `COUNT` darunter. Neue Granaten zählen bei „Demolition“ mit, wenn sie in `BLAST` stehen.
 
-**Tests, die passen:** `test/layout.mjs`, `test/screens.mjs`, `test/still.mjs`, `test/replay.mjs end`, `test/modes.mjs`, `test/rules.mjs`, mit zwei Browsern `test/mp.mjs` und `test/mpmodes.mjs`.
+**Offene Randfälle**
+
+- Wer erst während des Podiums beitritt, sieht bis zum nächsten Match nur die Map.
+- Bild und Ablauf sind mit Skripten und Bildern geprüft, aber noch nicht von echten Spielern in einer Runde mit Freunden.
+- Die neuen Momente haben noch keine eigenen Sounds, siehe [Sounds für ChatGPT](#sounds-für-chatgpt).
+
+**Tests, die passen:** `test/finish.mjs` (Match-Ende, `pics` für Bilder), `test/lobby.mjs`, `test/layout.mjs`, `test/replay.mjs end`, `test/modes.mjs`, `test/nav.mjs`, `test/spawns.mjs`, mit mehreren Browsern `test/mp.mjs`, `test/mpmodes.mjs`, `test/mpmaps.mjs` und `test/invite.mjs`.
 
 **Aus Paket 4 für später**
 
@@ -112,14 +116,6 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 - [ ] **1-gegen-1-Turnier:** alle in der Lobby spielen kurze Duelle, die anderen schauen zu, bis einer übrig ist
 - [ ] **Verrückte Runden:** optionale Modifikatoren in der Lobby, zum Beispiel wenig Schwerkraft, nur Kopfschüsse, alle mit Revolver oder doppeltes Tempo
 
-### Lobby
-
-- [ ] **Lobby-Seite von Grund auf neu gestalten.** Dabei mit beheben: Fährt man über „Copy code“, ändert die Link-Zeile ihre Breite.
-- [ ] **Bessere Optionen in der Lobby**, aber schlank und nicht überladen
-  - [ ] Der Host hat die volle Kontrolle: Es taucht nie ein Bot auf, den niemand wollte
-  - [ ] Alle Kombinationen aus Map und Modus ergeben Sinn, auch bei Zufall
-  - [ ] Team-Modi bleiben bei ungerader Spielerzahl fair, zum Beispiel wenn bei 5 Spielern der Zufall von Free for All auf einen Team-Modus wechselt
-
 ### Im Match
 
 - [ ] **Minimap verbessern**
@@ -135,19 +131,6 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
   - [ ] Bots auf Normal töten manchmal mit einem Schuss. Noch zu prüfen: womit, zum Beispiel AWM, Granaten, M79 oder RPG. Passt zum Punkt „Weniger Explosionen“ aus der Spielkritik.
     - Nur aus `src/weapons/data.js` gelesen, nicht im Spiel geprüft: Bei 100 Leben und 100 Schild reicht ein Treffer mit AWM in den Kopf (300), RPG (290), Fusion Rifle mit allen sieben Bolzen (252), Messerstich in den Rücken (250), M79-Volltreffer (80 + 130) oder naher Splittergranate (205).
 
-### Match-Ende
-
-Gehört zusammen und wird am besten in einem Zug gebaut.
-
-- [ ] **Final Kill:** endet ein Match mit einem Kill, läuft er kurz in Zeitlupe, bevor das Podium kommt
-- [ ] **Podium** mit den besten drei, dort, wo jetzt nur Timer und Scoreboard stehen. Ohne Siegerpose: Sie stehen nur lässig mit Aura da.
-  - Das Podium steht auf der gespielten Map vor ihrem Wahrzeichen, die Kamera fährt langsam. Bei Team-Modi stehen dort die besten drei des Siegerteams.
-- [ ] **Guter Ablauf:** Direkt danach kann man für die nächste Map stimmen, und das Podium bleibt dabei sichtbar
-  - Reihenfolge: Final Kill, Play of the Game, dann das Podium als Hintergrund bis zum nächsten Match. Nach etwa 3 Sekunden schieben sich Awards und Map-Voting an den Rand, das Scoreboard kommt auf Tastendruck.
-- [ ] **Awards am Podium:** kleine Titel wie „Meiste Headshots“, „Weitester Kill“ oder „Am öftesten runtergefallen“, damit jeder etwas abbekommt
-  - Jeder Spieler bekommt genau einen, und zwar den, bei dem er am meisten heraussticht. Bots nur, wenn Plätze frei sind.
-- [ ] **Play of the Game epischer machen**, aber nicht kitschig oder überladen
-
 ### Code und Engine
 
 - [ ] **Allgemeine Code-Verbesserungen**
@@ -162,16 +145,20 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
 
 Sounds, für die es keine gute freie Aufnahme gibt. Jeder bekommt eine Zeile mit Zweck, Länge und fertigem englischen Prompt. Simon erzeugt sie, Claude baut sie ein.
 
-| Wofür                                                                                                                       | Länge             | Prompt                                                                                                                                                                                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Teile eines zerfallenen Soldaten fallen auf den Boden. Bisher klirrt nur seine Waffe.                                       | 0,7 s             | Several pieces of hard plastic and ceramic body armour dropping onto a concrete floor one after another within half a second, dull heavy knocks with short plastic clatter, close microphone, dry, no reverb, no voice, no music                        |
-| Schrothülse fällt auf den Boden. Bisher eine tiefer gestellte Messinghülse.                                                 | 0,5 s             | A single empty plastic shotgun shell with a brass base dropping onto concrete, bouncing two or three times, hollow light plastic taps with a faint brass click, close microphone, dry, no reverb, no music                                              |
-| Trümmer prasseln nach einer Explosion herunter. Bisher einzelne Einschläge von Kugeln.                                      | 1,5 s             | Small rocks, gravel and dirt raining down on concrete after an explosion, dense at first and then thinning out to a few last pebbles, no explosion itself, no rumble, close microphone, dry, no music                                                   |
-| Seltene Medaille (Gold) rastet ein, zum Beispiel Triple Kill. Bisher der normale Medaillenton, höher gestellt.              | 0,6 s             | A heavy polished metal badge snapping into place with a crisp solid click, followed at once by a short bright golden shimmer with two rising bell-like notes, confident and rewarding, game interface sound, clean, very short tail, no voice, no music |
-| Epische Medaille rastet ein, zum Beispiel Collateral oder Penta Kill. Bisher der normale Medaillenton, noch höher gestellt. | 1,0 s             | A massive metal emblem slamming into place with a deep punchy impact, then a bright metallic ring and a rising sparkling shimmer of three notes, powerful and triumphant, game interface sound, clean, short tail, no voice, no music                   |
-| Rauchfackel brennt am Boden, bis die Kiste landet. Bisher hört man nur das Anzünden.                                        | 3 s, als Schleife | A burning red signal flare lying on concrete, steady strong hissing with fine crackling sparks, constant volume from start to end so that it loops without a seam, close microphone, dry, no ignition, no wind, no music                                |
-| UAV-Handy: Verbindung steht, die Karte leuchtet auf. Bisher der normale Menüklick.                                          | 0,5 s             | A rugged military handheld device confirming a connection, one short soft key click followed by two quick clean rising electronic beeps and a faint radio chirp, small speaker, dry, no voice, no music                                                 |
-| Störsender des Counter-UAV springt an. Bisher ein Klick.                                                                    | 0,7 s             | A handheld signal jammer switching on, a firm switch click, then a rising electrical buzz that breaks into short digital static, slightly menacing, small device, dry, no voice, no music                                                               |
+| Wofür                                                                                                                          | Länge              | Prompt                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Teile eines zerfallenen Soldaten fallen auf den Boden. Bisher klirrt nur seine Waffe.                                          | 0,7 s              | Several pieces of hard plastic and ceramic body armour dropping onto a concrete floor one after another within half a second, dull heavy knocks with short plastic clatter, close microphone, dry, no reverb, no voice, no music                        |
+| Schrothülse fällt auf den Boden. Bisher eine tiefer gestellte Messinghülse.                                                    | 0,5 s              | A single empty plastic shotgun shell with a brass base dropping onto concrete, bouncing two or three times, hollow light plastic taps with a faint brass click, close microphone, dry, no reverb, no music                                              |
+| Trümmer prasseln nach einer Explosion herunter. Bisher einzelne Einschläge von Kugeln.                                         | 1,5 s              | Small rocks, gravel and dirt raining down on concrete after an explosion, dense at first and then thinning out to a few last pebbles, no explosion itself, no rumble, close microphone, dry, no music                                                   |
+| Seltene Medaille (Gold) rastet ein, zum Beispiel Triple Kill. Bisher der normale Medaillenton, höher gestellt.                 | 0,6 s              | A heavy polished metal badge snapping into place with a crisp solid click, followed at once by a short bright golden shimmer with two rising bell-like notes, confident and rewarding, game interface sound, clean, very short tail, no voice, no music |
+| Epische Medaille rastet ein, zum Beispiel Collateral oder Penta Kill. Bisher der normale Medaillenton, noch höher gestellt.    | 1,0 s              | A massive metal emblem slamming into place with a deep punchy impact, then a bright metallic ring and a rising sparkling shimmer of three notes, powerful and triumphant, game interface sound, clean, short tail, no voice, no music                   |
+| Rauchfackel brennt am Boden, bis die Kiste landet. Bisher hört man nur das Anzünden.                                           | 3 s, als Schleife  | A burning red signal flare lying on concrete, steady strong hissing with fine crackling sparks, constant volume from start to end so that it loops without a seam, close microphone, dry, no ignition, no wind, no music                                |
+| UAV-Handy: Verbindung steht, die Karte leuchtet auf. Bisher der normale Menüklick.                                             | 0,5 s              | A rugged military handheld device confirming a connection, one short soft key click followed by two quick clean rising electronic beeps and a faint radio chirp, small speaker, dry, no voice, no music                                                 |
+| Störsender des Counter-UAV springt an. Bisher ein Klick.                                                                       | 0,7 s              | A handheld signal jammer switching on, a firm switch click, then a rising electrical buzz that breaks into short digital static, slightly menacing, small device, dry, no voice, no music                                                               |
+| Final Kill: Die Zeit bleibt beim letzten Schuss des Matches fast stehen. Bisher nur der normale Treffer.                       | 1,5 s              | Time slowing down to a near stop, a deep cinematic sub drop that falls in pitch, soft and round with a low airy whoosh sucked backwards at the start, no gunshot, no metallic ring, no voice, no music                                                  |
+| Vorspann vom Play of the Game, der Spieler steht im Bild. Bisher ein tiefer Wusch.                                             | 2,0 s              | A short epic sports broadcast sting, one heavy low drum hit with a tight brass and synth stab, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail                        |
+| Podium: Die besten drei stehen da, läuft im Hintergrund bis zum nächsten Match. Bisher nur die Musik für Sieg oder Niederlage. | 16 s, als Schleife | Calm confident electronic hip hop beat for a winners podium, 90 bpm, deep warm bass, sparse crisp drums, a dark simple synth motif, cool and relaxed swagger, no build-up, loops without a seam, instrumental, no voice                                 |
+| Awards schieben sich am Podium einer nach dem anderen herein, einmal pro Award. Bisher kein Ton.                               | 0,3 s              | A small flat metal plate sliding in quickly and locking with one soft precise click, light and dry, game interface sound, very short, no ring, no reverb, no voice, no music                                                                            |
 
 Der Sturz ins Wasser klingt jetzt wie das Gehen im Wasser.
 
@@ -204,14 +191,8 @@ Aus dem Code gelesen (`src/render.js`, `bake.mjs`), noch nichts gemessen.
 - **Nicht:** Raytracing, Bewegungsunschärfe, starke Tiefenunschärfe und TAA, weil es Gegner beim Bewegen unscharf macht.
 - **Ablauf:** erst eine Muster-Map mit Vorher-Nachher-Bildern und FPS, dann die anderen beim Overhaul.
 
-### Lobby und große Maps
+### Große Maps
 
-- **Passende Modi pro Map:** Jede Map hat eine Liste passender Modi. Zufall zieht zuerst den Modus, dann eine passende Map.
-- **Bots mit drei Stufen:** Aus, feste Anzahl oder Teams auffüllen. Nur bei „Teams auffüllen“ kommt ein Bot dazu.
-- **Ungerade Zahl ohne Bots:** Der zufällige Modus zieht dann nur Modi ohne Teams. Wählt der Host selbst einen Team-Modus, wird er auch gespielt, mit einem kurzen Hinweis wie „3 gegen 2“ in der Lobby.
-- **Vorschau:** Die Lobby zeigt vor dem Start, was herauskommt.
-- Schon im Code vorhanden: Teams werden beim Start ausgeglichen (`balance` in `src/game/host.js`), und zufällige Maps richten sich nach der Spielerzahl (`fitting` in `src/game/vote.js`).
-- **Schlanke Lobby:** Sichtbar sind nur Modus, Map, Bots und Bot-Stärke, der Rest liegt unter „Mehr“.
 - **Neue große Maps statt gestreckter alter:** Die bestehenden Maps bleiben, wie sie sind. Zuerst wird eine einzige große Map gebaut.
 
 ### Aus der Spielkritik vom 24.12.2026
@@ -234,7 +215,7 @@ Das Wichtigste zuerst.
 2. ~~Schießstand, Gunplay, Explosionen und Spuren, Zerfallen, Schritte~~ (erledigt)
 3. ~~Medaillen und Kill-Anzeige, Collaterals, Granaten-Killcam~~ (erledigt)
 4. ~~Streak-Animationen~~ (erledigt)
-5. Lobby und Match-Ende
+5. ~~Lobby und Match-Ende~~ (erledigt)
 6. Erste große Map mit Minimap, dann neue Modi, Throwables und Gadgets
 7. Ganz am Schluss, nach allen anderen Paketen: das komplette Spiel auf Konsistenz prüfen, Bugs beheben, Code und Logik verbessern, unnötige Redundanz entfernen (Simon, 25.12.2026)
 
@@ -242,6 +223,16 @@ Der Map-Overhaul läuft in kleinen Runden nebenher.
 
 ## Erledigt
 
+- [x] Paket 5 (25.12.2026)
+  - [x] Lobby von Grund auf neu: Oben steht, was als Nächstes gespielt wird, darunter Modus, Map, Bots und Bot-Stärke, unten die Plätze. „Copy code“ verschiebt nichts mehr.
+  - [x] Der Host hat die volle Kontrolle: Bots aus, eine feste Zahl oder „Even teams“, jeder Bot lässt sich einzeln wegklicken oder dazuholen
+  - [x] Zufall zieht erst den Modus, dann eine passende Map, und die Lobby zeigt beides vor dem Start. Team-Modi erst ab vier Köpfen und nur, wenn die Teams aufgehen. Wählt der Host selbst einen, steht dort zum Beispiel „3 against 2“.
+  - [x] Final Kill in Zeitlupe, wenn ein Kill das Match beendet. Ist er zugleich der beste, läuft er nur einmal, als Play of the Game.
+  - [x] Play of the Game beginnt mit einem Blick auf den Spieler, während die Zeit fast steht. Danach zählt eine Leiste die Kills mit, und nur die Schüsse laufen langsamer.
+  - [x] Podium auf allen 15 Maps vor einem passenden Hintergrund, mit langsamer Kamera und der meistbenutzten Waffe in der Hand. In Team-Modi die besten drei des Siegerteams.
+  - [x] Nach drei Sekunden kommen links die Awards und rechts das nächste Match mit Voting dazu, das Scoreboard liegt auf Tab. Der Chat steht unter den Awards.
+  - [x] 28 Awards, jeder Spieler bekommt genau einen, Bots nur auf freie Plätze (`AWARDS` in `src/game/awards.js`)
+  - [x] Settings bei 1024 × 768 nicht mehr abgeschnitten
 - [x] Paket 4 (25.12.2026)
   - [x] Jede Streak hat eine eigene Bewegung von etwa einer Sekunde. Ein Waffenwechsel bricht sie ab, dann behält man die Streak.
     - [x] UAV: Handy raus, tippen, die Karte leuchtet auf und zeigt die Gegner
