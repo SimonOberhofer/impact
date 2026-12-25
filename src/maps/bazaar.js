@@ -220,7 +220,7 @@ export default {
           ? box(u, y + d, at, w, h, 0.05 + off, mm, { ...deco, b: 0, seg: 2 })
           : box(at, y + d, u, 0.05 + off, h, w, mm, { ...deco, b: 0, seg: 2 });
       f(0, 1.2 * k, 2.1, 0, m);
-      for (const d of [0.16, 0.95, 1.75]) f(d, 1.2 * k, 0.16, 0.02, 'trim');
+      for (const d of [0.16, 0.95, 1.75]) f(d, 1.2 * k + 0.02, 0.16, 0.02, 'trim');
     };
     for (const [x, m] of [
       [-23.4, 'cloth'],

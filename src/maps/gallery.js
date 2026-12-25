@@ -163,7 +163,7 @@ export default {
           g.deleteAttribute('uv');
           add(axis === 'x' ? xf(g, c + u, y + v, at + s * off) : xf(g, at + s * off, y + v, c + u, Math.PI / 2), m, deco);
         };
-      f(-side * w * 0.2, 0.1 + h * 0.3, w * 0.36, h * (k > 1 ? 0.7 : 0.5), 0.265, m1);
+      f(-side * w * 0.2, 0.1 + h * 0.3, w * 0.36, h * (k > 1 ? 0.68 : 0.5), 0.265, m1);
       ring(side * w * 0.2, 0.1 + h * (k > 1 ? 0.38 : 0.6), h * 0.26, 0.275, m2);
       ring(side * w * 0.2, 0.1 + h * (k > 1 ? 0.38 : 0.6), h * 0.12, 0.29, m0);
       for (let i = 0; i < 3; i++) f(-side * w * (0.36 - i * 0.07), 0.1 + h * 0.08, w * 0.025, h * (0.62 - i * 0.12), 0.285, k > 1 ? m1 : m2);

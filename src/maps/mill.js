@@ -675,8 +675,10 @@ export default {
       box(s * 2.7, -0.8, -22.9, 2, 12.6 + s * 0.8, 1.7, 'rock', { b: 0.3, seg: 1.2, ry: s * 0.12, only: 0 });
       box(s * 2.5, -0.8, 22.7, 1.6, 3.4, 1.4, 'stone', { b: 0.08, seg: 1, only: 0 });
     }
-    // solid rock behind the thin ring, where people can swim up to it
-    for (const s of [-1, 1]) box(0, -0.8, s * 24.1, 10, s < 0 ? 13 : 9, 1, 'rock', { ...N, b: 0.3, seg: 1.4 });
+    // solid rock behind the thin ring, where people can swim up to it. The low one is reached from the roofs and goes right into the
+    // ring: in a gap between the two somebody would be squeezed through it
+    box(0, -0.8, -24.1, 10, 13, 1, 'rock', { ...N, b: 0.3, seg: 1.4 });
+    box(0, -0.8, 24.8, 10, 9, 2.4, 'rock', { ...N, b: 0.3, seg: 1.4 });
     box(0, 2.2, 22.7, 6.6, 1.1, 1.4, 'stone', { b: 0.08, seg: 1, only: 0 });
     box(0, -0.8, 22.95, 3.6, 3.2, 0.5, 'dark', { b: 0, only: 0 });
     const crowns = ['paint', 'paint3', 'paint'];

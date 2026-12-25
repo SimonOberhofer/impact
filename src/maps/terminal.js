@@ -221,7 +221,7 @@ export default {
         axis === 'x'
           ? box(c + u, v, at + off, ww, hh, 0.12, m, { ...deco, b: 0.01, seg: 3 })
           : box(at - off, v, c + u, 0.12, hh, ww, m, { ...deco, b: 0.01, seg: 3 });
-      f(0, y + 0.02, w - 0.04, h, 0.02, 'accent');
+      f(0, y + 0.02, w - 0.04, h - 0.04, 0.02, 'accent');
       for (const u of [-w / 2, -w / 6, w / 6, w / 2]) f(u, y, 0.14, h, 0.07, 'copper');
       for (const v of [0, h * 0.36, h * 0.72]) f(0, y + v, w, 0.14, 0.09, 'copper');
       const g = new THREE.TorusGeometry(w / 2, 0.16, 6, 20, Math.PI);
