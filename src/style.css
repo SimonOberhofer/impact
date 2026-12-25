@@ -1165,7 +1165,7 @@ body:has(#finish:not([hidden])) #chat {
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 5px 18px 7px 12px;
+  padding: 5px calc(var(--cut) + 12px) 7px 12px; /* the slant takes its part on the right, so both sides look the same */
   background: #0b0b0c;
   transition: color 0.12s;
 }
@@ -1231,7 +1231,6 @@ body:has(#finish:not([hidden])) #chat {
 .vote .map:not(:only-child) > span {
   flex-wrap: wrap;
   gap: 0 5px;
-  padding-right: 14px;
 }
 .vote img {
   height: min(80px, 8.6vh);
@@ -2571,7 +2570,7 @@ body:has(#maps:not([hidden])) #shade {
   height: min(5.6vw, max(44px, 16.8vh - 53px)); /* three rows fit into the window of a small laptop */
 }
 #grid span {
-  padding: 3px 1.2em 4px 0.7em;
+  padding: 3px calc(var(--cut) + 0.7em) 4px 0.7em;
 }
 #grid .ic {
   display: none;
@@ -2597,13 +2596,12 @@ body:has(#maps:not([hidden])) #shade {
   overflow: hidden;
   pointer-events: none;
 }
-#mapB img {
+#mapB canvas {
   position: absolute;
   inset: -4vh -4vw;
   width: 108vw;
   height: 108vh;
   object-fit: cover;
-  filter: blur(1.6vh);
   animation: cover 0.36s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
   transition: opacity 0.4s;
 }

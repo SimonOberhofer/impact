@@ -1,6 +1,6 @@
 // Where soldiers stand for the camera: in the lobby and on the podium. Level ground with nothing in front of them, and behind them the
 // view of the map that its picture shows (`view`), only from down there.
-import { V, clamp } from './util.js';
+import { V, clamp, finish } from './util.js';
 
 const UP = V(0, 1, 0),
   /** height of the camera and of the eyes */
@@ -44,7 +44,8 @@ const TURNS = [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.35, -1.35];
  * places: [to the side, back] of everybody who needs level ground and must be in the picture, far: metres to the camera,
  * near: the same where it comes closer, arc: how far the camera goes round to both sides. Returns { feet, f: from the soldiers to the camera, r: to the right of the picture }
  */
-export function findSpot(world, nav, { places, far, near = far, arc = 0 }) {
+export const findSpot = (...a) => finish(search(...a));
+function* search(world, nav, { places, far, near = far, arc = 0 }) {
   const { map, def, col, sun } = world,
     free = (o, d, max) => col.ray(o, d, max)?.dist ?? max,
     [eye, to] = def.view.map(p => V(...p)),
@@ -54,6 +55,7 @@ export function findSpot(world, nav, { places, far, near = far, arc = 0 }) {
   let best = null,
     most = -Infinity;
   for (const p of from) {
+    yield;
     const g = col.ray(V(p.x, p.y + 0.5, p.z), V(0, -1, 0), 3);
     if (!g || col.depth(g.point) > 0 || free(g.point.clone().setY(g.point.y + 0.3), UP, 2.6) < 2.6) continue;
     const feet = g.point,
@@ -122,4 +124,16 @@ export function findSpot(world, nav, { places, far, near = far, arc = 0 }) {
     }
   }
   return best;
+}
+/** both places on a map: `lineup` for the menu, `winners` for the podium. Worked out with the map, later it would be a hitch */
+export function* spots(world, nav) {
+  const { def, col } = world,
+    [at, behind] = (def.podium || []).map(p => V(...p)), // where the map says so itself: on this spot, with that in the back
+    g = at && col.ray(at, V(0, -1, 0), 4),
+    f = g && at.sub(behind).setY(0).normalize(),
+    { places, eyes } = LINEUP;
+  return {
+    lineup: yield* search(world, nav, { places, far: eyes.lobby, near: eyes.home }),
+    winners: g ? { feet: g.point, f, r: V().crossVectors(UP, f) } : yield* search(world, nav, WINNERS)
+  };
 }

@@ -20,6 +20,10 @@ export class Collider {
     if (bars) this.solids.push(new MeshBVH(bars, { maxLeafSize: 6 }));
     this.waters = waters;
   }
+  /** becomes another one: whoever holds this one has the new map with it */
+  take({ geo, bvh, solids, waters }) {
+    Object.assign(this, { geo, bvh, solids, waters });
+  }
   /** how deep under water this point is, 0 outside of it */
   depth(p) {
     for (const w of this.waters) if (p.y < w.y && p.y > w.y - 3 && p.x > w.x0 && p.x < w.x1 && p.z > w.z0 && p.z < w.z1) return w.y - p.y;

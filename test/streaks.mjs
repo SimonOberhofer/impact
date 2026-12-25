@@ -137,7 +137,7 @@ await p.evaluate(() => {
   NG.input.edge.add('Digit3');
   run(1 / 60);
   const took = T.out();
-  ok(took > 0.3 && took < 0.8, `the second time it is called after ${took.toFixed(2)} s`);
+  ok(took > 1 && took < 1.8, `the second time it is called after ${took.toFixed(2)} s`);
   run(1 / 60);
   ok(!me.got[0] && me.got[1] && me.uavT > G.time && G.radarOf(me) === 'uav', '3 uses the first and only that: the radar shows everybody');
   run(1 / 60);
@@ -205,6 +205,21 @@ await p.evaluate(() => {
   ok(me.uavT > G.time && G.radarOf(me) === 'jam', 'and beats a UAV');
   run(1 / 60);
   ok([...G.planes.keys()].sort().join() === [me.id + 'uav', bots[0].id + 'jam'].sort().join(), 'a plane for each of them');
+  // one of a kind for each side
+  T.free();
+  cast('uav');
+  run(0.3);
+  ok(me.got[0] === 'uav' && !L.calling && !L.tied && /Airspace occupied/.test(document.getElementById('toast').textContent), 'no second UAV while one is up, and it is kept'); // prettier-ignore
+  const up = me.uavT;
+  G.castStreak(me, 'uav');
+  ok(me.got[0] === 'uav' && me.uavT === up, 'the host does not let it through either');
+  bots[1].got[0] = 'uav';
+  ok(G.airspace(bots[1], 'uav') === 0 && G.airspace(bots[0], 'jam') > 0, 'the sky of an enemy is another one');
+  cast('jam');
+  T.out();
+  ok(me.jamT > G.time && me.uavT > G.time, 'a Counter-UAV goes beside a UAV');
+  me.jamT = 0;
+  bots[1].got[0] = null;
   bots[0].jamT = 0;
   run(1 / 60);
   ok(!G.planes.has(bots[0].id + 'jam'), 'which leaves with it');
@@ -223,27 +238,43 @@ await p.evaluate(() => {
   const { game: G, local: L } = NG,
     { ok, run, cast, stand } = T,
     me = G.me,
-    { k } = NG.input;
+    { edge } = NG.input;
   stand(-0.12);
   G.strikes = [];
-  k.add('Digit4');
   me.s2 = 'strike';
   cast('strike');
   run(1.5);
-  ok(L.calling && NG.vm.waiting && G.shines(me) && me.got[1], 'the laser pointer stays up as long as the key is down');
+  ok(L.calling && NG.vm.waiting && G.shines(me) && me.got[1], 'the key only gets out the laser pointer, and it stays');
   L.pitch = -0.3;
+  run(0.5);
+  ok(!G.beacons.length && !me.ring, 'looking around calls nothing');
+  const { mag } = L.it,
+    at = L.aimPoint(70);
+  edge.add('M0');
   run(0.1);
-  const near = L.aimPoint(70).distanceTo(me.s.p);
-  k.delete('Digit4');
+  const picked = me.ring?.at.clone();
+  L.yaw += 1; // the place does not move any more
+  let wide = 0;
+  for (let i = 0; i < 60; i++) {
+    run(1 / 60);
+    if (me.ring?.last) wide = Math.max(wide, me.ring.last.distanceTo(picked));
+  }
+  L.yaw -= 1;
+  ok(picked && Math.abs(wide - 4.8) < 1, 'the trigger picks the place, and the dot circles around it: ' + wide.toFixed(1) + ' m');
   T.out();
-  const at = G.beacons[0]?.at;
-  ok(at && Math.abs(at.distanceTo(me.s.p) - near) < 1.5 && !me.got[1], 'letting go calls the shells to where the dot is by then');
+  ok(!me.got[1] && G.beacons[0].at.distanceTo(picked) < 0.01 && picked.distanceTo(G.skySpot(at) || at) < 1.5, 'then the shells come down there');
+  ok(L.it.mag === mag, 'and the weapon has not fired');
+  T.free();
   G.strikes = [];
   L.pitch = 1.4;
   cast('strike');
-  T.out();
-  T.free();
-  ok(me.got[1] === 'strike', 'into the sky it calls nothing and is not lost');
+  run(1);
+  edge.add('M0');
+  run(0.5);
+  ok(me.got[1] === 'strike' && L.vm.busy === 'strike', 'into the sky it calls nothing, and the pointer stays');
+  edge.add('Digit4');
+  run(0.5);
+  ok(me.got[1] === 'strike' && !L.vm.busy && !L.calling, 'its key puts it away again, and the streak is kept');
   G.beacons = [];
 });
 // ---------- Supply Drop
@@ -439,6 +470,8 @@ await p.evaluate(() => {
   if (friend) {
     friend.uavT = G.time + 5;
     ok(G.radarOf(me) === 'uav', 'a UAV works for the whole team');
+    const foe = G.roster.find(q => q.team !== me.team);
+    ok(G.airspace(me, 'uav') > 0 && !G.airspace(me, 'jam') && !G.airspace(foe, 'uav'), 'and takes the sky for all of them, but not for the others');
     G.addGadget('sentry', friend, me.s.p, 0);
     ok(!G.enemy(me, [...G.gadgets.values()][0]), 'and a sentry spares it');
   } else ok(0, 'no friend');

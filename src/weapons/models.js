@@ -4,7 +4,7 @@
 // M = left hand around a magazine, P = pinch, H = supporting the right hand, B = right hand on a bolt handle.
 import { V } from '../util.js';
 import { Build, rounded } from './builder.js';
-import { mirror, RED, grip, barrel, screws, rim, ar15, stanag, swivel, frontTower, birdcage, holo, folded, post, notch } from './fittings.js';
+import { mirror, RED, grip, barrel, screws, rim, ar15, stanag, swivel, frontTower, birdcage, holo, folded, post, notch, warhead } from './fittings.js';
 import { knifeModel } from './knife.js';
 import { vectorModel } from './vector.js';
 import { m249Model } from './m249.js';
@@ -237,7 +237,7 @@ export const MODELS = {
     b.box('dark', -0.018, 0.108, 0.36, 0.024, 0.011, 0.018, 0.002).prof('dark', [[0.35, 0.106], [0.355, 0.133], [0.365, 0.133], [0.37, 0.106]], 0.007, 0.0015, { x: sx }).tor('dark', sx, sy, 0.36, 0.0142, 0.0016, { seg: 36 }); post(b, sx, sy + 0.0005, 0.36, 0.13);
     b.label('RPG-7', -0.0237, 0.092, 0.17, 0.013, '#c5c9a8');
     // PG-7 warhead
-    b.part('mag', [0, y, 0.42]).cyl('dark', 0, y, 0.38, 0.0185, 0.07, { seg: 20 }).cyl('olive', 0, y, 0.45, 0.02, 0.05, { seg: 28, r2: 0.043, b: 0.001 }).cyl('olive', 0, y, 0.5, 0.043, 0.04, { seg: 28, r2: 0.044, b: 0.001 }).cyl('olive', 0, y, 0.54, 0.044, 0.12, { seg: 28, r2: 0.012, b: 0.001 }).cyl('steel', 0, y, 0.66, 0.0105, 0.035, { seg: 20, r2: 0.006 }).cyl('brass', 0, y, 0.514, 0.0452, 0.008, { seg: 28 });
+    b.part('mag', [0, y, 0.42]).cyl('dark', 0, y, 0.38, 0.0185, 0.07, { seg: 20 }); warhead(b, y, 0.45);
     return b.done({ muzzle: V(0, y, -0.68), sight: V(sx, sy, 0), eject: V(0, 0.085, 0.35), R: [0, -0.045, -0.006, 'R', 0, 0, -14], L: [0, 0.01, 0.222, 'M', -8, 0, 0], Lm: [0, 0.05, 0.5, 'U', 0, 0, 0], hip: [0.17, -0.22, -0.3], ads: 0.28, len: 1.1 });
   }
 };

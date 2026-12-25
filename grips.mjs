@@ -367,19 +367,19 @@ function work(id) {
       [pose, note] = grasp(dist, { y: mm(-8, -4, 0, 4, 8), z: mm(-12, -8, -4, 0, 4, 8, 12), ...c.how });
     G.pose = pose;
     said.push(`${id.padEnd(8)} ${note} | moved ${pose.slice(21).join()}`);
-    if (c.press) {
-      const [x, y, z, ...n] = c.press,
-        back = at.q.clone().invert(),
-        off = V(-pose[21], pose[22], pose[23]).divideScalar(1000),
-        spot = V(x, y, z).multiplyScalar(c.k).applyQuaternion(at.turn).sub(at.p).applyQuaternion(back).sub(off), // prettier-ignore
+    const back = at.q.clone().invert(),
+      off = V(-pose[21], pose[22], pose[23]).divideScalar(1000),
+      free = (x, y, z) => dist(x + pose[21] / 1000, y + pose[22] / 1000, z + pose[23] / 1000);
+    for (const [x, y, z, ...n] of c.press || []) {
+      const spot = V(x, y, z).multiplyScalar(c.k).applyQuaternion(at.turn).sub(at.p).applyQuaternion(back).sub(off), // prettier-ignore
         side = V(...n).applyQuaternion(at.turn).applyQuaternion(back); // prettier-ignore
       spot.x *= -1;
       side.x *= -1;
-      const free = (x, y, z) => dist(x + pose[21] / 1000, y + pose[22] / 1000, z + pose[23] / 1000),
-        down = press(pose, free, spot, side, 0),
+      // the next spot from the last one, so that the thumb does not turn over on its way
+      const down = press(pose, free, spot, side, 0, G.down?.at(-1)),
         above = press(pose, free, spot, side, 0.011, down.a);
-      G.down = down.a;
-      G.above = above.a;
+      (G.down ||= []).push(down.a);
+      (G.above ||= []).push(above.a);
       said.push(`${id.padEnd(8)} thumb misses its button by ${(down.far * 1000).toFixed(1)} mm`);
     }
     return [G, said];
@@ -428,7 +428,7 @@ else {
       console.log(said.join('\n'));
     });
   process.on('exit', () => {
-    const list = P => (Array.isArray(P) ? `[${P.join(', ')}]` : `{ ${Object.entries(P).map(([n, Q]) => `${n}: ${list(Q)}`).join(', ')} }`), // prettier-ignore
+    const list = P => (Array.isArray(P) ? `[${P.map(v => (Array.isArray(v) ? list(v) : v)).join(', ')}]` : `{ ${Object.entries(P).map(([n, Q]) => `${n}: ${list(Q)}`).join(', ')} }`), // prettier-ignore
       lines = all.filter(id => out[id]).map(id => `  ${id}: {\n${Object.entries(out[id]).map(([n, P]) => `    ${n}: ${list(P)}`).join(',\n')}\n  }`); // prettier-ignore
     fs.writeFileSync(
       'src/weapons/grips.js',

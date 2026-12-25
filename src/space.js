@@ -35,13 +35,19 @@ export class Space {
       roofBox: { value: new THREE.Vector4(0, 0, 1, 1) }
     };
   }
-  /** col: the collider of the map, bounds: half its size */
-  load(col, bounds) {
-    this.measure(col.geo, bounds);
-    this.cover(col, bounds);
+  /** the next map: what measure() and cover() have found out about it */
+  use({ sdf, lo, size, roof, box }) {
+    const { u } = this;
+    u.sdf.value?.dispose();
+    u.sdf.value = sdf;
+    u.sLo.value.copy(lo);
+    u.sSize.value.copy(size);
+    u.roof.value.dispose();
+    u.roof.value = roof;
+    u.roofBox.value.copy(box);
   }
   /** distance to the next triangle in every cell; only cells within reach of a triangle are touched */
-  measure(geo, bounds) {
+  static *measure(geo, bounds) {
     geo.computeBoundingBox();
     const B = geo.boundingBox,
       lo = V(-bounds.x - 4, Math.max(LOW, B.min.y - 0.6), -bounds.z - 4),
@@ -53,7 +59,7 @@ export class Space {
       L = [lo.x + CELL / 2, lo.y + CELL / 2, lo.z + CELL / 2],
       from = [0, 0, 0],
       to = [0, 0, 0];
-    for (let t = 0; t < P.length; t += 9) {
+    for (let t = 0, cells = 0; t < P.length; t += 9) {
       const ax = P[t],
         ay = P[t + 1],
         az = P[t + 2],
@@ -81,6 +87,8 @@ export class Space {
         if (from[k] > to[k]) out = true;
       }
       if (out) continue;
+      cells += (to[0] - from[0] + 1) * (to[1] - from[1] + 1) * (to[2] - from[2] + 1);
+      if (cells > 2e4) yield (cells = 0);
       const uu = ux * ux + uy * uy + uz * uz,
         vv = vx * vx + vy * vy + vz * vz,
         uv = ux * vx + uy * vy + uz * vz,
@@ -120,25 +128,24 @@ export class Space {
         }
     }
     const data = new Uint8Array(far.length);
-    for (let z = 0, i = 0; z < nz; z++)
+    for (let z = 0, i = 0; z < nz; z++) {
+      yield;
       for (let y = 0; y < ny; y++)
         for (let x = 0; x < nx; x++, i++) {
           // beyond its edges the volume goes on with the last cell, and out there everything is free
           const edge = !x || !y || !z || x === nx - 1 || y === ny - 1 || z === nz - 1;
           data[i] = edge ? 255 : (Math.sqrt(Math.max(0, far[i])) / REACH) * 255;
         }
+    }
     const tex = new THREE.Data3DTexture(data, nx, ny, nz);
     tex.format = THREE.RedFormat;
     tex.minFilter = tex.magFilter = THREE.LinearFilter;
     tex.unpackAlignment = 1;
     tex.needsUpdate = true;
-    this.u.sdf.value?.dispose();
-    this.u.sdf.value = tex;
-    this.u.sLo.value.copy(lo);
-    this.u.sSize.value.set(nx, ny, nz).multiplyScalar(CELL);
+    return { sdf: tex, lo, size: V(nx, ny, nz).multiplyScalar(CELL) };
   }
   /** height of the highest thing at every place: snow and leaves end there instead of falling through a roof */
-  cover(col, bounds) {
+  static *cover(col, bounds) {
     const X = bounds.x + 4,
       Z = bounds.z + 4,
       w = Math.ceil((2 * X) / TILE),
@@ -146,18 +153,18 @@ export class Space {
       data = new Uint16Array(w * h),
       o = V(),
       down = V(0, -1, 0);
-    for (let j = 0; j < h; j++)
+    for (let j = 0; j < h; j++) {
+      yield;
       for (let i = 0; i < w; i++) {
         const hit = col.ray(o.set((i + 0.5) * TILE - X, 40, (j + 0.5) * TILE - Z), down, 80);
         data[j * w + i] = THREE.DataUtils.toHalfFloat(hit ? hit.point.y : -40);
       }
+    }
     const tex = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType);
     tex.minFilter = tex.magFilter = THREE.LinearFilter;
     tex.unpackAlignment = 1;
     tex.needsUpdate = true;
-    this.u.roof.value.dispose();
-    this.u.roof.value = tex;
-    this.u.roofBox.value.set(-X, -Z, w * TILE, h * TILE);
+    return { roof: tex, box: new THREE.Vector4(-X, -Z, w * TILE, h * TILE) };
   }
   /** everything in the scene that stands on something says so with `userData.stands`, the size of its shadow */
   stand(scene, eye) {

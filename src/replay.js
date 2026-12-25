@@ -411,7 +411,7 @@ export class Replay {
     this.meshes = [];
     this.vmEvent = this.vm.onEvent;
     this.vmScreen = this.vm.onScreen;
-    this.vm.onScreen = (name, t) => paint(name, t, { plan: planOf(this.game.nav, this.world.map.bounds), me: this.eye.s });
+    this.vm.onScreen = (name, t, touch) => paint(name, t, { touch, plan: planOf(this.game.nav, this.world.map.bounds), me: this.eye.s });
     this.vm.onEvent = e => /^done:reload/.test(e) && (this.eye.full = 1); // a punch in the film hits nobody
     this.fx.mute = this.sound.mute = true;
     this.vm.kit = clip.who.get(clip.by);

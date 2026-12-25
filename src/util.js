@@ -23,6 +23,13 @@ export const smooth = t => {
 export const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
 /** how many times something happens this frame if it averages x, so effects look the same at any frame rate */
 export const times = x => Math.floor(x + Math.random());
+/** Work that stops for a moment between its parts is written as a generator, so that a menu can do a bit of it in every picture. This does all of it at once */
+export const finish = work => {
+  let r;
+  do r = work.next();
+  while (!r.done);
+  return r.value;
+};
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 export const angDiff = (a, b) => {
   let d = (b - a) % (Math.PI * 2);

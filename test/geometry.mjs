@@ -1,7 +1,8 @@
 // node test/geometry.mjs   finds broken normals, which turn into black or blinking pixels on some graphics cards,
-// walls one can see through, water that is none, gaps between glove and sleeve, and faces of a weapon that lie in the same plane, which flicker
+// walls one can see through, water that is none, gaps between glove and sleeve, and faces of a model that lie in the same plane, which flicker
 import * as THREE from 'three';
 import { MODELS } from '../src/weapons/models.js';
+import { PROPS, prop } from '../src/weapons/props.js';
 import { MAT } from '../src/weapons/materials.js';
 import { buildHand, WRIST } from '../src/weapons/hands.js';
 import { HAND, geos } from '../src/avatar/body.js';
@@ -24,14 +25,14 @@ const check = (name, g) => {
   }
   if (z) (bad++, console.log('FAIL', name, z, 'of', n.count));
 };
-const walk = (name, o) => o.traverse(m => m.isMesh && check(name + ' ' + (m.parent?.name || ''), m.geometry));
+const walk = (name, o) => o.traverse(m => m.isMesh && m.geometry.attributes.normal && check(name + ' ' + (m.parent?.name || ''), m.geometry));
 /** faces of different materials that look the same way, less than a tenth of a millimetre apart and on top of each other */
 const flicker = (id, group) => {
   const byWay = new Map(),
     found = new Map();
   group.updateMatrixWorld(true);
   group.traverse(o => {
-    if (!o.isMesh || o.userData.label) return;
+    if (!o.isMesh || o.userData.label || !o.geometry.attributes.normal) return; // flames have none
     const P = o.geometry.attributes.position,
       mat = Object.keys(MAT).find(k => MAT[k] === o.material) || 'glow';
     for (let i = 0; i < P.count; i += 3) {
@@ -56,8 +57,8 @@ const flicker = (id, group) => {
       }
   for (const [name, area] of found) if (area > 3e-7) (bad++, console.log('FAIL', name));
 };
-for (const id in MODELS) {
-  const { group } = MODELS[id]();
+for (const id of [...Object.keys(MODELS), ...PROPS]) {
+  const group = MODELS[id]?.().group ?? prop(id);
   walk(id, group);
   flicker(id, group);
 }

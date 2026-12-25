@@ -94,7 +94,7 @@ export class Local {
     this.dead = null;
     this.vm.onEvent = e => this.vmEvent(e);
     this.vm.onCase = c => this.fx.dropCase(c.case, c.m.position.clone().add(this.cam.position), c.v.clone().add(this.mv.vel), c.m.quaternion);
-    this.vm.onScreen = (name, t) => this.watch(name, t);
+    this.vm.onScreen = (name, t, touch) => this.watch(name, t, touch);
     this.seenT = -9; // the last picture from the drone
     this.killV = 0;
     this.quickT = 0;
@@ -329,7 +329,7 @@ export class Local {
     me.s.ads = this.ads > 0.5;
     me.s.weapon = this.id;
     if (this.shown !== this.vm.main) setAct(me.s, (this.shown = this.vm.main)?.name);
-    if (G.shines(me)) G.laser(this.cam.position, this.dir(), this.vm.thingWorld(this.cam, 'pointer', 0, 0.056, -0.085));
+    if (G.shines(me)) G.point(me, this.cam.position, this.dir(), this.vm.thingWorld(this.cam, 'pointer', 0, 0.056, -0.085));
     this.lockOn();
     // the launcher is thrown away once it is empty, in the hand or not
     const tube = this.inv[HEAVY];
@@ -460,9 +460,9 @@ export class Local {
     for (const k in this.kit) if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + charge / THROWS[this.kit[k]].cd);
     this.mel = Math.min(1, this.mel + charge / ABILITIES.melee.cd);
     this.meleeCd -= dt;
-    // it stays in the hand as long as the key is down, and so it does after the match
-    if (this.vm.waiting && charge && !(this.calling ? I.casting : I[HANDS.find(h => h[1] === this.vm.busy)?.[2]]))
-      this.vm.play(this.vm.main.c.next, this.vm.main.pace);
+    // a grenade stays in the hand as long as the key is down, and so it does after the match
+    if (this.calling?.u === 'strike') this.point(charge, I);
+    else if (this.vm.waiting && charge && !I[HANDS.find(h => h[1] === this.vm.busy)?.[2]]) this.vm.play(this.vm.main.c.next, this.vm.main.pace);
     if (I.useEdge) this.useT = this.t + GRASP;
     if (act) return;
     if (this.useT > this.t && charge && this.throwBack()) return;

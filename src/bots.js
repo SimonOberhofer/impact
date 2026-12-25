@@ -102,6 +102,8 @@ export class Bot {
       sight: false, // looks through it, see sights()
       sightT: 0,
       calm: Math.random(),
+      mind: false, // whether it feels like throwing or launching something, and until when, see keen()
+      mindTill: 0,
       hide: null, // where to and until when
       ducked: null, // the grenade it has already run from
       tried: null, // and the one it has thought about sending back
@@ -383,7 +385,10 @@ export class Bot {
       c = this.aimHead ? headOf(T.s) : chestOf(T.s),
       d = c.distanceTo(eye);
     this.seen += dt;
-    if (w.mode === 'launch') {
+    if (this.toss <= 0) this.spot = null;
+    if (this.spot)
+      c.copy(this.spot); // the laser pointer is out
+    else if (w.mode === 'launch') {
       c.copy(T.s.p).addScaledVector(T.s.v, d / w.speed);
       c.y += 0.4;
     }
@@ -489,6 +494,7 @@ export class Bot {
       return G.castStreak(p, u);
     }
     const at = this.placeFor(u, T);
+    this.spot = u === 'strike' ? at : null;
     this.throws(() => {
       if (u === 'ammo') {
         for (const w in this.ammo) this.ammo[w] = WEAPONS[w].mag;
@@ -500,6 +506,7 @@ export class Bot {
     }, u);
   }
   wants(u, T, d) {
+    if (this.G.airspace(this.p, u)) return false;
     if (u === 'uav' || u === 'jam') return !T; // nobody looks at a phone in a fight
     if (u === 'ammo') return this.res < 3 && (!T || d > 12);
     if (u === 'drive') return T && d < 26;
@@ -624,10 +631,11 @@ export class Bot {
       setAct(this.p.s, '');
       return;
     }
-    if (this.heavy > 0 && this.tgt && d > 6) w = HEAVY;
+    const may = id => !WEAPONS[id].shot || (!!this.tgt && this.keen()); // what flies is for the odd fight, not for every one
+    if (this.heavy > 0 && this.tgt && d > 6 && may(HEAVY)) w = HEAVY;
     else if (S && this.res > 0 && this.ammo[S] > 0) {
       const [from, to] = WEAPONS[S].botUse;
-      if (d > from && d < to) w = S;
+      if (d > from && d < to && may(S)) w = S;
     }
     if (w !== this.w && this.rel <= 0 && this.cd < 0.1) {
       this.w = w;
@@ -681,6 +689,7 @@ export class Bot {
       v.y += (BLAST[w.shot].gravity * d) / w.speed / 2; // aim above the target by the drop
       G.launch(this.p, w.shot, eye.clone().addScaledVector(dir, 0.6), v);
       this.cd = 2.4;
+      this.spent();
       if (w.slot === 2) this.heavy--;
       else {
         this.ammo[this.w]--;

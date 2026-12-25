@@ -204,6 +204,14 @@ export class Surfaces {
     this.cache.set(name, pair);
     return pair;
   }
+  /** Draws the textures a map will need. A yield of true asks for a break until the next picture: this is work for the graphics card. */
+  *ahead(T) {
+    for (const name of new Set(Object.keys(this.u).map(m => T.tex[m])))
+      if (!this.cache.has(name)) {
+        this.texture(name);
+        yield true;
+      }
+  }
   /** Switches every slot to a map's colours and textures and frees the ones no longer used. */
   apply(T) {
     const used = new Set();

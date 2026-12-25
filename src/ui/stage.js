@@ -2,14 +2,17 @@
 import * as THREE from 'three';
 import { V, clamp, damp, rnd, smooth } from '../util.js';
 import { Avatar } from '../avatar.js';
-import { findSpot, LINEUP } from '../spot.js';
-import { WEAPONS } from '../weapons/data.js';
+import { LINEUP } from '../spot.js';
+import { STREAKS, WEAPONS } from '../weapons/data.js';
+import { deviceOf } from '../weapons/clips.js';
+import { SCREENS, VIEW, paint, planOf } from '../weapons/screens.js';
 import { bare, weaponModel } from '../weapons/models.js';
 import { prop } from '../weapons/props.js';
 import { kitOf } from '../game/loadout.js';
 import { $, font } from './dom.js';
 const UP = V(0, 1, 0),
   STILL = V(),
+  GAP = 0.08, // between a streak and its device
   { places: PLACES, eyes: EYES } = LINEUP;
 
 export class Stage {
@@ -40,27 +43,69 @@ export class Stage {
   show(id) {
     if (this.gunId === id) return;
     this.gunId = id;
+    this.filmed = false;
     this.rack.remove(this.gun);
+    this.gun = new THREE.Group();
+    const device = STREAKS[id] && deviceOf(id),
+      things = [this.thing(id)];
+    if (device) {
+      // a streak and what it is called with, side by side at sizes that suit each other: a plane is not twenty phones wide here
+      things.push(this.thing(device));
+      const [a, b] = things.map(({ room: { w, h } }, i) => Math.min(...(i ? [0.55 / w, 0.72 / h] : [1.25 / w, 0.9 / h]))),
+        [A, B] = [things[0].room.w * a, things[1].room.w * b],
+        all = A + GAP + B;
+      things[0].scale.setScalar(a);
+      things[1].scale.setScalar(b);
+      things[0].position.x = (A - all) / 2;
+      things[1].position.x = (all - B) / 2;
+      this.room = { w: all, h: Math.max(things[0].room.h * a, things[1].room.h * b) };
+      this.screen = SCREENS[id] ? id : '';
+    } else {
+      this.room = things[0].room;
+      this.screen = '';
+    }
+    this.gun.add(...things);
+    this.rack.add(this.gun);
+    this.gunT = 0;
+    this.spin.yaw = this.spin.pitch = 0;
+  }
+  /** one model that turns around its middle. room: what it takes while it turns; side: the one it shows first */
+  thing(id) {
     const gun = WEAPONS[id] && weaponModel(id),
-      model = gun ? gun.group : prop(id);
+      model = gun ? gun.group : prop(id),
+      g = new THREE.Group();
     if (gun) bare(gun);
     const box = new THREE.Box3().setFromObject(model),
       size = box.getSize(V());
     model.position.sub(box.getCenter(V()));
-    this.gun = new THREE.Group();
-    this.gun.add(model);
-    // how much room it takes while it turns, and the side it shows first: weapons theirs, everything else its corner
-    this.room = gun ? { w: size.z, h: size.y } : { w: Math.hypot(size.x, size.z), h: size.y + Math.min(size.x, size.z) * 0.35 };
-    this.side = gun ? 1.35 : 0.65;
-    this.rack.add(this.gun);
-    this.gunT = 0;
-    this.spin.yaw = this.spin.pitch = 0;
+    g.add(model);
+    const flat = size.z < size.x * 0.4 && size.z < size.y * 0.4; // a phone shows its screen, everything else its corner
+    g.room = gun ? { w: size.z, h: size.y } : { w: Math.hypot(size.x, size.z), h: size.y + Math.min(size.x, size.z) * 0.35 };
+    g.side = gun ? 1.35 : flat ? -0.3 : 0.65;
+    return g;
+  }
+  /** what runs on the screen of a device: the call goes out again and again, on the map you are on */
+  watch() {
+    const { game: G, world } = this,
+      t = (this.gunT % 5) - 0.8;
+    if (this.screen === 'drone' && !this.filmed) {
+      // the drone looks over the map from where its picture is taken, one shot is enough
+      const [eye, to] = world.def.view.map(p => V(...p)),
+        d = to.clone().sub(eye).normalize();
+      this.R.inset(VIEW, eye, Math.atan2(-d.x, -d.z), Math.asin(d.y));
+      this.filmed = true;
+    }
+    paint(this.screen, t, { plan: G.nav && planOf(G.nav, world.map.bounds) });
   }
   /** up close in front of a dark wall, or on the rack beside the cards */
   near(on) {
     this.close = on;
     this.zoom = 1;
     this.spin.yaw = this.spin.pitch = 0;
+  }
+  /** where the soldiers stand on this map */
+  get spot() {
+    return this.game.nav.spots.lineup;
   }
   clear() {
     for (const a of this.soldiers.values()) a.dispose();
@@ -104,10 +149,6 @@ export class Stage {
   /** camera and soldiers while no match is running */
   scene(dt, screen, overlay) {
     this.t += dt;
-    if (this.mapId !== this.world.def.id) {
-      this.mapId = this.world.def.id;
-      this.spot = findSpot(this.world, this.game.nav, { places: PLACES, far: EYES.lobby, near: EYES.home });
-    }
     if (!this.spot) return;
     const { feet, f, r } = this.spot,
       cam = this.cam,
@@ -222,11 +263,13 @@ export class Stage {
     const k = smooth(this.gunT / 0.3);
     gun.position.set(this.at.x, this.at.y + (1 - k) * 0.1, -far);
     gun.scale.setScalar(this.at.s * (0.86 + 0.14 * k));
-    gun.rotation.set(
-      0.1 + this.spin.pitch + Math.sin(this.gunT * 0.6) * 0.04,
-      this.side - (1 - k) * 0.8 + this.spin.yaw + Math.sin(this.gunT * 0.35) * 0.35,
-      0
-    );
+    for (const g of gun.children)
+      g.rotation.set(
+        0.1 + this.spin.pitch + Math.sin(this.gunT * 0.6) * 0.04,
+        g.side - (1 - k) * 0.8 + this.spin.yaw + Math.sin(this.gunT * 0.35) * 0.35,
+        0
+      );
+    if (this.screen) this.watch();
     this.wall.visible = this.at.wall > 0.01;
     this.wall.material.opacity = this.at.wall;
     this.wall.scale.set(8 * Math.max(1, W / H), 8, 1);

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { bare, weaponModel } from './weapons/models.js';
 import { POSES, anchors, wristAt } from './weapons/hands.js';
-import { carry, putIn } from './weapons/carry.js';
+import { carry, putIn, thumbOn } from './weapons/carry.js';
 import { BONES as SKELETON, bend, few, mirror } from './weapons/handshape.js';
 import { BLADE_CLIPS, HEAVY, WEAPONS } from './weapons/data.js';
 import { prop } from './weapons/props.js';
@@ -800,7 +800,7 @@ export class Avatar {
         const it = A.arm.held && carry(A.arm.held);
         if (free > 0.5) P = POSES.fist;
         if (A.arm.k > 0.3) P = it?.pose || (A.arm.fist ? POSES.fist : POSES.open);
-        if (it?.above && P === it.pose) ((P = [...P]), it.above.forEach((v, i) => (P[16 + i] = lerp(v, it.down[i], A.arm.tap))));
+        if (it?.above && P === it.pose) ((P = [...P]), P.splice(16, 5, ...thumbOn(it, A.arm.tap, A.arm.spot)));
       }
       this.bend(n, P, hand, k);
     }

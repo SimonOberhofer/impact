@@ -423,6 +423,7 @@ async function boot() {
   /** alone against bots a menu stops the match. With others in the room it goes on, and so it does behind the loadout key */
   const paused = () => inMatch() && net.alone && menu.screen !== null && !(menu.screen === 'loadout' && menu.loadout.quick);
   const step = (dt, vis) => {
+    game.work(vis ? Math.max(4, 500 / (pace.rate || 60)) : 50); // half of the time between two pictures
     let I = input.poll();
     if (I.chat && !chatOpen && inMatch() && !menu.screen && !net.alone) openChat();
     if (I.loadout && menu.screen === null && !chatOpen && game.phase === 'play') quickLoadout();
@@ -482,7 +483,7 @@ async function boot() {
     menu.frame(dt);
     sound.setScene(play ? world.def.sounds || world.id : null);
     sound.setEnding(play ? game.winners.on || game.replay.backing : 0, !game.winners.on);
-    R.render(dt);
+    if (!menu.covered) R.render(dt);
     hud.txt('fps', S.showFps ? `${pace.fps} FPS` : '');
     watch(dt, play);
   };

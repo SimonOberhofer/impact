@@ -1,7 +1,7 @@
 // The map as you see and touch it: geometry, light, banners and launch pads.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildMap, MATS, LIGHTS, themeOf } from './mapkit.js';
+import { mapParts, MATS, LIGHTS, themeOf } from './mapkit.js';
 import { MAPS, LIGHT, mapOf } from './maps/index.js';
 import { Surfaces, NOISE } from './surfaces.js';
 import { Space } from './space.js';
@@ -10,8 +10,10 @@ import { Drift } from './drift.js';
 import { Backdrop } from './backdrop.js';
 import { Shade } from './shade.js';
 import { Collider } from './physics.js';
-import { V } from './util.js';
-import { MATERIALS, surfaceOf } from './theme.js';
+import { V, finish } from './util.js';
+import { padMesh } from './weapons/gadgets.js';
+import { glowMat } from './weapons/materials.js';
+import { MATERIALS, isClear, surfaceOf } from './theme.js';
 const DOWN = V(0, -1, 0),
   /** the light of every map: strength of the sun; what the shade gets of the baked light is in surfaces.js */
   SUN = 0.92;
@@ -91,24 +93,43 @@ export class World {
     scene.userData.prepare = R => this.prepare(R);
     this.load(mapId);
   }
-  /** Swaps geometry, light and sky in place; the collider object stays the same so nobody holds a stale one. */
+  /** another map, all of it at once */
   load(id) {
     const def = mapOf(id) || MAPS[0];
     if (this.id === def.id) return false;
-    this.id = def.id;
-    this.def = def;
-    const T = (this.theme = themeOf(def)),
-      scene = this.scene,
-      map = (this.map = buildMap(def));
-    this.col.set(map.collide, map);
-    this.space.load(this.col, map.bounds);
-    this.sun.set(...T.sun).normalize();
+    this.enter(finish(this.parts(def)));
+    return true;
+  }
+  /** Works out everything about a map bit by bit. Nothing changes before enter() gets the result, so the map before it can be looked at meanwhile. */
+  *parts(def) {
+    const theme = themeOf(def),
+      sun = V(...theme.sun).normalize(),
+      map = yield* mapParts(def);
+    yield;
+    const col = new Collider(map.collide, map),
+      next = { def, theme, sun, map, col, sunAt: p => (col.ray(p, sun, 90) ? 0 : 1) };
+    next.space = { ...(yield* Space.measure(col.geo, map.bounds)), ...(yield* Space.cover(col, map.bounds)) };
+    next.group = new THREE.Group();
+    yield* this.build(next);
+    next.group.add(this.outline(next));
+    yield;
+    next.flora = yield* Flora.parts(next);
+    yield* this.surf.ahead(theme);
+    return next;
+  }
+  /** Swaps geometry, light and sky in place; the collider object stays the same so nobody holds a stale one. */
+  enter({ def, theme: T, sun, map, col, space, group, flora }) {
+    const { scene } = this;
+    Object.assign(this, { id: def.id, def, theme: T, map, flora });
+    this.col.take(col);
+    this.space.use(space);
+    this.sun.copy(sun);
     if (this.group) {
       scene.remove(this.group);
       this.group.traverse(o => o.geometry?.dispose());
     }
-    this.group = new THREE.Group();
-    scene.add(this.group);
+    this.group = group;
+    scene.add(group);
     this.backdrop.apply(T);
     this.banU.value.setRGB(...T.bannerCol);
     this.surf.apply(T);
@@ -121,14 +142,11 @@ export class World {
     scene.fog.color.setRGB(...T.fog.col);
     scene.fog.density = T.fog.density;
     this.shine(T.sunCol, map.bounds);
-    this.build(map);
-    this.outline(map.visual);
-    this.flora = new Flora(this, map);
+    flora.root(this);
     this.drift.load(T.drift);
     this.banners(map.banners);
     this.pads();
-    this.shade.set(this.group);
-    return true;
+    this.shade.set(group);
   }
   /** sunlight, with a shadow area that just covers the map */
   shine(S, bounds) {
@@ -151,36 +169,38 @@ export class World {
     c.updateProjectionMatrix();
   }
   /** one mesh per material, with texture coordinates and the baked light */
-  build({ visual, lying }) {
-    const bytes = lightBytes(LIGHT[this.id]);
+  *build({ def, theme, group, map: { visual, lying } }) {
+    const bytes = lightBytes(LIGHT[def.id]);
     let off = 0,
       total = 0;
     for (const m of MATS) total += visual[m]?.attributes.position.count || 0;
     const baked = total * 3 === bytes.length;
-    if (!baked) console.warn('Light bake missing or out of date, run: node bake.mjs ' + this.id);
+    if (!baked) console.warn('Light bake missing or out of date, run: node bake.mjs ' + def.id);
+    yield;
     for (const m of MATS) {
       const g = visual[m];
       if (!g) continue;
       const n = g.attributes.position.count;
-      g.setAttribute('uv', new THREE.BufferAttribute(boxUv(g, MATERIALS[this.theme.tex[m]]?.grain && lying.filter(q => q[0] === m)), 2));
+      g.setAttribute('uv', new THREE.BufferAttribute(boxUv(g, MATERIALS[theme.tex[m]]?.grain && lying.filter(q => q[0] === m)), 2));
       g.setAttribute('gi', new THREE.BufferAttribute(baked ? bytes.subarray(off * 3, (off + n) * 3) : new Uint8Array(n * 3).fill(120), 3, true));
       off += n;
       const mesh = new THREE.Mesh(g, this.mats[m]);
       mesh.receiveShadow = !LIGHTS[m];
-      mesh.castShadow = !LIGHTS[m] && m !== 'rock' && !this.mats[m].transparent;
+      mesh.castShadow = !LIGHTS[m] && m !== 'rock' && !isClear(theme, m);
       // front faces cast it too: with back faces alone a thin line of sun runs along the ceiling of every room
       mesh.material.shadowSide = THREE.DoubleSide;
       mesh.matrixAutoUpdate = false;
-      this.group.add(mesh);
+      group.add(mesh);
+      yield;
     }
   }
   /**
    * Everything solid once more, in a single piece and without colours, drawn first: afterwards each pixel is only worked out for the wall one sees
    * and not for the ones behind it. It lies a hair further back, so that it never hides the surface it belongs to.
    */
-  outline(visual) {
+  outline({ theme, map: { visual } }) {
     const g = mergeGeometries(
-      MATS.filter(m => visual[m] && !this.mats[m].transparent).map(m =>
+      MATS.filter(m => visual[m] && !isClear(theme, m)).map(m =>
         new THREE.BufferGeometry().setAttribute('position', visual[m].attributes.position).setIndex(visual[m].index)
       )
     );
@@ -188,7 +208,7 @@ export class World {
     const mesh = new THREE.Mesh(g, this.blank);
     mesh.renderOrder = -10;
     mesh.matrixAutoUpdate = false;
-    this.group.add(mesh);
+    return mesh;
   }
   banners(spots) {
     if (!spots.length) return;
@@ -241,37 +261,35 @@ export class World {
       };
     for (const p of this.map.pads) {
       const g = new THREE.Group(),
-        base = new THREE.Mesh(P.base, P.metal),
+        base = P.base.clone(),
         beam = new THREE.Mesh(P.beam, P.light),
         arrow = new THREE.Group();
       g.position.copy(p.a);
-      base.position.y = 0.07;
-      base.receiveShadow = true;
+      base.traverse(o => o.isMesh && ([o.castShadow, o.receiveShadow] = [false, true]));
       beam.position.y = 1;
       arrow.add(flat(new THREE.Mesh(P.arrow, P.white)));
       arrow.rotation.y = Math.atan2(p.a.x - p.b.x, p.a.z - p.b.z);
-      g.add(base, flat(new THREE.Mesh(P.ring, P.white)), beam, arrow);
+      g.add(base, beam, arrow);
       this.group.add(g);
     }
   }
   buildPad() {
-    const arrow = new THREE.Shape(
-      [
-        [-0.28, -0.12],
-        [0, 0.28],
-        [0.28, -0.12],
-        [0.14, -0.12],
-        [0, 0.08],
-        [-0.14, -0.12]
-      ].map(q => new THREE.Vector2(...q))
-    );
+    const white = glowMat(1.9, 2.1, 2.4),
+      arrow = new THREE.Shape(
+        [
+          [-0.28, -0.12],
+          [0, 0.28],
+          [0.28, -0.12],
+          [0.14, -0.12],
+          [0, 0.08],
+          [-0.14, -0.12]
+        ].map(q => new THREE.Vector2(...q))
+      );
     return {
-      base: new THREE.CylinderGeometry(1.05, 1.2, 0.14, 40),
-      ring: new THREE.TorusGeometry(0.72, 0.035, 6, 40),
+      base: padMesh(white),
       beam: new THREE.CylinderGeometry(0.85, 0.72, 1.7, 40, 1, true),
       arrow: new THREE.ShapeGeometry(arrow),
-      metal: new THREE.MeshStandardMaterial({ color: 0x24262b, metalness: 0.7, roughness: 0.4 }),
-      white: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 2.1, 2.4) }),
+      white,
       light: new THREE.ShaderMaterial({
         uniforms: { time: this.time },
         transparent: true,

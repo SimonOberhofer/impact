@@ -2,6 +2,7 @@
 // finished map when it is loaded, take light and colour from where they are rooted, and nothing in the game knows about them.
 import * as THREE from 'three';
 import { MATERIALS, MATS } from './theme.js';
+import { Collider } from './physics.js';
 import { V, rng } from './util.js';
 
 /** plants per square metre, share of them by graphics quality, and the reach of one beyond its root */
@@ -17,7 +18,16 @@ const SORTS = {
   PLOT = 11,
   /** how quickly plants get fewer with the distance; `grown` in surfaces.js makes up for it */
   THIN = 0.2,
-  DOWN = V(0, -1, 0);
+  DOWN = V(0, -1, 0),
+  /** how far grass keeps away from the edge of a path, metres: its blades lean over */
+  EDGE = 0.07,
+  AROUND = [
+    [0, 0],
+    [EDGE, 0],
+    [-EDGE, 0],
+    [0, EDGE],
+    [0, -EDGE]
+  ];
 
 /** one tuft: five blades that lean outwards, a triangle each */
 function tuft() {
@@ -70,16 +80,45 @@ function leaf() {
 }
 const SHAPES = { blades: tuft, leaves: sprig, fallen: leaf };
 
+/** the upper sides of everything drawn on which nothing grows. Paths and the like are not solid, so the collider of the map does not know them */
+function lids({ theme, map }) {
+  const pos = [];
+  for (const slot of MATS) {
+    const g = map.visual[slot];
+    if (!g || slot === 'water' || MATERIALS[theme.tex[slot]]?.grows) continue;
+    const { position: P, normal: N } = g.attributes,
+      I = g.index.array;
+    for (let t = 0; t < I.length; t += 3)
+      if (N.getY(I[t]) + N.getY(I[t + 1]) + N.getY(I[t + 2]) > 0.9)
+        for (let k = t; k < t + 3; k++) pos.push(P.getX(I[k]), P.getY(I[k]), P.getZ(I[k]));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return pos.length ? new Collider(g) : null;
+}
+
 export class Flora {
-  constructor(world, map) {
+  constructor() {
     this.plots = [];
+  }
+  /** bit by bit; world: { theme, map, col } */
+  static *parts(world) {
+    const flora = new Flora();
     for (const slot of MATS) {
       const grows = MATERIALS[world.theme.tex[slot]]?.grows;
-      if (grows && map.visual[slot]) this.sow(world, map, slot, grows);
+      if (grows && world.map.visual[slot]) yield* flora.sow(world, world.map, slot, grows);
+    }
+    return flora;
+  }
+  /** puts all of it into the scene */
+  root({ surf, group }) {
+    for (const { mesh, slot, sort } of this.plots) {
+      mesh.material = surf.plant(slot, sort);
+      group.add(mesh);
     }
   }
   /** plants all over the surface of one material */
-  sow(world, { visual, pads }, slot, grows) {
+  *sow(world, { visual, pads }, slot, grows) {
     const { col, theme } = world,
       { horizon, mid } = theme.sky,
       // about what the bake gives a floor under a tree, in the way it is stored
@@ -94,9 +133,11 @@ export class Flora {
       plants = [],
       fallen = [],
       [a, b, c] = [V(), V(), V()],
-      [p, n, u, v] = [V(), V(), V(), V()];
+      [p, n, u, v] = [V(), V(), V(), V()],
+      over = grows === 'blades' && lids(world);
     let left = 0; // small triangles save up until there is enough for a plant
     for (let t = 0; t < I.length; t += 3) {
+      if (!(t % 96)) yield;
       const [i, j, k] = [I[t], I[t + 1], I[t + 2]];
       if ((N.getY(i) + N.getY(j) + N.getY(k)) / 3 < least) continue;
       a.fromBufferAttribute(P, i);
@@ -115,6 +156,7 @@ export class Flora {
           grows === 'blades' &&
           (col.depth(p) > 0 ||
             col.ray(u.copy(p).setY(p.y + 0.6), DOWN, 0.588) ||
+            (over && AROUND.some(([x, z]) => over.ray(u.set(p.x + x, p.y + 0.25, p.z + z), DOWN, 0.247))) ||
             pads.some(q => Math.hypot(q.a.x - p.x, q.a.z - p.z) < 1.35 && Math.abs(q.a.y - p.y) < 1))
         )
           continue;
@@ -127,16 +169,14 @@ export class Flora {
         fallen.push({ p: hit.point.toArray(), n: hit.normal.toArray(), luck: [r(), r(), r(), r()], light: shade, order: r() });
       }
     }
-    this.plant(world, slot, grows, plants);
-    this.plant(world, slot, 'fallen', fallen);
+    yield* this.plant(slot, grows, plants);
+    yield* this.plant(slot, 'fallen', fallen);
   }
-  /** puts them into the scene, sorted into plots */
-  plant({ surf, group }, slot, sort, list) {
+  /** sorts them into plots, a mesh each */
+  *plant(slot, sort, list) {
     const plots = new Map(),
       [pos, uv, idx] = SHAPES[sort](),
-      { size, far } = SORTS[sort],
-      mat = surf.plant(slot, sort),
-      pack = (Type, k, n, scale) => new THREE.InstancedBufferAttribute(new Type(k.flat().map(x => (scale ? Math.round(x * scale) : x))), n, !!scale);
+      { size, far } = SORTS[sort];
     for (const q of list) {
       const id = `${Math.floor(q.p[0] / PLOT)},${Math.floor(q.p[2] / PLOT)}`;
       if (!plots.has(id)) plots.set(id, []);
@@ -145,22 +185,29 @@ export class Flora {
     for (const some of plots.values()) {
       some.sort((q, w) => q.order - w.order); // mixed, so that any share of them is spread evenly
       const G = new THREE.InstancedBufferGeometry(),
-        all = k => some.map(q => q[k]);
+        box = new THREE.Box3(),
+        pack = (Type, k, n, scale) => {
+          const a = new Type(some.length * n);
+          some.forEach((q, i) => {
+            for (let j = 0; j < n; j++) a[i * n + j] = scale ? Math.round(q[k][j] * scale) : q[k][j];
+          });
+          return new THREE.InstancedBufferAttribute(a, n, !!scale);
+        };
       G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       G.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
       G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       if (idx) G.setIndex(idx);
-      G.setAttribute('root', pack(Float32Array, all('p'), 3));
-      G.setAttribute('up', pack(Int8Array, all('n'), 3, 127));
-      G.setAttribute('luck', pack(Uint8Array, all('luck'), 4, 255));
-      G.setAttribute('gi', pack(Uint8Array, all('light'), 3, 255));
-      G.boundingSphere = new THREE.Box3().setFromArray(all('p').flat()).expandByScalar(size).getBoundingSphere(new THREE.Sphere());
-      const mesh = new THREE.Mesh(G, mat);
+      G.setAttribute('root', pack(Float32Array, 'p', 3));
+      G.setAttribute('up', pack(Int8Array, 'n', 3, 127));
+      G.setAttribute('luck', pack(Uint8Array, 'luck', 4, 255));
+      G.setAttribute('gi', pack(Uint8Array, 'light', 3, 255));
+      G.boundingSphere = box.setFromBufferAttribute(G.attributes.root).expandByScalar(size).getBoundingSphere(new THREE.Sphere());
+      const mesh = new THREE.Mesh(G);
       mesh.renderOrder = -5; // before the ground and the crowns, much of which they hide
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
-      group.add(mesh);
-      this.plots.push({ mesh, m: some.length, far });
+      this.plots.push({ mesh, slot, sort, m: some.length, far });
+      yield;
     }
   }
   /** only plots close enough to see, and fewer plants far away, where the shader makes them larger, and on slower machines */

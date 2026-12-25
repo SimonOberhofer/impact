@@ -48,7 +48,8 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 
 **Eine neue Granate bauen**
 
-- Eine Zeile in `THROWS`, eine in `BLAST` und, wenn etwas liegen bleibt, eine in `AREAS` (`src/weapons/data.js`), dazu das Modell in `src/weapons/throwables.js`, ein Symbol in `src/ui/icons.js`, Aussehen und Ton in `BOOMS` (`src/weapons/feel.js`). Bots werfen sie dann von selbst (`src/botarm.js`).
+- Eine Zeile in `THROWS`, eine in `BLAST` und, wenn etwas liegen bleibt, eine in `AREAS` (`src/weapons/data.js`), dazu das Modell in `src/weapons/throwables.js`, ein Symbol in `src/ui/icons.js`, Aussehen und Ton in `BOOMS` (`src/weapons/feel.js`). Bots werfen sie dann von selbst (`src/botarm.js`). Wie oft sie überhaupt an etwas denken, das fliegt, egal ob geworfen oder abgefeuert, steht dort als `KEEN`, wie weit sie danebenliegen als `MISS`. Beides gilt auch für jede neue Waffe mit `shot`.
+- **Abprallen:** Was `bounce` hat, prallt auch von Spielern ab und geht erst nach `fuse` hoch.
 - **Sehen:** Ob jemand einen anderen sieht, sagt nur noch `inSight(a, b)` (`src/game/areas.js`), Rauch zählt dort mit. Nicht `col.los` nehmen, außer es geht wirklich nur um Wände.
 - **Awards:** ein neuer Titel ist eine Zeile in `AWARDS` (`src/game/awards.js`), gezählt wird in `COUNT` darunter.
 
@@ -56,6 +57,7 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 
 - **Einmal beschreiben:** Eine Zeile in `CARRY` (`src/weapons/carry.js`): wo die Faust zugreift, wohin der Daumen zeigt, auf welcher Seite die Handfläche liegt, bei Bedarf der Knopf für den Daumen. Dann `node grips.mjs <Name>`, das legt Handfläche und Finger an das Modell. `node test/carry.mjs` prüft es, `node test/carry.mjs bild.jpg <Name>` zeigt es von allen Seiten. Nach einer Änderung am Modell genügt der Lauf von `grips.mjs`.
 - **Clips sagen nur, was das Ding tut:** `cam` in `COMMON` bewegt den Gegenstand, nicht die Hand. Lauter Nullen heißt aufrecht und den Augen zugewandt. Hand, Handgelenk und Ellbogen folgen von selbst.
+- **Tippen:** `press` in `CARRY` ist eine Liste von Stellen, `tap` im Clip sagt, wann der Daumen auf welcher ist: `[Zeit, gedrückt, Stelle]`. Der Bildschirm (`src/weapons/screens.js`) zeichnet seine Tasten genau dort und bekommt mit `touch`, wie oft schon getippt wurde. Die letzte Berührung ist der Ruf, `on` und `release` gehören auf dieselbe Zeit.
 - **Gelenke:** `JOINTS` in `src/rig.js` sagt, wie weit Handgelenk, Unterarm, Ellbogen, Schulter, Hals und Rücken gehen. Das gilt für die eigene Sicht und für die Figur von außen, auch bei Bots und in der Killcam. Eine Waffe an der Hüfte gibt nach, wenn das Handgelenk nicht weiter kann, beim Zielen nicht.
 - **Figur von außen:** Sie nimmt denselben Clip wie die eigene Sicht. Eine Zeile in `ARM` (`src/avatar/action.js`) braucht nur, was den ganzen Körper bewegt, wie Werfen und Schlagen.
 - **Tests:** `test/hands.mjs` meldet Clips, die kein Arm kann, `test/avatar.mjs` jedes Gelenk der Figur, das zu weit geht.
@@ -71,6 +73,7 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 
 - **Spawns in Zones:** Neben einem Punkt startet niemand mehr, die Regel steht als `ZONE` in `src/game/spawns.js`. Der eigene Punkt zählt weniger. Ein Modus mit wandernder Zone bekommt das von selbst, wenn seine Punkte in `zones` stehen.
 - **Zufall:** `room: 8` in `MODES.zones` heißt, dass der Zufall Zones nur auf Maps für acht Spieler zieht. Von Hand geht jede Map.
+- **Map laden:** `World.parts()`, `Nav.parts()` und `spots()` rechnen eine Map in kleinen Stücken aus (Generatoren mit `yield`), erst `enter()` tauscht sie aus. In Menüs macht `game.work()` pro Bild ein Stück, `setMap(id, true)`. Ein Match lädt weiter am Stück. Neue Rechenarbeit beim Laden braucht also auch ein `yield`.
 - **Minimap:** `src/ui/radar.js` zeichnet den Grundriss des Stockwerks, auf dem man steht, in kleinen Stücken während der ersten Sekunden.
 
 **Eine neue Map bauen**
@@ -82,6 +85,7 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 - **Tiefer als der Boden:** Eine Grube braucht `low` in der Map, sonst finden Bots nicht hinein (Foundry).
 - **Ton:** `sounds: 'suburb'` leiht den Hintergrund einer anderen Map. Liegt der eigene in `sound/<map>.mp3`, fällt die Zeile weg.
 - **Menü und Podium:** Den Platz der Figuren sucht `src/spot.js` selbst, `podium` legt den fürs Podium fest (Highvale). `test/spot.mjs` prüft, dass dort nichts vor der Kamera hängt.
+- **Gras:** Unter allem, was sichtbar auf der Wiese liegt, wächst von selbst nichts (`lids` in `src/flora.js`), auch wenn es nicht fest ist wie ein Weg. Das prüft `test/grass.mjs`.
 - **Rinde und Stroh:** `bark` läuft bei liegenden Stämmen von selbst längs (`grain` in `MATERIALS`), für Ballen und Säcke gibt es `straw`.
 - **Licht zuletzt berechnen:** `node bake.mjs <map> 160`, dauert knapp zwei Minuten.
 - **Leistung:** Nur in Software gemessen, ohne echte Grafikkarte. Ein Bild dauert auf Mill 828 ms, auf Overgrowth 778, auf Citadel 632 und auf Northwatch 617, das sind 20 bis 27 % weniger als vor dem Durchgang. Der größte Rest auf Mill sind Flächen und Pflanzen. Auf echten Rechnern noch zu prüfen.
@@ -133,7 +137,7 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 ### Balancing
 
 - [ ] **Balancing**, wichtig. Simon meldet sich dafür selbst, vorher nichts ändern. Insgesamt ist es schon recht gut.
-  - [ ] Bots auf Normal töten manchmal mit einem Schuss. Noch zu prüfen: womit, zum Beispiel AWM, Granaten, M79 oder RPG. Passt zum Punkt „Weniger Explosionen“ aus der Spielkritik.
+  - [ ] Bots auf Normal töten manchmal mit einem Schuss. Noch zu prüfen: womit, zum Beispiel AWM, Granaten, M79 oder RPG. Bots werfen und schießen seit dem 25.12. viel seltener mit Explosivem, der Schaden ist gleich geblieben.
     - Nur aus `src/weapons/data.js` gelesen, nicht im Spiel geprüft: Bei 100 Leben und 100 Schild reicht ein Treffer mit AWM in den Kopf (300), RPG (290), Fusion Rifle mit allen sieben Bolzen (252), Messerstich in den Rücken (250), M79-Volltreffer (80 + 130) oder naher Splittergranate (205).
 
 ### Code und Engine
@@ -192,6 +196,7 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 ### Grafik, nächste Schritte
 
 - **Auf echten Rechnern prüfen:** Bildrate auf Overgrowth, Citadel, Northwatch, Highvale und Library bei Simon und seinen Freunden (Zähler in den Settings). Ist eine Map zu langsam, zuerst weniger Blätter.
+- **Gemessen auf Simons Rechner (RTX 3090, 2560 × 1440, High, 25.12.2026):** Ein Bild der leeren Map dauert 1,0 bis 1,4 ms, dünne Zierteile kosten nichts Messbares, alle Pflanzen zusammen höchstens 13 % (Mill). Simon will alle Details behalten. Falls es bei Freunden hakt: halb so viele Pflanzen auf Medium und Low, das bringt grob ein Zehntel.
 - **Noch offen:** lokale Spiegelungen auf Metall und Wasser, sie spiegeln bisher nur den Himmel.
 - **Bewusst nicht:** Raytracing, Bewegungsunschärfe, starke Tiefenunschärfe und TAA, weil es Gegner beim Bewegen unscharf macht. SSAO auch nicht, die Kontaktschatten aus `src/space.js` sehen ähnlich aus und kosten weniger.
 
@@ -199,7 +204,6 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 
 Das Wichtigste zuerst.
 
-- **Weniger Explosionen:** In Bot-Spielen kam etwa jeder dritte Kill von Granaten, M79 oder RPG.
 - **Handy:** Das Menü überlappt, und es gibt keine Touch-Steuerung.
 - **Grund für „noch ein Match“:** Es fehlt einer, persönliche Rekorde könnten helfen.
 
@@ -222,14 +226,25 @@ Das Wichtigste zuerst.
 
 ## Erledigt
 
+- [x] Streaks nach Simons Test (25.12.2026)
+  - [x] Airstrike: Die Streak-Taste holt nur den Laserpointer heraus, er bleibt oben und man schaut frei herum. Die Schusstaste legt das Ziel fest, der Laserpunkt zieht einen Kreis so breit wie der Einschlag, dann geht der Ruf raus. Streak-Taste oder Waffenwechsel steckt ihn wieder weg.
+  - [x] Loadout: Jede Streak steht neben dem Gerät, mit dem man sie ruft, mit laufendem Bildschirm
+  - [x] Pro Seite höchstens ein UAV und ein Counter-UAV gleichzeitig, sonst kommt „Airspace occupied“ und die Streak bleibt. Eine neue Streak bekommt die Regel mit `air` in `STREAKS`.
+  - [x] Im Loadout hängt keine Patronenhülse mehr vor dem Modell, wenn man ein Match mitten im Schießen verlässt
 - [x] Sticky Bomb neu (25.12.2026): die Splittergranate, dick mit Klebepaste beschmiert, mit eigenem Symbol. An einem Gegner klebt sie jetzt sichtbar außen und dreht sich mit, vorher steckte sie unsichtbar im Körper.
+- [x] Bots und Explosivwaffen (25.12.2026)
+  - [x] Bots denken nur noch in einem Teil der Kämpfe an Granaten, M79 oder RPG und dann höchstens einmal, danach zählt wieder die Waffe. Eine Regel für alles, was fliegt, auch für neue Waffen.
+  - [x] Sie zielen damit ungenauer, der Schaden ist gleich geblieben
+  - [x] In Bot-Matches auf Normal kommen noch 5 statt 15 % der Kills davon. Es fliegen halb so viele Granaten, und M79 und RPG schießen etwa fünfmal seltener.
+  - [x] Splitter-, Blend- und Rauchgranaten explodieren nicht mehr beim direkten Treffer, sondern prallen ab und zünden kurz danach, für alle gleich
+  - [x] Fehler behoben: Eine Explosion im Wasser hielt das Match an
 - [x] 16 offene Sounds aus freien Aufnahmen (25.12.2026)
   - [x] Rüstung fällt zu Boden, Schrothülse, Trümmer nach Explosionen, brennende Rauchfackel
   - [x] UAV-Handy, Störsender, Zeitlupe beim letzten Kill, Awards am Podium
   - [x] Pings auf Orte und Gegner, Marken in Tag Rush, Infizierte und Colossus, Sticky Bomb
   - [x] Bombe: eigenes Piepen, Legen und Entschärfen hört man auch bei anderen
 - [x] Molotow und alle Flammen neu (25.12.2026)
-  - [x] Molotow als schlichte Flasche aus klarem Glas mit Benzin und einem Lappen, der in der Hand und im Flug brennt
+  - [x] Molotow als schlichte grüne Flasche mit langem Hals, aus der ein brennender Lappen hängt
   - [x] Beim Aufprall spritzen Benzin und Scherben, das Feuer läuft von der Mitte nach außen, flackert, wirft Licht und hinterlässt Ruß und Glut
   - [x] Wer im Feuer steht, brennt sichtbar und noch einen Moment weiter (nur Aussehen, der Schaden ist gleich)
   - [x] Explosionen, Raketen und die Signalfackel haben dasselbe neue Feuer, Feuerbälle werden zu Rauch
@@ -293,7 +308,7 @@ Das Wichtigste zuerst.
     - [x] UAV: Handy raus, tippen, die Karte leuchtet auf und zeigt die Gegner
     - [x] Counter-UAV: Störsender mit zwei Antennen, Finger drauf, er zittert
     - [x] Attack Drone: Fernbedienung mit dem echten Kamerabild der Drone
-    - [x] Airstrike: Laserpointer mit rotem Punkt, solange die Taste gedrückt ist. Beim Loslassen geht der Ruf raus.
+    - [x] Airstrike: Laserpointer mit rotem Punkt
     - [x] Supply Drop: Fackel anzünden und werfen, sie brennt mit rotem Rauch, bis die Kiste kommt
     - [x] Sentry Gun: Koffer hinstellen, er klappt auf und die Sentry fährt aus
     - [x] Resupply: Munitionstasche über der Waffe ausschütten. Leben und Munition kommen erst am Ende der Bewegung, nach etwa 0,6 Sekunden.

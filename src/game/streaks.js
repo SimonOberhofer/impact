@@ -39,6 +39,8 @@ export const Streaks = {
       placed = S.range || GADGETS[u]; // it needs a place, further away or right in front
     if (!p.alive || !p.got.includes(u) || (placed && !at)) return;
     if (placed && at.distanceTo(p.s.p) > (S.range ? S.range + 20 : 8)) return;
+    // two of a team at the same moment: the second one gets it back
+    if (this.airspace(p, u)) return this.emit({ k: 'run', id: p.id, n: p.run, i: p.got.indexOf(u), u });
     if (S.resist) {
       p.resist = S.resist;
       p.resistT = this.time + S.dur;
@@ -48,6 +50,12 @@ export const Streaks = {
     this.emit({ k: 'sup', id: p.id, u, p: at && r3(at) });
     if (u === 'crate') this.addPick('crate', at, S.stay + S.fall, -1, { b: p.id, f: S.fall });
     else if (GADGETS[u]) this.addGadget(u, p, at, yaw);
+  },
+  /** seconds until p can call streak u, because the side of p already has one in the air; 0 for now */
+  airspace(p, u) {
+    const { air } = STREAKS[u];
+    if (!air) return 0;
+    return Math.max(0, ...[...this.players.values()].filter(q => !this.enemy(p, q)).map(q => q[air] - this.time));
   },
   /** what the radar of a player shows: 'uav' everybody, 'jam' nothing, '' whoever makes noise */
   radarOf(p) {
