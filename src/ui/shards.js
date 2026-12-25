@@ -15,7 +15,6 @@ export class Shards {
     this.cells = [];
     this.old = [];
     this.still = false;
-    this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   resize() {
     const r = this.c.getBoundingClientRect(),
@@ -29,7 +28,7 @@ export class Shards {
   /** shows a new word: the old splinters burst away, the new ones slam in. The first one stands already, the loading screen showed it */
   set(word) {
     if (word === this.word) return;
-    const fly = !!this.word && !this.calm;
+    const fly = !!this.word;
     this.word = word;
     this.c.setAttribute('aria-label', word === NAME ? SPOKEN : word);
     this.resize();
@@ -129,7 +128,6 @@ export class Shards {
   }
   /** a blow at a point of the page, in CSS pixels */
   hit(X, Y, force = 1) {
-    if (this.calm) return;
     const r = this.c.getBoundingClientRect(),
       x = (X - r.left) * this.d,
       y = (Y - r.top) * this.d,

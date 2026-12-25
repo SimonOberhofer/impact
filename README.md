@@ -146,6 +146,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/pace.mjs               # frame rate limit and counter
     node test/browse.mjs             # looking through the maps: nothing stands still while one is worked out
     node test/plants.mjs             # grass and leaves never pop in or out with the distance
+    node test/looks.mjs              # the menu looks the same whatever the system is set to, no outline around buttons
     node test/layout.mjs             # nothing overlaps or is cut off, every page in nine window sizes; `1280x720 pics` for pictures
     node test/loadout.mjs            # five loadouts, their key during a match, the points on the scoreboard
     node test/keys.mjs               # changing keys, swaps, and the hints on screen

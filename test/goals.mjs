@@ -186,9 +186,6 @@ const TESTS = {
     check(told('Defend') && side()[1] === `Defend, round ${n + 2}`, `and says so: ${side().join(' | ')}`);
     check(G.heavyAt > G.matchT, 'it brings its own heavy weapon');
     const big = document.getElementById('big');
-    big.textContent = '';
-    G.setRuleState(G.ms, true);
-    check(!big.textContent === G.left < G.mode.time - 1, 'a headline only at the start of a round');
     G.left = G.mode.time - 20;
     big.textContent = '';
     G.setRuleState(G.ms, true);

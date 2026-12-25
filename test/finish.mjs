@@ -20,7 +20,12 @@ const music = async () => {
     window.__f && requestAnimationFrame(window.__f);
   });
   await p.waitForTimeout(500);
-  return get(() => ((window.__raf = false), delete NG.R.render, NG.sound.tunes.now ? NG.sound.tunes.name : null));
+  return get(() => {
+    window.__raf = false;
+    delete NG.R.render;
+    const { tunes, hushed } = NG.sound;
+    return tunes.now ? tunes.name + (hushed > 0.9 ? ' alone' : '') : null; // the background of the map is gone under it
+  });
 };
 /** a picture of the page as it is, with every animation done */
 const shot = async name => {
@@ -172,7 +177,7 @@ ok(
   'and stands before the camera'
 );
 await shot('hero');
-ok((await music()) === 'menu', 'and the music begins');
+ok((await music())?.startsWith('menu'), 'and the music begins');
 await until('!G.replay.hero', 3);
 await until('G.replay.t > G.replay.clip.kill - 0.02', 12);
 await run(p, 0.15);
@@ -180,7 +185,7 @@ await shot('best');
 ok(await until('!G.replay.busy', 8), 'the films end');
 ok(await get(() => NG.game.winners.on), 'and there is the podium');
 const start = await get(() => window.built);
-ok((await music()) === 'menu', 'with the music of the menu');
+ok((await music()) === 'menu alone', 'with the music of the menu');
 ok(start < 120, `without a hitch: ${start.toFixed(0)} ms`);
 await run(p, 0.6);
 ok(await get(() => !document.getElementById('finish').hidden && !document.getElementById('finish').classList.contains('in')), 'at first alone');

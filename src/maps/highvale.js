@@ -20,7 +20,6 @@ export default {
     [-40, 2.3, 14],
     [-31.2, 3, 9.3]
   ],
-  sounds: 'suburb', // the background of that map, until this one has its own in sound/
   detail: 2,
   twin: { paint: 'paint2' },
   theme: {

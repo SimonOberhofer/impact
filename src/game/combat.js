@@ -20,14 +20,16 @@ export const Combat = {
   /** a body that breaks into pieces; the player at this machine has none */
   fallApart(av, s, e) {
     const dir = V(...e.q),
-      at = spotOf(s, e.p);
-    if (e.w !== 'fall') this.fx.death(at, e.c, dir);
-    av?.shatter(dir, fallOf(e.w), {
+      at = spotOf(s, e.p),
+      how = fallOf(e.w);
+    if (e.w !== 'fall') this.fx.death(at, e.c, dir, how);
+    av?.shatter(dir, how, {
       at,
       crit: e.c,
       world: this.world.col,
       fx: this.fx,
-      drop: (piece, p) => {
+      drop: (piece, p, ground) => {
+        this.fx.thud(ground, piece === 'chest' || piece === 'pelvis');
         const [name, vol, rate] = CLATTER[piece] || [];
         if (name) this.sound.play(name, { pos: p, vol, rate, quiet: 18, ref: 3, vary: 0.1, wet: 0.2 });
       }

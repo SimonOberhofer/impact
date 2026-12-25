@@ -1,6 +1,7 @@
 // The long sounds: the background of every map and the music. They would make the file of the game four times as big, so they are
 // MP3 files beside it on the website (sound/, made by recordings.mjs) and come when they are needed. Without them the game has
-// its wind and its own chords. Made with the sound generation of ChatGPT.
+// its wind and its own chords. The music is made with the sound generation of ChatGPT. The backgrounds are mixed from real recordings of
+// wind, water, a city, a hall and machines: npm package sounds-for-focus, the sounds of Moodist, Pixabay Content License or CC0.
 const LOOPS = { menu: 96 }, // seconds until it starts over; the backgrounds take 30
   AROUND = 0.2, // the file goes on for so long before and after the loop, because every browser cuts MP3 files a little differently
   LEVEL = { menu: 1.2, final: 2, start: 2, point: 2, victory: 2, defeat: 2 },

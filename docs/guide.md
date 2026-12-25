@@ -208,7 +208,7 @@ Order in `Local.update()`: pain → a replay or the podium may take the camera �
 - Reload times are not in the table; they are the length of the clips. Whoever makes a reload longer changes the balance.
 - The figures on the loadout page are read from these tables (`src/game/figures.js`), nothing is typed twice.
 - `DEFAULT_LOADOUT`, `src/game/loadout.js`: `PARTS` are the tabs of the page and the content of a loadout. A loadout from the network or from an old save goes through `cleanLoadout()`.
-- How a weapon **feels** is a table of its own, `FEEL` in `src/weapons/feel.js`: push, flip, camera, flash, smoke, case, tail. Nothing in there changes a rule, so it may be tuned freely. The same file has `CAUSES` (how a soldier falls apart), `BOOMS` (look and sound of blasts) and `IMPACTS` (what a bullet does to each ground).
+- How a weapon **feels** is a table of its own, `FEEL` in `src/weapons/feel.js`: push, flip, camera, flash, smoke, case, tail. Nothing in there changes a rule, so it may be tuned freely. The same file has `FALLS` (how a soldier falls apart), `BURSTS` (what flies out of him: dust, splinters, chips of armour, hot gas; never in the colour of the player, Simon found that too much), `CAUSES` (both for what is no weapon), `BOOMS` (look and sound of blasts) and `IMPACTS` (what a bullet does to each ground).
 
 ## 8 Models
 
@@ -271,6 +271,8 @@ Whenever a hand goes by something else (another clip, the weapon again, the next
 
 Never write fields of your own onto an `Avatar` from outside: the menu once kept its `next` there, which is also the weapon that comes up next, and every soldier in the menu hung in a weapon change that never ended. Keep them beside it, as `src/ui/stage.js` does. `test/menu.mjs` checks both hands of the soldier in the menu with every weapon.
 
+**Outside a match** (menu, lobby, podium) nobody walks into place: `settle()` lets a new soldier stand there as if they always had, `plant()` puts one down somewhere else, feet and all, for example when teams change. Without it the feet stay where they were and take a step after the body. `test/lobby.mjs` watches the feet.
+
 **Changing weapons:** `change()` lowers the old weapon first (`stow`), swaps the model down at the hip and lets the next one come up from there, while the free hand lets go and waits in front of the belly (`LOOSE`). `setGun()` swaps at once and is only for a new life or when something must not wait, like a shot.
 
 Tests: `test/live.mjs` (running matches, where walking, hits, clips and weapon changes come together), `test/motion.mjs` (nothing jumps, freezes or pops up, also when clips are broken off), `test/hands.mjs` (every clip, no impossible joint), `test/carry.mjs` (things in the free hand), `test/avatar.mjs` (soldiers), `test/reload.mjs` (clip and gun agree), `test/pose.mjs` and `test/guns.mjs` for pictures.
@@ -305,6 +307,7 @@ A map is an object: `id`, `name`, `desc`, `players: [from, to]`, `view` (camera 
 - **Backs are not drawn.** Open shapes (lathes, parts of balls, cloth) go through `shell(g, t, back)` from `parts.js`: a second side, and with `t` a thickness and a rim. A `wedge` or `ramp` that is seen from below takes `under`.
 - **Textures lie on by the side a surface faces** (`boxUv` in `src/world.js`), one side for each triangle. Corners between two sides are doubled there, after the light has been handed out, so the bake does not know about them.
 - **Crates and vehicles come from `parts.js`:** `crate`, `car`, `container`, and `hull` and `wheel` for buses and vans. What is solid is one plain box (`show: false`), all the rest is only drawn, so the look can change without touching the cover. A drawn face may lie up to 8 cm inside the solid box, `bake.mjs` looks for the way out that far; deeper ones take the light of their neighbours.
+- **Nothing stands at random.** Rooms and squares follow the rules under [Furnishing](#furnishing).
 - **What happens on loading** (`World.parts()`): geometry → tree for collisions → `Space` (distance to the next wall and height of the roofs) → meshes → grass and leaves → textures. `enter()` swaps it all in at once.
 
 Tests after changing a map: `test/solid.mjs`, `test/nav.mjs`, `test/spawns.mjs`, `test/climb.mjs`, `test/fit.mjs`, `test/hanging.mjs`, `test/overlap.mjs`, `test/flights.mjs`, `test/zfight.mjs`, `test/spot.mjs`, each with the id of the map where it takes one, then pictures with `test/world.mjs`.
@@ -360,7 +363,7 @@ Before and after any effect look at the frame rate; the software renderer of the
 | `designed.js`              | blasts, streaks, knife, body, menu                                    | made with ChatGPT           |
 | `found.js`                 | everything else that is free                                          | CC0 recordings              |
 | `effects.js`, `synth.js`   | hit signals, chords, wind                                             | synthesised at start-up     |
-| `tracks.js`, `sound/*.mp3` | background of each map and music                                      | loaded from the website     |
+| `tracks.js`, `sound/*.mp3` | background of each map (recordings) and music (ChatGPT)               | loaded from the website     |
 
 - All tables are merged into `BANK` and one name exists once. **A later table wins**, that is how a recording replaces a synthesised sound.
 - `play(name, {pos, vol, rate, delay, wet, front})`: with `pos` it is in the world (HRTF, quieter and duller with distance, `dull` through walls), without it belongs to the own head. `handle(weapon, name)` takes the own sound of a weapon or the common one, `step(ground)` the ground, `hold(who, name)` one that goes on as long as it is asked for again and again (beam, drone, fire).
@@ -369,6 +372,8 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Interface:** only `ui('move' | 'press' | 'equip' | 'page')`, table `UI` in `src/audio.js`. All of them are about equally loud and one click makes one sound: what it did, or else the plain click.
 - Footsteps: `loudness()` from speed, crouching and ground, `otherStep()` for others with walls and floors in between, `ownStep()` quieter than those of others, because hearing somebody else is the information.
 - Each value in the tables is seconds and peak: levels are set when packing, not at the place that plays it. `test/sounds.mjs` finds dull, clipped and clicking ones.
+- **Backgrounds:** 30 s loops from real recordings, mixed by `/mnt/project-files/sounds/backgrounds/mix.py` (table `MAPS`; sources in the README beside it), then `recordings.mjs`. They stay calm: no single event in them, or it is taken for a step. Too much hiss gets a soft fixed high cut and never a noise reduction, because that leaves holes and warbling that are heard as soon as it is quiet.
+- The music of the menu plays alone, also at the podium: `hush()` takes the background and the wind away under it.
 - The MP3 files are missing in the single HTML file without a connection; then there is wind and a few chords.
 
 ## 15 Replays and the end of a match
@@ -392,6 +397,8 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Size:** `--u` is the unit of the HUD, `--t` the text size of the menus. Both follow the window; pixels elsewhere are a mistake. `test/layout.mjs` looks at every page in nine sizes.
 - **Pages:** `Menu.show(name)` switches between the sections in `index.html`; `from` remembers where a page was opened, `null` is the running match. A page has a class of its own (`Loadout`, `Lobby`, `Maps`, `Controls`), the settings are a list in `src/ui/options.js`.
 - **One look:** whatever offers a choice is `seg()` from `src/ui/dom.js`, in the lobby as in the settings, `ON_OFF` for a switch; no native lists and checkboxes. White means chosen or the main action, grey the rest. Text in front of the running map needs a dark ground (`--panel` or a strip like `.set`), because some maps are almost white. Everything is cut at the same slant.
+- **The same for everybody:** nothing asks for a preference of the system or the browser (reduced motion, high contrast, dark mode); only the settings of the game change how it looks. `:root` turns off colours forced from outside.
+- **Buttons:** `.btn` is one gradient from `--over` to `--base`, moved by `--wipe`. Another colour means setting these two, never `background`: a second layer above the first leaves a thin outline at the cut edges. `test/looks.mjs` checks both.
 - **Sounds:** `sound.ui()` with `move`, `press`, `equip` or `page`. `Menu` plays `move` and `press` for every button by itself, a page only adds what is special.
 - **Behind the menu** is the game itself: `Stage` puts soldiers and the weapon on display into the real map.
 - **Pictures are made, not drawn twice:** icons are paths in `src/ui/icons.js`, medals in `emblems.js`, weapons are rendered at start-up (`silhouettes.js`), maps by the build (`pictures.mjs`).
@@ -454,13 +461,31 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Size:** 130000 points at most, checked by `test/nav.mjs`. `detail` above 1 saves points, thin parts need no bevel (see `box` at the start of `build` in Mill).
 - **Roofs:** a double jump reaches 3 m, so from a railing on the first floor almost every roof. The edge of the map has to be higher, `test/climb.mjs` must say "falls 0".
 - **Below the ground:** a pit needs `low` in the map, else bots do not find into it (Foundry).
-- **Sound:** `sounds: 'suburb'` borrows the background of another map. Once its own lies in `sound/<map>.mp3`, that line goes.
+- **Sound:** `sounds: 'suburb'` borrows the background of another map. Its own is a line in `mix.py` (see 14) and lies in `sound/<map>.mp3`, then that line is not needed.
 - **Menu and podium:** `src/spot.js` finds the place for the soldiers, `podium` fixes the one for the podium (Highvale). `test/spot.mjs` checks that nothing hangs in front of the camera.
 - **Grass:** nothing grows under what visibly lies on the meadow (`lids` in `src/flora.js`), also if it is not solid, like a path. Checked by `test/grass.mjs`.
 - **Bark and straw:** `bark` runs lengthwise on lying trunks by itself (`grain` in `MATERIALS`), for bales and sacks there is `straw`.
 - **Loading:** `World.parts()`, `Nav.parts()` and `spots()` work a map out in small pieces (generators with `yield`), only `enter()` swaps them in. In menus `game.work()` does one piece per frame, `setMap(id, true)`. A match still loads in one go. New work at loading time therefore needs a `yield` too.
 - **Spawns in Domination and Hardpoint:** nobody starts beside a point, the rule is `ZONE` in `src/game/spawns.js`. A mode with a moving zone gets this by itself if its points are in `zones`.
 - **Bake the light last:** `node bake.mjs <map> 160`, just under two minutes.
+
+### Furnishing
+
+Simon's test for every room: is there a system in it, or does it look procedural? These rules make the system. They hold for new maps and for every piece that is added to an old one.
+
+1. **A purpose first.** Every room is something: reading room, print shop, café, ticket hall. Only what belongs to it stands in it, and that is also the cover. A lone block that is only cover is the last resort.
+2. **One axis.** It comes from what is fixed: a door, the middle of a window front, a flight of stairs, a bridge. One thing stands in the middle of the axis (desk, well, tree, sculpture), and what belongs together shares one centre: carpet, table, chairs and the lamp above them.
+3. **Rows** have one length, one distance and ends in line: shelves, cars, containers, crates, pillars. To break a long view every second row moves by half a distance, like bricks. Never by a different amount for every piece.
+4. **Pairs** stand left and right of doors, windows, stairs and gates: lanterns, planters, plinths, stalls.
+5. **The rest stands at a wall,** its back to it and square to it: crates beside the door they go through, benches below the window. Nothing loose in the middle of a way.
+6. **Things look at something.** A stall faces the lane of its customers, a bench its picture or the sea, a bar the door. What moves shows its order as well: bumper cars drive in one circle, boats lie between their two posts.
+7. **Right angles.** Turned pieces only around a centre (corners of a square, carousel), in nature (rocks, ice, roots) or where something has fallen.
+8. **Ways stay free:** 1.2 m at doors, 1.4 m between rows, nothing in front of the foot of a flight of stairs or where a jump pad lands (1 m around it).
+9. **As much cover as before,** when an old map is changed. The first line of `test/sight.mjs` says how much of the map is in view and how far, it should stay within about two points and 3 m.
+
+A piece is repeated turned by 180 degrees. A room in the middle of the map therefore gets a mirror image only if a piece is placed at `(x, z)` and at `(x, -z)`.
+
+`node test/plan.mjs <map> 2.3 6` draws a floor plan cut at each height. A room without an order is seen there at a glance, sooner than in the game. Then `sight`, `nav`, `spawns`, `spot`, `climb`, `overlap`, `hanging`, `flights` and `solid` from `test/`, one match with `test/bots.mjs zones 1 1 <map>`, and bake last.
 
 ### New sounds
 
