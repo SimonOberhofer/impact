@@ -14,7 +14,10 @@ const came = await C.evaluate(
       come = async i => {
         const net = new Net(),
           g = { net, id: 0, states: 0, bytes: 0, most: 0 };
-        net.onMsg = (_, m) => m.k === 'init' && (g.id = m.you);
+        net.onMsg = (_, m) => {
+          if (m.k === 'init') g.id = m.you;
+          if (m.k === 'load' || m.k === 'start') net.send(0, { k: 'ready' }); // nobody gets a life who has not said so
+        };
         net.onState = (_, b) => (g.states++, (g.bytes += b.byteLength), (g.most = Math.max(g.most, new DataView(b).getUint8(3))));
         net.onLeave = () => (g.left = 1);
         await net.join(code);
