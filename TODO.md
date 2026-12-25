@@ -46,7 +46,7 @@ Stand nach dem Paket „Neue Modi, Ping und Granaten“ (25.12.2026). Noch offen
 **Mit Freunden ausprobieren (nur mit Bots und Skripten geprüft)**
 
 - **Balance der neuen Sachen:** Bei Bots gewinnen die Überlebenden in Infection etwa 2 von 7 Runden. Stellschrauben sind `speed` und `tough` in `ROLES`, beim Colossus `tough` und `prize`.
-- **Zurückwerfen:** Taste E innerhalb von etwa zwei Metern, nur Splitter- und Blendgranaten. Zu leicht oder zu schwer?
+- **Zurückwerfen:** Taste E innerhalb von knapp drei Metern (`CATCH`), nur Splitter- und Blendgranaten. Zu leicht oder zu schwer?
 - **Bomb Squad:** 3,5 s legen, 5 s entschärfen, 35 s bis zur Explosion (oben in `src/game/rules/bomb.js`).
 - **Leistung:** In Software gemessen kostet Rauch 1 %, mitten im Rauch 11 %, Feuer nichts Messbares.
 
