@@ -72,7 +72,7 @@ window.check = (ids, states) => {
       const a = new Avatar(scene, '#fff'),
         s = { p: V(), v: V(), yaw: 0, pitch: 0, grounded: true, sliding: false, sprint: false, ads: false, crouch: 0, act: 0, weapon, ...o };
       if (o.go) s.v.set(o.go[0], o.vy || 0, -o.go[1]);
-      const worst = { L: 0, R: 0, head: 0, floor: 0, neck: 0, sight: 0 };
+      const worst = { L: 0, R: 0, head: 0, floor: 0, neck: 0, sight: 0, empty: 0 };
       for (let i = 0; i < 150; i++) {
         a.update(1 / 60, s);
         if (i < 60) continue; // settled
@@ -80,6 +80,10 @@ window.check = (ids, states) => {
         worst.L = Math.max(worst.L, a.gapL);
         worst.R = Math.max(worst.R, a.gapR);
         worst.head = Math.max(worst.head, a.b.head.position.distanceTo(headOf(s)));
+        // no hand hangs in the air: both are where they hold the weapon, unless one is enough for it
+        if (!a.gun.hold.free && !(a.single && o.sprint) && !o.shoot)
+          for (const n of ['L', 'R'])
+            worst.empty = Math.max(worst.empty, a.gun.a[n].p.clone().applyMatrix4(a.gunH.matrix).distanceTo(a.b['hd' + n].position)); // prettier-ignore
         // the head sits on the neck, and the eye looks through the sight
         const { head, neck } = a.b,
           at = p => p.applyQuaternion(head.quaternion).add(head.position);
@@ -90,7 +94,7 @@ window.check = (ids, states) => {
         }
         if (s.grounded) for (const n of ['ftL', 'ftR']) worst.floor = Math.max(worst.floor, 0.04 - a.b[n].position.y);
       }
-      const limit = { L: 0.015, R: 0.015, head: 0.135, floor: 0, neck: 0.003, sight: 0.012 };
+      const limit = { L: 0.015, R: 0.015, head: 0.135, floor: 0, neck: 0.003, sight: 0.012, empty: 0.08 };
       for (const k in limit) if (!(worst[k] <= limit[k])) bad.push(`${weapon} ${name}: ${k} ${worst[k].toFixed(3)}`);
       a.dispose();
     }

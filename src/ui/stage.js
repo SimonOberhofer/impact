@@ -108,7 +108,7 @@ export class Stage {
     return this.game.nav.spots.lineup;
   }
   clear() {
-    for (const a of this.soldiers.values()) a.dispose();
+    for (const { a } of this.soldiers.values()) a.dispose();
     this.soldiers.clear();
   }
   /** who stands there: you alone at home, everybody in a lobby */
@@ -180,25 +180,31 @@ export class Stage {
     this.fx.lamp(1, this.spot, [1.6, 2.4, -1.9], [0.8, 0.9, 1], 22, 9);
     const cast = guns ? [] : this.cast(screen),
       keep = new Set(cast.map(c => c.key));
-    for (const [k, a] of this.soldiers)
+    for (const [k, { a }] of this.soldiers)
       if (!keep.has(k)) {
         a.dispose();
         this.soldiers.delete(k);
       }
     const column = lobby ? $('rules').getBoundingClientRect().right : 0; // no names across the menu
     cast.forEach((c, i) => {
-      let a = this.soldiers.get(c.key);
-      if (!a) this.soldiers.set(c.key, (a = Object.assign(new Avatar(this.world.scene, c.color), { in: 0, next: 4 + i * 3 })));
-      if (a.shown !== c.color) a.setColor((a.shown = c.color));
-      a.in += dt;
+      let who = this.soldiers.get(c.key);
+      if (!who) {
+        // in: seconds since they came, look: when they look at the weapon next. Kept beside the soldier, who has names like these too
+        this.soldiers.set(c.key, (who = { a: new Avatar(this.world.scene, c.color), color: c.color, in: 0, look: 4 + i * 3 }));
+        who.a.setGun(c.weapon); // they come with it
+        who.a.action.stop();
+      }
+      const { a } = who;
+      if (who.color !== c.color) a.setColor((who.color = c.color));
+      who.in += dt;
       // now and then somebody has a look at the weapon
-      if (a.in > a.next) {
+      if (who.in > who.look) {
         a.action.play(c.weapon, 'inspect');
-        a.next = a.in + rnd(9, 15);
+        who.look = who.in + rnd(9, 15);
       }
       const [sx, sz] = c.at,
         p = feet.clone().addScaledVector(r, sx).addScaledVector(f, -sz),
-        drop = Math.max(0, 1 - a.in / 0.22);
+        drop = Math.max(0, 1 - who.in / 0.22);
       p.y += drop * drop * 2.2; // everyone lands with a thud
       const yaw = Math.atan2(-f.x, -f.z) + (sx ? sx * 0.12 : 0.28);
       a.update(dt, {
@@ -207,7 +213,7 @@ export class Stage {
         pitch: -0.05,
         v: STILL,
         grounded: true,
-        crouch: a.in < 0.5 ? smooth(1 - Math.abs(a.in - 0.3) / 0.2) * 0.4 : 0,
+        crouch: who.in < 0.5 ? smooth(1 - Math.abs(who.in - 0.3) / 0.2) * 0.4 : 0,
         sliding: 0,
         sprint: 0,
         calm: true,

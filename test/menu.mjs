@@ -1,6 +1,7 @@
 // node test/menu.mjs [folder]   silence in the background, the link to report a bug, the settings, the glow in the colour of a player.
 // With a folder it also takes pictures of the settings and the pause menu
 import { ok, open, run, solo } from './_page.mjs';
+import { WEAPON_IDS } from '../src/weapons/data.js';
 const out = process.argv[2],
   { b, p } = await open({ settings: { map: 'gallery', bots: 2, mode: 'ffa' } });
 const picture = async name => out && (await p.screenshot({ path: `${out}/${name}.png` }));
@@ -31,6 +32,47 @@ await front(true);
 const [a, away, still, back, off] = sounds.map(v => Math.round(v * 100) / 100);
 ok(a > 0.6 && away === 0 && still === 0 && back === 0.5, `silent in the background: ${sounds.map(v => v.toFixed(2))}`);
 ok(off === 0.5, 'and not if the settings say so');
+
+// ---------- the soldier in the menu: whatever the weapon, both hands are on it and nothing is left half done
+const hands = await p.evaluate(ids => {
+  const { stage: S } = NG,
+    { cast } = S,
+    bad = [];
+  for (const weapon of ids) {
+    S.cast = () => [{ key: 'me', color: '#e5484d', weapon, at: [0, 0] }];
+    S.clear();
+    const look = when => {
+      const { a } = S.soldiers.get('me'),
+        far = ['L', 'R'].map(n =>
+          a.gun.a[n].p
+            .clone()
+            .applyMatrix4(a.gunH.matrix)
+            .distanceTo(a.b['hd' + n].position)
+        );
+      if (a.gid !== weapon || a.action.main || far[1] > 0.08 || (far[0] > 0.08 && !a.gun.hold.free))
+        bad.push(`${weapon} ${when}: ${a.action.main?.name || ''} hands ${far.map(v => v.toFixed(2))} m off`);
+    };
+    const run = s => {
+      for (let t = 0; t < s; t += 1 / 30) S.scene(1 / 30, 'home', NG.hud.overlay);
+    };
+    run(1 / 30);
+    look('on arrival');
+    run(2);
+    look('standing');
+    S.soldiers.get('me').look = 0;
+    run(6);
+    look('after a look at it');
+  }
+  // changed on the loadout page
+  S.cast = () => [{ key: 'me', color: '#e5484d', weapon: ids[0], at: [0, 0] }];
+  for (let t = 0; t < 2; t += 1 / 30) S.scene(1 / 30, 'home', NG.hud.overlay);
+  const { a } = S.soldiers.get('me');
+  if (a.gid !== ids[0] || a.action.main) bad.push('a change of weapon does not end');
+  S.cast = cast;
+  S.clear();
+  return bad;
+}, WEAPON_IDS);
+ok(!hands.length, 'the soldier in the menu holds every weapon in both hands: ' + hands.slice(0, 5).join('; '));
 
 // ---------- settings
 await p.evaluate(() => (NG.menu.go('sett'), NG.frame(0.5)));
