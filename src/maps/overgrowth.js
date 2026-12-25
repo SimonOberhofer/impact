@@ -37,7 +37,7 @@ export default {
       ['pollen', [1.5, 1.7, 0.6], 1.3],
       ['leaf', [0.28, 0.4, 0.08], 1]
     ],
-    tex: { stone: 'brick', floor: 'grass', copper: 'brick', dark: 'pavers', trim: 'smooth', wood: 'bark' },
+    tex: { stone: 'brick', floor: 'grass', copper: 'brick', dark: 'pavers', trim: 'enamel', wood: 'bark' },
     metal: { copper: 0, dark: 0 },
     pal: {
       stone: [

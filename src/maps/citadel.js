@@ -39,7 +39,7 @@ export default {
       ['petal', [0.75, 0.06, 0.09], 0.7],
       ['dust', [1.2, 1.15, 1.05], 1]
     ],
-    tex: { stone: 'marble', floor: 'pavers', copper: 'smooth', trim: 'smooth' },
+    tex: { stone: 'marble', floor: 'pavers', copper: 'enamel', trim: 'enamel' },
     metal: { copper: 0.75, trim: 0.75 },
     pal: {
       stone: [

@@ -52,16 +52,15 @@ export default {
       floor: 'concrete',
       copper: 'plate',
       dark: 'cast',
-      rock: 'smooth',
-      cloth: 'smooth',
-      trim: 'smooth',
-      paint: 'smooth',
-      paint2: 'smooth',
+      rock: 'enamel',
+      cloth: 'enamel',
+      trim: 'enamel',
+      paint: 'enamel',
+      paint2: 'enamel',
       paint3: 'ribbed',
       facade: 'ribbed',
-      accent: 'matte'
+      accent: 'sheet'
     },
-    sound: { trim: 'metal', paint: 'metal', paint2: 'metal', cloth: 'metal', rock: 'metal', accent: 'metal' },
     metal: { copper: 0.35, dark: 0.3, trim: 0.2, paint: 0.1, paint2: 0.1, paint3: 0.1, facade: 0.1 },
     pal: {
       stone: [

@@ -45,11 +45,10 @@ export default {
       dark: 'cast',
       rock: 'asphalt',
       paint: 'plate',
-      paint2: 'smooth',
-      trim: 'smooth',
-      accent: 'smooth'
+      paint2: 'enamel',
+      trim: 'enamel',
+      accent: 'pane'
     },
-    sound: { accent: 'glass' }, // the panes of the big windows
     metal: { copper: 0.35, paint: 0.2, paint2: 0.15, trim: 0.3 },
     pal: {
       stone: [

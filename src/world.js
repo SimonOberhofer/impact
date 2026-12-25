@@ -126,8 +126,11 @@ export class World {
       map = yield* mapParts(def);
     how.at = 0.15;
     yield;
-    const col = new Collider(map.collide, map),
-      next = { def, theme, sun, map, col, sunAt: p => (col.ray(p, sun, 90) ? 0 : 1) };
+    const col = new Collider(map.collide, map);
+    yield;
+    yield* col.dress(map.visual);
+    yield;
+    const next = { def, theme, sun, map, col, sunAt: p => (col.ray(p, sun, 90) ? 0 : 1) };
     next.space = { ...(yield* Space.measure(col.geo, map.bounds)), ...(yield* Space.cover(col, map.bounds)) };
     how.at = 0.35;
     next.group = new THREE.Group();
