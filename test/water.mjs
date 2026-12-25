@@ -57,8 +57,17 @@ const wet = await p.evaluate(() => {
   };
   r.shot = ends(new V(2, 3, 2), new V(4, 0, 2), { point: new V(4, 0, 2), normal: new V(0, 1, 0), mat: 0 });
   r.dry = ends(new V(-6, 4, 5), new V(-6, 2.4, 5.2), { point: new V(-6, 2.4, 5.2), normal: new V(0, 1, 0), mat: 0 });
+  // everything that goes off does so in the water as well
+  r.blasts = [];
+  for (const ty of ['g', 'sticky', 'fire', 'flash', 'smoke', 'n', 'r', 's', 'a', 'bomb'])
+    try {
+      G.boomLook(new V(3.4, 0.3, 1), ty);
+    } catch (e) {
+      r.blasts.push(`${ty}: ${e.message}`);
+    }
   return r;
 });
+ok(!wet.blasts.length, `every blast works in the water ${wet.blasts.join(', ')}`);
 ok(wet.water < wet.land * 0.85 && wet.water > wet.land * 0.6, `wading is slower: ${wet.water.toFixed(1)} instead of ${wet.land.toFixed(1)} m/s`);
 ok(wet.jump === 1 && wet.sound && wet.deep > 0.4, `one splash when somebody jumps in, with the sound of wading, ${wet.deep.toFixed(2)} m deep`);
 ok(wet.ground === 'water' && wet.shot === 'onwater' && wet.dry === 'onstone', 'steps and bullets sound like water in it and only there');

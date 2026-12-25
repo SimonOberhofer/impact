@@ -1,12 +1,14 @@
+// node test/avatar.mjs     checks poses and clips of the soldiers: hands on the weapon, soles on the floor, no joint further than it goes
 // node test/avatar.mjs out.jpg [hold|aim|rest|run|calls] [weapon ...]     sheets of soldiers from outside; calls: streaks and throws
 import esbuild from 'esbuild';
 import { chromium } from 'playwright';
 import fs from 'fs';
-import { clipTime } from '../src/weapons/clips.js';
+import { clipOf, clipTime } from '../src/weapons/clips.js';
 import { WEAPON_IDS } from '../src/weapons/data.js';
 const [, , out = '/tmp/avatar.jpg', kind = 'hold', ...ids] = process.argv,
   guns = ids.length ? ids : WEAPON_IDS;
 const CALLS = ['uav', 'jam', 'drone', 'ammo', 'strike', 'mark', 'crate', 'sentry', 'super', 'boost', 'prime', 'throw', 'prime2', 'throw2'];
+const FREE = [...CALLS.slice(0, 12), 'melee', 'melee2', 'melee3'];
 /** what the sheets show; `guns` ones have a row per weapon, the others a row per situation */
 const each = (g, state, views, more = '') => views.map(v => `{s:{weapon:'${g}',${state}},view:'${v}'${more}}`),
   SHEETS = {
@@ -30,14 +32,18 @@ const r = await esbuild.build({ entryPoints: ['test/_avatar-page.js'], bundle: t
 const h = `/tmp/avatar${process.pid}.html`;
 fs.writeFileSync(h, `<body style="margin:0"><script>${r.outputFiles[0].text.replace(/<\/script/g, '<\\/script')}</script>`);
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }),
-  p = await b.newPage();
-p.on('console', m => /ReadPixels|non-indexed/.test(m.text()) || console.log(m.text().slice(0, 900)));
-p.on('pageerror', e => {
-  console.log('ERR', e.stack.slice(0, 700));
-  process.exitCode = 1;
-});
-await p.goto('file://' + h);
-await p.waitForFunction('window.ok', null, { timeout: 60000 });
+  open = async () => {
+    const p = await b.newPage();
+    p.on('console', m => /ReadPixels|non-indexed/.test(m.text()) || console.log(m.text().slice(0, 900)));
+    p.on('pageerror', e => {
+      console.log('ERR', e.stack.slice(0, 700));
+      process.exitCode = 1;
+    });
+    await p.goto('file://' + h);
+    await p.waitForFunction('window.ok', null, { timeout: 60000 });
+    return p;
+  },
+  p = await open();
 if (process.argv.length < 3) {
   const S = {
       standing: {},
@@ -55,10 +61,29 @@ if (process.argv.length < 3) {
       falling: { grounded: false, go: [0, 6], vy: -8 },
       menu: { calm: true }
     },
-    bad = await p.evaluate(([g, S]) => check(g, S), [WEAPON_IDS, S]);
+    bad = await p.evaluate(([g, S]) => check(g, S), [WEAPON_IDS, S]),
+    // joints: every weapon in every pose and with its own clips, everything the free hand does with a long, a small and an odd weapon
+    jobs = WEAPON_IDS.flatMap(g => [
+      ...Object.entries(S).map(([n, o]) => [g, n, o]),
+      ...['reload', 'reloadE', 'inspect'].filter(n => clipOf(g, n)).map(n => [g, n, {}, n]),
+      ...(['m4', 'awm', 'python', 'rpg', 'knife'].includes(g) ? FREE.map(n => [g, n, {}, n]) : [])
+    ]).concat(FREE.flatMap(n => [-1, 1].map(pitch => ['m4', n + (pitch > 0 ? ' up' : ' down'), { pitch }, n]))),
+    pages = await Promise.all([p, open(), open(), open()]);
+  bad.push(
+    ...(
+      await Promise.all(
+        pages.map((p, i) =>
+          p.evaluate(
+            J => joints(J),
+            jobs.filter((_, k) => k % 4 === i)
+          )
+        )
+      )
+    ).flat()
+  );
   for (const x of bad) console.log('FAIL', x);
   if (bad.length) process.exitCode = 1;
-  else console.log('ok   ' + WEAPON_IDS.length + ' weapons in ' + Object.keys(S).length + ' poses');
+  else console.log('ok   ' + WEAPON_IDS.length + ' weapons in ' + Object.keys(S).length + ' poses, joints in ' + jobs.length + ' of poses and clips');
   await b.close();
   process.exit();
 }

@@ -65,7 +65,7 @@ const PLACE = {
       this.G.strike(this.me, at);
     },
     crate(at) {
-      this.G.throwFlare(this.vm.handWorld(this.cam, 0, 0, -0.1), at);
+      this.G.throwFlare(this.vm.thingWorld(this.cam, 'torch'), at);
     }
   };
 

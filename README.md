@@ -37,7 +37,7 @@ The place for the podium is found by itself; `podium` in a map sets it by hand.
 
 After changing a map, bake its light again: `node bake.mjs <map id> 160`.
 How a map gets its look, from the screenshot to the finished map: [docs/map-overhaul.md](docs/map-overhaul.md).
-After changing a weapon, one of its hand anchors or the shape of the hand, work out the grips again: `node grips.mjs [weapon ...]`. It closes the fingers around the model and writes `src/weapons/grips.js`.
+After changing a weapon, one of its hand anchors or the shape of the hand, work out the grips again: `node grips.mjs [weapon ...]`. It closes the fingers around the model and writes `src/weapons/grips.js`. The same goes for everything the free hand holds: one line in `src/weapons/carry.js`, then `node grips.mjs <name>`; elbow and wrist follow by themselves (`src/rig.js`).
 After changing a cut in `src/audio/handling.js` or a finished sound in `src/audio/guns.js`, `src/audio/movement.js` or `src/audio/designed.js`, pack the sounds again: `node recordings.mjs <folder>`.
 It also makes the MP3 files in `sound/`: the background of every map and the music, which the website loads while you play. Without a connection the file falls back on its wind and chords.
 
@@ -64,6 +64,8 @@ It also makes the MP3 files in `sound/`: the background of every map and the mus
 | `src/weapons/throwables.js`, `src/weapons/objects.js`                   | the models of everything a hand throws; the tag and the bomb of the modes                                                                                                                                                                                                                  |
 | `src/replay.js`, `src/flightcam.js`, `src/game/medals.js`               | killcam, final kill and Play of the Game, filmed by every machine for itself; the camera that follows grenades and rockets; what is special about a kill                                                                                                                                   |
 | `src/weapons/`                                                          | balance (`data.js`), models, animations (`clips.js`), first-person view; newer weapons have a file each                                                                                                                                                                                    |
+| `src/weapons/carry.js`                                                  | how the free hand takes hold of each thing: grenades, phones, the case; one line each                                                                                                                                                                                                      |
+| `src/rig.js`                                                            | how an arm is built: how far joints go and where the elbow goes, for the first person and the soldiers                                                                                                                                                                                     |
 | `src/avatar.js`, `src/avatar/`                                          | the soldier seen from outside: how each weapon is held (`holds.js`), walking, aiming, reloading                                                                                                                                                                                            |
 | `src/ui/`                                                               | menus, HUD, crosshairs, health bar, icons, 3D stage                                                                                                                                                                                                                                        |
 | `src/ui/radar.js`                                                       | the minimap: the plan of the floor one stands on, worked out bit by bit after the start                                                                                                                                                                                                    |
@@ -106,7 +108,8 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/spot.mjs               # menu and podium on every map: nothing hides the soldiers or fills the picture right in front of the camera
     node test/botaim.mjs             # bots aim and use sights by the numbers of a weapon, also of ones that do not exist yet
     node test/menu.mjs               # silence in the background, the link to report a bug, the settings, the glow of players
-    node test/avatar.mjs             # weapons in both hands in every pose; `out.jpg aim ak` draws a sheet of pictures, `out.jpg calls m4` one of all streaks and throws
+    node test/carry.mjs              # the hand has got hold of everything it can hold; `out.jpg [thing ...]` draws a sheet from all sides
+    node test/avatar.mjs             # weapons in both hands and no joint too far in every pose and clip; `out.jpg aim ak` draws a sheet of pictures, `out.jpg calls m4` one of all streaks and throws
     node test/scope.mjs              # shooting through a scope, also from behind low cover
     node test/kill.mjs               # handling times, hit flashes, the blink before a soldier falls apart, recoil that repeats
     node test/reload.mjs             # every weapon shoots again exactly when its reload animation is over

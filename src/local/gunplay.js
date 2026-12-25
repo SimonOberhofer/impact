@@ -81,7 +81,7 @@ export const Gunplay = {
       this.fx.smoke(m, V(0, 1, 0), 5, 0.09, 0.9, [0.5, 0.52, 0.55], 0.22);
     } else if (e === 'strike') this.strike();
     else if (e === 'cut') this.cut();
-    else if (e === 'light') this.G.ignite(this.vm.handWorld(this.cam, 0, 0.1, -0.05));
+    else if (e === 'light') this.G.ignite(this.vm.thingWorld(this.cam, 'torch', 0, 0.1, 0));
     else if (e === 'release' && !/^throw/.test(this.vm.busy)) this.calling && this.callIn();
     else if (e === 'release') this.toss(this.vm.busy === 'throw2' ? 't2' : 't1');
   },

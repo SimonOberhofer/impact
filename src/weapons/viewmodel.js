@@ -3,14 +3,16 @@ import * as THREE from 'three';
 import { weaponModel } from './models.js';
 import { MAT } from './materials.js';
 import { addReticle } from './reticles.js';
-import { HOLD, POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand } from './hands.js';
-import { GRIPS } from './grips.js';
+import { POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand, wristAt } from './hands.js';
+import { CARRY, carry, putIn } from './carry.js';
 import { WEAPONS, FLASHCOL, HEAVY, THROWS } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
-import { clipOf, clipTime, heldAt, inHand, track, Z } from './clips.js';
+import { clipOf, clipTime, gripAt, heldAt, inHand, track, Z } from './clips.js';
 import { paint } from './screens.js';
 import { prop } from './props.js';
+import { elbowOf, hingeOf, jointOf, relax, swing } from '../rig.js';
+import { FORE, UPPER } from '../avatar/skeleton.js';
 import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';
 
 const D = Math.PI / 180,
@@ -26,7 +28,10 @@ const D = Math.PI / 180,
     python: { at: [0.0, -0.05, 0.05, 28, 14, 10], one: true },
     knife: { at: [0.0, -0.02, 0.05, 0, 12, 14], one: true }
   },
-  PUNCHES = ['melee', 'melee2', 'melee3'];
+  PUNCHES = ['melee', 'melee2', 'melee3'],
+  /** the left shoulder below the eyes, and the chest the arm stays out of */
+  SHOULDER = V(-0.2, -0.21, 0.06),
+  CHEST = { p: V(0, -0.52, 0.1), q: new THREE.Quaternion() };
 /** a soft light, wide in one direction */
 function glow(x, X, r, wide, a) {
   x.save();
@@ -94,7 +99,8 @@ export class ViewModel {
     this.root = new THREE.Group();
     this.gun = new THREE.Group();
     this.root.add(this.gun);
-    R.vmScene.add(this.root);
+    this.loose = new THREE.Group(); // cases and magazines on their way down, no longer part of the hands
+    R.vmScene.add(this.root, this.loose);
     this.models = {};
     this.hr = buildHand(false);
     this.hl = buildHand(true);
@@ -104,7 +110,7 @@ export class ViewModel {
     this.muzzleFlash();
     this.held = {};
     this.kit = null; // { t1, t2 }: the grenades of whoever these hands belong to
-    for (const id in HOLD) this.root.add((this.held[id] = prop(id)));
+    for (const id in CARRY) this.root.add((this.held[id] = prop(id)));
     this.glare = new THREE.PointLight(0xffa060, 0, 1.6, 1.5); // a charge, a flare or a screen lights up the hand
     this.root.add(this.glare);
     this.sPos = new Spring3(5.2, 0.42); // recoil position, recoil rotation, look sway, movement
@@ -125,7 +131,7 @@ export class ViewModel {
     this.cases = Array.from({ length: CASES }, () => {
       const m = new THREE.Mesh(caseShape('rifle'), brass);
       m.visible = false;
-      R.vmScene.add(m);
+      this.loose.add(m);
       return { m, v: V(), w: V(), t: 9 };
     });
     this.onScreen = paint; // (name, seconds since the call) for every frame with a screen in the hand
@@ -312,7 +318,7 @@ export class ViewModel {
     if (!src) return;
     const o = (this.drops[this.id] ||= (() => {
       const m = src.clone();
-      this.R.vmScene.add(m);
+      this.loose.add(m);
       return { m, v: V(), w: V(), t: 9 };
     })());
     src.updateWorldMatrix(true, false);
@@ -356,7 +362,7 @@ export class ViewModel {
     const P = this.m.parts,
       add = [...Z],
       o = [...Z],
-      pose = { add, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: '', tap: 0, t: 0, roll: 0 },
+      pose = { add, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: '', grip: '', tap: 0, t: 0, roll: 0 },
       done = [];
     for (const p of Object.values(P)) {
       p.position.copy(p.userData.rest);
@@ -399,6 +405,7 @@ export class ViewModel {
         pose.fist = !!c.fist;
         pose.away = c.back ? 1 - smooth((t - c.back) / (1 - c.back)) : 1;
         pose.hold = inHand(heldAt(c.hold, t), this.kit);
+        pose.grip = inHand(gripAt(c.hold, t), this.kit);
         if (c.tap) pose.tap = track(c.tap, t, [...Z])[0];
         if (c.screen && pose.hold) this.onScreen(c.screen, (t - c.on) * r.dur);
         pose.t = t;
@@ -534,10 +541,16 @@ export class ViewModel {
     h.position.copy(p).applyMatrix4(this.gun.matrix);
     h.quaternion.copy(this.gun.quaternion).multiply(q);
   }
-  /** puts a hand at [x, y, z, rx, ry, rz] in front of the camera, k: how far it is on its way there */
-  freeHand(h, c, k = 1) {
-    const q = new THREE.Quaternion().setFromEuler(E.set(c[3] * D, c[4] * D, c[5] * D));
-    h.position.lerp(V(c[0], c[1], c[2]), k);
+  /** puts a hand at [x, y, z, rx, ry, rz] in front of the camera, or the thing in it there; k: how far it is on its way there */
+  freeHand(h, c, k = 1, grip = '') {
+    const q = new THREE.Quaternion().setFromEuler(E.set(c[3] * D, c[4] * D, c[5] * D)),
+      p = V(c[0], c[1], c[2]);
+    if (grip) {
+      const { hand } = carry(grip);
+      p.add(hand.p.clone().applyQuaternion(q));
+      q.multiply(hand.q);
+    }
+    h.position.lerp(p, k);
     h.quaternion.slerp(q, k);
   }
   placeHands(s, pose) {
@@ -554,8 +567,7 @@ export class ViewModel {
     }
     if (cam) {
       this.bob.forEach((v, i) => (cam[i] += v));
-      this.freeHand(left, cam, pose.away);
-      (pose.fist ? [-0.27, -0.3, 0.02] : [-0.34, -0.5, 0.1]).forEach((v, i) => (elbow[i] = lerp(elbow[i], v, pose.away)));
+      this.freeHand(left, cam, pose.away, pose.grip);
     }
     if (pose.blend > 0 && this.pP && !this.out) {
       left.position.lerp(this.pP, pose.blend);
@@ -567,37 +579,60 @@ export class ViewModel {
       this.freeHand(left, [-0.3, -0.62, -0.12, 20, 0, 0], out);
       [-0.36, -0.9, 0.3].forEach((v, i) => (elbow[i] = lerp(elbow[i], v, out)));
     }
-    for (const id in HOLD) {
-      const m = this.held[id],
-        { at, turn, k } = HOLD[id];
-      if (!(m.visible = id === pose.hold)) continue;
-      // written down for a right hand
-      m.position.set(-at[0], at[1], at[2]).applyQuaternion(left.quaternion).add(left.position);
-      m.rotation.set(turn[0] * D, -turn[1] * D, -turn[2] * D);
-      m.quaternion.premultiply(left.quaternion);
-      m.scale.setScalar(k);
-    }
-    this.shine(left, pose);
     // a hand that swings about takes its elbow along
     const swing = this.m.guard ? 0.5 : 0;
     aimArm(this.hr, V(0.3 - 0.1 * at + (this.gun.position.x - this.m.hip[0]) * swing, -0.4 + (this.gun.position.y - this.m.hip[1]) * swing, 0.14));
-    aimArm(left, V(...elbow));
+    aimArm(left, this.freeArm(left, V(...elbow), cam ? pose.away : 0, s.dt));
+    const down = V(0, -1, 0).applyQuaternion(this.root.quaternion.clone().invert());
+    for (const id in CARRY) {
+      const m = this.held[id];
+      if (!(m.visible = id === pose.hold)) continue;
+      putIn(m, carry(id), left.quaternion, down);
+      m.position.applyQuaternion(left.quaternion).add(left.position);
+      m.quaternion.premultiply(left.quaternion);
+    }
+    this.shine(left, pose);
+  }
+  /**
+   * The arm behind a hand that is away from the weapon: the elbow goes where the wrist is bent the least, and no joint goes further
+   * than it can. elbow: where it is while the hand holds the weapon, k: how far it is away from it
+   */
+  freeArm(h, elbow, k, dt) {
+    if (k < 0.01) {
+      this.elbow = null;
+      return elbow;
+    }
+    const goal = wristAt(-1, h.position, h.quaternion),
+      far = goal.clone().sub(SHOULDER),
+      root = SHOULDER.clone().addScaledVector(far, Math.max(0, 1 - ((UPPER + FORE) * 0.93) / far.length())), // nobody sees the shoulder: it comes along
+      out = elbowOf(-1, root, goal, h.quaternion, V(-0.55, -1, 0.1), UPPER, FORE, CHEST, this.elbow);
+    this.elbow = this.elbow ? swing(this.elbow, out, root, goal, 1 - Math.exp(-20 * dt), 16 * dt) : out;
+    const at = jointOf(root, goal, this.elbow, UPPER, FORE),
+      fore = goal.clone().sub(at).normalize(),
+      q = h.quaternion.clone();
+    if (relax(-1, fore, hingeOf(this.elbow, root, goal), q)) {
+      // it turns around the wrist
+      h.quaternion.slerp(q, k);
+      h.position.sub(wristAt(-1, h.position, h.quaternion).sub(goal));
+    }
+    return at.lerp(elbow, 1 - smooth(k));
   }
   /** what the hand holds throws its light on it */
   shine(left, pose) {
-    const [r, g, b, k] = HOLD[pose.hold]?.light || [0, 0, 0, 0],
+    const [r, g, b, k] = CARRY[pose.hold]?.light || [0, 0, 0, 0],
       L = this.glare;
     L.intensity = k;
     if (!k) return;
     L.color.setRGB(r, g, b);
     if (pose.hold === 'slam') L.intensity += pose.t * 3.5; // more and more until it goes off
-    if (HOLD[pose.hold].flicker) L.intensity *= rnd(0.75, 1.15);
+    if (CARRY[pose.hold].flicker) L.intensity *= rnd(0.75, 1.15);
     // in front of the palm, at the upper end of what it holds
     L.position.set(0.05, 0.07, 0).applyQuaternion(left.quaternion).add(left.position);
   }
-  /** a place in the space of the free hand, in the world; corrected like muzzleWorld() */
-  handWorld(cam, x, y, z) {
-    const p = V(x, y, z).applyQuaternion(this.hl.quaternion).add(this.hl.position),
+  /** a place on the thing `id` in the free hand, in the world; corrected like muzzleWorld() */
+  thingWorld(cam, id, x = 0, y = 0, z = 0) {
+    const m = this.held[id],
+      p = V(x, y, z).multiply(m.scale).applyQuaternion(m.quaternion).add(m.position),
       k = Math.tan((cam.fov * D) / 2) / Math.tan((this.R.vmCamera.fov * D) / 2);
     p.x *= k;
     p.y *= k;
@@ -617,11 +652,11 @@ export class ViewModel {
     let L = to(this.hl, pose.lh, 'L');
     if (m.guard) L = [...POSES.fist];
     if (pose.cam) {
-      const P = pose.hold ? GRIPS.props[pose.hold] : pose.fist ? POSES.fist : POSES.open,
+      const it = pose.hold ? carry(pose.hold) : null,
+        P = it ? it.pose : pose.fist ? POSES.fist : POSES.open,
         k = smooth(pose.away * 1.6 - 0.3);
       L = L.map((v, i) => lerp(v, P[i], k));
-      const [above, down] = HOLD[pose.hold]?.thumb || [];
-      above?.forEach((v, i) => (L[16 + i] = lerp(v, down[i], pose.tap)));
+      it?.above?.forEach((v, i) => (L[16 + i] = lerp(L[16 + i], lerp(v, it.down[i], pose.tap), k)));
     }
     F.squeeze = damp(F.squeeze, s.trigger && !m.guard ? 1 : 0, 40, dt);
     [2, 9, 7].forEach((v, i) => (R[i] += v * F.squeeze));

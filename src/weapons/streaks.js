@@ -47,7 +47,7 @@ export function slamMesh() {
     const a = (i / 6) * Math.PI * 2;
     b.box('steel', Math.sin(a) * 0.128, 0.026, Math.cos(a) * 0.128, 0.022, 0.12, 0.022, 0.004, [0, -a, 0]);
   }
-  return b.tube('rubber', [[-0.06, 0.1, 0], [-0.045, 0.165, 0], [0.045, 0.165, 0], [0.06, 0.1, 0]], 0.011).done({}).group; // prettier-ignore
+  return b.tube('rubber', [[-0.092, 0.1, 0], [-0.086, 0.19, 0], [0.086, 0.19, 0], [0.092, 0.1, 0]], 0.0135).done({}).group; // prettier-ignore
 }
 /** an injector, lying on its side with the needle ahead */
 export function driveMesh() {
