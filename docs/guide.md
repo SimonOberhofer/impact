@@ -102,7 +102,7 @@ One frame, in this order:
 Nobody stands on a map while somebody else still builds it, and nothing is left to be done once the countdown runs.
 
 1. The host calls `goOn()`: `decide()` settles mode, map and teams, and `load` tells everybody.
-2. `expect()` closes the cover (`Veil`: picture and name of the map, a bar). Behind it `readying()` works out the map, the soldiers with their weapons and the plans of the minimap, then draws the whole map once and goes on drawing until the pictures come evenly, for `SETTLE` at most.
+2. `expect()` closes the cover (`Veil`: name and picture of the map, blurred because it is made for a small card, and a bar). Behind it `readying()` works out the map, the soldiers with their weapons and the plans of the minimap, then draws the whole map once and goes on drawing until the pictures come evenly, for `SETTLE` at most.
 3. Each player answers with `ready`. The host starts once nobody is left in `awaited`, or after `PATIENCE`. `start` then only puts people on the map.
 
 - **Coming into a running match** goes the same way: `queue()` keeps `init` or `start` for a map that is not there yet, and everything after it, in order until it is. The host puts nobody on the map who is still in `awaited`; `init` and `start` are answered with `ready` too.

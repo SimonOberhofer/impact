@@ -2998,6 +2998,7 @@ input[type='range']::-moz-range-thumb {
 #veil {
   position: fixed;
   inset: 0;
+  overflow: hidden;
   z-index: 98;
   background: var(--black);
   opacity: 0;
@@ -3011,12 +3012,15 @@ input[type='range']::-moz-range-thumb {
   visibility: visible;
   transition: opacity 0.18s;
 }
+/* the picture is made for a card. Blurred it does not look coarse on a whole screen; larger than that, as the blur fades out at the edges */
 #veil img {
   position: absolute;
-  width: 100%;
-  height: 100%;
+  inset: -3vmax;
+  width: calc(100% + 6vmax);
+  height: calc(100% + 6vmax);
   object-fit: cover;
   opacity: 0.34;
+  filter: blur(0.7vmax);
 }
 #veil div {
   position: absolute;
