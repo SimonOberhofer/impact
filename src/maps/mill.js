@@ -325,12 +325,12 @@ export default {
     box(X + 0.9, L + 3.05, -0.1, 2.2, 0.24, 0.24, 'wood', { b: 0.02 });
     cyl(X + 1.7, L + 1.4, -0.1, 0.03, 0.03, 1.65, 5, 'dark', deco);
     box(X + 1.7, L + 0.75, -0.1, 0.6, 0.75, 0.5, 'paint4', { ...deco, b: 0.16, seg: 0.6 });
-    // stones and gears inside, sacks as cover
-    cyl(3.4, T, -0.6, 1.15, 1.15, 0.7, 20, 'stone');
-    cyl(3.4, T + 0.7, -0.6, 1.0, 1.0, 0.36, 20, 'rock');
-    cyl(3.4, T + 1.06, -0.6, 0.14, 0.14, L - T - 1.36, 8, 'wood');
-    box(3.4, T + 1.75, -0.6, 1.0, 0.5, 1.0, 'wood', { b: 0.03 });
-    cyl(3.4, T + 2.5, -0.6, 0.85, 0.85, 0.16, 18, 'dark', deco);
+    // inside: the two millstones on the middle line, sacks and a crate in line with each other on either side of it, more sacks behind the stairs
+    cyl(3.4, T, 0, 1.15, 1.15, 0.7, 20, 'stone');
+    cyl(3.4, T + 0.7, 0, 1.0, 1.0, 0.36, 20, 'rock');
+    cyl(3.4, T + 1.06, 0, 0.14, 0.14, L - T - 1.36, 8, 'wood');
+    box(3.4, T + 1.75, 0, 1.0, 0.5, 1.0, 'wood', { b: 0.03 });
+    cyl(3.4, T + 2.5, 0, 0.85, 0.85, 0.16, 18, 'dark', deco);
     /** sacks of flour in layers, turned a little against each other */
     const sacks = (x, z, layers) => {
       for (let k = 0; k < layers; k++)
@@ -340,13 +340,14 @@ export default {
           box(x + u, T + k * 0.3, z + d, 1.15, 0.33, 0.66, 'paint4', { ry, b: 0.14, seg: 0.6 });
         }
     };
-    sacks(1.6, 2.4, 4);
-    sacks(5.9, -3, 3);
+    sacks(1.6, 2.6, 4);
+    sacks(5.95, 4.6, 3);
     crate(-1.6, T, 2.6, 1.5, 1.15, 1.1);
-    crate(4.6, L, 1.6, 1.5, 1.1, 2);
-    bale(2, L, -1.8, 0.2);
-    bale(0.3, L, 2.4, 1.5);
-    bale(2, L + 0.85, -1.8, 0.4);
+    // loft: what the hoist has brought stands on either side of its doors, straw along the railing
+    crate(5.8, L, 2.5, 1.5, 1.1, 1.5);
+    bale(5.8, L, -2.6);
+    bale(5.8, L + 0.85, -2.6);
+    bale(0.8, L, -2.8);
     for (const y of [L - 0.42, EAVES - 0.1]) {
       box(3.2, y, 1.6, 1.5, 0.09, 0.2, 'lamp', deco);
       if (y > L) box(0, y + 0.02, 0, 0.24, 0.24, Z * 2 - 0.6, 'wood', { ...N, seg: 2 });
@@ -437,35 +438,35 @@ export default {
     box(cx0 + 1.2, T, -17, 1.1, 8.1, 1.3, 'stone', { b: 0.05, seg: 1.2 });
     box(cx0 + 1.2, T + 8.1, -17, 1.4, 0.24, 1.6, 'rock');
     box(cx0 + 1.79, T + 0.3, -17, 0.06, 0.8, 0.9, 'glow', deco);
-    box(21.4, T, -17.2, 1.9, 0.95, 1.2, 'wood', { b: 0.05, seg: 1 });
-    box(23.2, T, -19.2, 1.6, 2, 0.6, 'wood', { b: 0.04, seg: 1 });
-    box(20.6, T + 2.95, -17, 1.4, 0.08, 0.22, 'lamp', deco);
+    box(20.9, T, -17, 1.9, 0.95, 1.2, 'wood', { b: 0.05, seg: 1 });
+    box(23.1, T, -19.34, 1.6, 2, 0.6, 'wood', { b: 0.04, seg: 1 });
+    box(20.9, T + 2.95, -17, 1.4, 0.08, 0.22, 'lamp', deco);
     sconce('x', cz1, 19, T + 2.72, 1, 0.8);
-    // pumpkin patch behind a fence, two of them carved beside the door
+    // pumpkins: two carved ones beside the door, two below the window, the patch in rows around the scarecrow behind its fence
     for (const [x, z, r, a] of [
       [17.2, -13.4, 0.5, 0.2],
       [20.9, -13.4, 0.44, -0.2],
-      [26.4, -20.6, 0.55],
-      [27.8, -19.6, 0.4],
-      [29.3, -20.8, 0.6],
-      [28.4, -17.8, 0.5],
-      [26.6, -17.2, 0.36],
-      [30.2, -18.6, 0.44],
-      [14.4, -19.6, 0.5],
-      [15.2, -18.4, 0.36]
+      [15.9, -18.7, 0.5],
+      [15.9, -15.3, 0.4],
+      [26.7, -20.9, 0.55],
+      [28.2, -20.9, 0.4],
+      [29.7, -20.9, 0.6],
+      [26.7, -17.4, 0.4],
+      [28.2, -17.4, 0.5],
+      [29.7, -17.4, 0.44]
     ])
       pumpkin(x, T, z, r, a);
     fence('x', -15.6, 25.6, 31, T);
-    fence('z', 25.5, -15.6, -13.8, T);
     box(28.2, T, -19.2, 0.14, 1.9, 0.14, 'wood');
     box(28.2, T + 1.25, -19.2, 1.7, 0.12, 0.12, 'wood');
     box(28.2, T + 0.8, -19.2, 0.62, 0.75, 0.34, 'copper', { b: 0.08 });
     pumpkin(28.2, T + 1.5, -19.2, 0.26, 0);
     cyl(28.2, T + 1.92, -19.2, 0.36, 0.36, 0.05, 12, 'wood', deco);
     cyl(28.2, T + 1.95, -19.2, 0.2, 0.13, 0.26, 12, 'wood', deco);
-    dry('x', 21.6, -10, 3.4, 1.15, T);
-    dry('z', 14.2, -15, 2.8, 1.15, T);
-    stack('x', 25.6, -11.4, 3, 4, T);
+    // walls along the edge of the terrace between the ramps, firewood along the fence
+    for (const x of [20.6, 25.4]) dry('x', x, -9.9, 3.4, 1.15, T);
+    dry('z', 13.4, -16.6, 2.8, 1.15, T);
+    stack('x', 28.2, -14.5, 3, 4, T);
 
     // ---------- barn with the zone: gates at both ends, a loft over half of it
     const [bx0, bx1, bz0, bz1] = [13.6, 24.6, 7, 16],
@@ -529,16 +530,17 @@ export default {
       for (const r of [-0.5, 0.5]) box(bx0 - 0.2, 0.2, 11.5 + s * 2.95, 0.05, 3.1, 0.16, 'trim', { ...deco, rx: r });
     }
     for (const [x, y, z, r] of [
-      [15.2, 0.03, 8.1, 0],
-      [15.2, 0.88, 8.1, 0.2],
-      [16.8, 0.03, 8.2, 0.1],
-      [21.6, 0.03, 11.4, 1.5],
-      [21.6, 0.88, 11.4, 1.7],
-      [21.9, 0.03, 12.95, 1.4],
-      [22.4, LOFT, 14.6, 0],
-      [22.6, LOFT, 8.2, 0.1],
-      [21, LOFT, 11, 1.5],
-      [21, LOFT + 0.85, 11, 1.4]
+      // below the window, in line with the door, and on both sides of the hatch
+      [15.1, 0.03, 7.95, 0],
+      [15.1, 0.88, 7.95, 0],
+      [16.65, 0.03, 7.95, 0],
+      [21.8, 0.03, 10.2, Math.PI / 2],
+      [21.8, 0.88, 10.2, Math.PI / 2],
+      [21.8, 0.03, 11.75, Math.PI / 2],
+      [23.4, LOFT, 14.9, 0],
+      [23.4, LOFT, 8, 0],
+      [21.2, LOFT, 10.7, Math.PI / 2],
+      [21.2, LOFT + 0.85, 10.7, Math.PI / 2]
     ])
       bale(x, y, z, r);
     for (const [x, y] of [
@@ -549,20 +551,20 @@ export default {
       box(x, y, 11.5, 0.22, 0.08, 1.7, 'lamp', deco);
     for (const z of [9.0, 14.0]) sconce('z', bx0, z, 3.55, -1, 0.7);
 
-    // ---------- the woods: trees, walls, stacks and boulders between the houses
+    // ---------- the woods: trees along the road and in groups at the edges, field walls along the paths, the wood yard below the terrace
     for (const [x, z, h, r, c, m, y] of [
-      [10.2, -4.2, 7.4, 0.5, 3.1, 'paint', 0],
-      [13.4, 5.2, 7, 0.42, 2.8, 'paint3', 0],
-      [21.4, -3.4, 8, 0.55, 3.3, 'paint', 0],
-      [23.2, 3.9, 7.2, 0.42, 2.8, 'paint', 0],
+      [11.4, -3.4, 7.4, 0.5, 3.1, 'paint', 0],
+      [12.6, 5, 7, 0.42, 2.8, 'paint3', 0],
+      [18.6, -2.4, 8, 0.55, 3.3, 'paint', 0],
+      [18.6, 5, 7.2, 0.42, 2.8, 'paint', 0],
       [9.4, 17.6, 7.6, 0.5, 3.1, 'paint', 0],
-      [5.3, 9.2, 7, 0.4, 2.6, 'paint3', 0],
+      [5.3, 9.4, 7, 0.4, 2.6, 'paint3', 0],
       [17.6, 19.4, 7.8, 0.5, 3, 'paint3', 0],
       [29.4, 3.2, 7.6, 0.5, 3, 'paint3', 0],
-      [28.2, 13.2, 8, 0.52, 3.2, 'paint', 0],
-      [6.2, -17.4, 7.6, 0.5, 3.1, 'paint3', 0],
+      [29.9, 13.4, 8, 0.52, 3.2, 'paint', 0],
+      [6.4, -17, 7.6, 0.5, 3.1, 'paint3', 0],
       [9.6, -20.4, 7, 0.44, 2.7, 'paint', 0],
-      [30, -12.4, 7, 0.45, 2.8, 'paint', T],
+      [30.8, -12, 7, 0.45, 2.8, 'paint', T],
       [13.9, -22, 6.6, 0.4, 2.5, 'paint3', T]
     ]) {
       tree(x, z, h, r, c, { mat: m, y, trunk: 'dark', fine: 2 });
@@ -570,7 +572,7 @@ export default {
     }
     for (const [x, z, r, m] of [
       [12.2, -1.6, 1.1, 'paint'],
-      [18.6, 5.4, 1.2, 'paint3'],
+      [23, 5.4, 1.2, 'paint3'],
       [26.2, 17.4, 1.3, 'paint'],
       [24, -7.6, 1.2, 'paint3'],
       [8.8, -12.6, 1.2, 'paint']
@@ -578,49 +580,48 @@ export default {
       heap(x, z, r, m);
     // the wall that hides the yards where people start, with two gaps
     for (const [z, len] of [
-      [-1.6, 3.6],
-      [6.8, 3],
+      [-1.2, 3.4],
+      [5.8, 3.4],
       [18.6, 4.4]
     ]) {
       dry('z', 25.2, z, len, 2.3);
       bush(25.3, 2.2, z - len * 0.25, 0.6, { fine: 2, mat: 'leaf' });
       bush(25.1, 2.2, z + len * 0.3, 0.5, { fine: 2, mat: 'leaf' });
     }
-    dry('x', 18.4, 0.1, 3.2);
-    dry('z', 12.4, -3.2, 2.6);
-    dry('x', 8.6, 9.2, 2.8);
-    dry('z', 7.4, 15.4, 2.6);
-    dry('x', 13.4, 17.8, 3);
-    dry('x', 8.8, -15, 2.6);
-    stack('z', 20.2, -6.2, 3, 4);
-    stack('x', 21.6, 19.4, 3.4, 4);
-    stack('x', 28.8, 7.6, 3, 5);
-    stack('z', 23.3, -2, 2.6, 3);
+    // low ones along the road, along the way to the barn and to the footbridge, and a fold in the north
+    for (const x of [17.6, 22.4]) dry('x', x, 0.4, 3.2);
+    dry('z', 7.8, 8.2, 3);
+    dry('x', 9.6, 14.9, 3);
+    for (const z of [-15.4, -19]) dry('x', 7.4, z, 3);
+    // wood yard: two stacks, between them the pad, in front of them the next log
+    for (const x of [20.4, 24.8]) stack('z', x, -6.6, 3, 4);
+    stack('x', 21.6, 17.2, 3.4, 4);
+    stack('z', 30, 8.3, 3, 4);
     for (const [x, z, len, r, ry] of [
       [8.4, 20.2, 4.2, 0.46, 0.3],
-      [17.8, -2.2, 3.4, 0.42, -0.5],
-      [10.6, -17, 3.6, 0.48, 1.1],
+      [22.6, -3, 3.4, 0.42, 0],
+      [11, -16.6, 3.6, 0.48, Math.PI / 2],
       [29.6, 17.6, 3.2, 0.45, 0.9]
     ])
       log(x, z, len, r, ry);
     for (const [x, z, sx, sy, sz] of [
-      [8.8, 5.6, 1.1, 1.1, 0.9],
+      [6.4, 5.6, 1.1, 1.1, 0.9],
       [13.2, 21, 1.4, 1.5, 1.1],
-      [28.6, -1.6, 1.2, 1.3, 1.0],
+      [30, 0.8, 1.2, 1.3, 1.0],
       [6, -20.6, 1.2, 1.2, 1],
       [30.4, 21.2, 1.4, 1.6, 1.2]
     ])
       blob(x, 0.15, z, sx, sy, sz, 'rock', 0.22, { fine: 2, solid: true });
-    // cart on the path
-    box(20.4, 0.62, 2.4, 2.9, 0.16, 1.5, 'wood', { ry: 0.12, b: 0.03 });
+    // cart on the road, in front of the door of the barn
+    box(21.8, 0.62, 2.3, 2.9, 0.16, 1.5, 'wood', { b: 0.03 });
     for (const s of [-1, 1]) {
-      box(20.4 + Math.sin(0.12) * s * 0.74, 0.76, 2.4 + Math.cos(0.12) * s * 0.74, 2.9, 0.5, 0.08, 'wood', { ry: 0.12 });
-      cyl(20.4 + Math.sin(0.12) * s * 0.9, 0.55 - 0.05, 2.4 + Math.cos(0.12) * s * 0.9, 0.62, 0.62, 0.1, 18, 'dark', { ry: 0.12, rx: Math.PI / 2 });
+      box(21.8, 0.76, 2.3 + s * 0.74, 2.9, 0.5, 0.08, 'wood');
+      cyl(21.8, 0.55 - 0.05, 2.3 + s * 0.9, 0.62, 0.62, 0.1, 18, 'dark', { rx: Math.PI / 2 });
     }
-    box(20.4, 0, 2.4, 1.6, 0.6, 1.1, 'dark', { ry: 0.12 });
-    pumpkin(19.8, 0.78, 2.3, 0.42);
-    pumpkin(20.7, 0.78, 2.6, 0.36);
-    pumpkin(21.3, 0.78, 2.2, 0.4);
+    box(21.8, 0, 2.3, 1.6, 0.6, 1.1, 'dark');
+    pumpkin(21, 0.78, 2.3, 0.42);
+    pumpkin(21.9, 0.78, 2.3, 0.36);
+    pumpkin(22.7, 0.78, 2.3, 0.4);
     // footbridges over the brook
     ramp(5.8, 13.2, 0, 3.9, 13.2, 0.7, 2.2, 'wood', { cheek: 'dark' });
     ramp(-5.8, 13.2, 0, -3.9, 13.2, 0.7, 2.2, 'wood', { cheek: 'dark' });
@@ -630,11 +631,11 @@ export default {
     for (const [x, z, r] of [
       [4.6, -12.8, 0.7],
       [4.2, 18, 0.8],
-      [11.6, 7, 0.7],
-      [24.4, 17.9, 0.8],
+      [12.4, 7.4, 0.7],
+      [24.6, 17.4, 0.8],
       [12, -7.4, 0.7],
       [30.8, -3, 0.9],
-      [30.9, 10.4, 0.9],
+      [31.4, 10.6, 0.9],
       [22.8, 21.4, 0.9]
     ])
       bush(x, 0, z, r, { fine: 2 });
@@ -699,7 +700,7 @@ export default {
         ].map(([x, y, z]) => [x, y, z, face(x, z, x > 26 && y === 0 ? 26.8 : 12, y ? -9 : z > 8 ? 4 : z < 0 ? 12 : 0), 0]),
         true
       ),
-      pads: [kit.pad(V(23.8, 0, -4.8), V(13.8, T, -12), 3), kit.pad(V(-23.8, 0, 4.8), V(-13.8, T, 12), 3)],
+      pads: [kit.pad(V(22.6, 0, -6.6), V(13.8, T, -12), 4), kit.pad(V(-22.6, 0, 6.6), V(-13.8, T, 12), 4)],
       heavy: V(0, T + 0.02, 0),
       zones: [V(17, 0.05, 11.2), V(0, T + 0.02, 0), V(-17, 0.05, -11.2)],
       ammo: [V(22, LOFT, 12.6), V(-22, LOFT, -12.6), V(18.6, T + 0.03, -16.6), V(-18.6, T + 0.03, 16.6), V(0, -0.5, 17.6), V(0, -0.5, -17.6)],
