@@ -2,6 +2,7 @@
 // it, live across the whole screen. It opens from the front page, where the choice is for the match against bots, and from the lobby, where the host
 // chooses for the room and everybody else has a look.
 import { MAPS, fitting, mapOf } from '../maps/index.js';
+import { MODES } from '../game/player.js';
 import { $, replay } from './dom.js';
 import { mapCard, pictureOf } from './mapcard.js';
 
@@ -54,8 +55,9 @@ export class Maps {
     set.map = vote ? '' : v;
     if (this.room) {
       set.mapVote = vote;
-      game.cfg = { ...game.cfg, rot: vote ? 2 : v ? 0 : 1, map: v && !vote ? v : game.cfg.map };
-      game.emit({ k: 'cfg', cfg: game.cfg });
+      const { map } = game.cfg;
+      game.cfg = { ...game.cfg, rot: vote ? 2 : v ? 0 : 1 };
+      game.setRules({ map: v && !vote ? v : game.draw({ map }).map });
     }
     this.save();
     this.sound.play('all.magin', { vol: 0.8 });
@@ -71,15 +73,14 @@ export class Maps {
     $('grid').querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   }
   leave() {
-    const map = mapOf(this.chosen);
     this.seen = null;
     $('mapB').replaceChildren();
-    if (this.room && map) this.game.setMap(map.id); // the lobby stands on the map that will be played
+    if (this.room) this.game.setMap(this.game.cfg.map); // the lobby stands on the map that will be played
   }
   /** the cards stay where they are and only change their looks, so all of it moves */
   draw() {
     const { chosen, guest, heads, room } = this,
-      fit = fitting(heads);
+      fit = fitting(heads, room ? this.game.mode : MODES[this.set.mode]);
     for (const b of this.cards) {
       const { map } = b.dataset,
         on = map === chosen;

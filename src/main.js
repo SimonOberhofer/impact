@@ -193,8 +193,8 @@ async function boot() {
     toLobby() {
       capture.release();
       leaveMatch();
-      menu.show('lobby');
       lobby.draw();
+      menu.show('lobby');
     },
     /** the match stands still while the room changes hands */
     onHold(title, sub) {
@@ -223,8 +223,8 @@ async function boot() {
         menu.show(null);
         $('click').hidden = false;
       } else {
-        menu.show('lobby');
         lobby.draw();
+        menu.show('lobby');
       }
     },
     onStart() {

@@ -24,6 +24,7 @@ export const EVENTS = {
     this.hostId = e.host;
     this.hold = e.hold;
     this.vote = e.vote;
+    this.upNext = e.nx;
     for (const { p: at, uav, jam, ...o } of e.pl) {
       const q = this.players.get(o.id) || new Player(o.id, o);
       Object.assign(q, o, { brain: null, uavT: this.time + uav, jamT: this.time + jam });
@@ -70,7 +71,7 @@ export const EVENTS = {
   },
   cfg(e) {
     this.cfg = e.cfg;
-    if (!e.cfg.rot) this.setMap(e.cfg.map);
+    if (e.cfg.rot !== 2) this.setMap(e.cfg.map); // the lobby stands on the map that will be played
     if (e.cfg.rot !== 2) this.vote = null;
     else if (this.isHost && !this.vote) this.openVote();
     this.ui.lobby();
@@ -86,22 +87,27 @@ export const EVENTS = {
     this.vote = { m: e.m, by: e.by };
     this.ui.lobby();
   },
+  /** what is played after this match; no map as long as it is voted for */
+  next(e) {
+    this.upNext = { mode: e.mode, map: e.map };
+  },
   lobby() {
     this.phase = 'lobby';
-    this.cfg = { ...this.cfg, limit: 0, ...(this.cfg.anyMode && { mode: 'ffa' }) };
+    this.cfg = { ...this.cfg, limit: 0 };
+    this.vote = this.upNext = null;
     this.clearMatch();
     for (const p of this.players.values()) {
       p.alive = false;
       if (p.av) p.av.g.visible = false;
     }
-    if (this.isHost && this.cfg.rot === 2) this.openVote();
     this.ui.toLobby();
+    if (this.isHost) this.setRules(this.draw());
   },
   start(e) {
     this.cfg = e.cfg;
     this.setMap(e.cfg.map);
     this.left = e.left;
-    this.vote = null;
+    this.vote = this.upNext = null;
     this.phase = 'play';
     this.teamScore = [0, 0];
     this.clearMatch();

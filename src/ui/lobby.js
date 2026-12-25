@@ -1,16 +1,19 @@
-// The room before a match: invite code, who is in, and the rules (host only).
+// The room before a match. The headline is the mode that comes next, below it the rules, which only the host can change. At the bottom
+// the eight seats, at the top right the way in for friends.
 import { esc } from '../util.js';
+import { EVEN } from '../game/vote.js';
 import { mapOf } from '../maps/index.js';
 import { $, swatch } from './dom.js';
 import { icon } from './icons.js';
 import { MODE_LIST, SKILLS } from './menu.js';
 import { mapCard } from './mapcard.js';
 import { OPEN } from './maps.js';
-import { castFrom, voteHtml } from './vote.js';
+import { voteHtml } from './vote.js';
 import { inviteLink } from '../room.js';
 
 /** what stands there while the code is hidden, so that nobody reads it off a stream or over a shoulder */
-const HIDDEN = '••••••';
+const HIDDEN = '••••••',
+  SEATS = 8;
 
 export class Lobby {
   constructor({ game, net, set, save, menu }) {
@@ -22,7 +25,17 @@ export class Lobby {
     };
     this.copies($('codeC'), () => net.code);
     for (const id of ['linkC', 'bInvite']) this.copies($(id), () => inviteLink(net.code));
-    $('bTeam').onclick = () => game.req({ k: 'team', t: 1 - game.me.team });
+    $('cfg').onclick = e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.vote) return game.req({ k: 'vote', i: +b.dataset.vote });
+      if (b.dataset.k && game.isHost) this.choose(b.dataset.k, b.dataset.v);
+    };
+    $('roster').onclick = e => {
+      const { out, add, side } = e.target.closest('button')?.dataset || {};
+      if (side) game.req({ k: 'team', t: 1 - game.me.team });
+      if (out || add) this.bots(+out);
+    };
   }
   get open() {
     return !!this.net.code && this.shown === this.net.code;
@@ -37,7 +50,7 @@ export class Lobby {
       try {
         await navigator.clipboard.writeText(text());
       } catch {
-        done = 'Copying is blocked';
+        done = 'Not allowed';
         this.shown = this.net.code; // then it has to be read
         this.invite();
       }
@@ -54,7 +67,6 @@ export class Lobby {
     $('codeB').setAttribute('aria-label', open ? `Room code ${code}. Hide it` : 'Show the room code');
     $('codeB').title = open ? 'Hide the code' : 'Show the code';
     $('codeB').classList.toggle('open', open);
-    $('link').textContent = inviteLink(text).replace(/^https?:\/\//, '');
     $('codeC').disabled = $('linkC').disabled = !code;
   }
   status() {
@@ -72,102 +84,115 @@ export class Lobby {
               : 'Opening the room');
   }
   draw() {
-    const { game, net } = this;
+    const { game, menu } = this;
     if (game.phase !== 'lobby') return;
-    const L = game.roster,
-      team = game.mode.team;
+    const few = game.players.size < 2;
+    menu.headline('lobby', (few && game.cfg.mode === 'ffa' ? 'Free for All' : game.mode.name).toUpperCase());
+    $('lnext').textContent = few && game.cfg.mode === 'ffa' ? 'With two players it is a duel.' : game.mode.desc;
     this.invite();
-    const line = p =>
-      `<div class="pl">${swatch(game.colorOf(p))}<b>${esc(p.name)}</b>${p.id === game.myId ? icon('you') : ''}${p.id === game.hostId ? icon('host') : p.bot ? icon('bot') : ''}</div>`;
-    $('roster').innerHTML = team
-      ? [game.own, 1 - game.own]
-          .map(
-            t =>
-              `<h4 style="color:${game.side(t).color}">${game.side(t).name}</h4>` +
-              L.filter(p => p.team === t)
-                .map(line)
-                .join('')
-          )
-          .join('')
-      : L.map(line).join('');
-    this.rules(L);
+    this.rules();
+    this.seats();
     $('bStart').hidden = !game.isHost;
-    $('bStart').disabled = L.length < 2 || game.hold;
-    $('bStart').textContent = L.length < 2 ? 'Waiting for players' : 'Start match';
-    $('bTeam').hidden = !team;
+    $('bStart').disabled = few || game.hold;
+    $('bStart').textContent = few ? 'Waiting for players' : 'Start match';
+    $('bMaps').hidden = game.isHost; // the host gets there by choosing one
     this.status();
   }
-  rules(L) {
-    const { game, set, save, menu } = this,
+
+  // ---------- the rules
+  rules() {
+    const { game } = this,
       C = game.cfg,
-      host = game.isHost;
-    const buttons = (k, now, list) =>
-        list
-          .map(
-            ([v, t]) => `<button data-k="${k}" data-v="${v}" class="${String(now) === String(v) ? 'on' : ''}" ${host ? '' : 'disabled'}>${t}</button>`
-          )
-          .join(''),
-      list = (k, now, all) => `<div class="seg">${buttons(k, now, all)}</div>`,
-      seg = (name, ...what) => `<h2>${name}</h2>${list(...what)}`,
-      /** first how it is decided, beside the heading, and below that what there is to choose from */
-      pick = (name, k, how, ways, note, below) =>
-        `<div class="how"><h2>${name}</h2><div>${buttons(k, how, ways)}</div><small>${esc(note)}</small></div>${below}`,
+      host = game.isHost,
+      bots = game.botsIn(C.mode),
+      room = SEATS - game.humans;
+    /** list: [value, name, more for the button]. Guests only see what is chosen */
+    const seg = (k, now, list) =>
+        `<div class="seg">${list
+          .filter(([v]) => host || String(v) === String(now))
+          .map(([v, name, more = '']) => {
+            const on = String(v) === String(now);
+            return host
+              ? `<button data-k="${k}" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}" ${more}>${name}</button>`
+              : `<b data-k="${k}" data-v="${v}" class="on">${name}</b>`;
+          })
+          .join('')}</div>`,
+      row = (name, what) => `<div class="row"><h2>${name}</h2>${what}</div>`,
+      /** pressed once more it draws again */
+      random = on => ['', on && host ? `Random${icon('again')}` : 'Random', on ? 'title="Draw again"' : ''],
+      map = mapOf(C.map),
       how = ['pick', '', 'vote'][C.rot];
     $('cfg').innerHTML =
-      pick(
+      row(
         'Mode',
-        'mode',
-        C.anyMode ? '' : 'pick',
-        [
-          ['', 'Random'],
-          ['pick', 'Choose']
-        ],
-        C.anyMode ? OPEN[0][2] : L.length < 2 && C.mode === 'ffa' ? 'With two players it is a duel.' : game.mode.desc,
-        C.anyMode ? '' : list('mode', C.mode, MODE_LIST)
+        seg('mode', C.anyMode ? '' : C.mode, [random(C.anyMode), ...MODE_LIST.map(([id, name]) => [id, name, id === C.mode ? 'data-next' : ''])])
       ) +
-      pick(
-        'Map',
-        'msel',
-        how,
-        [...OPEN, ['pick', 'Choose']],
-        OPEN.find(o => o[0] === how)?.[2] || '',
-        game.vote
-          ? `<div class="vote">${voteHtml(game)}</div>`
-          : how === 'pick'
-            ? `<div class="vote">${mapCard(mapOf(C.map), 'data-go="maps"')}</div>`
-            : ''
-      ) +
-      `<div class="pair"><div>${seg(
+      row('Map', seg('msel', how, [random(!how), [OPEN[1][0], OPEN[1][1]], ['pick', 'Choose']])) +
+      `<div class="vote">${game.vote ? voteHtml(game) : map ? `${mapCard(map, 'data-go="maps"')}<p>${esc(map.desc)}</p>` : ''}</div>` +
+      row('Streaks', seg('streaks', +(C.streaks !== false), [[1, 'On'], [0, 'Off']])) + // prettier-ignore
+      row(
         'Bots',
-        'bots',
-        C.bots,
-        [0, 1, 2, 3, 4, 5, 6, 7].map(n => [n, n])
-      )}</div><div>${seg(
-        'Bot difficulty',
-        'skill',
-        C.skill,
-        SKILLS.map((n, i) => [i, n])
-      )}</div><div>${seg('Streaks', 'streaks', +(C.streaks !== false), [
-        [1, 'On'],
-        [0, 'Off']
-      ])}</div></div>`;
-    castFrom($('cfg'), game);
-    if (host)
-      for (const b of $('cfg').querySelectorAll('.how button, .seg button'))
-        b.onclick = () => {
-          const { k, v } = b.dataset;
-          if (k === 'msel') return v === 'pick' ? menu.go('maps') : menu.maps.choose(v);
-          if (k === 'mode') {
-            set.mode = v === 'pick' ? C.mode : v;
-            game.cfg = { ...C, mode: set.mode || 'ffa', anyMode: !set.mode };
-          } else {
-            const val = k === 'streaks' ? v === '1' : +v;
-            game.cfg = { ...C, [k]: val };
-            set[k === 'bots' ? 'roomBots' : k] = val;
-          }
-          save();
-          game.emit({ k: 'cfg', cfg: game.cfg });
-          game.fillBots();
-        };
+        seg('bots', C.bots > 0 ? bots : C.bots, [
+          [0, 'Off'],
+          [EVEN, 'Even teams', 'title="A bot joins only while the teams would be uneven"'],
+          ...[1, 2, 3, 4, 5, 6, 7].map(n => [n, n, n > room ? 'disabled' : ''])
+        ])
+      ) +
+      (C.bots ? row('Difficulty', seg('skill', C.skill, SKILLS.map((n, i) => [i, n]))) : ''); // prettier-ignore
+  }
+  choose(k, v) {
+    const { game, set, menu } = this,
+      C = game.cfg;
+    if (k === 'msel') {
+      if (v === 'pick') return menu.go('maps');
+      if (v || C.rot !== 1) return menu.maps.choose(v);
+      return game.setRules({ map: game.draw(C).map });
+    }
+    let change;
+    if (k === 'mode') {
+      set.mode = v;
+      change = v ? { mode: v, anyMode: false } : { mode: game.drawMode(C.mode), anyMode: true };
+    } else {
+      const val = k === 'streaks' ? v === '1' : +v;
+      set[k === 'bots' ? 'roomBots' : k] = val;
+      change = { [k]: val };
+    }
+    this.save();
+    game.setRules(change);
+  }
+  /** one bot more, or this one less */
+  bots(out) {
+    const { game, set } = this,
+      now = game.roster.filter(p => p.bot).length;
+    if (!game.isHost) return;
+    if (out) game.drop(out);
+    set.roomBots = now + (out ? -1 : 1);
+    this.save();
+    game.setRules({ bots: set.roomBots });
+  }
+
+  // ---------- the seats
+  seats() {
+    const { game } = this,
+      host = game.isHost,
+      L = game.roster.sort((a, b) => a.bot - b.bot || a.id - b.id);
+    const seat = p =>
+        `<div class="seat${p.id === game.myId ? ' me' : ''}" style="--c:${game.colorOf(p)}">${swatch(game.colorOf(p))}<b>${esc(p.name)}</b>${
+          p.id === game.hostId ? icon('host') : p.bot && !host ? icon('bot') : ''
+        }${p.bot && host ? `<button data-out="${p.id}" aria-label="Remove ${esc(p.name)}" title="Remove">${icon('close')}</button>` : ''}</div>`,
+      /** the first free one is where the host puts another bot */
+      free = (n, add) =>
+        Array.from({ length: Math.max(0, n) }, (_, i) =>
+          i || !add || !host ? '<div class="seat free"></div>' : `<button class="seat free" data-add="1">${icon('bot')}Add bot</button>`
+        ).join('');
+    if (!game.mode.team) return void ($('roster').innerHTML = L.map(seat).join('') + free(SEATS - L.length, true));
+    const sides = [game.own, 1 - game.own].map(t => ({ t, L: L.filter(p => p.team === t) })),
+      [a, b] = sides.map(s => s.L.length),
+      full = L.length >= SEATS,
+      next = game.pickTeam(), // where the next one goes
+      half = s =>
+        `<div class="half"><h2 style="color:${game.side(s.t).color}">${game.side(s.t).name}</h2>${s.L.map(seat).join('')}${free(SEATS / 2 - s.L.length, !full && s.t === next)}</div>`;
+    $('roster').innerHTML =
+      `${half(sides[0])}<div class="vs"><p>${a} against ${b}</p><button class="btn" data-side="1">Switch team</button></div>${half(sides[1])}`;
   }
 }

@@ -976,7 +976,7 @@ body:has(#vote:not([hidden])) #chat {
   height: 112px;
 }
 .vote .map {
-  flex: 0 1 200px;
+  flex: 0 1 min(270px, 14vw);
   min-width: 0;
 }
 /* three side by side leave no room for the figure, a long name needs it */
@@ -1591,183 +1591,251 @@ input:not([type='range'], [type='checkbox']):focus {
 }
 
 /* lobby: the code, below it the link, each with its own button */
-#invite {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 14px;
-  align-items: center;
+/* the lobby takes the whole window: rules on the left, the way in at the top right, the seats along the bottom, the soldiers between them */
+#menu #lobby {
+  left: 3.4vw;
+  right: 3.4vw;
+  top: 0;
+  width: auto;
+  padding: 17vh 0 max(4.4vh, 34px);
+  overflow: hidden;
+  pointer-events: none;
 }
-#codeB {
-  justify-self: start;
+/* the seats have to be readable on every map */
+body:has(#lobby:not([hidden])) #shade {
+  background:
+    linear-gradient(0deg, rgba(8, 8, 9, 0.88) 0, rgba(8, 8, 9, 0.6) 11%, rgba(8, 8, 9, 0) 22%),
+    linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.72) 40%, rgba(8, 8, 9, 0) 62%),
+    linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.4) 14%, rgba(8, 8, 9, 0) 28%);
+}
+#menu #lobby:not([hidden]) {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / min(48vw, 900px);
+  gap: 2vh;
+}
+#lobby > * {
+  pointer-events: auto;
+}
+#invite {
+  position: absolute;
+  top: 3.6vh;
+  right: 0;
   display: flex;
   align-items: center;
-  gap: 0.3em;
-  font-size: min(9vh, 5vw, 78px);
+  gap: 4px;
+}
+#codeB {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  width: 9.2em;
+  height: 46px;
+  font-size: 24px;
   line-height: 1;
   font-weight: 900;
-  font-stretch: 112%;
-  transition: font-stretch 0.25s var(--slam);
+  font-stretch: 104%;
+  background: var(--panel);
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
 }
 #codeB:not(.open) span {
-  letter-spacing: 0.2em;
+  letter-spacing: 0.12em;
 }
 #codeB .ic {
-  font-size: 0.5em;
+  font-size: 0.8em;
   color: var(--grey);
-}
-#codeB:hover {
-  font-stretch: 122%;
 }
 #codeB:hover .ic {
   color: var(--white);
 }
-#link {
-  padding: 8px 14px;
-  background: rgba(245, 246, 247, 0.13);
-  font-size: clamp(13px, 1.2vw, 17px);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* nothing beside a button moves when its letters stretch or it says something else */
 #invite .btn {
-  min-width: 128px;
-  padding: 8px 18px 9px;
-  font-size: 16px;
+  width: 142px;
+  height: 46px;
+  padding: 0;
+  font-size: 17px;
+  text-align: center;
+  background-color: var(--panel);
 }
-#menu #lobby {
-  width: min(50vw, 860px);
-  overflow: hidden;
-}
-#menu #lobby:not([hidden]) {
+#rules {
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 /* only the middle scrolls, the buttons below keep their place */
-#lobby > * {
+#rules > * {
   flex: none;
 }
-#lobby .two {
+#menu #lnext {
+  min-height: 1.4em;
+  font-size: clamp(15px, 2vh, 21px);
+  color: var(--white);
+}
+#cfg {
   flex: 0 1 auto;
   min-height: 0;
+  margin-top: min(34px, 3vh);
+  display: grid;
+  gap: min(18px, 1.7vh);
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--dim) transparent;
 }
-#lobby .acts {
-  gap: 4px;
-  margin-top: min(20px, 2.2vh);
-}
-#lobby .acts .btn {
-  padding: 11px min(26px, 1.6vw) 12px;
-}
-#lstat {
-  min-height: 1.4em;
-  margin: min(8px, 0.8vh) 0 min(16px, 1.6vh);
-}
-.two {
+.row {
   display: grid;
-  grid-template-columns: min(230px, 14vw) 1fr;
-  gap: min(34px, 2.4vw);
+  grid-template-columns: clamp(84px, 7.4vw, 150px) minmax(0, 1fr);
+  align-items: center;
 }
 #cfg h2 {
-  margin: min(14px, 1.5vh) 0 min(6px, 0.7vh);
-}
-/* how mode and map are decided: one switch beside the heading, the things themselves stand below it */
-.how {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 14px;
-  margin: min(14px, 1.5vh) 0 min(8px, 0.9vh);
-}
-/* on one line with the heading of the players */
-.how:first-child {
-  margin-top: -3px;
-}
-#cfg .how h2 {
   margin: 0;
-  min-width: 2.6em;
+  font-size: clamp(14px, 2.2vh, 25px);
 }
-.how div {
+#cfg .vote {
+  height: min(190px, 17vh);
+  margin-left: clamp(84px, 7.4vw, 150px);
+  align-items: stretch;
+}
+#cfg .vote img {
+  height: 0;
+  flex: 1 1 0;
+}
+#cfg .vote p {
+  align-self: center;
+  max-width: 19em;
+  padding-left: 12px;
+  font-size: clamp(13px, 1.65vh, 17px);
+}
+#lobby .acts {
+  gap: 4px;
+  margin-top: min(30px, 2.8vh);
+}
+#bStart {
+  min-width: 11.4em;
+  text-align: center;
+}
+#menu #lstat {
+  min-height: 1.4em;
+  margin-top: min(12px, 1.2vh);
+  font-size: clamp(13px, 1.6vh, 16px);
+}
+/* eight seats, in a team four on each side */
+#roster {
+  grid-column: 1 / -1;
+  width: 93.2vw;
   display: flex;
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-  background: rgba(0, 0, 0, 0.55);
+  align-items: end;
+  gap: 4px;
 }
-.how button {
-  padding: min(4px, 0.5vh) 13px min(5px, 0.7vh);
-  font-weight: 700;
-  font-size: clamp(12px, 1.6vh, 17px);
-  color: var(--grey);
-}
-.how button:hover:not(:disabled) {
-  color: var(--white);
-}
-.how button.on,
-.how button.on:hover:not(:disabled) {
-  background: var(--white);
-  color: var(--black);
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-}
-.how button:disabled {
-  cursor: default;
-}
-.how small {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--grey);
-}
-#menu .pair h2 {
-  margin-top: min(14px, 1.5vh);
-}
-.pair {
+.half {
+  flex: 1;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 26px;
+  gap: 4px;
 }
-#roster h4 {
+.half h2 {
+  width: 100%;
+  margin: 0;
+}
+.vs {
+  flex: none;
+  width: 156px;
+  text-align: center;
+}
+.vs p {
+  margin-bottom: 7px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.vs .btn {
+  width: 100%;
+  height: clamp(38px, 5.6vh, 62px);
+  padding: 0;
   font-size: 16px;
-  font-weight: 800;
-  margin-top: 8px;
 }
-.pl {
+.seat {
+  flex: 1 1 0;
+  height: clamp(38px, 5.6vh, 62px);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 0;
-  font-size: clamp(17px, 1.75vh, 21px);
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px 0 18px;
+  font-size: clamp(14px, 1.7vh, 19px);
+  white-space: nowrap;
+  background: var(--panel);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.seat:not(.free) {
   animation: feed 0.25s var(--slam);
 }
-.pl b {
+.seat b {
+  flex: 1;
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.pl .ic {
+.seat .ic {
   color: var(--grey);
+}
+.seat.me {
+  background: var(--white);
+  color: var(--black);
+}
+.seat.me .ic {
+  color: var(--black);
+}
+.seat.free {
+  background: rgba(11, 11, 12, 0.42);
+  font-weight: 700;
+  color: var(--grey);
+}
+.seat button:hover .ic,
+button.seat:hover,
+button.seat:hover .ic {
+  color: var(--white);
+}
+button.seat:hover {
+  background: rgba(245, 246, 247, 0.28);
+}
+.seat button {
+  padding: 8px 4px;
 }
 .seg {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
 }
-.seg button {
+.seg > * {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   background: rgba(245, 246, 247, 0.13);
-  padding: min(5px, 0.6vh) 15px min(6px, 0.8vh);
+  padding: min(8px, 0.85vh) clamp(10px, 1vw, 19px) min(9px, 1.05vh);
   font-weight: 700;
-  font-size: clamp(12px, 1.75vh, 19px);
+  font-size: clamp(12px, 2.05vh, 23px);
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
 .seg button:hover:not(:disabled) {
   background: rgba(245, 246, 247, 0.32);
 }
-.seg button.on,
+.seg .on,
 .seg button.on:hover {
   background: var(--white);
   color: var(--black);
 }
+/* what chance has picked */
+.seg [data-next]:not(.on) {
+  box-shadow: inset 0 -3px var(--white);
+}
+.seg .ic {
+  font-size: 0.86em;
+  transition: transform 0.3s var(--slam);
+}
+.seg button:hover .ic {
+  transform: rotate(180deg);
+}
 .seg button:disabled {
+  opacity: 0.35;
   cursor: default;
 }
 
@@ -2363,7 +2431,7 @@ body:has(#maps:not([hidden])) #shade {
   gap: 8px;
   margin-bottom: 22px;
 }
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   #menu #sett {
     width: 93vw;
   }
@@ -2622,7 +2690,6 @@ select {
   }
   #menu section,
   #menu #home,
-  #menu #lobby,
   #menu #loadout {
     width: 93vw;
   }
@@ -2634,6 +2701,13 @@ select {
   }
   #menu #home {
     top: 30vh;
+  }
+  #menu #lobby:not([hidden]) {
+    grid-template: auto minmax(0, 1fr) auto / 93.2vw;
+    gap: 1.4vh;
+  }
+  #invite {
+    position: static;
   }
   #tag {
     top: 19.5vh;
@@ -2681,10 +2755,5 @@ select {
   .rh,
   .btn {
     transition: none;
-  }
-}
-@media (max-height: 700px) {
-  #lstat {
-    margin: 0 0 4px;
   }
 }

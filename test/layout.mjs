@@ -87,7 +87,7 @@ const PAGES = {
   help: () => NG.menu.go('help'),
   lobby() {
     const G = NG.game;
-    G.cfg = { mode: 'ffa', bots: 7, skill: 1, map: NG.world.def.id, rot: 1 };
+    G.cfg = { mode: 'ffa', anyMode: true, bots: 7, skill: 1, map: NG.world.def.id, rot: 1 };
     NG.net.role = 'host';
     NG.net.code = 'K7PQ2M';
     G.openLobby({ name: 'WWWWWWWWWWWWWWWW', color: NG.S.color, pri: 'ak', spe: 'awm' });

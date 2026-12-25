@@ -51,9 +51,9 @@ export const MAPS = [
 /** where people practise; it never comes up in a match */
 export const RANGE = range;
 export const mapOf = id => (id === range.id ? range : MAPS.find(m => m.id === id));
-/** maps that suit so many players, all of them if too few do */
-export const fitting = n => {
-  const fit = MAPS.filter(({ players: [from, to] }) => n >= from && n <= to);
+/** maps that suit so many players and have room for the mode (`room`, see MODES), all of them if too few do */
+export const fitting = (n, { room = 0 } = {}) => {
+  const fit = MAPS.filter(({ players: [from, to] }) => n >= from && n <= to && to >= room);
   return fit.length > 1 ? fit : MAPS;
 };
 export const LIGHT = {

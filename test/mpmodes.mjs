@@ -43,21 +43,20 @@ await H.evaluate(i => {
 }, id);
 await C.waitForFunction(() => NG.local.id === 'm4', null, { timeout: 5000 }).catch(() => 0);
 ok(await C.evaluate(() => NG.local.id === 'm4' && NG.game.me.score === 1 && !NG.game.zones.length), 'the guest gets the next weapon after a kill');
-// a random mode: the lobby does not give it away, the match is the same for both
+// a random mode: the lobby shows what was drawn, and that is what both play
 await H.evaluate(() => NG.game.emit({ k: 'lobby' }));
 await H.evaluate(() => document.querySelector('[data-k=mode][data-v=""]').click());
 await C.waitForFunction(() => document.querySelector('[data-k=mode].on')?.textContent === 'Random', null, { timeout: 5000 }).catch(() => 0);
-ok(
-  await C.evaluate(() => document.querySelector('[data-k=mode].on').textContent === 'Random' && !NG.game.mode.team),
-  'the guest sees that the mode is random'
-);
+const drawn = await Promise.all([H, C].map(p => p.evaluate(() => [NG.game.cfg.mode, NG.game.cfg.map].join())));
+ok(drawn[0] === drawn[1], 'the guest sees what chance has picked: ' + drawn);
 await H.evaluate(() => document.getElementById('bStart').click());
 await Promise.all([play(H), play(C)]);
 const modes = await Promise.all([H, C].map(p => p.evaluate(() => NG.game.cfg.mode)));
-ok(modes[0] === modes[1] && modes[0] !== 'gun', 'both play the same one, and not the last one again: ' + modes);
+ok(modes[0] === modes[1] && modes[0] === drawn[0].split(',')[0] && modes[0] !== 'gun', 'both play it, and it is not the last one again: ' + modes);
 await H.evaluate(() => NG.game.emit({ k: 'lobby' }));
 await C.waitForFunction(() => NG.game.phase === 'lobby', null, { timeout: 5000 });
-ok(await C.evaluate(() => NG.game.cfg.anyMode && NG.game.cfg.mode === 'ffa'), 'back in the lobby it is open again');
+await C.waitForFunction(m => NG.game.cfg.mode !== m, modes[0], { timeout: 5000 }).catch(() => 0);
+ok(await C.evaluate(m => NG.game.cfg.anyMode && NG.game.cfg.mode !== m, modes[0]), 'back in the lobby there is another one');
 ok(![H, C, D].some(p => p.errors.length), 'no errors');
 await closeAll();
 process.exit(process.exitCode);

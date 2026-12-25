@@ -12,7 +12,8 @@ import { Maps } from './maps.js';
 import { buildSettings, drawPace, padRows } from './options.js';
 import { reportButtons } from './report.js';
 
-const TITLES = { home: NAME, lobby: 'LOBBY', loadout: HEADING, maps: 'MAPS', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
+/** the one of the lobby is the mode that comes next, see lobby.js */
+const TITLES = { home: NAME, lobby: '', loadout: HEADING, maps: 'MAPS', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
 /** [id, name] of every mode, for the pickers */
 export const MODE_LIST = Object.entries(MODES).map(([k, m]) => [k, m.short || m.name]);
 export const SKILLS = ['Easy', 'Normal', 'Hard'];
@@ -43,6 +44,7 @@ export class Menu {
     Object.assign(this, ctx); // set, save, sound, game, world, local, hud, stage, input, R, pace, capture, resume
     this.screen = 'home';
     this.from = {}; // screen: the one it was opened from
+    this.titles = { ...TITLES };
     this.title = new Shards($('title'));
     this.home();
     this.tag();
@@ -103,7 +105,7 @@ export class Menu {
     $('mapB').hidden = s !== 'maps';
     document.body.classList.toggle('m', !!s);
     if (s) {
-      this.title.set(TITLES[s]);
+      this.title.set(this.titles[s]);
       if (s === 'home') this.refresh();
       if (s === 'loadout') this.loadout.enter(quick);
       if (s === 'maps') this.maps.enter();
@@ -116,6 +118,11 @@ export class Menu {
       replay($('wipe'), s ? 'go' : 'go out');
       if (this.sound.ctx) this.sound.play('page', { wet: 0.15 });
     }
+  }
+  /** another headline for a page, also while it is open */
+  headline(s, word) {
+    this.titles[s] = word;
+    if (this.screen === s) this.title.set(word);
   }
   stat(t, err) {
     $('stat').textContent = t || '';

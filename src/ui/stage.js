@@ -66,9 +66,14 @@ export class Stage {
           places = PLACES.filter(([x, z]) => {
             const o = eye.clone().addScaledVector(r, x).addScaledVector(f, -z),
               h = col.ray(o, V(0, -1, 0), 1.6),
-              to = lens.clone().sub(o),
-              far = to.length();
-            return h && Math.abs(h.point.y - feet.y) < 0.12 && free(o, to.normalize(), far) > far - 0.1;
+              // also past a railing: the head, the hips and the knees
+              seen = down => {
+                const from = o.clone().setY(o.y - down),
+                  to = lens.clone().sub(from),
+                  far = to.length();
+                return free(from, to.normalize(), far) > far - 0.1;
+              };
+            return h && Math.abs(h.point.y - feet.y) < 0.12 && [0, 0.45, 0.85].every(seen);
           }).length;
         if (free(feet.clone().add(V(0, 0.45, 0)), f, 5) < 4.9) continue;
         const side = Math.min(free(eye, r, 3), free(eye, r.clone().negate(), 3)),
@@ -117,10 +122,19 @@ export class Stage {
   cast(screen) {
     if (screen === 'lobby') {
       const G = this.game,
-        L = G.roster.sort((a, b) => (b === G.me) - (a === G.me) || a.bot - b.bot || a.id - b.id);
-      return L.slice(0, 8).map(p => ({ key: p.id, color: G.colorOf(p), weapon: p.pri, name: p.name }));
+        L = G.roster.sort((a, b) => (b === G.me) - (a === G.me) || a.bot - b.bot || a.id - b.id).slice(0, PLACES.length),
+        places = PLACES.slice(0, L.length);
+      // teams stand apart, the own one on the left, as in the row of seats below
+      if (G.mode.team) {
+        const own = L.filter(p => p.team === G.own).length,
+          front = (a, b) => a[1] - b[1];
+        L.sort((a, b) => (b.team === G.own) - (a.team === G.own));
+        places.sort((a, b) => a[0] - b[0]);
+        places.push(...places.splice(0, own).sort(front), ...places.splice(0).sort(front));
+      }
+      return L.map((p, i) => ({ key: p.id, color: G.colorOf(p), weapon: p.pri, name: p.name, at: places[i] }));
     }
-    return [{ key: 'me', color: this.set.color, weapon: kitOf(this.set).pri }];
+    return [{ key: 'me', color: this.set.color, weapon: kitOf(this.set).pri, at: PLACES[0] }];
   }
   /** the whole map from the place its picture is taken from; the camera sways a little and follows the pointer */
   survey(dt) {
@@ -187,7 +201,7 @@ export class Stage {
         a.dispose();
         this.soldiers.delete(k);
       }
-    const column = lobby ? $('lobby').getBoundingClientRect().right : 0; // no names across the menu
+    const column = lobby ? $('rules').getBoundingClientRect().right : 0; // no names across the menu
     cast.forEach((c, i) => {
       let a = this.soldiers.get(c.key);
       if (!a) this.soldiers.set(c.key, (a = Object.assign(new Avatar(this.world.scene, c.color), { in: 0, next: 4 + i * 3 })));
@@ -198,7 +212,7 @@ export class Stage {
         a.action.play(c.weapon, 'inspect');
         a.next = a.in + rnd(9, 15);
       }
-      const [sx, sz] = PLACES[i],
+      const [sx, sz] = c.at,
         p = feet.clone().addScaledVector(r, sx).addScaledVector(f, -sz),
         drop = Math.max(0, 1 - a.in / 0.22);
       p.y += drop * drop * 2.2; // everyone lands with a thud

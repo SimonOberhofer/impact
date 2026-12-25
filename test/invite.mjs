@@ -7,10 +7,7 @@ const code = await host(H);
 const shows = c => [...document.querySelectorAll('#invite *')].some(e => e.textContent.includes(c)) || location.href.includes(c);
 ok(!(await H.evaluate(shows, code)), 'nobody can read the code off the screen, not even in the address bar');
 await H.click('#codeB');
-ok(
-  (await text(H, 'codeB')) === code && (await text(H, 'link')).endsWith('#' + code),
-  'a click shows it, in the link as well: ' + (await text(H, 'link'))
-);
+ok((await text(H, 'codeB')) === code, 'a click shows it');
 await H.click('#codeB');
 ok(!(await H.evaluate(shows, code)), 'and another one hides it');
 ok(/^Version \d+, \d+ \w+ \d{4}$/.test(await text(H, 'verT')), await text(H, 'verT'));

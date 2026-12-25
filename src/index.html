@@ -103,24 +103,18 @@
       </aside>
       <section id="lobby" hidden>
         <div id="invite">
-          <button id="codeB"></button>
-          <button id="codeC" class="btn">Copy code</button>
-          <output id="link" title="Invite link"></output>
-          <button id="linkC" class="btn">Copy link</button>
+          <button id="codeB"></button><button id="codeC" class="btn">Copy code</button><button id="linkC" class="btn">Copy link</button>
         </div>
-        <p id="lstat" role="status"></p>
-        <div class="two">
-          <div>
-            <h2>Players</h2>
-            <div id="roster"></div>
-          </div>
+        <div id="rules">
+          <p id="lnext"></p>
           <div id="cfg"></div>
+          <div class="acts">
+            <button id="bStart" class="btn pri"></button><button class="btn" data-go="loadout">Loadout</button
+            ><button id="bMaps" class="btn" data-go="maps">Maps</button><button id="bLeave" class="btn">Leave</button>
+          </div>
+          <p id="lstat" role="status"></p>
         </div>
-        <div class="acts">
-          <button id="bStart" class="btn pri"></button><button id="bTeam" class="btn">Switch team</button
-          ><button class="btn" data-go="loadout">Loadout</button><button class="btn" data-go="maps">Maps</button
-          ><button id="bLeave" class="btn">Leave</button>
-        </div>
+        <div id="roster"></div>
       </section>
       <section id="loadout" hidden>
         <div id="kits"></div>

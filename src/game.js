@@ -32,7 +32,8 @@ export class Game {
     Object.assign(this, ctx);
     this.players = new Map();
     this.phase = 'menu';
-    // with rot and anyMode the host draws map and mode at every start; until then the room looks like a free-for-all
+    // rot: 0 a fixed map, 1 a different one every round, 2 a vote. anyMode: a different mode every round. mode and map are always the ones
+    // that are played now or next, also when they were drawn; bots see vote.js
     this.cfg = { mode: 'ffa', anyMode: false, bots: 5, skill: 1, map: MAPS[0].id, rot: 1, streaks: true };
     this.myId = 0;
     this.hostId = 0;
@@ -42,6 +43,7 @@ export class Game {
     this.gone = new Map(); // host: people who left during this match
     this.played = []; // maps of the last rounds, the latest first
     this.vote = null; // { m: three maps, by: { player: 0 to 2 } }
+    this.upNext = null; // after a match: { mode, map } of the next one
     this.time = 0;
     this.left = 0;
     this.wait = 0; // seconds of countdown left; the match stands still until it is over

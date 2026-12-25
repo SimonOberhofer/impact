@@ -85,9 +85,14 @@ export const Host = {
     this.gone.clear();
     this.clear();
     this.phase = 'lobby';
+    this.vote = this.upNext = null;
     this.addPlayer(0, me);
+    // the map behind the menu will do if it suits, it is already there
+    if (this.cfg.anyMode) this.cfg.mode = this.drawMode();
+    if (this.cfg.rot === 1) this.cfg.map = this.fitting().includes(this.world.id) ? this.world.id : pick(this.fitting());
     this.fillBots();
     if (this.cfg.rot === 2) this.openVote();
+    else this.setMap(this.cfg.map);
   },
   addPlayer(id, o) {
     const p = new Player(id, o);
@@ -103,8 +108,8 @@ export const Host = {
     return n[0] <= n[1] ? 0 : 1;
   },
   fillBots() {
-    const humans = this.roster.filter(p => !p.bot).length,
-      want = clamp(this.cfg.bots, 0, 8 - humans),
+    if (this.phase !== 'play' && !this.practice) this.settle(); // the mode has a say in how many there are
+    const want = this.botsIn(this.cfg.mode),
       bots = this.roster.filter(p => p.bot);
     while (bots.length > want) {
       const b = bots.pop();
@@ -131,7 +136,7 @@ export const Host = {
       L.forEach(p => n[p.team]++);
       const g = n[0] > n[1] ? 0 : 1;
       if (n[g] - n[1 - g] < 2) break;
-      const b = L.filter(p => p.team === g).sort((a, b) => b.bot - a.bot)[0];
+      const b = L.filter(p => p.team === g).sort((a, b) => b.bot - a.bot || b.id - a.id)[0];
       b.team = 1 - g;
       this.emit({ k: 'team', id: b.id, t: b.team });
     }
@@ -161,6 +166,7 @@ export const Host = {
       host: this.myId,
       hold: this.hold,
       vote: this.vote,
+      nx: this.upNext,
       ph: this.phase,
       left: this.left,
       wait: this.wait,
@@ -173,11 +179,11 @@ export const Host = {
     };
   },
   start() {
-    this.cfg = { ...this.cfg, limit: 0 };
-    if (this.cfg.anyMode) this.cfg.mode = pick(Object.keys(MODES).filter(m => m !== this.playedMode));
+    const next = this.phase === 'lobby' ? this.cfg : this.upNext || this.draw();
+    if (!this.practice) this.cfg = { ...this.cfg, ...this.redraw(next), limit: 0 }; // somebody may have left since the draw
+    if (this.cfg.rot === 2 && this.vote) this.cfg.map = this.countVotes();
     this.playedMode = this.cfg.mode;
     this.fillBots(); // evens out the teams, so the mode has to be known
-    if (this.cfg.rot) this.cfg.map = this.cfg.rot === 2 && this.vote ? this.countVotes() : pick(this.fitting());
     this.played = [this.cfg.map, ...this.played].slice(0, MAPS.length);
     if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);
     for (const p of this.players.values()) {
@@ -372,7 +378,14 @@ export const Host = {
     const s = this.replay.finaleTime + BOARD_TIME + (this.cfg.rot === 2 ? VOTE_TIME : 0);
     this.endAt = this.time + s;
     this.emit({ k: 'end', s, win: team ? (a === b ? -1 : a > b ? 0 : 1) : ranking(this)[0].id });
-    if (this.cfg.rot === 2) this.openVote();
+    this.planNext();
+  },
+  /** what comes after this match, for everybody to see: mode and map, or the mode and three maps to vote for */
+  planNext() {
+    if (this.practice) return;
+    const { mode, map } = this.draw();
+    this.emit({ k: 'next', mode, map: this.cfg.rot === 2 ? '' : map });
+    if (this.cfg.rot === 2) this.openVote(mode);
   },
   /** what a player carries into a new life */
   gear(p) {
@@ -404,7 +417,10 @@ export const Host = {
   },
   tickHost(dt) {
     if (this.phase === 'end') {
-      if (this.time > this.endAt) this.start();
+      if (this.time <= this.endAt) return;
+      if (this.players.size < 2)
+        this.emit({ k: 'lobby' }); // everybody else has gone
+      else this.start();
       return;
     }
     if (this.phase !== 'play') return;

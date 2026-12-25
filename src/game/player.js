@@ -10,19 +10,30 @@ export const SIDES = [
   { name: 'Your team', color: '#3e8bff' },
   { name: 'Enemy team', color: '#e5484d' }
 ];
-/** unit is what the score counts, time the length of a match in seconds */
+/** unit is what the score counts, time the length of a match in seconds. Chance only picks a mode for at least `from` players, and
+ *  a map for it that is made for up to `room` of them or more */
 export const MODES = {
-  ffa: { name: 'Free for All', limit: 20, team: false, time: 360, unit: 'Kills', desc: '' },
+  ffa: { name: 'Free for All', from: 2, limit: 20, team: false, time: 360, unit: 'Kills', desc: '' },
   gun: {
     name: 'Gun Game',
+    from: 2,
     limit: LADDER.length,
     team: false,
     time: 540,
     unit: 'Weapon',
     desc: 'Every kill brings a new weapon. Melee sets others back.'
   },
-  tdm: { name: 'Team Deathmatch', short: 'Team', limit: 40, team: true, time: 480, unit: 'Kills', desc: 'First team to 40 kills wins.' },
-  zones: { name: 'Zones', limit: 250, team: true, time: 480, unit: 'Points', desc: 'Hold the zones A, B and C. First team to 250 points wins.' }
+  tdm: { name: 'Team Deathmatch', short: 'Team', from: 4, limit: 40, team: true, time: 480, unit: 'Kills', desc: 'First team to 40 kills wins.' },
+  zones: {
+    name: 'Zones',
+    from: 4,
+    room: 6,
+    limit: 250,
+    team: true,
+    time: 480,
+    unit: 'Points',
+    desc: 'Hold the zones A, B and C. First team to 250 points wins.'
+  }
 };
 /** kills needed in a free-for-all, by head count */
 export const limitFor = n => (n <= 2 ? 10 : n <= 4 ? 15 : 20);
