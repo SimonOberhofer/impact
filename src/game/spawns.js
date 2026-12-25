@@ -1,5 +1,5 @@
 // Where a new life begins: out of sight of every enemy, near enough to be back in the fight soon.
-import { V, pick, rnd } from '../util.js';
+import { V, finish, pick, rnd } from '../util.js';
 
 /** an enemy this near is too near, even behind a wall (metres) */
 const CLOSE = 12,
@@ -15,7 +15,11 @@ const CLOSE = 12,
   ZONE = { near: 24, cost: 2.4, own: 0.45 },
   /** when every marked place is in danger, so many others are looked at, until some of them are fine */
   SPARE = 400,
-  ENOUGH = 8;
+  ENOUGH = 8,
+  /** and if none of them is, the best of so many has to do */
+  WORST = 40,
+  /** places that are looked at in one step of the match: on an open map all of them at once cost several pictures */
+  AT_ONCE = 14;
 
 export const Spawns = {
   /** what could shoot somebody at p: the nearest enemy, and how many see that place. `eyes` are the enemies and their sentries */
@@ -29,7 +33,28 @@ export const Spawns = {
     }
     return { near, seen, bad: seen > 0 || near < CLOSE };
   },
+  /** the same in short: the first enemy who is too near or sees it is enough */
+  fine(p, eyes) {
+    return (
+      eyes.every(e => e.at.distanceTo(p) >= CLOSE) &&
+      !eyes.some(({ at, head }) => at.distanceTo(p) < SIGHT && [1.6, 0.7].some(h => this.world.col.los(head, V(p.x, p.y + h, p.z))))
+    );
+  },
+  /** host: goes on looking for a place for p, a bit in every step; returns it once it is found */
+  landing(p) {
+    p.search ||= this.places(p);
+    for (let i = 0; i < AT_ONCE; i++) {
+      const { done, value } = p.search.next();
+      if (!done) continue;
+      p.search = null;
+      return value;
+    }
+  },
   spawnPoint(p) {
+    return finish(this.places(p));
+  },
+  /** where p starts the next life, bit by bit: { p, yaw } and for an unmarked place also `look`, see Nav.outlook() */
+  *places(p) {
     const foes = this.roster.filter(q => q.alive && this.enemy(p, q)),
       others = this.roster.filter(q => q.alive && q !== p),
       mates = this.sided ? others.filter(q => q.team === p.team) : [],
@@ -53,18 +78,31 @@ export const Spawns = {
       if (mates.some(q => q.s.p.distanceTo(s.p) < 14)) c += 6;
       return { s, c, bad };
     };
-    let best = this.world.map.spawns.map(rate).reduce((a, b) => (b.c > a.c ? b : a));
+    let best = { c: -Infinity };
+    for (const s of this.world.map.spawns) {
+      const q = rate(s);
+      if (q.c > best.c) best = q;
+      yield;
+    }
     if (best.bad && this.nav.good.length) {
       // the marked places are all in danger, any open floor may do
-      const spare = [];
-      for (let i = 0, fine = 0; i < SPARE && fine < ENOUGH; i++) {
+      const spare = [],
+        poor = [];
+      for (let i = 0; i < SPARE && spare.length < ENOUGH; i++) {
         const n = pick(this.nav.good),
           at = V(n.x, n.y + 0.05, n.z);
         if (this.world.col.depth(at) || this.world.map.pads.some(q => q.a.distanceTo(at) < 2.5)) continue;
-        spare.push(rate({ p: at }));
-        if (!spare.at(-1).bad) fine++;
+        if (this.fine(at, eyes)) spare.push(rate({ p: at }));
+        else if (poor.length < WORST) poor.push(at);
+        yield;
       }
+      if (!spare.length)
+        for (const at of poor) {
+          spare.push(rate({ p: at }));
+          yield;
+        }
       best = spare.reduce((a, b) => (b.c > a.c ? b : a), best);
+      if (!this.world.map.spawns.includes(best.s)) best.s.look = yield* this.nav.looking(best.s);
     }
     this.recent = best.s;
     return best.s;

@@ -596,7 +596,7 @@ export function rimMat(o, u) {
       '#include <common>',
       '#include <common>\nuniform vec3 rim,fl;uniform vec4 at;uniform float gone;uniform vec3 burn;varying vec3 vSurf;'
     );
-    q = put(q, 'vOp*60.0', 'vOp*mix(18.,84.,vSurf.z)');
+    q = put(q, 'vOp*wearK.x', 'vOp*mix(18.,84.,vSurf.z)');
     q = put(q, 'clamp(roughness+', 'clamp(vSurf.x+');
     q = put(q, '#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.y;');
     q = put(

@@ -430,9 +430,15 @@ export const Host = {
     if (gear) return { ...gear };
     return this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, t1: p.t1, t2: p.t2, ...this.streakGear(p) };
   },
-  spawn(p) {
+  /** the place somebody has by the rules, if there is one; everybody else gets one from spawns.js */
+  postFor(p) {
+    return (this.practice && p.bot && this.postOf(p)) || this.ask('place', p);
+  },
+  /** at: where, unless the rules say so */
+  spawn(p, at) {
     const post = this.practice && p.bot && this.postOf(p),
-      s = post || this.ask('place', p) || this.spawnPoint(p);
+      s = post || this.ask('place', p) || at || this.spawnPoint(p);
+    p.search = null;
     if (post) p.name = post.name;
     this.become(p, this.ask('role', p));
     p.hp = 100;
@@ -442,7 +448,7 @@ export const Host = {
     p.driveT = 0;
     p.crated = false;
     p.age = 0;
-    this.emit({ k: 'sp', id: p.id, r: p.role, p: r3(s.p), y: r2(this.practice ? s.yaw : this.nav.outlook(s)), ...this.gear(p) });
+    this.emit({ k: 'sp', id: p.id, r: p.role, p: r3(s.p), y: r2(this.practice ? s.yaw : (s.look ?? this.nav.outlook(s))), ...this.gear(p) });
   },
   /** health first, what is left goes into the shield */
   mend(p, n) {
@@ -469,8 +475,10 @@ export const Host = {
     if (this.phase !== 'play') return;
     for (const p of this.players.values())
       if (!p.alive && p.respawnAt && this.time >= p.respawnAt && (this.ask('lives', p) ?? true)) {
+        const at = !this.postFor(p) && this.landing(p);
+        if (at === undefined) continue; // still looking
         p.respawnAt = 0;
-        this.spawn(p);
+        this.spawn(p, at);
       }
     if (this.wait) return;
     this.matchT += dt;

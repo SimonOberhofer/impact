@@ -20,26 +20,31 @@ const GRAIN = (f, k) => `mix(.5,n3(vOp*${f}),smoothstep(.8,.2,length(fwidth(vOp)
 export function wearMat(o, wear = 1, scale = 1, { edge, grain, finish } = {}) {
   const m = new THREE.MeshStandardMaterial(o);
   const patchy = `n3(q)*.5+n3(q*3.1)*.3+n3(q*vec3(14.,14.,2.))*.2`,
+    // numbers are uniforms and not written into the shader: so all of these share a few shaders, which start-up has to wait for
+    k = [60 * scale, 0.55 * wear, 0.5 * wear].map(v => +v.toFixed(2)),
+    uniforms = { wearK: { value: new THREE.Vector3(...k) }, edgeK: { value: new THREE.Vector4(...(edge || [0, 0, 0, 0])) } },
     worn = finish ? 'pow(vEdge,1.4)*smoothstep(.34,.66,n3(vOp*vec3(420.,420.,130.))*.42+n3(q*.45)*.58)' : 'vEdge*smoothstep(.36,.66,wn)';
   m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float edge;varying vec3 vOp;varying float vEdge;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOp=position;vEdge=edge;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vOp;varying float vEdge;float wn,bare;${OBJN}`)
+      .replace(
+        '#include <common>',
+        `#include <common>\nvarying vec3 vOp;varying float vEdge;uniform vec3 wearK;uniform vec4 edgeK;float wn,bare;${OBJN}`
+      )
       .replace(
         '#include <map_fragment>',
-        `#include <map_fragment>\n{vec3 q=vOp*${(60 * scale).toFixed(1)};${finish ? SIDE : ''}wn=${finish ? FINISH[finish] : patchy};diffuseColor.rgb*=1.+(wn-.5)*${(0.55 * wear).toFixed(2)};${
+        `#include <map_fragment>\n{vec3 q=vOp*wearK.x;${finish ? SIDE : ''}wn=${finish ? FINISH[finish] : patchy};diffuseColor.rgb*=1.+(wn-.5)*wearK.y;${
           grain
             ? 'float fib=n3(vOp*vec3(420.,300.,14.)+n3(vOp*vec3(40.,40.,9.))*5.),ringw=n3(vOp*vec3(95.,70.,5.));diffuseColor.rgb*=mix(.5,1.32,smoothstep(.2,.75,fib*.55+ringw*.45));'
             : ''
-        }bare=${edge ? `${worn}*${edge[3].toFixed(2)}` : '0.'};${
-          edge ? `diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${edge.slice(0, 3).map(v => v.toFixed(3))}),bare);` : ''
-        }}`
+        }bare=${edge ? `${worn}*edgeK.w` : '0.'};${edge ? `diffuseColor.rgb=mix(diffuseColor.rgb,edgeK.rgb,bare);` : ''}}`
       )
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(roughness+(wn-.5)*${(0.5 * wear).toFixed(2)}-bare*.1,.08,1.);`);
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(roughness+(wn-.5)*wearK.z-bare*.1,.08,1.);');
   };
-  m.customProgramCacheKey = () => 'wear' + [wear, scale, edge, grain, finish];
+  m.customProgramCacheKey = () => 'wear' + [!!edge, !!grain, finish];
   return m;
 }
 /** raised lines and grain for a surface: distances to a line, a ridge along it and the dents beside the ridge */
@@ -112,15 +117,17 @@ function sleeveMat(o) {
  */
 function glassMat(o, cover = 0.13) {
   const m = new THREE.MeshStandardMaterial({ ...o, transparent: true, depthWrite: false });
+  const lost = { value: cover };
   m.onBeforeCompile = s => {
-    s.fragmentShader = s.fragmentShader.replace(
+    s.uniforms.lost = lost;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float lost;').replace(
       '#include <opaque_fragment>',
       `float rimmed=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);
-      diffuseColor.a=clamp(${cover.toFixed(2)}+.75*rimmed+dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.5)),0.,1.);
+      diffuseColor.a=clamp(lost+.75*rimmed+dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.5)),0.,1.);
       #include <opaque_fragment>`
     );
   };
-  m.customProgramCacheKey = () => 'glass' + cover;
+  m.customProgramCacheKey = () => 'glass';
   return m;
 }
 const STEEL = [0.42, 0.43, 0.45, 0.85],

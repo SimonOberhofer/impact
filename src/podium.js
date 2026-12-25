@@ -13,7 +13,11 @@ const { places: PLACES, far: FAR, arc: ARC } = WINNERS,
   NEAR = 3,
   /** width and depth of a block */
   BLOCK = [1.12, 0.92],
-  STILL = V();
+  STILL = V(),
+  STONE = new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.42, metalness: 0.35 }),
+  edgeMat = color => new THREE.MeshBasicMaterial({ color });
+/** the materials of the blocks, see stock.js */
+export const ORNAMENTS = () => [STONE, edgeMat('#fff')];
 
 export class Podium {
   constructor(ctx) {
@@ -48,14 +52,8 @@ export class Podium {
         h = HEIGHTS[i],
         at = feet.clone().addScaledVector(r, x).addScaledVector(f, -z),
         color = new THREE.Color(c.color);
-      const block = new THREE.Mesh(
-          new THREE.BoxGeometry(BLOCK[0], h, BLOCK[1]),
-          (this.stone ||= new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.42, metalness: 0.35 }))
-        ),
-        edge = new THREE.Mesh(
-          new THREE.BoxGeometry(BLOCK[0] + 0.012, 0.022, BLOCK[1] + 0.012),
-          new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(i ? 1.1 : 1.9) })
-        );
+      const block = new THREE.Mesh(new THREE.BoxGeometry(BLOCK[0], h, BLOCK[1]), STONE),
+        edge = new THREE.Mesh(new THREE.BoxGeometry(BLOCK[0] + 0.012, 0.022, BLOCK[1] + 0.012), edgeMat(color.clone().multiplyScalar(i ? 1.1 : 1.9)));
       block.position.copy(at).setY(at.y + h / 2);
       edge.position.copy(at).setY(at.y + h - 0.03);
       for (const m of [block, edge]) {

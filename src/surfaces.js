@@ -237,7 +237,10 @@ export class Surfaces {
       mat.map = a.texture;
       mat.normalMap = b.texture;
       mat.metalness = T.metal[m];
-      mat.transparent = isClear(T, m);
+      if (mat.transparent !== isClear(T, m)) {
+        mat.transparent = !mat.transparent;
+        mat.needsUpdate = true; // glass is another shader than stone
+      }
       mat.opacity = mat.transparent ? T.clear : 1;
       u.cA.value.setRGB(...T.pal[m][0]);
       u.cB.value.setRGB(...T.pal[m][1]);
@@ -332,6 +335,10 @@ export class Surfaces {
     const key = ['surf', grows || (name === 'facade' || wet ? name : ''), round ? 'round' : ''].join();
     m.customProgramCacheKey = () => key;
     return m;
+  }
+  /** one plant of every kind, on a flat and on a rounded slot */
+  samples() {
+    return Object.keys(PLANT).flatMap(grows => [this.plant('stone', grows), this.plant('leaf', grows)]);
   }
   /** what grows on a slot: 'blades', 'leaves' or 'fallen' ones */
   plant(name, grows) {

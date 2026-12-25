@@ -152,10 +152,10 @@ export class World {
     this.backdrop.apply(T);
     this.banU.value.setRGB(...T.bannerCol);
     this.surf.apply(T);
-    const pm = new THREE.PMREMGenerator(this.gl),
+    // one for all maps: it brings shaders of its own
+    const pm = (this.pm ||= new THREE.PMREMGenerator(this.gl)),
       old = this.envRT;
     this.envRT = pm.fromScene(this.backdrop.env, 0.02);
-    pm.dispose();
     this.env = scene.environment = this.envRT.texture;
     old?.dispose();
     scene.fog.color.setRGB(...T.fog.col);
@@ -270,6 +270,12 @@ export class World {
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.10;');
     };
     return mat;
+  }
+  /** one of every material that some map has, for stock.js */
+  samples() {
+    const { surf, backdrop, drift } = this,
+      { white, light } = (this.padParts ||= this.buildPad());
+    return [...Object.values(this.mats), ...surf.samples(), ...backdrop.samples(), drift.sample, (this.banM ||= this.bannerMat()), white, light];
   }
   /** launch pads: a ring, a column of light and an arrow towards the landing spot */
   pads() {

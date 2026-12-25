@@ -42,7 +42,7 @@ export const Zones = {
   zoneMesh(p) {
     const G = shapes(),
       g = new THREE.Group(),
-      soft = { transparent: true, depthWrite: false, side: THREE.DoubleSide },
+      soft = { transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }, // flat: back and front never cover each other
       mat = new THREE.MeshBasicMaterial({ ...soft, opacity: 0.85 }),
       wallMat = new THREE.ShaderMaterial({
         ...soft,
@@ -60,6 +60,10 @@ export const Zones = {
     g.position.copy(this.world.afloat(p));
     this.world.scene.add(g);
     return { g, disc, mat, wallMat };
+  },
+  /** one that no match ever clears away, see stock.js */
+  sampleZone() {
+    return this.zoneMesh(new THREE.Vector3()).g;
   },
   /** what a new host or a late guest needs to know */
   modeState() {

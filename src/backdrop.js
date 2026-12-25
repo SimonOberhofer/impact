@@ -334,6 +334,10 @@ export class Backdrop {
     this.addSea(scene);
     this.addLand(scene);
   }
+  /** the land with and without colours of its own, which are two shaders, see stock.js */
+  samples() {
+    return [true, false].map(vertexColors => Object.assign(this.far.material.clone(), { vertexColors }));
+  }
   apply(T) {
     const K = T.sky,
       set = (u, c) => u.value.setRGB(...c);

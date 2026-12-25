@@ -130,13 +130,17 @@ export class Nav {
    * the eye over the edge of the map, into the sky or the jungle. `yaw` is the way the map suggests, it decides between equals.
    */
   outlook(s) {
-    if (this.looks.has(s)) return this.looks.get(s);
+    return this.looks.get(s) ?? finish(this.looking(s));
+  }
+  /** the same bit by bit */
+  *looking(s) {
     const eye = V(s.p.x, s.p.y + 1.64, s.p.z),
       seen = [],
       ways = Array.from({ length: 32 }, (_, i) => (s.yaw ?? 0) + (i * Math.PI) / 16);
+    let rays = 0;
     for (const n of this.good) {
       const d = Math.hypot(n.x - eye.x, n.z - eye.z);
-      if ((n.x + n.z) % 2 || d < 3 || d > 32 || !this.col.los(eye, V(n.x, n.y + 1.2, n.z))) continue;
+      if ((n.x + n.z) % 2 || d < 3 || d > 32 || (!(++rays % 8) && (yield), !this.col.los(eye, V(n.x, n.y + 1.2, n.z)))) continue;
       seen.push([Math.atan2(eye.x - n.x, eye.z - n.z), Math.min(d, 14)]);
     }
     // the picture from there, in steps of the 32 ways: how many of a few rays across the middle of the screen end on the map

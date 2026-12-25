@@ -7,7 +7,6 @@ import { Blaze } from './blaze.js';
 import { Sound } from './audio.js';
 import { Litter } from './litter.js';
 import { ViewModel } from './weapons/viewmodel.js';
-import { WEAPONS } from './weapons/data.js';
 import { Input } from './input.js';
 import { Capture } from './capture.js';
 import { Net } from './net.js';
@@ -29,6 +28,7 @@ import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
 import { breath, failed, loaded, progress } from './ui/loading.js';
 import { Pace } from './pace.js';
+import { Stock } from './stock.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { V, esc, pick } from './util.js';
 
@@ -524,6 +524,7 @@ async function boot() {
     // without a worker the match simply pauses with the tab
   }
 
+  const stock = new Stock({ R, world, fx, vm, cam, game });
   if (DEV)
     window.NG = {
       game,
@@ -541,6 +542,7 @@ async function boot() {
       menu,
       stage,
       pace,
+      stock,
       step,
       resume,
       capture,
@@ -559,7 +561,9 @@ async function boot() {
   progress(0.65);
   await breath();
   menuView(0.001); // puts the soldier on the stage, so that he is warmed up as well
-  const ready = warmUp({ R, vm, fx, cam, game });
+  let models = 0;
+  for (const _ of stock.build()) if (!(++models % 6)) (progress(Math.min(0.75, 0.65 + models * 0.0013)), await breath());
+  const ready = stock.compile();
   progress(0.8);
   await sound.load(breath); // the graphics driver compiles meanwhile
   progress(0.9);
@@ -580,31 +584,6 @@ async function boot() {
     loaded();
     if (DEV) window.READY = 1;
   });
-}
-
-/** Compiles every shader up front so that the first fight does not hitch. The driver works on all of them at once and beside
-    this thread; whoever waits for it gets a function that draws everything once and tidies up. */
-async function warmUp({ R, vm, fx, cam, game }) {
-  const a = game.avatar({ id: 1, color: '#fff', team: 0, s: {} });
-  a.g.position.set(0, -50, 0);
-  const guns = Object.keys(WEAPONS).map(id => [id, vm.model(id).group]);
-  for (const [, g] of guns) g.visible = true;
-  cam.position.set(20, 5, 10);
-  cam.lookAt(0, 3, 0);
-  fx.sparks(V(0, 4, 0), V(0, 1, 0), 3, [1, 1, 1]);
-  fx.ball(V(0, 4, 0), 1, [1, 1, 1], 0.05);
-  R.vmVisible = true;
-  fx.update(0.001);
-  const compile = R.gl.extensions.has('KHR_parallel_shader_compile') ? 'compileAsync' : 'compile'; // the first draw waits instead
-  await Promise.race([
-    Promise.all([R.gl[compile](R.scene, cam), R.gl[compile](R.vmScene, R.vmCamera)]),
-    new Promise(r => setTimeout(r, 15000)) // a lost graphics context would never answer
-  ]);
-  return () => {
-    R.render(0.001);
-    for (const [id, g] of guns) g.visible = id === vm.id;
-    a.dispose();
-  };
 }
 
 boot().catch(e => {

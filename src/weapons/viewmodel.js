@@ -168,7 +168,14 @@ export class ViewModel {
   }
   muzzleFlash() {
     this.flash = new THREE.Group();
-    const mat = () => new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    const mat = () =>
+        new THREE.MeshBasicMaterial({
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          forceSinglePass: true
+        }),
       g = new THREE.PlaneGeometry(1, 1);
     this.fm = mat();
     this.fs = mat();

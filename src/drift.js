@@ -54,32 +54,33 @@ export class Drift {
     scene.add(this.group);
     const { time, roof, roofBox, sunM } = shared;
     this.shared = { time, roof, roofBox, sunM, shade: { value: null }, tall: { value: 720 } };
+    this.sample = this.material([0, 0, 0], {}); // stays when a map without any drift comes, or the next one would need a new shader
+  }
+  material(tint, { box = [1, 1], size = [1, 1], wind = [0, 0], ...k }) {
+    const u = { ...this.shared, tint: { value: new THREE.Color(...tint) } };
+    for (const [name, v] of Object.entries({ box, size, wind })) u[name] = { value: new THREE.Vector2(...v) };
+    for (const name of ['fall', 'sway', 'spin', 'sun', 'shape', 'glow', 'roofed']) u[name] = { value: +(k[name] || 0) };
+    return new THREE.ShaderMaterial({
+      uniforms: u,
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor
+    });
   }
   load(list) {
     for (const p of this.group.children) (p.geometry.dispose(), p.material.dispose());
     this.group.clear();
     list.forEach(([kind, tint, amount = 1], i) => {
-      const { n, box, size, wind, ...k } = DRIFT[kind],
+      const { n, ...look } = DRIFT[kind],
         r = rng(31 + i),
         m = Math.round(n * amount),
         fill = w => new THREE.BufferAttribute(Float32Array.from({ length: m * w }, r), w),
         g = new THREE.BufferGeometry().setAttribute('position', fill(3)).setAttribute('luck', fill(4)),
-        u = { ...this.shared, tint: { value: new THREE.Color(...tint) } };
-      for (const [name, v] of Object.entries({ box, size, wind })) u[name] = { value: new THREE.Vector2(...v) };
-      for (const name of ['fall', 'sway', 'spin', 'sun', 'shape', 'glow', 'roofed']) u[name] = { value: +(k[name] || 0) };
-      const p = new THREE.Points(
-        g,
-        new THREE.ShaderMaterial({
-          uniforms: u,
-          vertexShader: VERT,
-          fragmentShader: FRAG,
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.CustomBlending,
-          blendSrc: THREE.OneFactor,
-          blendDst: THREE.OneMinusSrcAlphaFactor
-        })
-      );
+        p = new THREE.Points(g, this.material(tint, look));
       p.frustumCulled = false;
       p.userData.n = m;
       this.group.add(p);

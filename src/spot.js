@@ -127,6 +127,7 @@ function* search(world, nav, { places, far, near = far, arc = 0 }) {
 }
 /** both places on a map: `lineup` for the menu, `winners` for the podium. Worked out with the map, later it would be a hitch */
 export function* spots(world, nav) {
+  for (const s of world.map.spawns) if (!nav.looks.has(s)) yield* nav.looking(s); // where a life begins one has to know at once where to look
   const { def, col } = world,
     [at, behind] = (def.podium || []).map(p => V(...p)), // where the map says so itself: on this spot, with that in the back
     g = at && col.ray(at, V(0, -1, 0), 4),
