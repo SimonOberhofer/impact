@@ -125,6 +125,7 @@ export class Litter {
       mesh.frustumCulled = false;
       mesh.count = 0;
       mesh.receiveShadow = true;
+      mesh.setColorAt(0, new THREE.Color(1, 1, 1)); // from the start, or the first one stalls the game with another shader
       scene.add(mesh);
       this.kinds[k] = { mesh, L: [], next: 0, r: caseShape(k).userData.r };
     }

@@ -26,13 +26,15 @@ _Gerade leer._
 
 ### Übergabe an das nächste Paket
 
-Stand nach Paket 1 (25.12.2026):
+Stand nach Paket 2 (25.12.2026), als Nächstes kommt Paket 3 (Medaillen und Kill-Anzeige, Collaterals, Granaten-Killcam):
 
-- **Materialien:** Alles steht in `MATERIALS` in `src/theme.js`. Eine Map kann mit `theme.sound` sagen, wonach ein einfarbiger Platz klingt. Neuer Platz `paint3` für eine weitere Farbe. `test/geometry.mjs` prüft alle Maps.
-- **Spawns:** Die Auswahl steht in `src/game/spawns.js`, die Blickrichtung in `outlook` in `src/nav.js`. Beides rechnet aus der Map, neue Maps brauchen nichts extra. `test/spawns.mjs` prüft alle Maps.
-- **Bots:** Sie zielen (`MISS`) und zoomen (`sightFrom`) nach den Werten der Waffe. Neue Spezialwaffen brauchen in `data.js` nur `botUse`, neue Geschosse einen Eintrag in `BLAST`.
-- **Schein der Figuren:** `GLOW` in `src/avatar.js`, Farbe aus `Game.colorOf`.
-- **Settings:** neue Einträge in `GROUPS` in `src/ui/options.js`, dazu der Standardwert in `src/settings.js`.
+- **Schießstand:** eigene Map `range`, startet über `bRange` im Menü und steht nicht in `MAPS`. Regeln in `src/game/range.js`. Gut für Tests: `test/hits.mjs`, `test/gunplay.mjs`, `test/marks.mjs` laufen alle dort und malen mit `out.jpg` einen Bilderbogen.
+- **Gefühl als Tabellen** in `src/weapons/feel.js`: `FEEL` je Waffe, `FLASH` Mündungsfeuer, `FALLS` Zerfallen, `BOOMS` Sprengsätze, `IMPACTS` je Boden. Eine neue Waffe braucht dort eine Zeile, sonst meckert `test/gunplay.mjs`.
+- **Trefferstelle:** `hit`, `dmg` und `kill` tragen jetzt `p`, die Stelle ab den Füßen des Getroffenen (`spotOf` und `onBody` in `src/game/player.js`). Medaillen können damit arbeiten, zum Beispiel für Beintreffer.
+- **Farben der Treffer:** `SHIELD`, `WHITE`, `AMBER` und `RED` für den Kill in `src/ui/dom.js`. Die Abzeichen sollten dazu passen.
+- **Collaterals:** Schüsse enden noch am ersten Gegner, siehe `scan` in `src/game/combat.js`.
+- **Granaten-Killcam:** Der Film kennt die Flugbahnen schon, siehe `flights` und `fly` in `src/replay.js`. `boomLook` zeigt den Knall auch im Film, aber ohne Beben und ohne dumpfe Ohren.
+- **Molotow später:** `fx.decals.burn` legt eine Brandspur auf jeden Boden, auch an Kanten.
 
 ### Zuerst: größere Maps
 
@@ -167,8 +169,11 @@ Sounds, für die es keine gute freie Aufnahme gibt. Jeder bekommt eine Zeile mit
 
 | Wofür | Länge | Prompt |
 | ----- | ----- | ------ |
+| Teile eines zerfallenen Soldaten fallen auf den Boden. Bisher klirrt nur seine Waffe. | 0,7 s | Several pieces of hard plastic and ceramic body armour dropping onto a concrete floor one after another within half a second, dull heavy knocks with short plastic clatter, close microphone, dry, no reverb, no voice, no music |
+| Schrothülse fällt auf den Boden. Bisher eine tiefer gestellte Messinghülse. | 0,5 s | A single empty plastic shotgun shell with a brass base dropping onto concrete, bouncing two or three times, hollow light plastic taps with a faint brass click, close microphone, dry, no reverb, no music |
+| Trümmer prasseln nach einer Explosion herunter. Bisher einzelne Einschläge von Kugeln. | 1,5 s | Small rocks, gravel and dirt raining down on concrete after an explosion, dense at first and then thinning out to a few last pebbles, no explosion itself, no rumble, close microphone, dry, no music |
 
-_Gerade ist nichts offen._ Der Sturz ins Wasser klingt jetzt wie das Gehen im Wasser.
+Der Sturz ins Wasser klingt jetzt wie das Gehen im Wasser.
 
 ## Lose Ideen
 
@@ -242,7 +247,7 @@ Das Wichtigste zuerst.
 ### Reihenfolge
 
 1. ~~Reparaturen: durchsichtige Wände mit Materialregeln, Spawns, stumm im Hintergrund, „Bug melden“~~ (erledigt)
-2. Schießstand, Gunplay, Explosionen und Spuren, Zerfallen, Schritte
+2. ~~Schießstand, Gunplay, Explosionen und Spuren, Zerfallen, Schritte~~ (erledigt)
 3. Medaillen und Kill-Anzeige, Collaterals, Granaten-Killcam
 4. Streak-Animationen
 5. Lobby und Match-Ende

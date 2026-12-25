@@ -77,10 +77,10 @@ for (const id in rows) {
   );
 }
 if (out) {
-  await p.setViewportSize({ width: 1440, height: 1080 });
+  await p.setViewportSize({ width: 1440, height: 810 });
   await p.evaluate(shots => {
     const sheet = document.body.appendChild(document.createElement('div'));
-    sheet.style = 'position:fixed;inset:0;display:grid;grid-template-columns:repeat(4,1fr);background:#111;z-index:999';
+    sheet.style = 'position:fixed;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:202.5px;background:#111;z-index:999';
     sheet.innerHTML = shots
       .map(
         ([n, s]) =>
