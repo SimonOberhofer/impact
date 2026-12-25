@@ -67,9 +67,9 @@ export class Hud {
   }
   kill(e, v) {
     this.overlay.medals.add(medals(e), m => m.why?.(e, v.name) || '');
-    this.award('', v.name, worth(e));
+    this.award('Killed', v.name, worth(e));
   }
-  /** points under the reticle, whom they are for, and what for if it was no kill */
+  /** points under the reticle, what they are for and whom, only the last in bold */
   award(what, whom, points) {
     if (!(this.t - (this.ptT ?? -9) < 2.4)) {
       this.ptS = this.ptV = 0;

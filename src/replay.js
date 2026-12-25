@@ -543,7 +543,7 @@ export class Replay {
     const rate = clamp(SINK.time / (runtime(at - span, at, c.slow) + SINK.early), SINK.least, 1.2);
     if (at - this.t > SINK.time / rate || runtime(this.t, at, c.slow) > SINK.time / rate) return;
     c.sunk = true;
-    this.sound.play('slowdown', { vol: 0.9, wet: 0.1, vary: 0, rate });
+    this.sound.play('slowdown', { vol: 0.55, wet: 0.1, vary: 0, rate });
   }
   /** one step of the replay; true while it holds the camera */
   step(dt, skip) {
