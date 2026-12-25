@@ -122,6 +122,17 @@ Approved by Simon, in this order. **Nothing of it is built until Simon says so.*
 - [ ] **Profile page:** level, K/D, wins, accuracy, favourite weapon, medals, best match. A guest sees it too, from the list in the browser, with the button to sign in.
 - [ ] **Level in the lobby and on the scoreboard**, small beside the name; bots have none.
 
+**Open decision for Simon, before package 2 begins: do levels unlock the loadout?** His idea: with every level more weapons, grenades and streaks to choose from. Until he decides, everything stays free from the start, as settled above.
+
+- **For it:** the levels have a real goal early on, each new weapon is a small event and gets played, and a newcomer does not have to choose among 17 weapons at once.
+- **Against it:** a friend who joins for one evening has less choice than the others, and those who play already would lose what they have.
+- **How it could work without being unfair** (proposal by Claude, not confirmed):
+  - A strong start: one good weapon of each kind, frag and flash, a streak for each step.
+  - The rest comes quickly, all of it by about level 20. What comes later is different, never stronger. Levels 20 to 50 and prestige give looks only.
+  - Prestige never locks anything again.
+  - A switch "Everything unlocked" in the lobby for rounds with friends. Gun Game, the shooting range and what is found in a match are not affected.
+- **What it would touch:** a `level` for each entry that `PARTS` (`src/game/loadout.js`) offers, so that menu and checks follow from the data; the five loadouts everybody starts with (`KITS`), which use weapons that would be locked; guests, whose level is only in the browser; the starting set for everybody who plays already. The host cannot check a level, so it is a rule among friends and not a protection. In [CLAUDE.md](CLAUDE.md#what-the-game-is) the rule "Fair from the first match" would have to change.
+
 #### Package 3: weapon skins
 
 - [ ] **Earned with the weapon:** simple camos at 25, 75 and 150 kills, a special one for headshots, then Gold. The knife has tasks of its own. Gold on all weapons unlocks one moving top skin for every weapon.
