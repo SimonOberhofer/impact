@@ -54,7 +54,7 @@ export default {
       accent: 'bark',
       paint3: 'matte'
     },
-    sound: { paint3: 'metal' }, // the bus
+    sound: { paint3: 'metal', paint4: 'metal' }, // the bus and a car
     metal: { copper: 0.3, dark: 0.1, trim: 0, paint: 0, paint2: 0, facade: 0 },
     pal: {
       stone: [
@@ -112,6 +112,10 @@ export default {
       paint3: [
         [0.95, 0.6, 0.04],
         [0.88, 0.53, 0.03]
+      ],
+      paint4: [
+        [0.1, 0.34, 0.42],
+        [0.08, 0.29, 0.36]
       ]
     },
     albedo: {
@@ -125,12 +129,13 @@ export default {
       paint2: [1.2, 0.72, 0.62],
       facade: [0.35, 0.32, 0.32],
       wood: [0.9, 0.65, 0.42],
-      paint3: [1.1, 0.75, 0.15]
+      paint3: [1.1, 0.75, 0.15],
+      paint4: [0.3, 0.6, 0.7]
     }
   },
   build(kit) {
     const { box, ramp, cyl, glow } = kit,
-      { flat, cover, facade, car, tree, bush, rope } = parts(kit, { seed: 4, slab: { b: 0.03, seg: 1 } }),
+      { flat, cover, facade, car, wheel, tree, bush, rope } = parts(kit, { seed: 4, slab: { b: 0.03, seg: 1 } }),
       deco = { solid: false },
       C = { sym: false };
     // ---------- ground: street with pavements, lawns, a path around the houses
@@ -275,7 +280,17 @@ export default {
         f(s * (W / 2 + 0.01), 0, 1.3, 0.03, 0.09, L - 1, 'dark', { ...deco, b: 0.005, seg: 4 });
         f(0, s * (L / 2 - 0.06), 0.8, W - 0.2, 0.85, 0.12, 'paint3', { b: 0.02 });
         for (const v of [-0.5, 0.5]) f(v * 1.6, s * (L / 2 + 0.01), 0.95, 0.3, 0.2, 0.06, 'glow', { ...deco, b: 0.01, seg: 3 });
-        for (const v of [-2.7, 2.7]) cyl(x + s * 1.18, 0.37, z + v, 0.48, 0.48, 0.24, 14, 'dark', { ...deco, rz: Math.PI / 2 });
+        for (const v of [-2.7, 2.7]) {
+          // a dark arch around every wheel
+          cyl(x + s * 1.24, 0.3, z + v, 0.58, 0.58, 0.24, 20, 'dark', { ...deco, rz: Math.PI / 2 });
+          wheel(x + s * 1.28, 0.48, z + v, 'z', -s, 0.48, 0.22);
+        }
+        // bumper, grille and the rings of the lamps, the windscreen in its frame
+        f(0, s * (L / 2 + 0.05), 0.42, W + 0.04, 0.22, 0.16, 'dark', { ...deco, b: 0.04, seg: 2 });
+        f(0, s * (L / 2 + 0.01), 0.9, 0.8, 0.34, 0.05, 'dark', { ...deco, b: 0.015, seg: 9 });
+        for (const v of [-0.5, 0.5]) f(v * 1.6, s * (L / 2 + 0.005), 0.89, 0.42, 0.32, 0.05, 'copper', { ...deco, b: 0.015, seg: 9 });
+        for (const h of [1.6, 2.88]) f(0, s * (L / 2 - 0.06), h, W - 0.3, 0.09, 0.13, 'dark', { ...deco, b: 0.02, seg: 4 });
+        for (const v of [-0.38, 0, 0.38]) f(v * W, s * (L / 2 + 0.01), 3, 0.1, 0.06, 0.05, 'glow', { ...deco, b: 0.01, seg: 9 });
       }
       f(-0.8, 2.2, 0.8, 0.9, 0.55, 0.9, 'dark');
       f(0.8, -2.4, 0.8, 0.9, 0.55, 0.9, 'dark');
@@ -284,8 +299,8 @@ export default {
     // ---------- front gardens and pavement
     cover(7.9, -4.4, 0.24, 3.4, 1, 0, { mat: 'trim', cap: 'trim' });
     cover(7.9, 3.5, 0.24, 2.6, 1, 0, { mat: 'trim', cap: 'trim' });
-    car(3.4, 4, 'z', 'paint');
-    car(7.4, 12.9, 'x', 'paint2');
+    car(3.4, 4, 'z', 'paint4');
+    car(7.4, 12.9, 'x', 'copper');
     cyl(6.3, 0, -9.6, 0.24, 0.2, 0.85, 10, 'paint2');
     cyl(6.3, 0.85, -9.6, 0.26, 0.1, 0.18, 10, 'paint2', deco);
     for (const z of [-12.4, 6.4]) {

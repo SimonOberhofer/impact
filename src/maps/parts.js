@@ -1,6 +1,6 @@
 // Building blocks shared by the maps. Everything is made from the kit, so light bake and collision work as usual.
 import * as THREE from 'three';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { V, rng } from '../util.js';
 /** seed and facets only change the shape of rocks and leaves; slab: bevel, light grid and thickness of `flat` and `mass` on this map */
 export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
@@ -140,31 +140,135 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     for (let i = 1; i < n; i++) f(u - w / 2 + (i * w) / n, y, 0.09, h, 0.12, { open: true, seg: 9 });
     for (let k = 1; k < 4; k++) f(u, y + (k * h) / 4, w, 0.09, 0.1, { ...deco, seg: 9 });
   };
-  /** parked car, 4.3 m long, as cover. Rises to 1.45 m */
-  const car = (x, z, axis, mat, y = 0, o = {}) => {
-    const f = (u, v, y0, l, w, h, m, e) =>
-      axis === 'x'
-        ? box(x + u, y + y0, z + v, l, h, w, m, { b: 0.08, seg: 1.6, ...o, ...e })
-        : box(x + v, y + y0, z + u, w, h, l, m, { b: 0.08, seg: 1.6, ...o, ...e });
-    f(0, 0, 0.28, 4.3, 1.8, 0.6, mat);
-    // cabin: windows all around that lean inwards, under a flat roof
-    const g = new THREE.CylinderGeometry(0.5, Math.SQRT1_2, 1, 4, 1, true);
-    g.rotateY(Math.PI / 4);
-    g.deleteAttribute('uv');
-    g.scale(...(axis === 'x' ? [2.5, 0.48, 1.64] : [1.64, 0.48, 2.5]));
-    const c = g.toNonIndexed();
-    c.computeVertexNormals();
-    add(xf(c, x + (axis === 'x' ? -0.25 : 0), y + 1.1, z + (axis === 'x' ? 0 : -0.25)), 'dark', o);
-    f(-0.25, 0, 1.33, 1.9, 1.28, 0.1, mat, { b: 0.04 });
-    for (const s of [-1, 1]) {
-      f(s * 2.12, 0, 0.32, 0.14, 1.84, 0.2, 'copper', { ...deco, b: 0.03, seg: 4 });
-      for (const w of [-0.62, 0.62]) f(s * 2.14, w, 0.6, 0.06, 0.34, 0.16, 'copper', { ...deco, b: 0.02, seg: 4 });
-      for (const w of [-1, 1])
-        cyl(...(axis === 'x' ? [x + s * 1.35, y + 0.23, z + w * 0.8] : [x + w * 0.8, y + 0.23, z + s * 1.35]), 0.34, 0.34, 0.22, 14, 'dark', {
+  /** wooden crate on its underside at y: boards in a frame that stands proud of them, with a brace across every side. Solid as one plain block */
+  const crate = (x, y, z, w, h = w, d = w, { ry = 0, mat = 'wood', ...o } = {}) => {
+    const POST = 0.13,
+      OUT = 0.035,
+      f = (u, v, y0, l, hh, t, e) =>
+        box(x + u * Math.cos(ry) + v * Math.sin(ry), y + y0, z - u * Math.sin(ry) + v * Math.cos(ry), l, hh, t, mat, {
+          b: 0.015,
+          seg: 3,
           ...o,
           ...deco,
-          ...(axis === 'x' ? { rx: Math.PI / 2 } : { rz: Math.PI / 2 })
+          ry,
+          ...e
         });
+    box(x, y, z, w, h, d, mat, { ...o, ry, b: 0, seg: 9, show: false });
+    f(0, 0, 0.02, w - OUT * 2, h - 0.035, d - OUT * 2, { seg: 0.8 });
+    for (const s of [-1, 1]) {
+      for (const e of [-1, 1]) f((s * (w - POST)) / 2, (e * (d - POST)) / 2, 0, POST, h, POST);
+      for (const y0 of [0.006, h - POST - 0.006]) {
+        f(0, s * (d / 2 - 0.036), y0, w - POST * 2 + 0.02, POST, 0.06);
+        f(s * (w / 2 - 0.036), 0, y0, 0.06, POST, d - POST * 2 + 0.02);
+      }
+      // the brace runs from corner to corner of the frame
+      const H = h - POST * 2,
+        brace = L => ({ l: Math.hypot(L - POST * 2, H) - 0.1, a: Math.atan2(H, L - POST * 2) }),
+        p = brace(w),
+        q = brace(d);
+      f(0, s * (d / 2 - 0.032), h / 2 - 0.055, p.l, 0.11, 0.03, { rz: s * p.a, b: 0 });
+      f(s * (w / 2 - 0.032), 0, h / 2 - 0.055, 0.03, 0.11, q.l, { rx: s * q.a, b: 0 });
+    }
+  };
+  /** wheel of a car, bus or cart, its hub at y. `axis`: where the vehicle points, `out`: the side the rim is seen from, 1 or -1 */
+  const wheel = (x, y, z, axis, out, r = 0.34, w = 0.2, o = {}) => {
+    const turn = axis === 'x' ? 0 : -Math.PI / 2,
+      e = { ...o, ...deco };
+    add(xf(new THREE.CylinderGeometry(r, r, w, 20).rotateX(Math.PI / 2), x, y, z, turn), 'dark', e);
+    // the rim is a shallow cone, so that light picks it out of the tyre
+    const rim = new THREE.CylinderGeometry(r * 0.24, r * 0.68, 0.03, 20, 1, true).rotateX((out * Math.PI) / 2).translate(0, 0, out * (w / 2 + 0.015));
+    add(xf(rim, x, y, z, turn), 'copper', e);
+  };
+  /**
+   * Body of a vehicle, w wide: its side view as an outline [forward, up] from the front end of its lower edge over the roof to the rear end,
+   * with an arch over each wheel at `at`, and the wheels. Only drawn.
+   */
+  const hull = (x, y, z, axis, w, at, r, outline, mat, o = {}) => {
+    const s = new THREE.Shape(),
+      low = outline[0][1],
+      arch = r + 0.08,
+      // where the arch meets the lower edge
+      a = Math.asin((low - r) / arch);
+    s.moveTo(...outline[outline.length - 1]);
+    for (const u of at) s.absarc(u, r, arch, Math.PI - a, a, true);
+    for (const p of outline.slice(0, -1)) s.lineTo(...p);
+    const g = new THREE.ExtrudeGeometry(s, { depth: w - 0.1, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 10 });
+    g.translate(0, 0, 0.05 - w / 2);
+    g.deleteAttribute('uv');
+    add(xf(mergeVertices(toCreasedNormals(g, 0.5)), x, y, z, axis === 'x' ? 0 : -Math.PI / 2), mat, { ...o, ...deco });
+    for (const u of at)
+      for (const e of [-1, 1]) {
+        const v = e * (w / 2 - 0.13);
+        wheel(...(axis === 'x' ? [x + u, y + r, z + v] : [x - v, y + r, z + u]), axis, e, r, 0.2, o);
+      }
+  };
+  /** parked car, 4.3 m long, as cover. Rises to 1.45 m. It is solid as two boxes and the slanted cabin between them */
+  const car = (x, z, axis, mat, y = 0, o = {}) => {
+    const turn = axis === 'x' ? 0 : -Math.PI / 2,
+      hidden = { ...o, solid: true, show: false },
+      drawn = { ...o, ...deco },
+      f = (u, v, y0, l, w, h, m, e) =>
+        axis === 'x'
+          ? box(x + u, y + y0, z + v, l, h, w, m, { b: 0.08, seg: 1.6, ...drawn, ...e })
+          : box(x - v, y + y0, z + u, w, h, l, m, { b: 0.08, seg: 1.6, ...drawn, ...e }),
+      put = (g, m, e = drawn) => add(xf(g, x, y, z, turn), m, e),
+      BACK = -0.25; // the cabin sits behind the middle
+    f(0, 0, 0.28, 4.3, 1.8, 0.6, mat, hidden);
+    f(BACK, 0, 1.33, 1.9, 1.28, 0.1, mat, hidden);
+    hull(
+      x,
+      y,
+      z,
+      axis,
+      1.8,
+      [-1.35, 1.35],
+      0.34,
+      [
+        [2.04, 0.34],
+        [2.1, 0.5],
+        [2.08, 0.68],
+        [1.98, 0.75],
+        [0.95, 0.83],
+        [-1.45, 0.83],
+        [-2.02, 0.8],
+        [-2.1, 0.7],
+        [-2.1, 0.45],
+        [-2.06, 0.34]
+      ],
+      mat,
+      drawn
+    );
+    f(0, 0, 0.26, 4, 1.4, 0.45, 'dark', { b: 0, seg: 9 });
+    // cabin: windows all around that lean inwards between pillars, under a flat roof
+    const c = new THREE.CylinderGeometry(0.5, Math.SQRT1_2, 1, 4, 1, true).rotateY(Math.PI / 4).toNonIndexed();
+    c.deleteAttribute('uv');
+    c.scale(2.5, 0.48, 1.64).translate(BACK, 1.1, 0);
+    c.computeVertexNormals();
+    put(c, 'dark', o);
+    const pillar = (u0, u1, w) => {
+      for (const e of [-1, 1]) {
+        const p = V(BACK + u0, 0.84, e * 0.8),
+          q = V(BACK + u1, 1.36, e * 0.57),
+          n = V().subVectors(q, p),
+          k = new THREE.BoxGeometry(w, n.length(), 0.07);
+        k.deleteAttribute('uv');
+        k.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n.clone().normalize())).translate(...p.addScaledVector(n, 0.5));
+        put(k, mat);
+      }
+    };
+    pillar(1.22, 0.84, 0.08);
+    pillar(-0.12, -0.08, 0.1);
+    pillar(-1.2, -0.82, 0.16);
+    f(BACK, 0, 1.33, 1.82, 1.24, 0.09, mat, { b: 0.035 });
+    for (const e of [-1, 1]) {
+      // doors, their handles and the mirrors
+      for (const u of [0.86, -0.36, -1.12]) f(u, e * 0.898, u < -1 ? 0.7 : 0.36, 0.014, 0.012, u < -1 ? 0.13 : 0.46, 'dark', { b: 0, seg: 9 });
+      for (const u of [-0.2, -0.98]) f(u, e * 0.905, 0.69, 0.16, 0.03, 0.03, 'copper', { b: 0, seg: 9 });
+      f(0.78, e * 0.93, 0.86, 0.12, 0.2, 0.13, mat, { b: 0.03, seg: 9 });
+      // bumper, grille or number plate, lamps
+      f(e * 2.1, 0, 0.33, 0.14, 1.78, 0.17, 'dark', { b: 0.04, seg: 4 });
+      f(e * 2.12, 0, 0.56, 0.05, e > 0 ? 0.86 : 0.5, 0.12, e > 0 ? 'dark' : 'trim', { b: 0.015, seg: 9 });
+      for (const w of [-0.65, 0.65]) f(e > 0 ? 2.115 : -2.14, w, 0.545, 0.07, 0.36, 0.14, e > 0 ? 'trim' : 'accent', { b: 0.025, seg: 9 });
     }
   };
   /** solid with straight sides over any outline [[x, z], ...] */
@@ -554,12 +658,15 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     flat,
     mass,
     cover,
+    crate,
     pillar,
     panel,
     wall,
     facade,
     bars,
     car,
+    hull,
+    wheel,
     prism,
     arch,
     dome,

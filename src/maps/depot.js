@@ -85,7 +85,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl } = kit,
-      { container, barrier, pillar, rock, prism, paint, slash, sconce } = parts(kit),
+      { container, crate, barrier, pillar, rock, prism, paint, slash, sconce } = parts(kit),
       C = { sym: false },
       deco = { solid: false };
     // yard and boundary walls, too high to climb from any roof
@@ -169,7 +169,7 @@ export default {
     container(10, 9.5, 'x');
     // way up: stacked pallets at the container ends, planks between the roofs
     const pallet = (x, z, h) => {
-      box(x, 0, z, 1.5, h, 1.5, 'wood', { b: 0.03, seg: 0.8 });
+      crate(x, 0, z, 1.5, h, 1.5);
     };
     pallet(8, 0.8, 1.45);
     pallet(14, 4.35, 1.45);
