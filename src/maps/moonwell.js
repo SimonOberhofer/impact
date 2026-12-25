@@ -14,7 +14,7 @@ export default {
   ],
   theme: {
     sun: [0.34, 0.84, 0.42],
-    sunCol: [1.75, 2.1, 3.05],
+    sunCol: [1.6, 1.95, 2.7],
     sky: {
       horizon: [0.2, 0.17, 0.36],
       mid: [0.075, 0.1, 0.24],
@@ -25,30 +25,40 @@ export default {
       cloudLo: [0.1, 0.1, 0.22],
       cloudHi: [0.42, 0.46, 0.78],
       planet: 0.8,
-      stars: 1
+      stars: 1,
+      puffs: 0.2
     },
     sea: { lo: [0.05, 0.05, 0.13], hi: [0.26, 0.28, 0.52] },
     drift: [
       ['spark', [2.2, 1.1, 3.6], 1],
       ['dust', [0.8, 0.6, 1.1], 1]
     ],
-    fog: { col: [0.13, 0.13, 0.28], density: 0.006 },
+    fog: { col: [0.1, 0.13, 0.29], density: 0.005, haze: 0.0025, shafts: 0.008 },
+    grade: { lo: [0.93, 0.98, 1.1], hi: [1.02, 1.0, 0.98] },
     pal: {
       stone: [
-        [0.5, 0.49, 0.6],
-        [0.34, 0.37, 0.5]
+        [0.44, 0.46, 0.51],
+        [0.28, 0.33, 0.41]
       ],
       floor: [
-        [0.42, 0.41, 0.53],
-        [0.27, 0.3, 0.42]
+        [0.27, 0.3, 0.37],
+        [0.18, 0.22, 0.3]
       ],
-      copper: [[0.44, 0.33, 0.56], [0.22, 0.26, 0.48], 0.7],
+      copper: [[0.36, 0.28, 0.48], [0.27, 0.24, 0.42], 0.7],
       dark: [[0.13, 0.125, 0.19], [0.1, 0.11, 0.17], 0.1],
       rock: [
         [0.27, 0.26, 0.37],
         [0.18, 0.2, 0.3]
       ],
       trim: [[0.78, 0.74, 0.92], [0.58, 0.56, 0.8], 0.95],
+      leaf: [
+        [0.06, 0.24, 0.24],
+        [0.12, 0.34, 0.28]
+      ],
+      water: [
+        [0.05, 0.12, 0.3],
+        [0.1, 0.24, 0.44]
+      ],
       cloth: [
         [0.45, 0.1, 0.48],
         [0.3, 0.07, 0.4]
@@ -56,8 +66,9 @@ export default {
     },
     // above 1 on purpose: lifts the bounce light so nobody hides in black corners
     albedo: {
-      stone: [1.2, 1.12, 1.6],
-      floor: [1.1, 1.06, 1.5],
+      stone: [1.2, 1.2, 1.5],
+      floor: [1.1, 1.12, 1.4],
+      leaf: [0.4, 0.8, 0.8],
       copper: [1.3, 1.1, 1.8],
       dark: [0.7, 0.65, 1.0],
       rock: [0.5, 0.5, 0.7],
@@ -70,8 +81,8 @@ export default {
     far: [0.24, 0.23, 0.38]
   },
   build(kit) {
-    const { box, ramp, cyl, glow } = kit,
-      { cover, pillar, wall, rock, arch } = parts(kit),
+    const { box, ramp, cyl, glow, fall } = kit,
+      { cover, pillar, wall, rock, arch, sconce, creeper } = parts(kit),
       C = { sym: false },
       H = 3.4;
     // floor around the shaft
@@ -174,6 +185,49 @@ export default {
       const g = new THREE.TorusGeometry(3.3, 0.16, 8, 48);
       kit.add(kit.xf(g, 0, 9.35, 0, 0, Math.PI / 2), 'trim', C);
     }
+    // a second ring with little moons around the clock
+    {
+      const g = new THREE.TorusGeometry(2.3, 0.09, 8, 44);
+      kit.add(kit.xf(g, 0, 7.9, 0, 0.6, Math.PI / 2 - 0.42), 'trim', { ...C, solid: false });
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.257,
+          b = new THREE.SphereGeometry(i ? 0.2 : 0.42, 14, 10);
+        b.deleteAttribute('uv');
+        kit.add(kit.xf(b, Math.cos(a) * 3.3, 9.35, Math.sin(a) * 3.3), i ? 'trim' : 'glow', { ...C, solid: false });
+      }
+    }
+    // the well: water runs down all four walls of the shaft into the dark, crystals grow between it
+    fall(4.38, -13, 2.7, 0.08, 12.5, 2.4);
+    fall(4.38, -13, -3, 0.08, 12.5, 1.5);
+    fall(3.1, -13, -4.38, 1.9, 12.5, 0.08);
+    fall(-3.1, -13, -4.38, 1.9, 12.5, 0.08);
+    const crystal = (x, y, z, s, nx, nz) => {
+      for (const [u, v, h, r] of [
+        [0, 0, 1.5, 0.16],
+        [0.26, 0.1, 1, 0.12],
+        [-0.24, 0.16, 1.1, 0.13],
+        [0.06, -0.24, 0.8, 0.1],
+        [-0.3, -0.2, 0.6, 0.08]
+      ])
+        cyl(x + u * s, y, z + v * s, r * s, 0.02, h * s, 6, 'glow', { solid: false, rx: 0.5 * nz - v, rz: -0.5 * nx - u * 0.6 });
+    };
+    crystal(4.4, -2.3, -0.6, 0.9, -1, 0);
+    crystal(4.4, -4.6, 0.9, 1.3, -1, 0);
+    crystal(-1.6, -3, -4.4, 1.1, 0, 1);
+    // warm lamps in the corridors against all the blue, creepers from the galleries and the walls
+    for (const z of [-9.6, 1.6, 9.6]) sconce('z', 14, z, 2.55, -1, 0.9);
+    sconce('x', -12, 6.5, 2.55, 1, 0.9);
+    for (const [x, y, z, nx, nz, d] of [
+      [9.45, H, -6.6, -1, 0, 1.7],
+      [9.45, H, 8.4, -1, 0, 1.3],
+      [6.8, H, -8.95, 0, 1, 1.6],
+      [-1.4, H, -8.95, 0, 1, 1.2],
+      [13.95, 9.4, 4.6, -1, 0, 3.4],
+      [13.95, 9.4, -10.4, -1, 0, 2.6],
+      [4.6, 9.4, -11.95, 0, 1, 3],
+      [-6.4, 9.4, -11.95, 0, 1, 2.2]
+    ])
+      creeper(x, y, z, nx, nz, d);
     // outside: silhouettes seen through the slits and above the rim
     cyl(20, -8, -9, 1.7, 1.0, 27, 6, 'stone');
     cyl(20, 19, -9, 1.3, 0.05, 4, 6, 'copper');

@@ -32,7 +32,7 @@ export default {
       puffs: 0.5
     },
     sea: { lo: [0.4, 0.52, 0.52], hi: [1.05, 1.0, 0.86] },
-    fog: { col: [0.6, 0.6, 0.5], density: 0.0026, haze: 0.004, shafts: 0.01 },
+    fog: { col: [0.6, 0.6, 0.5], density: 0.0026, haze: 0.004, shafts: 0.008 },
     grade: { lo: [0.94, 1.0, 1.05], hi: [1.04, 1.0, 0.94] },
     glowCol: [3.6, 3.0, 2.0],
     land: 'city',

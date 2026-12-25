@@ -16,10 +16,10 @@ export default {
   detail: 1.8,
   theme: {
     sun: [0.44, 0.5, -0.52],
-    sunCol: [2.4, 2.2, 1.95],
+    sunCol: [2.9, 2.5, 2.0],
     sky: {
       horizon: [0.24, 0.17, 0.27],
-      mid: [0.03, 0.045, 0.14],
+      mid: [0.028, 0.04, 0.15],
       zenith: [0.008, 0.014, 0.05],
       ground: [0.26, 0.19, 0.28],
       glow: [0.6, 0.32, 0.3],
@@ -30,7 +30,8 @@ export default {
       stars: 1.4
     },
     sea: { lo: [0.2, 0.14, 0.24], hi: [0.95, 0.58, 0.5] },
-    fog: { col: [0.24, 0.18, 0.25], density: 0.0014 },
+    fog: { col: [0.24, 0.18, 0.25], density: 0.0014, haze: 0 }, // hardly any air up here
+    grade: { lo: [0.95, 0.98, 1.08], hi: [1.03, 1.0, 0.97] },
     lamps: 0.12,
     lampCol: [12, 7.6, 3.4],
     glowCol: [0.35, 2.7, 3.3],

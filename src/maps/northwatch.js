@@ -18,22 +18,24 @@ export default {
   detail: 1.12,
   theme: {
     sun: [0.58, 0.47, -0.52],
-    sunCol: [2.45, 1.8, 1.5],
+    sunCol: [3.1, 2.05, 1.45],
     sky: {
-      horizon: [0.86, 0.62, 0.62],
-      mid: [0.3, 0.44, 0.58],
-      zenith: [0.05, 0.15, 0.3],
+      horizon: [0.9, 0.56, 0.5],
+      mid: [0.24, 0.4, 0.6],
+      zenith: [0.03, 0.11, 0.3],
       ground: [0.32, 0.38, 0.5],
       glow: [1.0, 0.55, 0.5],
       halo: [1.1, 0.62, 0.42],
       cloudLo: [0.26, 0.52, 0.54],
       cloudHi: [0.75, 1.25, 1.05],
       planet: 0.9,
-      stars: 0.8
+      stars: 0.8,
+      puffs: 0.25
     },
     sea: { lo: [0.34, 0.44, 0.6], hi: [1.0, 0.82, 0.82] },
     drift: [['snow', [0.85, 0.92, 1.05], 1]],
-    fog: { col: [0.62, 0.6, 0.7], density: 0.0048 },
+    fog: { col: [0.52, 0.54, 0.68], density: 0.0036, haze: 0.0035 },
+    grade: { lo: [0.94, 0.99, 1.08], hi: [1.03, 1.0, 0.96] },
     pal: {
       stone: [
         [0.47, 0.53, 0.6],
@@ -44,8 +46,16 @@ export default {
         [0.45, 0.53, 0.62]
       ],
       copper: [
-        [0.2, 0.3, 0.38],
-        [0.16, 0.42, 0.44]
+        [0.18, 0.27, 0.34],
+        [0.15, 0.32, 0.36]
+      ],
+      leaf: [
+        [0.04, 0.13, 0.09],
+        [0.07, 0.2, 0.13]
+      ],
+      wood: [
+        [0.26, 0.18, 0.13],
+        [0.19, 0.14, 0.1]
       ],
       dark: [
         [0.13, 0.16, 0.2],
@@ -82,7 +92,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { flat, cover, pillar, wall, arch, rock } = parts(kit, { slab: { b: 0.06, seg: 1, th: 0.45 } }),
+      { flat, cover, pillar, wall, arch, rock, sconce, fir } = parts(kit, { slab: { b: 0.06, seg: 1, th: 0.45 } }),
       C = { sym: false },
       deco = { solid: false };
     const D = 4.6,
@@ -251,6 +261,49 @@ export default {
       cyl(x, -0.05, z, 0.3, 0.02, 1.0, 6, 'glow', deco);
       cyl(x + 0.4, -0.05, z + 0.2, 0.2, 0.02, 0.6, 6, 'glow', { ...deco, rz: -0.3 });
     }
+    // ---------- icicles under every edge, warm lamps at the gates, firs around the fort
+    const icicles = (axis, at, a, b, y) => {
+      for (let u = a, i = 0; u < b; i++) {
+        const h = 0.22 + 0.55 * Math.abs(Math.sin(i * 2.7 + at)) ** 2,
+          [x, z] = axis === 'x' ? [u, at] : [at, u];
+        // upside down: the thin end hangs
+        cyl(x, y - h, z, 0.008, 0.035 + h * 0.05, h, 5, 'rock', { ...deco, seg: 3 });
+        u += 0.16 + 0.42 * Math.abs(Math.sin(i * 1.9 + a));
+      }
+    };
+    icicles('z', 9.05, -6.8, 6.8, D - 0.45);
+    icicles('x', -7.05, -8.8, -1.6, D - 0.45);
+    icicles('z', 26.35, -12, 9.2, R - 0.45);
+    icicles('z', 19.95, -20.2, -12.4, R - 0.45);
+    icicles('x', -12.15, 20.2, 26.2, R - 0.45);
+    icicles('x', 2.6, 2.9, 8.2, D - 0.45);
+    for (const [axis, at, u, y, out] of [
+      ['z', 9, -0.5, 3, 1],
+      ['z', 9, 4.15, 3, 1],
+      ['x', -7, -6.5, 3, -1],
+      ['x', -7, -1.9, 3, -1],
+      ['z', 20, -19.3, 2.75, -1],
+      ['x', -12.65, 27.2, 2.75, 1],
+      ['z', 29.4, -9.6, 2.6, -1],
+      ['x', -6.2, 0, 3.3, 1]
+    ])
+      sconce(axis, at, u, y, out, 0.8);
+    for (const [x, z, h] of [
+      [33.4, -21, 12],
+      [36.5, -17.5, 15],
+      [33, -4.5, 11],
+      [37.5, 0.5, 14],
+      [32.8, 10.5, 12.5],
+      [38, 11, 16],
+      [31.5, 26.5, 13],
+      [24.5, 28, 15],
+      [17.5, 27, 11.5],
+      [6.5, 29, 14],
+      [-3.5, 27.4, 12],
+      [-9.5, 30, 15.5],
+      [-22, 27.5, 13]
+    ])
+      fir(x, -5.4, z, h);
     // ---------- skyline and rock
     arch(12, -27.5, 6.5, 0, -8, 12, 0.7);
     cyl(35, -12, 6, 2.2, 1.2, 30, 6, 'stone');

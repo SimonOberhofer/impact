@@ -361,6 +361,18 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     g.setIndex(idx);
     add(g, mat, { ...o, ...deco });
   };
+  /** fir with snow on its branches */
+  const fir = (x, y, z, h, { mat = 'leaf', snow = 'rock', ...o } = {}) => {
+    const e = { ...o, ...deco };
+    cyl(x, y, z, h * 0.035, h * 0.02, h * 0.4, 7, 'wood', e);
+    for (let i = 0; i < 5; i++) {
+      const r = h * (0.23 - i * 0.042),
+        at = y + h * (0.16 + i * 0.165),
+        ry = i * 1.3 + x;
+      cyl(x, at, z, r, r * 0.12, h * 0.27, 9, mat, { ...e, ry });
+      cyl(x, at + h * 0.05, z, r * 0.84, r * 0.1, h * 0.225, 7, snow, { ...e, ry });
+    }
+  };
   /** rope between two points that hangs through by `sag`; hang(x, y, z, i, yaw) is called for `n` things along it */
   const rope = (a, b, sag, { n = 0, hang, mat = 'dark', r = 0.02, ...o } = {}) => {
     const mid = V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag * 2, (a[2] + b[2]) / 2),
@@ -440,6 +452,7 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     bush,
     creeper,
     palm,
+    fir,
     rope,
     bunting
   };

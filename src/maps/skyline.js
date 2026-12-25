@@ -17,21 +17,23 @@ export default {
   ],
   theme: {
     sun: [-0.7, 0.34, 0.46],
-    sunCol: [2.9, 1.35, 1.35],
+    sunCol: [3.6, 1.75, 1.15],
     sky: {
-      horizon: [0.95, 0.34, 0.42],
-      mid: [0.34, 0.2, 0.46],
-      zenith: [0.05, 0.06, 0.2],
+      horizon: [1.0, 0.42, 0.32],
+      mid: [0.36, 0.22, 0.5],
+      zenith: [0.03, 0.07, 0.26],
       ground: [0.22, 0.13, 0.28],
-      glow: [1.0, 0.28, 0.42],
-      halo: [1.2, 0.42, 0.5],
+      glow: [1.1, 0.4, 0.28],
+      halo: [1.3, 0.6, 0.35],
       cloudLo: [0.3, 0.16, 0.36],
       cloudHi: [1.2, 0.5, 0.62],
       planet: 0,
-      stars: 0.9
+      stars: 0.9,
+      puffs: 0.3
     },
     sea: { lo: [0.13, 0.09, 0.24], hi: [0.72, 0.3, 0.46] },
-    fog: { col: [0.46, 0.2, 0.36], density: 0.0042 },
+    fog: { col: [0.42, 0.2, 0.36], density: 0.0034, haze: 0.0032 },
+    grade: { lo: [0.94, 0.98, 1.09], hi: [1.04, 0.995, 0.96] },
     lamps: 0.6,
     glowCol: [0.35, 2.6, 4.2],
     bannerCol: [0.08, 0.3, 0.62],
@@ -46,12 +48,12 @@ export default {
     metal: { copper: 0.5 },
     pal: {
       stone: [
-        [0.5, 0.49, 0.54],
-        [0.38, 0.37, 0.43]
+        [0.6, 0.58, 0.58],
+        [0.46, 0.45, 0.48]
       ],
       floor: [
-        [0.31, 0.31, 0.36],
-        [0.23, 0.23, 0.28]
+        [0.36, 0.36, 0.4],
+        [0.27, 0.27, 0.31]
       ],
       copper: [
         [0.3, 0.33, 0.4],
@@ -81,6 +83,10 @@ export default {
         [0.16, 0.16, 0.23],
         [0.16, 0.16, 0.23]
       ],
+      leaf: [
+        [0.1, 0.24, 0.12],
+        [0.2, 0.32, 0.14]
+      ],
       rock: [
         [0.3, 0.28, 0.34],
         [0.2, 0.2, 0.26]
@@ -97,7 +103,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { flat, cover, wall, railing } = parts(kit, { slab: { b: 0.06, seg: 1 } }),
+      { flat, cover, wall, railing, sconce, creeper, rope } = parts(kit, { slab: { b: 0.06, seg: 1 } }),
       C = { sym: false },
       deco = { solid: false };
     /** tower body with a roof slab and a bright cornice */
@@ -146,12 +152,14 @@ export default {
     box(-15, 3.2, -17.2, 8.4, 4, 0.1, 'paint', { ...deco, b: 0.02, seg: 1.5 });
     glow(-15, 7.62, -17.3, 9, 0.1, 0.12);
     glow(-15, 2.8, -17.3, 9, 0.1, 0.12);
+    // the picture on it: a neon sun over a skyline of bars
     {
-      const g = new THREE.TorusGeometry(1.25, 0.14, 8, 36);
-      add(xf(g, -16.6, 5.2, -17.08), 'glow', deco);
+      const g = new THREE.TorusGeometry(1.15, 0.09, 8, 40);
+      add(xf(g, -16.6, 5.4, -17.08), 'lamp', deco);
+      for (const [i, w] of [0.55, 1.35, 1.75].entries()) box(-16.6, 5.0 + i * 0.34, -17.1, w, 0.1, 0.06, 'lamp', { ...deco, b: 0 });
     }
-    glow(-12.9, 5.55, -17.1, 3, 0.22, 0.08);
-    glow(-13.3, 4.75, -17.1, 2.2, 0.22, 0.08);
+    for (const [i, h] of [0.9, 1.7, 1.2, 2.3, 1.5, 2.8, 1.9, 1.1].entries()) glow(-14.7 + i * 0.5, 3.55, -17.1, 0.28, h, 0.06);
+    glow(-15, 3.4, -17.1, 7.9, 0.06, 0.06);
     // parapets with gaps where the crossings start
     for (const [a, b] of [
       [-25.7, -21.5],
@@ -222,7 +230,62 @@ export default {
       box(x, -80, z, w, 80 + top, d, 'facade', { ...C, ...deco, b: 0.1, seg: 60 });
       if (r() > 0.5) box(x, top, z, w * 0.55, 5 + r() * 9, d * 0.55, 'facade', { ...C, ...deco, b: 0.1, seg: 60 });
       if (r() > 0.72) glow(x, top + 1, z, 0.4, 14, 0.4, C);
+      // ledges and a machine house, so that no tower ends like a box
+      const o = { ...C, ...deco, b: 0, seg: 60 };
+      box(x, top - 0.6, z, w + 0.8, 0.9, d + 0.8, 'stone', o);
+      if (i % 3 === 0) box(x, top - 13, z, w + 0.6, 0.7, d + 0.6, 'stone', o);
+      if (i % 4 === 1) {
+        box(x + w * 0.22, top, z - d * 0.2, 0.5, 16, 0.5, 'dark', o);
+        box(x + w * 0.22, top + 16, z - d * 0.2, 0.8, 0.8, 0.8, 'lamp', o);
+      }
     }
+    // the tallest tower of the city, in steps up to a lit crown
+    {
+      const [x, z] = [72, -58],
+        o = { ...C, ...deco, b: 0, seg: 60 };
+      for (const [i, [w, y0, y1]] of [
+        [24, -80, 30],
+        [18, 30, 50],
+        [12, 50, 66],
+        [6, 66, 76]
+      ].entries()) {
+        box(x, y0, z, w, y1 - y0, w, 'facade', { ...o, ry: 0.4 });
+        box(x, y1 - 0.8, z, w + 1, 1, w + 1, 'stone', { ...o, ry: 0.4 });
+        glow(x, y1 + 0.2, z, w + 1.1, 0.35, w + 1.1, { ...C, ry: 0.4, mat: i % 2 ? 'glow' : 'lamp' });
+      }
+      cyl(x, 76, z, 1.4, 0.1, 26, 6, 'trim', o);
+      glow(x, 101, z, 1.2, 1.2, 1.2, C);
+    }
+    // evening lights over the roofs, hung on masts, lamps at the doors, green on the walls
+    const mast = (x, y, z, top) => cyl(x, y, z, 0.07, 0.05, top - y, 8, 'dark');
+    mast(-4.3, 2.75, -10.2, 9.2);
+    mast(13, 0.9, -18.7, 9.4);
+    const bulbs = (a, b, sag, n) =>
+      rope(a, b, sag, {
+        n,
+        hang: (x, y, z) => {
+          cyl(x, y - 0.12, z, 0.05, 0.05, 0.12, 6, 'dark', deco);
+          cyl(x, y - 0.3, z, 0.07, 0.1, 0.18, 8, 'lamp', deco);
+        }
+      });
+    bulbs([-10.6, 7.7, -17.4], [-4.3, 9.1, -10.2], 0.5, 9);
+    bulbs([-4.3, 9.1, -10.2], [13, 9.3, -18.7], 1.2, 18);
+    for (const [axis, at, u, y, out] of [
+      ['z', -10.75, -8.9, 2.55, 1],
+      ['x', -11.25, -13.1, 2.85, -1],
+      ['z', -4.5, -7.5, 2.4, -1],
+      ['x', -7.5, 11.7, 2.4, -1]
+    ])
+      sconce(axis, at, u, y, out, 1);
+    for (const [x, y, z, nx, nz, d] of [
+      [-20.25, 3.4, -4, -1, 0, 1.6],
+      [-10.72, 3.4, -3.6, 1, 0, 1.4],
+      [-18, 3.4, -11.28, 0, -1, 1.7],
+      [-4.05, 2.75, -5.4, 1, 0, 1.3],
+      [13.8, 2.75, -7.05, 0, 1, 1.4],
+      [19.95, 2.8, -16.6, -1, 0, 1.4]
+    ])
+      creeper(x, y, z, nx, nz, d);
     const pads = [kit.pad(V(9.8, 0, -8.6), V(-12.4, 3.7, -4.6), 2.4), kit.pad(V(-9.8, 0, 8.6), V(12.4, 3.7, 4.6), 2.4)];
     return {
       spawns: spawns(

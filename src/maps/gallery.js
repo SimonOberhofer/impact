@@ -19,25 +19,27 @@ export default {
   theme: {
     drift: [['dust', [1.6, 1.5, 1.35], 1.8]],
     sun: [0.36, 0.84, 0.3],
-    sunCol: [3.1, 2.9, 2.6],
+    sunCol: [3.3, 2.85, 2.25],
     sky: {
-      horizon: [0.9, 0.96, 1.02],
-      mid: [0.7, 0.84, 1.0],
-      zenith: [0.5, 0.66, 0.9],
+      horizon: [0.74, 0.88, 1.0],
+      mid: [0.4, 0.64, 0.96],
+      zenith: [0.2, 0.42, 0.82],
       ground: [0.5, 0.52, 0.54],
       glow: [0.95, 0.95, 0.9],
       halo: [0.7, 0.68, 0.6],
       cloudLo: [0.66, 0.74, 0.84],
       cloudHi: [1.35, 1.35, 1.35],
       planet: 0,
-      stars: 0
+      stars: 0,
+      puffs: 0.6
     },
     land: 'city',
-    fog: { col: [0.68, 0.74, 0.8], density: 0.0015 },
+    fog: { col: [0.6, 0.62, 0.64], density: 0.0015, haze: 0.002, shafts: 0.006 },
+    grade: { lo: [0.96, 0.99, 1.05], hi: [1.025, 1.0, 0.965] },
     glowCol: [3.6, 3.4, 3.1],
     tex: {
       stone: 'matte',
-      floor: 'matte',
+      floor: 'marble',
       copper: 'smooth',
       dark: 'smooth',
       paint: 'matte',
@@ -56,8 +58,8 @@ export default {
         [0.84, 0.82, 0.78]
       ],
       floor: [
-        [0.62, 0.59, 0.55],
-        [0.55, 0.52, 0.49]
+        [0.6, 0.56, 0.51],
+        [0.42, 0.39, 0.36]
       ],
       copper: [
         [0.16, 0.17, 0.18],
@@ -154,8 +156,32 @@ export default {
           : box(at + s * off, y + v, c + u, 0.05, hh, ww, m, { ...deco, b: 0.01, seg: 3 });
       f(0, 0, w + 0.2, h + 0.2, 0.23, 'dark');
       f(0, 0.1, w, h, 0.25, m0);
-      f(-w * 0.18, 0.1 + h * 0.35, w * 0.4, h * 0.5, 0.265, m1);
-      f(w * 0.2, 0.1 + h * 0.12, w * 0.3, h * 0.38, 0.28, m2);
+      // two shapes, a circle and a few bars, arranged a little differently on every picture
+      const k = Math.abs(Math.round(c * 7 + y * 3 + s)) % 4,
+        side = k & 1 ? -1 : 1,
+        ring = (u, v, r, off, m) => {
+          const g = new THREE.CylinderGeometry(r, r, 0.05, 40).rotateX(Math.PI / 2);
+          g.deleteAttribute('uv');
+          add(axis === 'x' ? xf(g, c + u, y + v, at + s * off) : xf(g, at + s * off, y + v, c + u, Math.PI / 2), m, deco);
+        };
+      f(-side * w * 0.2, 0.1 + h * 0.3, w * 0.36, h * (k > 1 ? 0.7 : 0.5), 0.265, m1);
+      ring(side * w * 0.2, 0.1 + h * (k > 1 ? 0.38 : 0.6), h * 0.26, 0.275, m2);
+      ring(side * w * 0.2, 0.1 + h * (k > 1 ? 0.38 : 0.6), h * 0.12, 0.29, m0);
+      for (let i = 0; i < 3; i++) f(-side * w * (0.36 - i * 0.07), 0.1 + h * 0.08, w * 0.025, h * (0.62 - i * 0.12), 0.285, k > 1 ? m1 : m2);
+      // its own lamp
+      f(0, h + 0.36, w * 0.45, 0.05, 0.42, 'dark');
+      f(0, h + 0.33, w * 0.42, 0.03, 0.42, 'lamp');
+      for (const u of [-w * 0.15, w * 0.15])
+        box(
+          axis === 'x' ? c + u : at + s * 0.31,
+          y + h + 0.37,
+          axis === 'x' ? at + s * 0.31 : c + u,
+          axis === 'x' ? 0.03 : 0.22,
+          0.03,
+          axis === 'x' ? 0.22 : 0.03,
+          'dark',
+          { ...deco, b: 0, seg: 3 }
+        );
     };
     // ---------- floors: concrete below, wood above
     box(0, -1, 0, 48.2, 1, 34.2, 'floor', { ...C, b: 0.01, seg: 1.2 }); // ends below the walls, so no daylight from outside bleeds in
@@ -292,6 +318,35 @@ export default {
     picture('z', 24, -1, -11.5, UP + 1, 3.6, 2.4, ['trim', 'dark', 'stone']);
     picture('z', 24, -1, 3.4, 2.4, 3.4, 3.4, ['paint2', 'leaf', 'paint']);
     picture('x', 6, -1, 16.5, 2.8, 5, 2.8, ['paint', 'stone', 'dark']);
+    // ---------- the mobile over the bridge: arms that balance each other with coloured shapes, too high to jump at
+    {
+      const o = { ...C, ...deco },
+        bar = (a, b) => {
+          const v = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+            g = new THREE.CylinderGeometry(0.018, 0.018, v.length(), 5);
+          g.deleteAttribute('uv');
+          g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), v.normalize()));
+          add(g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), 'dark', o);
+        },
+        drop = (x, y, z, l, r, m, flat = 0.06, ry = 0.5) => {
+          bar([x, y, z], [x, y - l, z]);
+          const g = flat ? new THREE.CylinderGeometry(r, r, flat, 32).rotateX(Math.PI / 2) : new THREE.SphereGeometry(r, 24, 16);
+          g.deleteAttribute('uv');
+          add(xf(g, x, y - l - r * 0.96, z, ry), m, o);
+        };
+      bar([0, TOP + 0.3, 0], [0, 8.75, 0]);
+      bar([-3.6, 8.6, -1.4], [4.4, 8.9, 1.7]);
+      bar([-5.3, 8.1, -0.6], [-1.6, 8.35, -2.3]);
+      bar([3, 8.35, 3.6], [5.9, 8.15, -0.4]);
+      bar([-3.6, 8.6, -1.4], [-3.45, 8.2, -1.45]);
+      bar([4.4, 8.9, 1.7], [4.4, 8.25, 1.7]);
+      drop(-5.3, 8.1, -0.6, 0.12, 0.42, 'paint', 0.06, 0.9);
+      drop(-1.6, 8.35, -2.3, 0.25, 0.3, 'leaf', 0);
+      drop(3, 8.35, 3.6, 0.2, 0.36, 'paint2', 0.06, -0.4);
+      drop(5.9, 8.15, -0.4, 0.1, 0.5, 'trim', 0.06, 0.3);
+      drop(1.8, 8.8, 0.7, 0.35, 0.24, 'cloth', 0);
+      drop(-1.7, 8.67, -0.65, 0.5, 0.26, 'rock', 0.06, -0.8);
+    }
     const pads = [kit.pad(V(-12.2, 0, -10.6), V(-6, UP, -11), 1.5), kit.pad(V(12.2, 0, 10.6), V(6, UP, 11), 1.5)];
     return {
       spawns: spawns(
