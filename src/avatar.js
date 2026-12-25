@@ -82,7 +82,7 @@ const bent = Array.from({ length: SKELETON }, () => new THREE.Matrix4());
 /** limbs, which hang down from their joint */
 const LONG = /^(th|sh|ua|fa)/,
   /** the glow in which the pieces go, the same for everybody: a kill is no firework in the colour of a player */
-  ASH = [1.5, 1.2, 0.9],
+  ASH = [2.6, 1.5, 0.75],
   /** seconds the pieces lie there, and how long they take to burn away */
   LAST = 1.35,
   FADE = 0.65;
@@ -362,6 +362,7 @@ export class Avatar {
       drop,
       weight: how.weight,
       burn: how.burn || ASH,
+      burst: how.burst,
       L: [...Object.entries(this.b).filter(([n]) => n.length < 4 || !n.startsWith('hd')), ['gun', this.gunH]].map(([n, o]) => {
         const p = V(),
           q = new THREE.Quaternion(),
@@ -982,29 +983,33 @@ export class Avatar {
     for (const d of D.L) {
       if (dt && D.t > D.hold + d.wait && !d.g) this.toss(d, D, dt);
       if (gone > 0 && gone < 0.9 && D.fx && d.n !== 'gun')
-        for (let i = times(7 * dt); i > 0; i--)
+        for (let i = times(9 * dt); i > 0; i--) {
+          const cold = Math.random() < 0.5; // flakes of ash between the glowing ones
           D.fx.spawn({
             p: d.p.clone().add(V(rnd(-0.1, 0.1), rnd(-0.3, 0.1), rnd(-0.1, 0.1)).applyQuaternion(d.q)),
             v: V(rnd(-0.25, 0.25), rnd(0.3, 1.1), rnd(-0.25, 0.25)),
             life: rnd(0.35, 0.8),
-            r: D.burn[0],
-            g: D.burn[1],
-            b: D.burn[2],
-            s0: rnd(0.012, 0.028),
+            r: cold ? 0.05 : D.burn[0] * 1.6,
+            g: cold ? 0.05 : D.burn[1] * 1.6,
+            b: cold ? 0.05 : D.burn[2] * 1.6,
+            a: cold ? 0.8 : 0,
+            s0: rnd(0.01, 0.022),
             s1: 0.003,
             drag: 0.6
           });
+        }
+      if (dt && D.fx && D.burst) this.trail(d, D, dt);
       if (D.crit && d.n === 'head' && !d.g && D.t < 0.9 && D.fx)
         for (let i = times(45 * dt); i > 0; i--)
           D.fx.spawn({
             p: d.p.clone(),
             v: V(rnd(-0.6, 0.6), rnd(-0.4, 0.8), rnd(-0.6, 0.6)),
             life: rnd(0.2, 0.45),
-            r: 3.4,
-            g: 2.9,
-            b: 2.2,
-            s0: 0.03,
-            s1: 0.005,
+            r: 2.6,
+            g: 2.7,
+            b: 2.8,
+            s0: 0.018,
+            s1: 0.004,
             gr: 3
           });
       d.o.position.copy(d.p).divideScalar(this.g.scale.x); // somebody huge is one because of this scale, see roles.js
@@ -1017,6 +1022,61 @@ export class Avatar {
     this.g.visible = gone < 1;
   }
   /** one piece on its way */
+  /** what a piece leaves behind on its way: dust while it is fast, embers after a blast, arcs from a weapon with energy */
+  trail(d, D, dt) {
+    const { trail, embers, arcs } = D.burst,
+      p = d.p;
+    if (d.n === 'gun') return;
+    if (D.t < trail && !d.on && d.v.lengthSq() > 12)
+      for (let i = times(18 * dt); i > 0; i--)
+        D.fx.spawn({
+          p,
+          v: d.v.clone().multiplyScalar(0.12),
+          life: rnd(0.3, 0.55),
+          r: 0.11,
+          g: 0.105,
+          b: 0.1,
+          a: 0.55,
+          s0: 0.07,
+          s1: 0.3,
+          k: 2,
+          drag: 3,
+          gr: -0.4
+        });
+    if (embers && !d.g && D.t < 1)
+      for (let i = times(9 * dt); i > 0; i--)
+        D.fx.spawn({
+          p,
+          v: V(rnd(-0.5, 0.5), rnd(0, 0.9), rnd(-0.5, 0.5)),
+          life: rnd(0.4, 0.9),
+          r: 6,
+          g: 1.9,
+          b: 0.4,
+          a: 0.6,
+          s0: rnd(0.014, 0.026),
+          s1: 0.003,
+          drag: 1,
+          gr: 1
+        });
+    if (arcs && D.t < 0.9)
+      for (let i = times(16 * dt); i > 0; i--) {
+        const v = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize();
+        const [r, g, b] = D.burn.map(c => c * 3);
+        D.fx.spawn({
+          p: p.clone().addScaledVector(v, 0.08),
+          v: v.multiplyScalar(1.4),
+          life: rnd(0.06, 0.14),
+          r,
+          g,
+          b,
+          a: 0.7,
+          s0: 0.014,
+          s1: 0.003,
+          len: 0.6,
+          k: 1
+        });
+      }
+  }
   toss(d, D, dt) {
     const thick = d.n === 'chest' || d.n === 'pelvis' ? 0.12 : d.n === 'head' ? 0.1 : 0.06;
     d.v.y -= 15 * D.weight * dt;
@@ -1027,7 +1087,7 @@ export class Avatar {
     if (h && h.normal.y > 0.7) {
       d.on = h.point;
       d.flat = h.normal.clone();
-      if (!d.rang) D.drop?.(d.n, d.p);
+      if (!d.rang) D.drop?.(d.n, d.p, h);
       d.rang = true;
     } else if (h) d.v.addScaledVector(h.normal, -1.4 * d.v.dot(h.normal)).multiplyScalar(0.8);
     if (!h) d.p.addScaledVector(d.v, dt);
