@@ -481,7 +481,7 @@ async function boot() {
     panels(play, I.score);
     menu.frame(dt);
     sound.setScene(play ? world.def.sounds || world.id : null);
-    sound.setPodium(play && game.winners.on);
+    sound.setEnding(play ? game.winners.on || game.replay.backing : 0, !game.winners.on);
     R.render(dt);
     hud.txt('fps', S.showFps ? `${pace.fps} FPS` : '');
     watch(dt, play);

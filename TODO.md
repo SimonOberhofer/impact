@@ -277,7 +277,7 @@ Das Wichtigste zuerst.
   - [x] Citadel, Depot, Quarry und Orbit im neuen Licht
   - [x] Layout, Deckungen und Wege sind gleich geblieben. Neu im Weg stehen nur die dünnen Strommasten auf Suburb und zwei dünne Lichtmasten auf Skyline.
 - [x] Paket 5 (25.12.2026)
-  - [x] Am Podium läuft die Titelmusik, sobald der Ton für Sieg oder Niederlage vorbei ist (`setPodium` in `src/audio.js`)
+  - [x] Die Titelmusik läuft ab dem Play of the Game bis zum nächsten Match durch, im Film leiser (`BACKING` in `src/replay.js`, `setEnding` in `src/audio.js`). Der Zeitlupen-Sound sinkt mit der Zeit ab und ist beim Schuss zu Ende (`SINK`).
   - [x] Auch „Play against bots“ ist ein Raum mit Code. Freunde können jederzeit dazukommen, ohne Internet startet das Match trotzdem. Solange niemand da ist, hält ein Menü es an.
   - [x] Lobby von Grund auf neu: Oben steht, was als Nächstes gespielt wird, darunter Modus, Map, Bots und Bot-Stärke, unten die Plätze. „Copy code“ verschiebt nichts mehr.
   - [x] Der Host hat die volle Kontrolle: Bots aus, eine feste Zahl oder „Even teams“, jeder Bot lässt sich einzeln wegklicken oder dazuholen

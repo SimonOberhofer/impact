@@ -12,8 +12,8 @@ const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED, ...FO
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
 const TAKES = { whoosh: 2 };
 const WIND = 0.22,
-  /** the music of a match */
-  MATCH = ['start', 'point', 'final', 'victory', 'defeat'];
+  /** the music of a match; that of the menu comes back at its end */
+  MATCH = ['menu', 'start', 'point', 'final', 'victory', 'defeat'];
 
 export class Sound {
   constructor() {
@@ -92,7 +92,9 @@ export class Sound {
     this.music = v;
     if (!this.tunes) return;
     this.tunes.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.1);
-    if (this.padOn) this.tunes.loop(v ? 'menu' : null);
+    if (!this.padOn) return;
+    this.tunes.loop(v ? 'menu' : null);
+    this.tunes.swell(1);
   }
   setLow(l) {
     if (this.muffle) this.muffle.frequency.setTargetAtTime(20000 * Math.pow(0.045, l), this.ctx.currentTime, 0.08);
@@ -256,11 +258,14 @@ export class Sound {
       if (this.music) for (const n of MATCH) this.tunes.load(n);
     }
   }
-  /** the music of the menu for the best three, called with every picture: once the victory or defeat is over, until the next match */
-  setPodium(on) {
-    if (!this.tunes || this.padOn) return;
-    if (!on) return void (this.tunes.name === 'menu' && this.tunes.loop(null));
-    if (this.music && !this.tunes.name) this.tunes.loop('menu');
+  /** the music of the menu under the end of a match, called with every picture: from the best kill to the next match without a gap.
+   *  vol: 0 to 1; now: it does not wait until the victory or defeat is over */
+  setEnding(vol, now) {
+    const { tunes } = this;
+    if (!tunes || this.padOn) return;
+    if (!vol) return void (tunes.name === 'menu' && tunes.loop(null));
+    if (this.music && (now || !tunes.name)) tunes.loop('menu');
+    if (tunes.name === 'menu') tunes.swell(vol);
   }
   /** a piece of music in the match. False if there is none, then the caller has a sound of its own */
   tune(name, delay) {

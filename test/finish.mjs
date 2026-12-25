@@ -15,11 +15,12 @@ const music = async () => {
   await get(() => {
     const { ctx, tunes } = NG.sound;
     tunes.ready.menu ||= ctx.createBuffer(1, ctx.sampleRate * 97, ctx.sampleRate);
+    NG.R.render = () => {}; // drawing in software would keep the page busy for a long time afterwards
     window.__raf = true;
     window.__f && requestAnimationFrame(window.__f);
   });
   await p.waitForTimeout(500);
-  return get(() => ((window.__raf = false), NG.sound.tunes.now ? NG.sound.tunes.name : null));
+  return get(() => ((window.__raf = false), delete NG.R.render, NG.sound.tunes.now ? NG.sound.tunes.name : null));
 };
 /** a picture of the page as it is, with every animation done */
 const shot = async name => {
@@ -171,6 +172,7 @@ ok(
   'and stands before the camera'
 );
 await shot('hero');
+ok((await music()) === 'menu', 'and the music begins');
 await until('!G.replay.hero', 3);
 await until('G.replay.t > G.replay.clip.kill - 0.02', 12);
 await run(p, 0.15);

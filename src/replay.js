@@ -44,8 +44,10 @@ const slowed = (kind, times) => times.map((at, i) => ({ at, ...(i === times.leng
 /** Bullets bend a little towards their target, so the aim of others is up to half a metre off when they hit. In the film it goes
  *  there: seconds it takes for that, how far beside the hit is good enough, and what is too far to be the aim at all (radians) */
 const DRAWN = { time: 0.3, near: 0.1, most: 0.25 };
-/** seconds until the bass of `slowdown` begins */
-const BREATH = 0.36;
+/** `slowdown`: seconds until its bass has sunk to nothing, how long before time slows down it begins, and the slowest it may be played */
+const SINK = { time: 1.4, early: 0.25, least: 0.78 };
+/** how loud the music is under the best kill: while the killer is introduced, in the film, and when time almost stands still */
+const BACKING = { hero: 0.85, film: 0.5, slow: 0.28 };
 const pace = (t, slow) => Math.min(...slow.map(s => lerp(1, s.rate, smooth(1 - Math.abs(t - s.at) / s.span))));
 /** seconds a stretch of film takes on the screen */
 function runtime(from, to, slow) {
@@ -118,6 +120,11 @@ export class Replay {
   get grip() {
     const s = this.clip?.slow.at(-1);
     return s ? smooth(1 - Math.abs(this.t - s.at) / s.span) : 0;
+  }
+  /** how loud the music goes along with the film, 0 for none */
+  get backing() {
+    if (this.clip?.kind !== 'best') return 0;
+    return this.hero > 0 ? BACKING.hero : lerp(BACKING.film, BACKING.slow, this.grip);
   }
   /** a cut is due within the time the lid of the picture needs to fall shut */
   get closing() {
@@ -526,12 +533,14 @@ export class Replay {
   get ride() {
     return this.clip?.rides.find(r => this.t >= r.from && this.t < r.to);
   }
-  /** the last shot of a match: a sound draws breath, and its bass falls together with the shot */
+  /** the last shot of a match: a bass sinks along with the time, and is gone when the shot falls */
   sink(c) {
-    const { at } = c.slow.at(-1);
-    if (c.kind === 'cam' || c.sunk || this.t >= at || at - this.t > BREATH || runtime(this.t, at, c.slow) > BREATH) return;
+    const { at, span } = c.slow.at(-1);
+    if (c.kind === 'cam' || c.sunk || this.hero || this.t >= at) return;
+    const rate = clamp(SINK.time / (runtime(at - span, at, c.slow) + SINK.early), SINK.least, 1.2);
+    if (at - this.t > SINK.time / rate || runtime(this.t, at, c.slow) > SINK.time / rate) return;
     c.sunk = true;
-    this.sound.play('slowdown', { vol: 0.9, wet: 0.1, vary: 0 });
+    this.sound.play('slowdown', { vol: 0.9, wet: 0.1, vary: 0, rate });
   }
   /** one step of the replay; true while it holds the camera */
   step(dt, skip) {
