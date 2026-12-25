@@ -75,9 +75,9 @@ export function buildSettings(menu) {
       S[k] = +e.value;
       drawSlider(e, S);
       TELL[k]?.(menu);
-      sound.ui('move');
       save();
     };
+    e.onchange = () => sound.ui('move'); // once it is let go, that also tells how loud it is now
   }
   $('setl').onclick = e => {
     const b = e.target.closest('[data-v]');

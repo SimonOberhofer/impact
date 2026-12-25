@@ -1,5 +1,5 @@
-// Recordings by other people, all of them CC0, cut to length and mixed. The first four come from opengameart.org and were made with
-// ffmpeg. The others come out of mix.py, which lies with its recordings in the project folder: Kenney (kenney.nl), Ben Burnes
+// Recordings by other people, cut to length and mixed, all of them CC0 except the bottle of the Molotov. `burning`, `smoke` and `flashbang`
+// come from opengameart.org and were made with ffmpeg. The others come out of mix.py, which lies with its recordings in the project folder: Kenney (kenney.nl), Ben Burnes
 // (abstractionmusic.com), The Motion Monkey, the samples of Sonic Pi, the sounds of C-Dogs SDL and Minetest (CC0 from freesound.org),
 // SFX Kit by Wyzowl, BigSoundBank (0358, 1367) and authors of opengameart.org as the npm package game-sound-effects has them.
 import DATA from './found.bake.js';
@@ -7,8 +7,12 @@ import { bank } from './recorded.js';
 
 /** see bank() in recorded.js. After a change: node recordings.mjs <folder> found, with the finished sounds in <folder>/found */
 export const FOUND = {
-  // a bottle breaks (bfh1_glass_breaking_03 of "75 CC0 breaking / falling / hit sfx" by rubberduck) and catches fire ("Flare Ignition")
-  molotov: [1, 1.22, 0.96],
+  // the bottle bursts, its shards scatter, then the petrol catches fire. "Breaking Bottle" by spookymodem (opengameart.org), glass breaking
+  // by cmusounddesign (71947), Tomlija (97669) and lsprice (88808, all freesound.org): CC BY 3.0, named in README.md and src/index.html.
+  // The fire is CC0: shastrocks (182119, freesound.org), Kenney and a campfire of opengameart.org
+  molotov: [2, 1.6, 0.51],
+  // a lighter strikes, the rag catches fire. CC0: freesound.org and opengameart.org as in game-sound-effects, shastrocks
+  lighter: [1, 0.8, 0.5],
   burning: [1, 6, 0.8, 2], // eight seconds into "Fireplace Sound Loop"; as long as the fire in AREAS
   smoke: [1, 1.8, 0.8], // the first of the "Steam Release Sounds"
   flashbang: [1, 0.85, 0.96], // bang_07 of "25 CC0 bang / firework SFX" by rubberduck, without its bass

@@ -33,6 +33,45 @@ const [a, away, still, back, off] = sounds.map(v => Math.round(v * 100) / 100);
 ok(a > 0.6 && away === 0 && still === 0 && back === 0.5, `silent in the background: ${sounds.map(v => v.toFixed(2))}`);
 ok(off === 0.5, 'and not if the settings say so');
 
+// ---------- the small click: a step from one choice to the next, never a button the mouse only passes over
+const clicks = await p.evaluate(async () => {
+  const { menu: M, sound: S } = NG,
+    ui = S.ui,
+    said = [],
+    wait = ms => new Promise(r => setTimeout(r, ms)),
+    count = async f => ((said.length = 0), await f(), said.join()),
+    pass = root => {
+      for (const b of document.querySelectorAll(`${root} button`)) b.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    };
+  S.ui = k => said.push(k);
+  const was = M.screen,
+    o = {};
+  for (const s of ['loadout', 'maps', 'sett', 'help']) {
+    M.show(s);
+    await wait(50);
+    o[s] = await count(() => pass(`#${s}`));
+  }
+  const slider = document.querySelector('#setl [data-k=vol]');
+  o.slider = await count(() => {
+    for (let i = 0; i < 9; i++) slider.dispatchEvent(new Event('input'));
+    slider.dispatchEvent(new Event('change'));
+  });
+  M.show('home');
+  o.buttons = await count(() => pass('#home'));
+  const rows = [...document.querySelectorAll('.rw')];
+  M.row(rows.at(-1).dataset.r);
+  o.rows = (await count(() => rows.forEach(r => r.dispatchEvent(new PointerEvent('pointerenter'))))).split(',').length - rows.length;
+  M.show(was);
+  S.ui = ui;
+  return o;
+});
+const { slider, rows: opened, ...passed } = clicks;
+ok(
+  Object.values(passed).every(v => !v),
+  `no sound from passing over buttons and cards: ${JSON.stringify(passed)}`
+);
+ok(slider === 'move' && opened === 0, 'one for a slider that is let go and for every row that opens');
+
 // ---------- the soldier in the menu: whatever the weapon, both hands are on it and nothing is left half done
 const hands = await p.evaluate(ids => {
   const { stage: S } = NG,

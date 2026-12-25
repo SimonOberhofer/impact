@@ -17,7 +17,7 @@ A picture shown exactly as it was drawn is stiff. Each of these is taken care of
 | Nobody who stands still is a statue                         | `sway()`, breath, weight that goes from one leg to the other                            |
 | Soldiers push off, brake and turn with their weight         | the trunk tips over and comes back, the weapon comes later                              |
 | Arms are never twisted across the belly                     | the supporting hand moves around the barrel (`lay`, `steep`), elbows stay on their side |
-| The head stays on its neck behind the sight                 | the neck bends down to the sight, the weapon comes to meet the eye                      |
+| The neck stays calm behind the sight                        | the weapon comes up to the eye, the head only leans over a little                       |
 | A thumb goes from button to button and the hand works along | one turn of the thumb for all buttons, a bow in between, all fingers press against it   |
 
 ## The layers

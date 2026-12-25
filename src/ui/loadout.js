@@ -121,6 +121,7 @@ export class Loadout {
   }
   /** the next or previous one up close */
   turn(by) {
+    this.sound.ui('move');
     const ids = this.parts.flatMap(p => p.ids);
     this.display(ids[(ids.indexOf(this.seen.id) + by + ids.length) % ids.length]);
   }
@@ -129,7 +130,10 @@ export class Loadout {
     const by = { KeyQ: -1, KeyE: 1, ArrowLeft: this.near && -1, ArrowRight: this.near && 1 }[e.code];
     if (by) {
       if (this.near) this.turn(by);
-      else this.open((this.tab + by + TABS.length) % TABS.length);
+      else {
+        this.sound.ui('move');
+        this.open((this.tab + by + TABS.length) % TABS.length);
+      }
       return false;
     }
     const i = +/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] - 1;
@@ -223,7 +227,6 @@ export class Loadout {
     this.stage.show(id);
     this.panel();
     if (same) return;
-    this.sound.ui('move');
     replay($('shN'), 'go');
     if (this.near) this.title.set(this.heading);
   }

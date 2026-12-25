@@ -116,14 +116,18 @@ export function molotovMesh() {
   b.add('fuel', turned(fuel))
     .add('bottle', turned(glass, 48))
     .add('rag', ragMesh(rag, [0.0085, 0.0075], [0.0125, 0.0032]));
-  const { group } = b.done({});
+  const { group } = b.done({}),
+    flames = new THREE.Group();
+  flames.name = 'flames';
+  group.add(flames);
   for (const [h, x, y, z] of [
     [0.085, 0.018, 0.143, 0.003],
     [0.06, 0.029, 0.082, 0.009]
   ]) {
     const flame = flameMesh(h);
     flame.position.set(x, y, z);
-    group.add(flame);
+    flame.userData.h = h;
+    flames.add(flame);
   }
   return group;
 }

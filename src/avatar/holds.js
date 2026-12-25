@@ -5,6 +5,7 @@
  * x, y, z that point on the body; the weapon turns around it when looking up and down
  * blade   how far the body turns sideways behind the weapon
  * dip     how far the muzzle sinks while nobody is being shot at, `drop` by how much the whole weapon
+ * meet    how far the weapon may leave that point to come up to the eye behind the sight, see poseHead(). The neck does not do it
  * L       shifts the supporting hand [right, up, forward], for arms that are shorter than the view model's
  * run     place and angles [x, y, z, pitch, yaw, roll] while sprinting, `rest` the same while standing around in the menu,
  * lay     how the supporting hand lies around the weapon then: turned [around the barrel, across it], in radians. Behind the sight
@@ -16,12 +17,13 @@
  * free    one hand is enough: where the other fist waits while something is going on
  */
 const LONG = {
-  x: 0.075,
+  x: 0.052,
   y: 0.375,
   z: -0.075,
   blade: 0.38,
   dip: 0.2,
   drop: 0.055,
+  meet: 0.08,
   L: [0, 0.008, 0],
   run: [0.12, 0.17, -0.3, 0.42, 0.98, -0.12],
   rest: [0.089, 0.047, -0.313, 0.59, 0.592, 0.068],
@@ -34,23 +36,23 @@ const LONG = {
 const POST = { lay: [0, 0], steep: [0, 0] };
 const HOLDS = {
   m4: { butt: 0.262, ...POST },
-  mp5: { butt: 0.256, blade: 0.32 },
+  mp5: { butt: 0.256, blade: 0.42 },
   ak: { butt: 0.318 },
-  m16: { butt: 0.308, blade: 0.42, L: [0, 0.008, -0.03] },
-  r870: { butt: 0.318, blade: 0.42, L: [0, 0.008, -0.08] },
-  awm: { butt: 0.345, blade: 0.44, L: [0, 0.008, -0.06], run: [0.13, 0.15, -0.28, 0.5, 0.95, -0.12] },
+  m16: { butt: 0.308, L: [0, 0.008, -0.03] },
+  r870: { butt: 0.318, L: [0, 0.008, -0.08] },
+  awm: { butt: 0.345, L: [0, 0.008, -0.06], run: [0.13, 0.15, -0.28, 0.5, 0.95, -0.12] },
   m79: { butt: 0.288, blade: 0.36 },
   fusion: { butt: 0.258 },
   beam: { butt: 0.28 },
   vector: { butt: 0.303, blade: 0.34, ...POST },
-  fal: { butt: 0.316, blade: 0.42, L: [0, 0.008, -0.03] },
+  fal: { butt: 0.316, L: [0, 0.008, -0.03] },
   m249: { butt: 0.288, blade: 0.42, dip: 0.16, L: [0, 0.008, -0.03] },
   lever: { butt: 0.305, blade: 0.42 },
   aa12: { butt: 0.301, blade: 0.36, L: [0, 0.008, -0.03] },
   python: {
     ...POST,
     butt: 0.47,
-    x: 0.035,
+    x: 0.05,
     y: 0.4,
     z: 0,
     blade: 0.06,
@@ -86,6 +88,8 @@ const HOLDS = {
     blade: 0.3,
     dip: -0.06,
     drop: 0,
+    meet: 0.04,
+    L: [0, 0.008, 0.02],
     run: [0.19, 0.41, -0.22, 0.06, 0.06, 0],
     rest: [0.11, 0.121, -0.252, 0.366, 0.581, -0.023],
     lay: [-0.11, 0.3],
@@ -95,7 +99,7 @@ const HOLDS = {
   }
 };
 /** height of the eye above the base of the chest when it is down behind the sight */
-const EYE = 0.515;
+const EYE = 0.542;
 const ready = {};
 /** the hold of a weapon, with everything filled in */
 export function holdOf(id, model) {

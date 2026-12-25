@@ -14,23 +14,30 @@ for (const p of [H, C])
     for (const q of NG.game.players.values()) if (q.brain) q.brain.update = () => {};
   });
 const id = await C.evaluate(() => NG.game.myId);
-const at = await H.evaluate(() => {
-  const L = NG.local;
+const [at, back, yaw] = await H.evaluate(() => {
+  const L = NG.local,
+    { p } = NG.game.me.s,
+    chest = p.clone().setY(p.y + 1.2),
+    // with room behind the back: beside some spawns there is a wall
+    [way, yaw] = [0, 1, 2, 3]
+      .map(i => (i * Math.PI) / 2)
+      .map(a => [p.clone().set(Math.sin(a), 0, Math.cos(a)), a])
+      .find(([d]) => !NG.world.col.ray(chest, d, 2.5));
   window.ev = [];
   const on = NG.game.on.bind(NG.game);
   NG.game.on = e => (['slap', 'dmg', 'kill'].includes(e.k) && ev.push({ ...e }), on(e));
-  L.yaw = 0;
+  L.yaw = yaw;
   NG.game.me.safe = 0;
-  return NG.game.me.s.p.toArray();
+  return [p.toArray(), way.toArray(), yaw];
 });
 await C.evaluate(
-  ([at]) => {
-    NG.local.mv.reset(NG.game.me.s.p.clone().set(at[0], at[1] + 0.05, at[2] + 1.8), 0);
-    NG.local.yaw = 0;
+  ([at, back, yaw]) => {
+    NG.local.mv.reset(NG.game.me.s.p.clone().set(at[0] + back[0] * 1.8, at[1] + 0.05, at[2] + back[2] * 1.8), yaw);
+    NG.local.yaw = yaw;
     NG.local.pitch = -0.05;
     NG.input.edge.add('KeyF');
   },
-  [at]
+  [at, back, yaw]
 );
 await C.waitForTimeout(1500);
 ok(await C.evaluate(() => NG.local.id === 'knife'), 'guest holds the knife');
@@ -41,10 +48,10 @@ console.log(
     return [q.s.weapon, q.s.p.distanceTo(NG.game.me.s.p), NG.game.me.s.yaw, NG.game.me.hp + NG.game.me.sh];
   }, id)
 );
-await C.evaluate(() => {
-  NG.local.yaw = 0;
+await C.evaluate(yaw => {
+  NG.local.yaw = yaw;
   NG.input.edge.add('M0');
-});
+}, yaw);
 await C.waitForTimeout(1200);
 console.log(JSON.stringify(await H.evaluate(() => ev)));
 ok(

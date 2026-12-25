@@ -64,13 +64,6 @@ export class Menu {
       if (to) this.go(to.dataset.go);
       if (e.target.closest('button')) this.sound.ui('press');
     });
-    // the same small click on everything that can be pressed
-    let under = null;
-    $('menu').addEventListener('pointerover', e => {
-      const b = e.target.closest('button:not(:disabled)');
-      if (b && b !== under) this.sound.ui('move');
-      under = b;
-    });
     $('title').addEventListener('pointerdown', e => {
       this.title.hit(e.clientX, e.clientY, 1.5);
       this.sound.init();

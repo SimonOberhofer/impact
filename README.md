@@ -172,3 +172,9 @@ that must not change the game can be checked against the version before it.
 
 `test/mp.mjs`, `test/mpfull.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/mpload.mjs`, `test/invite.mjs`, `test/dropin.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
 a PeerServer (9002) and `dist/dev.html` served on port 9003.
+
+## Credits
+
+Most recordings in the game are in the public domain (CC0), their sources stand in the comments of `src/audio/`. These ask for their names, licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), here cut and mixed:
+
+- Breaking glass of the Molotov: [Breaking Bottle](https://opengameart.org/content/breaking-bottle) by spookymodem, and from freesound.org [71947](https://freesound.org/people/cmusounddesign/sounds/71947/) by cmusounddesign, [97669](https://freesound.org/people/Tomlija/sounds/97669/) by Tomlija and [88808](https://freesound.org/people/lsprice/sounds/88808/) by lsprice
