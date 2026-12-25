@@ -158,7 +158,7 @@ export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'fla
  */
 export const THROWS = {
   grenade: { ty: 'g', slot: 0, name: 'Frag Grenade', type: 'Explosive', cd: 16, speed: 20, lift: 3.2, ready: 'pin', bot: [7, 26], desc: 'Bounces round corners and goes off soon after it lands.' },
-  sticky: { ty: 'sticky', slot: 0, name: 'Sticky Bomb', type: 'Explosive', cd: 17, speed: 19, lift: 2.6, ready: 'pin', bot: [5, 18], desc: 'A frag grenade smeared with glue. It stays on whatever it hits, and on somebody it is over.' },
+  sticky: { ty: 'sticky', slot: 0, name: 'Sticky Bomb', type: 'Explosive', cd: 17, speed: 19, lift: 2.6, ready: 'pin', bot: [6, 18], desc: 'A frag grenade smeared with glue. It stays on whatever it hits, and on somebody it is over.' },
   fire: { ty: 'fire', slot: 0, name: 'Molotov', type: 'Fire', cd: 18, speed: 17, lift: 3, ready: 'ignite', bot: [8, 20], desc: 'Bursts where it lands and keeps the ground burning.' },
   dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, pace: 0.6, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
   flash: { ty: 'flash', slot: 1, name: 'Flashbang', type: 'Tactical', cd: 16, speed: 21, lift: 3, ready: 'pin', bot: [7, 22], desc: 'Blinds and deafens whoever looks at it, you too.' },
@@ -229,7 +229,7 @@ export const BY_STREAK = ['slam', 'strike', ...MACHINES];
  */
 export const BLAST = {
   g: { r: 6.2, dmg: 205, cause: 'grenade', gravity: 17, reach: 0.5, bounce: true, fuse: 0.7, last: 2.6, back: true },
-  sticky: { r: 4.8, dmg: 185, direct: 150, cause: 'sticky', gravity: 16, reach: 0.45, stick: true, fuse: 1.3, last: 5 },
+  sticky: { r: 5.4, dmg: 215, direct: 150, cause: 'sticky', gravity: 16, reach: 0.55, stick: true, fuse: 1, last: 5 },
   fire: { r: 0, dmg: 0, cause: 'fire', gravity: 16, reach: 0.45, leaves: 'fire' },
   dagger: { r: 0, dmg: 0, direct: 250, cause: 'dagger', gravity: 7, reach: 0.34, lies: 16 },
   flash: { r: 0, dmg: 0, cause: 'flash', gravity: 17, reach: 0.3, bounce: true, fuse: 0.45, last: 1.7, back: true, dazzle: { r: 18, time: 3.6 } },
