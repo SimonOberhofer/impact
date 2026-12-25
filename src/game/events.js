@@ -24,7 +24,12 @@ export const EVENTS = {
   ...PING_EVENTS,
   ...RULE_EVENTS,
   ...ROLE_EVENTS,
+  /** everybody gets ready for the next match, see arrival.js */
+  load(e) {
+    this.expect(e.cfg);
+  },
   init(e) {
+    this.arrived();
     // the same seat in the same match: a change of host or a lost connection, so what is on screen may stay
     const same = this.hold && e.you === this.myId && e.ph === this.phase && e.cfg.map === this.world.id;
     if (same) for (const p of this.roster) e.pl.some(q => q.id === p.id) || EVENTS.leave.call(this, { id: p.id });
@@ -62,6 +67,7 @@ export const EVENTS = {
     this.recolor();
     if (same) this.ui.onResume();
     else this.ui.onInit();
+    this.req({ k: 'ready' });
   },
   /** goes to guests only, see handover.js */
   keep(e) {
@@ -104,13 +110,16 @@ export const EVENTS = {
   /** m: maps to choose from, by: who wants which */
   vote(e) {
     this.vote = { m: e.m, by: e.by };
+    this.ahead(this.elected);
     this.ui.lobby();
   },
   /** what is played after this match; no map as long as it is voted for */
   next(e) {
     this.upNext = { mode: e.mode, map: e.map };
+    this.ahead(e.map);
   },
   lobby() {
+    this.arrived();
     this.phase = 'lobby';
     this.cfg = { ...this.cfg, limit: 0 };
     this.vote = this.upNext = null;
@@ -123,8 +132,9 @@ export const EVENTS = {
     if (this.isHost) this.setRules(this.draw());
   },
   start(e) {
-    this.cfg = e.cfg;
     this.setMap(e.cfg.map);
+    this.arrived();
+    this.cfg = e.cfg;
     this.left = e.left;
     this.vote = this.upNext = null;
     this.phase = 'play';
@@ -153,6 +163,7 @@ export const EVENTS = {
     }
     this.recolor();
     this.ui.onStart();
+    this.req({ k: 'ready' }); // whoever took too long is only waited for until here
   },
   wait(e) {
     this.wait = e.s;

@@ -29,6 +29,7 @@ export async function open({ url = DEV, w = 1280, h = 720, settings = {}, manual
   );
   await p.goto(url);
   await p.waitForFunction('window.READY', null, { timeout: 90000 });
+  if (manual) await p.evaluate(() => (NG.game.patient = false)); // a match starts at once instead of getting ready behind the cover
   return { b, p };
 }
 /** prints a check; one failed check makes the whole test fail */

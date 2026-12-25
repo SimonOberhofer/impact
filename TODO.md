@@ -137,5 +137,4 @@ The most important first.
 ### Around the game
 
 - **Performance:** choose the graphics settings automatically at the first start on weaker machines, above all for the large maps.
-- **Loading time:** load maps only when they are played.
 - **Settings for everybody:** colours for the colour-blind, a crosshair of one's own. Less camera shake is already in the settings.

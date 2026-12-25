@@ -25,6 +25,10 @@ export class Hud {
     this.t = 0;
     this.resize();
   }
+  /** works out what the radar shows of a map, bit by bit */
+  plans() {
+    return this.overlay.radar.prepare();
+  }
   resize() {
     const u = clamp(Math.min(innerHeight / 900, innerWidth / 1500), 0.55, 1.7); // the kill feed needs its place beside the score
     document.documentElement.style.setProperty('--u', u + 'px');

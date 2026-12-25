@@ -2934,24 +2934,26 @@ input[type='range']::-moz-range-thumb {
   left: 3.4vw;
   top: 24vh;
   width: var(--home);
+}
+.bar {
   height: 6px;
   overflow: hidden;
   background: var(--line);
   transform: skewX(-14deg);
 }
-#loadB,
-#loadS div::after {
+.bar i,
+.bar::after {
   position: absolute;
   inset: 0;
   background: var(--white);
 }
-#loadB {
+.bar i {
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.9s cubic-bezier(0.2, 0.6, 0.2, 1);
 }
 /* a dark glint that keeps running while a step takes its time */
-#loadS div::after {
+.bar::after {
   content: '';
   background: linear-gradient(90deg, transparent, rgba(11, 11, 12, 0.55), transparent) 0 / 30% 100% no-repeat;
   animation: glint 1.3s linear infinite;
@@ -2980,6 +2982,89 @@ input[type='range']::-moz-range-thumb {
 }
 #loadS.off #loadB {
   transition-duration: 0.25s;
+}
+/* the way into a match, see ui/veil.js: where one is going, over everything else */
+#veil {
+  position: fixed;
+  inset: 0;
+  z-index: 98;
+  background: var(--black);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s,
+    visibility 0s 0.35s;
+}
+#veil.on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.18s;
+}
+#veil img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.34;
+}
+#veil div {
+  position: absolute;
+  left: 3.4vw;
+  bottom: 9vh;
+  width: min(var(--home), 93vw);
+}
+#veil small {
+  color: var(--grey);
+  font-size: 17px;
+  font-weight: 700;
+}
+#veil b {
+  display: block;
+  margin: 0.04em 0 0.24em;
+  font-size: clamp(40px, 9vh, 104px);
+  font-weight: 900;
+  line-height: 1;
+}
+#veil .bar {
+  position: relative;
+  display: block;
+}
+#veil .bar i {
+  transition-duration: 0.4s;
+}
+#veil p {
+  height: 1.5em;
+  margin: 14px 0 0;
+  color: var(--grey);
+}
+#veil:not(.err) button,
+#veil.err .bar,
+#veil.err img {
+  display: none;
+}
+#veil.err b {
+  font-size: clamp(28px, 5vh, 54px);
+}
+#veil button {
+  margin-top: 18px;
+}
+/* something is worked out behind the open page */
+#busy {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 97;
+  height: 2px;
+  background: var(--white);
+  opacity: 0;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform 0.5s,
+    opacity 0.3s;
+}
+#busy.on {
+  opacity: 0.7;
 }
 
 @media (max-width: 1180px) {

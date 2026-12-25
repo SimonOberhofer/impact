@@ -198,6 +198,7 @@ export class Room {
     else if (this.failed) this.failed();
     else if (bye && !bye.moved) this.leave(bye.r === 'seat' ? 'You are playing in this room in another tab.' : 'The room was closed.');
     else if (game.phase !== 'menu' && game.myId >= 0) this.follow(!!bye);
+    else if (game.loading) this.leave('The host has left.'); // in the middle of coming in
   }
   /** the host is gone. First in line takes over, everybody else looks for the new one under the old code */
   async follow(moved) {

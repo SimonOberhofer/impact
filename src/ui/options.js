@@ -90,10 +90,7 @@ export function buildSettings(menu) {
     save();
     drawChoices(menu);
     $('setl').querySelector(`[data-k=${k}][data-v="${v}"]`).focus({ preventScroll: true });
-    if (k === 'quality') {
-      R.scale = 1;
-      R.setQuality(S.quality);
-    }
+    if (k === 'quality') menu.effort.chosen();
     if (k === 'full') S.full ? menu.capture.enter() : menu.capture.leave();
   };
   drawChoices(menu);

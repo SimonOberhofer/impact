@@ -11,7 +11,7 @@ for (const id of (process.argv[3] || 'moonwell,bazaar,northwatch,depot,overgrowt
   await chooseMap(H, id);
   await C.waitForFunction(i => NG.game.cfg.map === i, id, { timeout: 5000 });
   await H.click('#bStart');
-  await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive, null, { timeout: 9000 });
+  await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive, null, { timeout: 30000 });
   await H.waitForFunction(() => NG.game.me.alive && NG.game.matchT > 4.5, null, { timeout: 30000 });
   await C.waitForTimeout(300);
   const st = p =>
@@ -43,7 +43,7 @@ for (let i = 0; i < 3; i++) {
       NG.game.endAt = NG.game.time;
     });
   }
-  await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive, null, { timeout: 12000 });
+  await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive, null, { timeout: 30000 });
   const [a, c] = await Promise.all([H, C].map(p => p.evaluate(() => NG.world.id)));
   ok(a && a === c && a !== prev, `rotation ${prev} -> ${a} / ${c}`);
   prev = a;

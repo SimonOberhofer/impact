@@ -19,13 +19,24 @@
     <!-- comes first and the logo is a drawing, so it stands before the font and the game have arrived -->
     <div id="loadS" role="status" aria-label="Trigger Impact is loading">
       <!--LOGO-->
-      <div><i id="loadB"></i></div>
+      <div class="bar"><i id="loadB"></i></div>
       <p id="loadT"></p>
     </div>
     <style>
       /*FONT*/
     </style>
     <canvas id="gl"></canvas>
+    <div id="veil" role="status">
+      <img id="veilP" alt="" />
+      <div>
+        <small id="veilM"></small>
+        <b id="veilN"></b>
+        <span class="bar"><i id="veilB"></i></span>
+        <p id="veilT"></p>
+        <button id="veilR" class="btn pri">Reload</button>
+      </div>
+    </div>
+    <i id="busy"></i>
     <div id="mapB" hidden></div>
     <div id="shade"></div>
     <canvas id="ov"></canvas>

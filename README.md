@@ -87,8 +87,11 @@ It also makes the MP3 files in `sound/`: the background of every map and the mus
 | `src/flora.js`, `src/drift.js`                                          | grass and leaves that grow on materials with `grows`; dust, petals, snow and the like, a list per map (`drift` in its theme)                                                                                                                                                       |
 | `src/stock.js`                                                          | everything that can turn up in a match, built, compiled and drawn once behind the loading screen                                                                                                                                                                                   |
 | `src/pace.js`                                                           | frame rate: measuring the monitor, the limit from the settings, the counter                                                                                                                                                                                                        |
+| `src/effort.js`                                                         | lowers resolution and quality on a machine that cannot keep up, and remembers it                                                                                                                                                                                                   |
+| `src/weld.js`                                                           | shares equal corners of weapons, things and soldiers, for less work with the same picture                                                                                                                                                                                          |
 | `src/net.js`                                                            | signalling and WebRTC links                                                                                                                                                                                                                                                        |
 | `src/room.js`, `src/game/handover.js`                                   | opening, joining, coming back, and the change of host                                                                                                                                                                                                                              |
+| `src/game/arrival.js`, `src/ui/veil.js`                                 | the way into a match: everybody gets ready behind a cover, and only then it starts                                                                                                                                                                                                 |
 | `src/bots.js`, `src/nav.js`, `src/physics.js`                           | bots, path finding, collision and movement                                                                                                                                                                                                                                         |
 | `src/botarm.js`                                                         | how bots throw: arcs, when a grenade is worth it, sending one back, all of it from the numbers in `THROWS` and `BLAST`                                                                                                                                                             |
 
@@ -146,6 +149,8 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/lobby.mjs              # what chance draws, bots, uneven teams, and nothing moves under the mouse; `pics` for pictures
     node test/botcam.mjs             # bots fight, every killcam is held against what happened: crosshair on the hit, camera behind grenades
     node test/pace.mjs               # frame rate limit and counter
+    node test/effort.mjs             # resolution and quality follow what the machine can take, without going back and forth
+    node test/arrival.mjs            # the way into a match: covered, in small steps, and the next map is ready before the podium is over
     node test/stalls.mjs depot tdm   # nothing is compiled or built once a match runs: every weapon, streak, death, the films and the podium
     node test/browse.mjs             # looking through the maps: nothing stands still while one is worked out
     node test/plants.mjs             # grass and leaves never pop in or out with the distance
@@ -164,5 +169,5 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
 that must not change the game can be checked against the version before it.
 
-`test/mp.mjs`, `test/mpfull.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/invite.mjs`, `test/dropin.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
+`test/mp.mjs`, `test/mpfull.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/mpload.mjs`, `test/invite.mjs`, `test/dropin.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
 a PeerServer (9002) and `dist/dev.html` served on port 9003.

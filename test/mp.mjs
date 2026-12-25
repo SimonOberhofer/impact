@@ -19,7 +19,7 @@ ok(1, 'settings replicate');
 await H.click('[data-k=skill][data-v="0"]');
 await H.waitForTimeout(200);
 await H.click('#bStart');
-await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive, null, { timeout: 8000 });
+await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive, null, { timeout: 30000 });
 ok(1, 'match starts on both');
 ok(await C.evaluate(() => NG.game.wait > 0), 'countdown on the client');
 await C.waitForFunction(() => !NG.game.wait, null, { timeout: 6000 });

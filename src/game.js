@@ -25,6 +25,7 @@ import { Roles } from './game/roles.js';
 import { Vote } from './game/vote.js';
 import { Awards } from './game/awards.js';
 import { Handover } from './game/handover.js';
+import { Arrival } from './game/arrival.js';
 import { Range, RANGE_MODE } from './game/range.js';
 import { Replication } from './game/replication.js';
 import { Replay } from './replay.js';
@@ -76,6 +77,10 @@ export class Game {
     this.nav = new Nav(this.world.col, this.world.map);
     this.nav.spots = finish(spots(this.world, this.nav));
     this.coming = null; // the map that is being worked out, see setMap()
+    this.patient = true; // gets everything ready behind a cover before a match, see arrival.js
+    this.loading = null;
+    this.late = null; // guests: what the host has told since, in order
+    this.awaited = new Set(); // host: people who are still loading
     this.snapT = this.pingT = 0;
     this.replay = new Replay({ ...ctx, game: this });
     this.winners = new Podium({ ...ctx, game: this }); // the best three after a match
@@ -138,27 +143,42 @@ export class Game {
   }
   // ---------- maps
   /**
-   * Goes to another map. A large one takes a second or two of work. A match needs it at once; `soon` is for the menus: work() does a bit of it in
-   * every picture, and until it is done the map before stays.
+   * Goes to another map. A large one takes a second or two of work. With `soon` work() does a bit of it in every picture, and until it is done the
+   * map before stays. With `keep` it is worked out ahead for the next match and waits until somebody asks for it.
    */
-  setMap(id, soon = false) {
+  setMap(id, soon = false, keep = false) {
     const def = mapOf(id) || MAPS[0];
-    if (this.coming?.id !== def.id) this.coming = this.world.id === def.id ? null : { id: def.id, job: this.travel(def) };
-    if (this.coming && !soon) this.arrive(finish(this.coming.job));
+    if (this.coming?.id !== def.id) {
+      const c = (this.coming = this.world.id === def.id ? null : { id: def.id, at: 0, next: null });
+      if (c) c.job = this.travel(def, c);
+    }
+    if (!this.coming) return;
+    this.coming.keep = keep;
+    if (!soon) this.arrive(this.coming.next || finish(this.coming.job));
   }
   /** goes on with the next map for so many milliseconds */
   work(ms) {
     const till = performance.now() + ms;
     while (this.coming) {
-      const { done, value } = this.coming.job.next();
-      if (done) this.arrive(value);
+      const c = this.coming;
+      if (c.keep && c.rest) return; // the textures are work for the graphics card, not while there is something to see
+      if (c.next) return this.arrive(c.next);
+      const { done, value } = c.job.next();
+      if (done) c.next = value;
+      else if (value === true && c.keep) c.rest = true;
       else if (value === true || performance.now() >= till) return;
     }
   }
-  *travel(def) {
-    const next = yield* this.world.parts(def),
+  /** c.at says how far it is, by what the parts take on an average map */
+  *travel(def, c) {
+    const next = yield* this.world.parts(def, c),
       nav = yield* Nav.parts(next.col, next.map);
+    c.at = 0.9;
     nav.spots = yield* spots(next, nav);
+    c.at = 0.97;
+    yield true;
+    yield* this.world.surf.ahead(next.theme);
+    c.at = 1;
     return [next, nav];
   }
   arrive([next, nav]) {
@@ -191,6 +211,10 @@ export class Game {
   clear() {
     for (const p of this.players.values()) p.av?.dispose();
     this.players.clear();
+    this.arrived();
+    this.late = null;
+    this.awaited.clear();
+    if (this.coming?.keep) this.coming = null;
     this.clearMatch();
   }
   clearMatch() {
@@ -214,6 +238,7 @@ export class Game {
     this.dropZones();
   }
   on(e) {
+    if (this.queue(e)) return;
     if (Object.hasOwn(EVENTS, e.k)) EVENTS[e.k].call(this, e);
     if (FILMED.has(e.k)) this.replay.note(e);
   }
@@ -230,6 +255,10 @@ export class Game {
   }
   // ---------- per frame
   update(dt, visual = true) {
+    if (this.loading) {
+      this.stepLoad();
+      return this.sync(dt);
+    }
     if (this.hold) {
       if (this.isHost) this.tickHold(dt);
       return this.sync(dt);
@@ -361,8 +390,12 @@ for (const part of [
   Roles,
   Replication,
   Handover,
+  Arrival,
   Vote,
   Awards,
   Range
-])
+]) {
+  // two parts with the same name for something would silently replace each other
+  for (const k of Object.keys(part)) if (Object.hasOwn(Game.prototype, k)) throw new Error('twice in the game: ' + k);
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));
+}

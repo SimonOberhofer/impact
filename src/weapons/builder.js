@@ -2,6 +2,7 @@
 // Gun space: grip top at the origin, -z is forward. In the arguments "f" always means distance forward.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { weld } from '../weld.js';
 import { V } from '../util.js';
 import { MAT } from './materials.js';
 
@@ -316,7 +317,7 @@ export class Build {
       const o = new THREE.Group();
       o.name = n;
       for (const [m, L] of Object.entries(p.geo)) {
-        const k = new THREE.Mesh(mergeGeometries(L), m === 'glow' ? this.glow : MAT[m]);
+        const k = new THREE.Mesh(weld(mergeGeometries(L)), m === 'glow' ? this.glow : MAT[m]);
         k.castShadow = m !== 'lens';
         k.userData.label = m === 'lens'; // only for whoever holds the weapon, see bare()
         o.add(k);

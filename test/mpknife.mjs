@@ -7,7 +7,7 @@ await enter(C, code);
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 await chooseMap(H, 'depot');
 await H.click('#bStart');
-await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive && !NG.game.wait, null, { timeout: 15000 });
+await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive && !NG.game.wait, null, { timeout: 30000 });
 for (const p of [H, C])
   await p.evaluate(() => {
     document.getElementById('click').hidden = true;

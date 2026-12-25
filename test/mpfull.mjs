@@ -63,7 +63,7 @@ ok(
   'as many colours as people, even teams, a longer match: ' + JSON.stringify(room)
 );
 await H.click('#bStart');
-await H.waitForFunction(() => NG.game.phase === 'play' && NG.game.roster.every(p => p.alive), null, { timeout: 15000 });
+await H.waitForFunction(() => NG.game.phase === 'play' && NG.game.roster.every(p => p.alive), null, { timeout: 40000 });
 const load = () =>
   H.evaluate(async () => {
     let sent = 0;

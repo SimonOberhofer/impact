@@ -10,6 +10,7 @@ const SIZE = 66,
   /** cells of the plan per metre, and the milliseconds it may take in every picture until it is done */
   K = 4,
   BUDGET = 1.5,
+  AHEAD = 40, // and behind the cover before a match
   /** what somebody on a floor sees of it, in metres above it: floor up to `step`, then it is in the way up to `head`. Below `drop` it is another floor */
   STEP = 0.8,
   HEAD = 1.95,
@@ -56,9 +57,12 @@ class Plan {
     if (up < DROP) return LOWER;
     return h.normal.y < 0.97 ? STAIRS : FLOOR;
   }
-  work() {
+  get done() {
+    return this.at >= this.h;
+  }
+  work(ms = BUDGET) {
     const { w, h, cells } = this,
-      till = performance.now() + BUDGET;
+      till = performance.now() + ms;
     if (this.at >= h) return;
     const from = this.at;
     do {
@@ -91,20 +95,32 @@ export class Radar {
   }
   /** the plan of the floor the player is on; whoever jumps or walks up stairs does not make it flicker */
   planAt(y) {
-    const { nav, world } = this.game;
-    if (this.nav !== nav) {
-      this.nav = nav;
-      this.floors = floorsOf(nav);
-      this.plans = new Map();
-      this.floor = undefined;
-    }
+    const { nav } = this.game;
+    this.meet(nav);
     const off = f => Math.abs(f - y),
       best = this.floors.reduce((a, b) => (off(b) < off(a) ? b : a));
     if (this.floor === undefined || (off(best) < off(this.floor) - 0.5 && this.local.mv.grounded)) this.floor = best;
-    if (!this.plans.has(this.floor)) this.plans.set(this.floor, new Plan(world.col, world.map.bounds, this.floor));
-    const plan = this.plans.get(this.floor);
+    const plan = this.plan(this.floor);
     plan.work();
     return plan;
+  }
+  /** another map */
+  meet(nav) {
+    if (this.nav === nav) return;
+    this.nav = nav;
+    this.floors = floorsOf(nav);
+    this.plans = new Map();
+    this.floor = undefined;
+  }
+  plan(floor) {
+    const { col, map } = this.game.world;
+    if (!this.plans.has(floor)) this.plans.set(floor, new Plan(col, map.bounds, floor));
+    return this.plans.get(floor);
+  }
+  /** all floors before the match, one bit with every step */
+  *prepare() {
+    this.meet(this.game.nav);
+    for (const f of this.floors) for (const plan = this.plan(f); !plan.done; yield) plan.work(AHEAD);
   }
   /** the beam of a UAV going round */
   sweep(x, cx, cy, r) {

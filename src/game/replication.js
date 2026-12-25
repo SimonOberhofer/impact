@@ -80,7 +80,7 @@ export const Replication = {
       if (p.buf.includes(r)) p.raw = r;
       return;
     }
-    if (b.byteLength < 4) return;
+    if (b.byteLength < 4 || this.loading) return;
     this.wait = d.getUint8(0) / 50;
     this.left = d.getUint16(1) / 10;
     const n = d.getUint8(3);

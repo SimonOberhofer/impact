@@ -6,6 +6,7 @@ import { WRIST, plain } from '../weapons/handshape.js';
 import { band, box, cable, folds, loft, plate, sculpt, setDetail, strap, wrinkle } from './shape.js';
 import { occlude } from './occlude.js';
 import { BONES, FIT, FORE, SIDES, UPPER } from './skeleton.js';
+import { weld } from '../weld.js';
 import { clamp, lerp, smooth } from '../util.js';
 
 /** gloves are a little larger than in the first person, to go with the thick sleeves */
@@ -144,9 +145,10 @@ export function geos(far = false) {
   for (const m in B) B[m] = mergeGeometries(B[m]);
   occlude(Object.values(B), far ? 6 : 8);
   for (const m in B) {
-    const whole = B[m],
+    const whole = weld(B[m]),
       torn = new THREE.BufferGeometry();
     for (const n of ['position', 'normal', 'color', 'surf']) torn.setAttribute(n, whole.attributes[n]);
+    torn.setIndex(whole.index);
     torn.setAttribute('skinIndex', whole.attributes.torn);
     torn.setAttribute(
       'skinWeight',

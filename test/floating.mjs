@@ -20,7 +20,7 @@ function shells(group) {
   group.updateMatrixWorld(true);
   group.traverse(o => {
     if (!o.isMesh || !o.parent?.name) return; // labels hang on the group itself
-    const P = o.geometry.attributes.position,
+    const P = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry).attributes.position,
       up = [],
       at = new Map(),
       root = i => (up[i] === i ? i : (up[i] = root(up[i]))),

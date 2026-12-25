@@ -120,20 +120,23 @@ export class World {
     return true;
   }
   /** Works out everything about a map bit by bit. Nothing changes before enter() gets the result, so the map before it can be looked at meanwhile. */
-  *parts(def) {
+  *parts(def, how = {}) {
     const theme = themeOf(def),
       sun = V(...theme.sun).normalize(),
       map = yield* mapParts(def);
+    how.at = 0.15;
     yield;
     const col = new Collider(map.collide, map),
       next = { def, theme, sun, map, col, sunAt: p => (col.ray(p, sun, 90) ? 0 : 1) };
     next.space = { ...(yield* Space.measure(col.geo, map.bounds)), ...(yield* Space.cover(col, map.bounds)) };
+    how.at = 0.35;
     next.group = new THREE.Group();
     yield* this.build(next);
     next.group.add(this.outline(next));
+    how.at = 0.45;
     yield;
     next.flora = yield* Flora.parts(next);
-    yield* this.surf.ahead(theme);
+    how.at = 0.65;
     return next;
   }
   /** Swaps geometry, light and sky in place; the collider object stays the same so nobody holds a stale one. */

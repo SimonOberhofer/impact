@@ -103,6 +103,12 @@ export const Vote = {
   votersOf(i) {
     return this.roster.filter(p => this.vote.by[p.id] === i);
   },
+  /** the map everybody present has settled on; empty while somebody has not voted or two maps are level */
+  get elected() {
+    const n = this.vote.m.map((_, i) => this.votersOf(i).length),
+      most = Math.max(...n);
+    return n.reduce((a, b) => a + b, 0) === this.humans && n.filter(x => x === most).length === 1 ? this.vote.m[n.indexOf(most)] : '';
+  },
   countVotes() {
     const n = this.vote.m.map((_, i) => this.votersOf(i).length),
       most = Math.max(...n);

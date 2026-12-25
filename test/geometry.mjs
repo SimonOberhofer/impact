@@ -33,7 +33,7 @@ const flicker = (id, group) => {
   group.updateMatrixWorld(true);
   group.traverse(o => {
     if (!o.isMesh || o.userData.label || !o.geometry.attributes.normal) return; // flames have none
-    const P = o.geometry.attributes.position,
+    const P = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry).attributes.position,
       mat = Object.keys(MAT).find(k => MAT[k] === o.material) || 'glow';
     for (let i = 0; i < P.count; i += 3) {
       const a = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(P, i + k).applyMatrix4(o.matrixWorld)),

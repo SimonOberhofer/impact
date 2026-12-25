@@ -77,7 +77,7 @@ Conventions that are easy to break:
 
 ## 2 Start-up and the frame
 
-**Files:** `src/main.js`, `src/stock.js`, `src/pace.js`, `src/room.js`, `src/capture.js`, `src/ui/loading.js`.
+**Files:** `src/main.js`, `src/stock.js`, `src/pace.js`, `src/effort.js`, `src/room.js`, `src/capture.js`, `src/ui/loading.js`, `src/game/arrival.js`, `src/ui/veil.js`.
 
 `boot()` creates everything once and connects it: settings, `Renderer`, `Sound`, `World` with a random map that stands behind the menu, `FX`, `ViewModel`, `Net`, `Input`, then `Game`, `Local`, `Hud`, `Stage`, `Menu`, `Lobby`, `Finish`, `Room`, `Capture`. Sounds and silhouettes of the weapons are worked out here too. `Stock` (`src/stock.js`) builds every model there is, compiles every shader and draws all of it once behind the loading screen, because whatever is made in the middle of a fight costs a visible hitch. Props, weapons and `MAT` get in there by themselves; **a new material anywhere else has to be handed to it** (`samples()`, `ORNAMENTS()`, `sampleZone()`), and `test/stalls.mjs` says what is missing. It keeps one piece of each material for good and pins the shaders: three.js throws a shader away with the last thing that wears it.
 
@@ -88,20 +88,35 @@ One frame, in this order:
 1. `pace.tick()` decides whether this refresh of the monitor gets a picture at all.
 2. `world.update()`: the clock of water, wind and drift.
 3. `step()`: a piece of map loading (`game.work()`), `input.poll()`, `game.update()`, `local.update()`.
-4. `hud.draw()`, the camera of the menu and `stage`, `fx.update()`, panels, then `R.render()`.
+4. `hud.draw()`, the camera of the menu and `stage`, `fx.update()`, panels, then `R.render()`. Behind the cover of the way into a match none of this happens.
 
 - **A hidden tab goes on.** Browsers stop drawing there, so a worker sends a message every 33 ms and the match runs on by `step(dt, false)`. The host may look at another tab without freezing everybody.
 - **Pausing:** a menu stops a match only when nobody else is connected (`net.alone`), and not behind the quick loadout key (`paused()`).
-- **Too slow a machine:** `watch()` measures spans of three seconds. After two slow ones the resolution goes down to 0.65 step by step, then the quality. It never touches the setting the player has saved.
+- **Too slow a machine:** `Effort` (`src/effort.js`) looks at the pace of a match. The resolution goes down in small steps, to `LEAST`, then the quality. After `FINE` seconds with room to spare it tries one step up, and never again if that was too much. What it found is kept in `localStorage` (`impact-effort`), so the next visit does not begin with stutter. It never touches the setting the player has saved; choosing one starts from the top.
 - **Limit of the frame rate:** `Pace` leaves out whole refreshes. Any other number would show some pictures longer than others.
 - **Room:** six-character codes, `#code` in the address as an invitation. The seat is kept in `sessionStorage`, so a reload leads back to the same score. A match against bots opens a room too (`room.announce()`), so friends can come in at any time; nothing waits for it, without internet the match simply goes on alone. The shooting range stays private.
 - **Mouse and full screen:** always the mouse first; full screen uses up the click the browser demands for both (`src/capture.js`).
+
+### The way into a match
+
+Nobody stands on a map while somebody else still builds it, and nothing is left to be done once the countdown runs.
+
+1. The host calls `goOn()`: `decide()` settles mode, map and teams, and `load` tells everybody.
+2. `expect()` closes the cover (`Veil`: picture and name of the map, a bar). Behind it `readying()` works out the map, the soldiers with their weapons and the plans of the minimap, then draws the whole map once and goes on drawing until the pictures come evenly, for `SETTLE` at most.
+3. Each player answers with `ready`. The host starts once nobody is left in `awaited`, or after `PATIENCE`. `start` then only puts people on the map.
+
+- **Coming into a running match** goes the same way: `queue()` keeps `init` or `start` for a map that is not there yet, and everything after it, in order until it is. The host puts nobody on the map who is still in `awaited`; `init` and `start` are answered with `ready` too.
+- **The next map is worked out during the podium** (`ahead()`), as soon as it is known; with a vote, once everybody has voted and there is a winner. `setMap(id, true, true)` keeps it until it is asked for.
+- **The host leaves meanwhile:** `hurry()` does the rest in one go, because the heir has to carry on.
+- **If it fails**, `ui.onStuck()` leads back to the menu with a message. If the graphics driver gives up, `veil.broken()` offers to reload.
+- **In menus** a map that is worked out behind the open page shows as a thin line at the top edge.
+- **Tests with their own clock** have `game.patient = false` (`test/_page.mjs`): then `goOn()` starts at once.
 
 `window.NG` holds all these objects, only in the dev build. The tests live on it.
 
 ## 3 The match
 
-**Files:** `src/game.js` (state), `src/game/*.js` (one part each, copied onto `Game.prototype`), `src/game/rules/*.js` (one file per mode with own rules). In every method of these parts `this` is the match.
+**Files:** `src/game.js` (state), `src/game/*.js` (one part each, copied onto `Game.prototype`), `src/game/rules/*.js` (one file per mode with own rules). In every method of these parts `this` is the match. No two parts may use the same name for something; the start-up stops if they do.
 
 ### State and flow
 
@@ -236,6 +251,7 @@ Order in `Local.update()`: pain â†’ a replay or the podium may take the camera â
 - **Shared parts** are in `src/weapons/fittings.js`: `corners`, `latch`, `hole`, `can` (ammo box), `warhead` (PG-7), `screws`, sights. Look there before building one more.
 - **Even effort:** a thing for the hand has 2000 to 8000 triangles, one that stands in the world up to 16000, like the M4A1. Hold a new model next to the others before it goes in.
 - **Hollow things** need something inside where a finger presses: `grips.mjs` measures the distance to the nearest surface and puts the thumb into an empty housing.
+- **Corners are shared at the end.** `weld()` (`src/weld.js`) makes one of all corners that agree to the last bit, for weapons, things and soldiers. The picture stays the same, and a soldier costs the graphics card about a quarter of the corners. Until then the pieces have no index, so this is always the last step.
 - **Only the front of a face is drawn.** `Build` closes what it makes: lids on `tube` and on a `tor` with `arc`, walls in holes whichever way round they are written down. A bevel wider than the corners of an outline have room for turns faces inside out; give it less or round the corner.
 - Checks: `test/geometry.mjs` (broken normals), `test/solid.mjs` (backs one can see), `test/floating.mjs` (loose pieces; both also check everything in `PROPS`), `test/zfight.mjs`, and pictures by `test/guns.mjs`.
 
@@ -485,7 +501,7 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Menu and podium:** `src/spot.js` finds the place for the soldiers, `podium` fixes the one for the podium (Highvale). `test/spot.mjs` checks that nothing hangs in front of the camera.
 - **Grass:** nothing grows under what visibly lies on the meadow (`lids` in `src/flora.js`), also if it is not solid, like a path. Checked by `test/grass.mjs`.
 - **Bark and straw:** `bark` runs lengthwise on lying trunks by itself (`grain` in `MATERIALS`), for bales and sacks there is `straw`.
-- **Loading:** `World.parts()`, `Nav.parts()` and `spots()` work a map out in small pieces (generators with `yield`), only `enter()` swaps them in. In menus `game.work()` does one piece per frame, `setMap(id, true)`. A match still loads in one go. New work at loading time therefore needs a `yield` too.
+- **Loading:** `World.parts()`, `Nav.parts()` and `spots()` work a map out in small pieces (generators with `yield`), only `enter()` swaps them in. `game.work()` does as many pieces per frame as there is time for, see [The way into a match](#the-way-into-a-match). New work at loading time therefore needs a `yield` too, at least every 20 ms.
 - **Spawns in Domination and Hardpoint:** nobody starts beside a point, the rule is `ZONE` in `src/game/spawns.js`. A mode with a moving zone gets this by itself if its points are in `zones`.
 - **Bake the light last:** `node bake.mjs <map> 160`, just under two minutes.
 

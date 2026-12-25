@@ -35,6 +35,7 @@ export const Handover = {
   },
   /** this machine was a guest and is the host from now on */
   takeOver() {
+    this.hurry();
     const e = this.kept,
       old = this.hostId;
     this.isHost = true;
@@ -104,6 +105,7 @@ export const Handover = {
     }
     p.away = false;
     p.resync();
+    this.awaited.add(p.id);
     this.net.reseat(id, p.id);
     // both sides have to agree on who is alive, a new life settles it
     if (p.alive !== !!m.al) p.alive = false;

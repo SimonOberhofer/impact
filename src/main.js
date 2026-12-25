@@ -24,11 +24,13 @@ import { Stage } from './ui/stage.js';
 import { boardHtml } from './ui/board.js';
 import { remember } from './ui/report.js';
 import { Finish } from './ui/finish.js';
+import { Veil } from './ui/veil.js';
 import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { breath, failed, loaded, progress } from './ui/loading.js';
 import { Pace } from './pace.js';
+import { Effort } from './effort.js';
 import { Stock } from './stock.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { V, esc, pick } from './util.js';
@@ -63,9 +65,10 @@ async function boot() {
     input = new Input(canvas, S),
     cam = R.camera,
     pace = new Pace(S),
+    effort = new Effort({ R, set: S, pace, note: t => ui.note(t) }),
     haze = new Haze(R.scene, cam, world),
     blaze = new Blaze(R.scene, cam),
-    ctx = { R, world, fx, haze, blaze, sound, vm, net, input, cam, pace, set: S, save },
+    ctx = { R, world, fx, haze, blaze, sound, vm, net, input, cam, pace, effort, set: S, save },
     ui = {},
     game = new Game({ ...ctx, ui }),
     local = new Local({ ...ctx, game, hud: null }),
@@ -77,7 +80,8 @@ async function boot() {
   const stage = new Stage({ ...ctx, game }),
     menu = new Menu({ ...ctx, game, local, hud, stage }),
     lobby = new Lobby({ ...ctx, game, menu }),
-    finish = new Finish({ game, hud, input });
+    finish = new Finish({ game, hud, input }),
+    veil = new Veil(game);
 
   const inMatch = () => game.phase === 'play' || game.phase === 'end',
     me = () => ({ name: S.name.trim().slice(0, 16) || 'Player', color: S.color, ...cleanLoadout(kitOf(S)) });
@@ -149,7 +153,7 @@ async function boot() {
     const taken = resume();
     // loading the map keeps the page busy, and the click must not grow old before it has opened full screen
     if (S.full && !capture.full) await Promise.race([taken, new Promise(r => setTimeout(r, 2500))]);
-    if (game.phase === 'lobby') game.start();
+    if (game.phase === 'lobby') game.goOn();
   };
   const alone = cfg => {
     if (room.busy) return;
@@ -195,6 +199,15 @@ async function boot() {
     replay($('big'), sign ? 'on long' : 'on');
   };
   Object.assign(ui, {
+    /** the way into a match begins (see game/arrival.js) or is over (null) */
+    onLoad(l) {
+      if (l)
+        room.arrived?.(); // the host has answered, the rest is up to this machine
+      else if (menu.screen === null && !input.locked && !input.usingPad) capture.take(); // the mouse was let go meanwhile
+      veil.show(l);
+    },
+    /** the map could not be built. Rather out in the open than half a match */
+    onStuck: () => leave('The map could not be loaded. Please reload the page.'),
     lobby() {
       lobby.draw();
       if (menu.screen === 'maps') menu.maps.draw();
@@ -361,7 +374,7 @@ async function boot() {
   };
   // in a window the browser takes Esc for itself and only frees the mouse; in full screen it arrives here
   input.onKey = e => {
-    if (e.code !== 'Escape' || performance.now() - capture.freed < 250) return;
+    if (e.code !== 'Escape' || game.loading || performance.now() - capture.freed < 250) return;
     if (menu.screen === null) inMatch() && pause();
     else if (menu.screen !== 'pause' && menu.from[menu.screen] === undefined) capture.leave();
     // the browser frees the mouse once more at the end of this key press, so in a window it is taken a moment later
@@ -428,9 +441,10 @@ async function boot() {
     menu.back();
   };
   /** alone against bots a menu stops the match. With others in the room it goes on, and so it does behind the loadout key */
-  const paused = () => inMatch() && net.alone && menu.screen !== null && !(menu.screen === 'loadout' && menu.loadout.quick);
+  const paused = () => !game.loading && inMatch() && net.alone && menu.screen !== null && !(menu.screen === 'loadout' && menu.loadout.quick);
   const step = (dt, vis) => {
-    game.work(vis ? Math.max(4, 500 / (pace.rate || 60)) : 50); // half of the time between two pictures
+    // behind the cover there is time, over a menu half of what there is between two pictures, and next to nothing beside the films
+    game.work(game.loading ? 45 : !vis ? 50 : inMatch() ? 2.5 : Math.max(4, 500 / (pace.rate || 60)));
     let I = input.poll();
     if (I.chat && !chatOpen && inMatch() && !menu.screen && !net.alone) openChat();
     if (I.loadout && menu.screen === null && !chatOpen && game.phase === 'play') quickLoadout();
@@ -439,7 +453,7 @@ async function boot() {
     if (paused()) return I;
     game.update(dt, vis);
     if (I.vote >= 0 && finish.open && game.vote) game.req({ k: 'vote', i: I.vote });
-    if (inMatch() && !game.hold) local.update(dt, I);
+    if (inMatch() && !game.hold && !game.loading) local.update(dt, I);
     if (game.phase === 'play' && game.left < 30 && !lastCall) {
       lastCall = true;
       hud.toast('30 seconds left');
@@ -473,7 +487,8 @@ async function boot() {
   const frame = now => {
     requestAnimationFrame(frame);
     if (!pace.tick(now)) return;
-    const dt = Math.min((now - last) / 1000, 0.1);
+    const real = (now - last) / 1000,
+      dt = Math.min(real, 0.1);
     last = now;
     if (dt <= 0) return;
     simLast = performance.now();
@@ -481,6 +496,8 @@ async function boot() {
     if (!still) world.update(dt);
     const I = step(dt, true),
       play = inMatch();
+    veil.frame(menu.screen === 'maps');
+    if (game.loading) return menu.frame(dt); // it draws its own pictures
     R.vmVisible = play && hands();
     if (!still) hud.draw(dt);
     if (!play) menuView(dt);
@@ -492,31 +509,14 @@ async function boot() {
     sound.setEnding(play ? game.winners.on || game.replay.backing : 0, !game.winners.on);
     if (!menu.covered) R.render(dt);
     hud.txt('fps', S.showFps ? `${pace.fps} FPS` : '');
-    watch(dt, play);
+    if (play && menu.screen === null && document.hasFocus()) effort.tick(real);
+    else effort.clear();
   };
-  // lowers resolution, then quality, when the machine cannot keep up
-  let slow = 0,
-    frames = 0,
-    span = 0;
-  const watch = (dt, play) => {
-    span += dt;
-    frames++;
-    if (span <= 3) return;
-    const fps = frames / span;
-    span = frames = 0;
-    if (!play || !document.hasFocus() || fps >= pace.slow) slow = 0;
-    else if (++slow >= 2) {
-      slow = 0;
-      if (R.scale > 0.7) {
-        R.scale = Math.max(0.65, R.scale - 0.15);
-        R.resize();
-      } else if (R.quality !== 'low') {
-        R.scale = 1;
-        R.setQuality(R.quality === 'high' ? 'medium' : 'low');
-        ui.note('Graphics lowered to keep it smooth');
-      }
-    }
-  };
+  // the driver has thrown everything away, and what was drawn once on the card is gone for good
+  R.gl.domElement.addEventListener('webglcontextlost', () => {
+    capture.release();
+    veil.broken();
+  });
   // keeps the match alive for everyone else when this tab is in the background
   try {
     const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' })));

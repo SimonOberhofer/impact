@@ -75,6 +75,10 @@ const REQUESTS = {
   fall(p) {
     if (p.alive && this.phase === 'play') this.kill(p, null, 'fall', false);
   },
+  /** has the map and everything else (see arrival.js), so it may be put on it */
+  ready(p) {
+    this.awaited.delete(p.id);
+  },
   /** seen enough of the killcam, back into the match as soon as the rules allow */
   go(p) {
     if (!p.alive && p.respawnAt) p.respawnAt = Math.min(p.respawnAt, Math.max(p.readyAt || 0, this.time));
@@ -183,6 +187,7 @@ export const Host = {
     const p = this.players.get(id);
     if (!p) return;
     if (!p.bot) this.gone.set(id, p); // may come back
+    this.awaited.delete(id);
     this.emit({ k: 'leave', id });
   },
   init() {
@@ -205,7 +210,9 @@ export const Host = {
       md: this.modeState()
     };
   },
-  start() {
+  /** settles what is played next, once for every match */
+  decide() {
+    this.decided = true;
     const next = this.phase === 'lobby' ? this.cfg : this.upNext || this.draw();
     if (!this.practice) this.cfg = { ...this.cfg, ...this.redraw(next), limit: 0 }; // somebody may have left since the draw
     if (this.cfg.rot === 2 && this.vote) this.cfg.map = this.countVotes();
@@ -213,6 +220,11 @@ export const Host = {
     this.fillBots(); // evens out the teams, so the mode has to be known
     this.played = [this.cfg.map, ...this.played].slice(0, MAPS.length);
     this.cfg.limit = MODES[this.cfg.mode]?.limits?.(this.players.size) || 0; // stays the same whoever comes or leaves
+  },
+  start() {
+    if (!this.decided) this.decide();
+    this.decided = false;
+    this.fillBots(); // somebody may have come or gone meanwhile
     for (const p of this.players.values()) {
       Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, dry: 0, readyAt: 0, tally: {} }); // the event below clears the rest
     }
@@ -264,6 +276,7 @@ export const Host = {
     this.net.ready(id);
     this.emit({ k: 'join', p: p.pub() }, id);
     this.fillBots();
+    this.awaited.add(id);
     if (this.phase === 'play') p.respawnAt = this.time + 0.6;
   },
   pushPlayer(t, v) {
@@ -469,12 +482,12 @@ export const Host = {
       if (this.time <= this.endAt) return;
       if (this.players.size < 2)
         this.emit({ k: 'lobby' }); // everybody else has gone
-      else this.start();
+      else this.goOn();
       return;
     }
     if (this.phase !== 'play') return;
     for (const p of this.players.values())
-      if (!p.alive && p.respawnAt && this.time >= p.respawnAt && (this.ask('lives', p) ?? true)) {
+      if (!p.alive && p.respawnAt && this.time >= p.respawnAt && !this.awaited.has(p.id) && (this.ask('lives', p) ?? true)) {
         const at = !this.postFor(p) && this.landing(p);
         if (at === undefined) continue; // still looking
         p.respawnAt = 0;
