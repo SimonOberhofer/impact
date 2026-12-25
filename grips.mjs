@@ -315,7 +315,7 @@ function work(id) {
       o.scale.setScalar(h.k);
       const [P, note] = grasp(
         surface(o, { p: V(), q: new THREE.Quaternion() }, false, () => true),
-        h.how
+        { still: true } // where it lies in the palm is written down, only the fingers are worked out
       );
       G[n] = P;
       said.push(`${n.padEnd(12)} ${note}`);

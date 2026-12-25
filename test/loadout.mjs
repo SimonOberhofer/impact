@@ -31,6 +31,7 @@ await press('Enter');
 ok((await js(() => NG.S.kits[1].spe)) === 'r870' && (await js(() => document.getElementById('view').hidden)), 'Enter equips it and leads back');
 await js(() => document.querySelector('.look[data-id=awm]').click());
 await press('Digit7');
+await p.waitForFunction(() => document.getElementById('toast').textContent, null, { timeout: 8000, polling: 100 }).catch(() => {}); // it waits for a headline to go
 ok(
   (await gun()) === `${pri},${spe}` && /next life/.test(await p.textContent('#toast')),
   'during a life it waits: ' + (await p.textContent('#toast'))
@@ -89,7 +90,10 @@ await js(() => {
 });
 await p.waitForFunction(() => /Medals/.test(document.getElementById('board').textContent), null, { timeout: 8000 }).catch(() => 0);
 const board = await js(() => document.getElementById('board').textContent);
-ok(/Score/.test(board) && /350/.test(board) && /Medals 150/.test(board), 'the scoreboard shows them and where they came from');
+ok(
+  /Score/.test(board) && /350/.test(board) && /Medals 150/.test(board),
+  'the scoreboard shows them and where they came from: ' + board.slice(0, 400)
+);
 await js(() => (NG.game.cfg.mode = 'gun'));
 await js(() => (window.__raf = false));
 await p.waitForTimeout(100);

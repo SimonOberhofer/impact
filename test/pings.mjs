@@ -9,13 +9,14 @@ const r = await p.evaluate(() => {
     step = (n, d = 1 / 60) => {
       for (let i = 0; i < n; i++) (NG.world.update(d), NG.step(d, true), NG.hud.draw(d));
     };
+  for (const q of G.roster) if (q.bot) q.brain.update = () => {}; // they would mark enemies of their own
   step(30);
   const V = (x, y, z) => new L.mv.pos.constructor(x, y, z),
     mate = G.roster.find(q => q.bot && q.team === G.me.team),
     foe = G.roster.find(q => q.bot && q.team !== G.me.team),
     told = [];
   G.me.safe = 1e9;
-  for (const q of G.roster) if (q.bot) ((q.brain.update = () => {}), (q.brain.told = (at, bad) => told.push([q.team, bad])));
+  for (const q of G.roster) if (q.bot) q.brain.told = (at, bad) => told.push([q.team, bad]);
   const eye = L.cam.position.clone(),
     look = at => at.clone().sub(eye).normalize();
   // a place on the ground
