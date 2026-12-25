@@ -26,8 +26,9 @@ export const Streaks = {
   /** one kill or zone further in this life */
   advance(p) {
     if (!p.alive || !p.need.length) return;
-    const i = p.need.indexOf(p.run + 1);
-    this.emit({ k: 'run', id: p.id, n: p.run + 1, ...(i >= 0 && { i, u: p.str[i] }) });
+    const n = this.practice && p.run >= p.need.at(-1) ? 1 : p.run + 1, // on the range they can be earned again and again
+      i = p.need.indexOf(n);
+    this.emit({ k: 'run', id: p.id, n, ...(i >= 0 && { i, u: p.str[i] }) });
   },
   /** does a kill with w count for the next streak */
   counts: (p, w) => !BY_STREAK.includes(w) && !(w === HEAVY && p.crated),

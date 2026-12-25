@@ -6,7 +6,7 @@ import { MAT } from '../src/weapons/materials.js';
 import { buildHand, WRIST } from '../src/weapons/hands.js';
 import { HAND, geos } from '../src/avatar/body.js';
 import { BONES, FORE, INVERSE } from '../src/avatar/skeleton.js';
-import { MAPS } from '../src/maps/index.js';
+import { MAPS, RANGE } from '../src/maps/index.js';
 import { buildMap } from '../src/mapkit.js';
 import { MATS, LIGHTS, MATERIALS, isClear, soundOf, themeOf } from '../src/theme.js';
 import { Surfaces } from '../src/surfaces.js';
@@ -82,7 +82,7 @@ for (const far of [false, true]) {
 // the materials as the game sets them up, only without a graphics card
 const surf = new Surfaces({ getRenderTarget() {}, setRenderTarget() {}, render() {} }),
   SOUNDS = ['stone', 'metal', 'wood', 'soft', 'glass', 'water'];
-for (const m of MAPS) {
+for (const m of [...MAPS, RANGE]) {
   const { visual } = buildMap(m),
     T = themeOf(m),
     fail = t => (bad++, console.log('FAIL', m.id, t));

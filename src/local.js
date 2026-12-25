@@ -3,6 +3,7 @@ import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
 import { Mover, STEP } from './physics.js';
 import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, UNMANNED, punch } from './weapons/data.js';
 import { chestOf } from './game/player.js';
+import { PRACTICE } from './game/range.js';
 import { setAct } from './game/acts.js';
 import { CAM_DELAY } from './replay.js';
 import { Gunplay } from './local/gunplay.js';
@@ -140,11 +141,13 @@ export class Local {
     this.wantR = this.adsOn = this.ducked = false;
     this.quickT = 0;
     this.gift = null;
+    const all = this.G.practice; // no end of ammunition, and the heavy weapon belongs to it
     this.inv = { [pri]: { mag: WEAPONS[pri].mag, res: Infinity } };
-    if (spe) this.inv[spe] = { mag: WEAPONS[spe].mag, res: WEAPONS[spe].reserve };
+    if (spe) this.inv[spe] = { mag: WEAPONS[spe].mag, res: all ? Infinity : WEAPONS[spe].reserve };
+    if (all) this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: Infinity };
     this.inv.knife = { mag: 1, res: Infinity };
     this.heat = this.stabT = 0;
-    this.slots = [pri, spe || null, spe ? 'knife' : null, null];
+    this.slots = [pri, spe || null, spe ? 'knife' : null, all ? HEAVY : null];
     this.id = pri;
     this.vm.set(pri);
     this.lastId = spe || pri;
@@ -400,6 +403,7 @@ export class Local {
   }
   /** grenade, melee and streaks; the first two charge only while the match runs */
   abilities(charge, dt, I, act) {
+    if (this.G.practice) charge *= PRACTICE.charge;
     this.gren = Math.min(1, this.gren + charge / ABILITIES.grenade.cd);
     this.mel = Math.min(1, this.mel + charge / ABILITIES.melee.cd);
     this.meleeCd -= dt;

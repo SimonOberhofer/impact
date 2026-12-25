@@ -109,7 +109,7 @@ export class Room {
   wait(on) {
     this.busy = on;
     $('fJoin').lastElementChild.textContent = on ? 'Cancel' : 'Join';
-    $('bSolo').disabled = $('bHost').disabled = on;
+    $('bSolo').disabled = $('bRange').disabled = $('bHost').disabled = on;
   }
   /** introduces this player; settles once the host has sent the state of the room */
   hello(more) {

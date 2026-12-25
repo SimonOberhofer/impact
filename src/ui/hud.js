@@ -227,7 +227,7 @@ export class Hud {
   score(me) {
     const G = this.game,
       s = Math.max(0, Math.ceil(G.left));
-    this.txt('time', `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`);
+    this.txt('time', s < Infinity ? `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}` : '');
     this.cls('time', 'hot', s <= 30 && G.phase === 'play');
     if (!me) return;
     let L, R;

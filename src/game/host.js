@@ -5,6 +5,7 @@ import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
 import { MAPS } from '../maps/index.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
+import { PRACTICE, Target } from './range.js';
 import { ranking } from './points.js';
 import { COLORS, MODES, Player, limitFor, r2, r3 } from './player.js';
 
@@ -53,10 +54,10 @@ const REQUESTS = {
   go(p) {
     if (!p.alive && p.respawnAt) p.respawnAt = Math.min(p.respawnAt, Math.max(p.readyAt || 0, this.time));
   },
-  /** counts from the next life on, or at once while everybody still waits for the start */
+  /** counts from the next life on, or at once while everybody still waits for the start and on the range */
   load(p, m) {
     Object.assign(p, cleanLoadout(m));
-    if (p.alive && this.phase === 'play' && this.wait && !this.gunGame) this.emit({ k: 'kit', id: p.id, ...this.gear(p) });
+    if (p.alive && this.phase === 'play' && (this.wait || this.practice) && !this.gunGame) this.emit({ k: 'kit', id: p.id, ...this.gear(p) });
   },
   take(p, m) {
     this.take(p, m.i);
@@ -114,7 +115,7 @@ export const Host = {
       while (this.players.has(id)) id++;
       const used = new Set(this.roster.map(p => p.name));
       const p = this.addPlayer(id, { name: botName(used), color: COLORS[(id - 97) % 10], bot: true, ...randomLoadout() });
-      p.brain = new Bot(this, p);
+      p.brain = new (this.practice ? Target : Bot)(this, p);
       bots.push(p);
       this.emit({ k: 'join', p: p.pub() });
       if (this.phase === 'play') p.respawnAt = this.time + 1;
@@ -186,13 +187,13 @@ export const Host = {
     this.left = this.mode.time;
     this.phase = 'play';
     this.gone.clear();
-    this.heavyAt = this.gunGame ? 0 : 30;
+    this.heavyAt = this.gunGame || this.practice ? 0 : 30;
     this.matchT = 0;
     this.emit({ k: 'start', cfg: this.cfg, left: this.left });
     this.ammoAt = this.gunGame ? [] : this.world.map.ammo.map(() => 4); // the event has loaded the new map
     let i = 0;
     for (const p of this.players.values()) p.respawnAt = this.time + 0.1 + 0.05 * i++;
-    this.countdown(3);
+    if (!this.practice) this.countdown(3);
   },
   /** everybody stands still for so many seconds: 3, 2, 1, go */
   countdown(s) {
@@ -271,6 +272,7 @@ export const Host = {
       q: q.map(r2),
       br: hadSh && v.sh <= 0 ? 1 : 0
     });
+    if (this.practice) v.brain?.worn(d, v.hp <= 0);
     if (v.hp <= 0) this.kill(v, by, w, crit, q, how);
   },
   kill(v, by, w, crit, q = [0, 0, 0], how = {}) {
@@ -279,7 +281,15 @@ export const Host = {
     v.diedAt = this.time;
     v.d++;
     if (!by || by === v) by = this.lastHitter(v, 9) || by;
-    const e = { k: 'kill', v: v.id, b: by ? by.id : v.id, w, c: crit ? 1 : 0, q: q.map(r2), rs: this.mode.duel ? 1.5 : this.mode.team ? 3.4 : 2.2 };
+    const e = {
+      k: 'kill',
+      v: v.id,
+      b: by ? by.id : v.id,
+      w,
+      c: crit ? 1 : 0,
+      q: q.map(r2),
+      rs: this.practice ? PRACTICE.back : this.mode.duel ? 1.5 : this.mode.team ? 3.4 : 2.2
+    };
     if (by && by !== v) {
       if (how.ns && WEAPONS[w]?.fullScope) e.ns = 1;
       if (how.ai) e.ai = 1;
@@ -294,7 +304,7 @@ export const Host = {
     v.respawnAt = v.bot || !by || by === v ? v.readyAt : Math.max(v.readyAt, this.time + camTime(w) + 0.6);
     this.emit(e);
     this.scores();
-    if (Math.random() < 0.75 && !this.gunGame) {
+    if (Math.random() < 0.75 && !this.gunGame && !this.practice) {
       const p = this.dropSpot(v.s.p.clone().add(V(rnd(-0.7, 0.7), 0, rnd(-0.7, 0.7))));
       this.addPick('brick', p, 22);
     }
@@ -357,13 +367,15 @@ export const Host = {
     return this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, ...this.streakGear(p) };
   },
   spawn(p) {
-    const s = this.spawnPoint(p);
+    const post = this.practice && p.bot && this.postOf(p),
+      s = post || this.spawnPoint(p);
+    if (post) p.name = post.name;
     p.hp = p.sh = 100;
     p.alive = true;
     p.dmgBy.clear();
     p.driveT = 0;
     p.crated = false;
-    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(this.nav.outlook(s)), ...this.gear(p) });
+    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(this.practice ? s.yaw : this.nav.outlook(s)), ...this.gear(p) });
   },
   /** health first, what is left goes into the shield */
   mend(p, n) {

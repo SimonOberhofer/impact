@@ -92,7 +92,7 @@ export class Loadout {
     this.inspect(null);
     const G = this.game;
     if (G.phase !== 'play' || sameLoadout(this.before, this.kit)) return;
-    this.hud.toast(this.kit.name, G.me?.alive && !G.wait ? 'From your next life' : '');
+    this.hud.toast(this.kit.name, G.me?.alive && !G.wait && !G.practice ? 'From your next life' : '');
   }
   open(tab) {
     this.tab = tab;

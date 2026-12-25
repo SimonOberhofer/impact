@@ -56,8 +56,9 @@ export async function studio(built) {
   return { shoot: async (...a) => Buffer.from(await p.evaluate(a => shoot(...a), a), 'base64'), close: () => b.close() };
 }
 
-/** { map id: file }, all of them up to date */
-export async function pictures() {
+/** { map id: file }, all of them up to date. stale: an old picture will do, for the tests, where nobody looks at it */
+export async function pictures(stale) {
+  fs.mkdirSync(DIR, { recursive: true });
   const built = await page(),
     // what a picture depends on: everything on that page but the other maps
     owner = f => MAPS.find(m => f === `src/maps/${m.id}.js` || f === `src/maps/${m.id}.bake.js`)?.id,
@@ -73,8 +74,11 @@ export async function pictures() {
         return [id, `${DIR}/${id}-${h.digest('hex').slice(0, 12)}.webp`];
       })
     ),
-    due = MAPS.filter(m => !fs.existsSync(files[m.id]));
-  fs.mkdirSync(DIR, { recursive: true });
+    due = MAPS.filter(m => {
+      const old = stale && fs.readdirSync(DIR).find(f => f.startsWith(m.id + '-'));
+      if (old) files[m.id] = `${DIR}/${old}`;
+      return !fs.existsSync(files[m.id]);
+    });
   if (due.length) {
     console.log(`taking pictures of ${due.map(m => m.name).join(', ')}`);
     const s = await studio(built);

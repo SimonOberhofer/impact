@@ -11,7 +11,7 @@ import { Net } from './net.js';
 import { Room } from './room.js';
 import { Game } from './game.js';
 import { Local } from './local.js';
-import { MAPS } from './maps/index.js';
+import { MAPS, RANGE } from './maps/index.js';
 import { LETTERS } from './game/zones.js';
 import { cleanLoadout, kitOf } from './game/loadout.js';
 import { POINTS, ranking } from './game/points.js';
@@ -143,13 +143,15 @@ async function boot() {
     if (S.full && !capture.full) await Promise.race([taken, new Promise(r => setTimeout(r, 2500))]);
     if (game.phase === 'lobby') game.start();
   };
-  $('bSolo').onclick = () => {
+  const alone = cfg => {
     if (room.busy) return;
     net.close();
-    game.cfg = { ...config(), bots: S.bots, rot: S.map ? 0 : 1, streaks: true };
+    game.cfg = { ...config(), rot: S.map ? 0 : 1, streaks: true, ...cfg };
     game.openLobby(me());
     begin();
   };
+  $('bSolo').onclick = () => alone({ bots: S.bots });
+  $('bRange').onclick = () => alone({ mode: 'range', anyMode: false, map: RANGE.id, rot: 0, bots: 7 });
   $('bStart').onclick = begin;
   $('bHost').onclick = () => room.busy || room.open();
   const leaveMatch = () => {

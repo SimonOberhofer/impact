@@ -1331,9 +1331,20 @@ h2 {
   font-size: 1.125em;
 }
 .rd > .btn,
+.rd .pair .btn,
 .rd form .btn {
   background: var(--black);
   color: var(--white);
+}
+/* two actions of one row, one above the other: next to each other they leave no room for the options */
+.rd .pair {
+  display: grid;
+  gap: 0.6vh;
+}
+#menu .rd .pair .btn {
+  font-size: 0.95em;
+  padding: 0.35em 0.9em;
+  white-space: nowrap;
 }
 .rd :focus-visible,
 .rw.on :focus-visible {

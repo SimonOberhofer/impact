@@ -1,6 +1,5 @@
 // "Report a bug": opens a new issue in the repository on GitHub with everything filled in that the game knows itself.
 // Nothing is sent by that, the player reads it and presses the button there. No names, no room code, no file paths.
-import { MODES } from '../game/player.js';
 import { SKILLS } from './menu.js';
 
 const errors = [];
@@ -19,7 +18,7 @@ export function remember({ game, world, net }) {
     bots = roster.filter(p => p.bot).length;
   last = [
     ['Map', world.def.name],
-    ['Mode', MODES[cfg.mode].name],
+    ['Mode', game.mode.name],
     ['Players', `${roster.length - bots}, and ${bots} bots${bots ? ` (${SKILLS[cfg.skill]})` : ''}`],
     ['Connection', !net.role ? 'Alone against bots' : game.isHost ? 'Room, as the host' : 'Room, as a guest']
   ];

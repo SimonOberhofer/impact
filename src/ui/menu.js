@@ -26,7 +26,12 @@ const ROWS = [
     'join',
     '<form id="fJoin"><input id="code" maxlength="7" placeholder="Code" aria-label="Room code" autocomplete="off" spellcheck="false"><button class="btn">Join</button></form><p id="stat" role="status"></p>'
   ],
-  ['bots', 'Play against bots', 'bot', '<div class="opts" id="quick"></div><button id="bSolo" class="btn">Start match</button>'],
+  [
+    'bots',
+    'Play against bots',
+    'bot',
+    '<div class="opts" id="quick"></div><div class="pair"><button id="bSolo" class="btn">Start match</button><button id="bRange" class="btn">Shooting range</button></div>'
+  ],
   ['loadout', 'Loadout', 'loadout', '<div id="kit"></div><button class="btn" data-go="loadout">Change</button>'],
   ['maps', 'Maps', 'map', '<button class="btn" data-go="maps">Open</button>'],
   ['sett', 'Settings', 'settings', '<button class="btn" data-go="sett">Open</button>'],

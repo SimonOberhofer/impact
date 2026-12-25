@@ -10,7 +10,7 @@ import { pictures } from './pictures.mjs';
 const dev = process.argv.includes('--dev');
 
 /** what the code imports as 'map-pictures': the picture of every map under its id */
-const files = await pictures(),
+const files = await pictures(dev),
   mapPictures = {
     name: 'map-pictures',
     setup(b) {

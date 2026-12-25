@@ -18,6 +18,7 @@ import { GunGame } from './game/gungame.js';
 import { Zones } from './game/zones.js';
 import { Vote } from './game/vote.js';
 import { Handover } from './game/handover.js';
+import { Range, RANGE_MODE } from './game/range.js';
 import { Replication } from './game/replication.js';
 import { Replay } from './replay.js';
 
@@ -65,6 +66,7 @@ export class Game {
   }
   /** free-for-all scales with the head count: two players get a short duel */
   get mode() {
+    if (this.practice) return RANGE_MODE;
     const m = MODES[this.cfg.mode];
     if (this.cfg.mode !== 'ffa') return m;
     const n = this.players.size,
@@ -241,5 +243,5 @@ export class Game {
     }
   }
 }
-for (const part of [Host, Spawns, Combat, Projectiles, Pickups, Streaks, Gadgets, Planes, GunGame, Zones, Replication, Handover, Vote])
+for (const part of [Host, Spawns, Combat, Projectiles, Pickups, Streaks, Gadgets, Planes, GunGame, Zones, Replication, Handover, Vote, Range])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));
