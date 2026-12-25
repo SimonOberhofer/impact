@@ -54,6 +54,9 @@ const REQUESTS = {
     if (!q || !by || !p.alive || !BLAST[q.ty].back || !this.enemy(p, by) || q.p.distanceTo(p.s.p) > CATCH.host) return;
     this.emit({ k: 'grab', id: p.id, o: m.o, n: m.n, ty: q.ty });
   },
+  ping(p, m) {
+    this.ping(p, { t: m.t, i: m.i, at: vec(m.p) ? V(...m.p) : null });
+  },
   /** s: which swing of the knife, none for the fist */
   slap(p, m) {
     this.emit({ k: 'slap', id: p.id, ...(BLADE_CLIPS[m.s] && { s: m.s }) }, p.id);

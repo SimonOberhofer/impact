@@ -5,6 +5,7 @@ import { POINTS, extra } from './points.js';
 import { Player, chestOf, spotOf } from './player.js';
 import { GADGET_EVENTS } from './gadgets.js';
 import { AREA_EVENTS } from './areas.js';
+import { PING_EVENTS } from './pings.js';
 
 /** what a player holds in this life */
 const hands = ({ pri, spe, t1, t2 }) => ({ pri, spe, t1, t2 });
@@ -13,6 +14,7 @@ const hands = ({ pri, spe, t1, t2 }) => ({ pri, spe, t1, t2 });
 export const EVENTS = {
   ...GADGET_EVENTS,
   ...AREA_EVENTS,
+  ...PING_EVENTS,
   init(e) {
     // the same seat in the same match: a change of host or a lost connection, so what is on screen may stay
     const same = this.hold && e.you === this.myId && e.ph === this.phase && e.cfg.map === this.world.id;

@@ -107,6 +107,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/knife.mjs              # slashes, stab, backstabs, running speed, bots with the knife
     node test/sights.mjs out.jpg ads
     node test/throws.mjs             # everything a hand can throw: what each does, throwing one back, smoke, fire, flash
+    node test/pings.mjs              # marking enemies and places: who hears of it, limits, bots
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
     node test/world.mjs depot view   # screenshots of a map; `compare.mjs` puts pictures side by side

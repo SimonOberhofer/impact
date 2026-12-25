@@ -271,6 +271,10 @@ export class Local {
     const w = this.w,
       it = this.it,
       busy = this.vm.busy;
+    if (I.ping && !G.wait) {
+      const m = G.meant(me, this.cam.position, this.dir());
+      if (m) this.req({ k: 'ping', ...m });
+    }
     if (I.reload || this.wantR) this.reload();
     if (it.mag <= 0 && it.res > 0 && this.t > this.next + 0.12 && !I.fireEdge && !busy) this.reload();
     if (I.inspect && !busy && this.ads < 0.1) this.vm.play('inspect');

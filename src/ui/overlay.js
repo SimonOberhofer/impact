@@ -117,6 +117,7 @@ export class Overlay {
       this.heavy();
       this.gadgets(me);
       this.objective.draw(this.x, this.view, this);
+      this.pings();
       if (me.alive && G.phase === 'play' && !G.wait) this.reticle.draw(this.x, this.view, this.local, this.cam, dt, show);
     }
     this.vitals.drawSplinters(this.x, this.view, dt);
@@ -204,6 +205,48 @@ export class Overlay {
       x.textAlign = 'center';
       x.fillStyle = WHITE;
       x.fillText(Math.round(k.p.distanceTo(this.cam.position)) + ' m', q[0], q[1] + 28 * u);
+    }
+  }
+  /** what the own side has marked: enemies in red, where they were seen, everything else in white */
+  pings() {
+    const { x, view } = this,
+      { u } = view;
+    for (const { p, by, foe, y, t, T } of this.game.pings) {
+      const q = this.project(p.clone().add(V(0, foe ? 0 : y ? 0.9 : 0.3, 0)));
+      if (!q) continue;
+      const far = Math.hypot(q[0] - view.cx, q[1] - view.cy) / u, // it fades near the crosshair, so that it never covers a target
+        pop = 1 + 0.9 * Math.exp(-t * 14),
+        s = (foe ? 11 : 9) * u * pop,
+        [X, Y] = [q[0], q[1] - (foe ? 0 : 12 * u)];
+      x.save();
+      x.globalAlpha = clamp(far / 110, 0.35, 1) * smooth(clamp((T - t) / 0.6, 0, 1));
+      x.translate(X, Y);
+      x.beginPath();
+      if (foe) {
+        x.moveTo(0, s);
+        x.lineTo(-s, -s * 0.75);
+        x.lineTo(s, -s * 0.75);
+      } else {
+        // a pin: the tip is on the spot
+        x.moveTo(0, s * 1.35);
+        x.lineTo(-s, 0);
+        x.lineTo(0, -s);
+        x.lineTo(s, 0);
+      }
+      x.closePath();
+      x.lineJoin = 'miter';
+      x.lineWidth = 3.4 * u;
+      x.strokeStyle = 'rgba(0,0,0,.6)';
+      x.stroke();
+      x.fillStyle = foe ? RED : WHITE;
+      x.fill();
+      x.font = font(700, 12 * u);
+      x.textAlign = 'center';
+      x.shadowColor = 'rgba(0,0,0,.8)';
+      x.shadowBlur = 4;
+      x.fillText(`${Math.round(p.distanceTo(this.cam.position))} m`, 0, s + 20 * u);
+      if (by !== this.game.me && t < 2.2) x.fillText(by.name, 0, -s - 8 * u);
+      x.restore();
     }
   }
   /** health and kind of a sentry or drone: the own side always, those of the enemy while they are in view */

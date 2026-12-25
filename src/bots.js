@@ -97,6 +97,7 @@ export class Bot {
       crouchT: 0,
       aimHead: false,
       zone: undefined,
+      call: null, // a place a teammate has marked, and until when
       sight: false, // looks through it, see sights()
       sightT: 0,
       calm: Math.random(),
@@ -127,6 +128,8 @@ export class Bot {
     const G = this.G,
       p = this.p,
       me = this.mv.pos;
+    if (this.call && (G.time > this.call.till || this.call.p.distanceTo(me) < 2.5)) this.call = null;
+    if (this.call) return this.call.p;
     if (G.zones.length && !(this.mem && this.mem.p.distanceTo(me) < 12)) return this.zoneGoal();
     let best = null,
       bs = -1;
@@ -285,6 +288,7 @@ export class Bot {
       this.ex = rnd(-1, 1) * e;
       this.ey = rnd(-0.5, 0.7) * e;
       this.aimHead = Math.random() < sk.head;
+      if (!best.gadget) G.tell(p, best);
     } else if (!best && this.tgt) {
       this.remember(this.tgt);
       if (!this.hide) this.path = null;
@@ -292,6 +296,12 @@ export class Bot {
     this.tgt = best;
     const q = best || G.lastHitter(p, 1);
     if (q) this.remember(q);
+  }
+  /** somebody of the own side has marked an enemy or a place */
+  told(at, foe) {
+    if (foe) this.mem = { p: at.clone(), t: this.G.time };
+    else this.call = { p: at.clone(), till: this.G.time + 12 };
+    this.path = null;
   }
   remember(q) {
     this.mem = { p: q.s.p.clone(), t: this.G.time };

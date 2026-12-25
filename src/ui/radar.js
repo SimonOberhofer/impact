@@ -199,6 +199,18 @@ export class Radar {
       x.fillStyle = '#0b0b0c';
       x.fillText(q.l, zx, zy + 4 * u);
     }
+    for (const m of G.pings) {
+      const c = m.foe ? RED : WHITE,
+        wave = (m.t * 1.4) % 1;
+      pt(m.p, c, 2.6 * u, 0);
+      x.globalAlpha = 1 - wave;
+      x.strokeStyle = c;
+      x.lineWidth = 1.5 * u;
+      x.beginPath();
+      x.arc(pt.x, pt.y, (3 + 8 * wave) * u, 0, 7);
+      x.stroke();
+      x.globalAlpha = 1;
+    }
     const n = performance.now(),
       seen = me.alive ? G.radarOf(me) : '';
     if (seen === 'uav') this.sweep(x, cx, cy, r);

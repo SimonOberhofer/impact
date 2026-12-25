@@ -15,6 +15,7 @@ import { Pickups } from './game/pickups.js';
 import { Streaks } from './game/streaks.js';
 import { Gadgets } from './game/gadgets.js';
 import { Areas } from './game/areas.js';
+import { Pings } from './game/pings.js';
 import { Calls } from './game/calls.js';
 import { Planes } from './game/planes.js';
 import { GunGame } from './game/gungame.js';
@@ -55,6 +56,7 @@ export class Game {
     this.projs = [];
     this.strikes = []; // airstrikes called from this machine
     this.areas = []; // smoke and fire, see areas.js
+    this.pings = []; // marks of the own side, see pings.js
     this.beacons = []; // and the marks everybody sees
     this.flares = [];
     this.planes = new Map(); // UAVs in the sky, see planes.js
@@ -150,6 +152,8 @@ export class Game {
     for (const p of this.projs) this.world.scene.remove(p.m);
     this.projs = [];
     this.strikes = [];
+    this.pings = [];
+    this.toldAt = null;
     this.beacons = [];
     this.clearFlares();
     for (const k of this.picks.values()) this.world.scene.remove(k.m);
@@ -196,6 +200,7 @@ export class Game {
       this.stepProj(dt);
       this.stepAreas(dt, visual);
       this.stepPicks(dt);
+      this.stepPings(dt);
       this.stepGadgets(dt);
       if (visual) (this.stepPlanes(), this.stepCalls(dt), this.showZones(dt));
       this.replay.film();
@@ -282,6 +287,7 @@ for (const part of [
   Streaks,
   Gadgets,
   Areas,
+  Pings,
   Planes,
   Calls,
   GunGame,
