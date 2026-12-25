@@ -125,6 +125,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/goals.mjs bomb         # the rules of Tag Rush, Hot Zone, Bomb Squad, Infection and Colossus; without a name all of them
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
+    node test/plan.mjs library 2.3 6.3 # floor plans from above, cut at each height: shows at a glance whether a room has an order
     node test/world.mjs depot view   # screenshots of a map; `compare.mjs` puts pictures side by side
     node test/flights.mjs            # walks up and down every flight of stairs on every map
     node test/stairs.mjs             # walks under and over a flight of stairs

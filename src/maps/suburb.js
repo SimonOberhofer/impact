@@ -225,16 +225,19 @@ export default {
       [11.6, R - 0.1, -2.8]
     ])
       glow(x, y - 0.39, z, 0.9, 0.06, 0.5);
-    // sofa against the partition, kitchen counter along the wall, bed and drawers above
-    box(13.06, 0, -3.7, 1.1, 0.5, 2.8, 'dark', { b: 0.05, seg: 1.2 });
-    box(13.43, 0.4, -3.7, 0.36, 0.6, 2.8, 'dark', { b: 0.08, seg: 1.2 });
-    for (const z of [-5, -2.4]) box(13, 0.4, z, 1.1, 0.32, 0.24, 'dark', { b: 0.06, seg: 2 });
+    // sofa against the partition, kitchen counter along the wall, above a bed between the windows and drawers along the stairs
+    box(13.06, 0, -3.5, 1.1, 0.5, 2.8, 'dark', { b: 0.05, seg: 1.2 });
+    box(13.43, 0.4, -3.5, 0.36, 0.6, 2.8, 'dark', { b: 0.08, seg: 1.2 });
+    for (const z of [-4.8, -2.2]) box(13, 0.4, z, 1.1, 0.32, 0.24, 'dark', { b: 0.06, seg: 2 });
+    // the television opposite, below the window
+    box(9.42, 0.08, -3.5, 0.5, 0.42, 2, 'wood', { b: 0.03, seg: 1.4 });
+    box(9.4, 0.49, -3.5, 0.07, 0.62, 1.1, 'dark', { b: 0.02, seg: 2 });
     box(14.23, 0, 3.96, 0.9, 1, 2.8, 'trim', { b: 0.02, seg: 1.2 });
     box(14.28, 1, 3.9, 1, 0.07, 2.9, 'wood', { b: 0.02, seg: 2 });
-    box(10.4, U, -0.1, 2.2, 0.34, 1.9, 'wood', { b: 0.03, seg: 1.2 });
-    box(10.4, U + 0.3, -0.1, 2.1, 0.24, 1.8, 'trim', { b: 0.08, seg: 1.2 });
-    box(9.23, U, -0.1, 0.16, 1, 1.9, 'wood', { b: 0.02, seg: 1.4 });
-    box(14.6, U, 1.2, 0.8, 1.1, 2.2, 'wood', { b: 0.03, seg: 1.2 });
+    box(10.4, U, 0, 2.2, 0.34, 1.9, 'wood', { b: 0.03, seg: 1.2 });
+    box(10.4, U + 0.3, 0, 2.1, 0.24, 1.8, 'trim', { b: 0.08, seg: 1.2 });
+    box(9.23, U, 0, 0.16, 1, 1.9, 'wood', { b: 0.02, seg: 1.4 });
+    box(15.46, U, 1.25, 0.8, 1.1, 2.2, 'wood', { b: 0.03, seg: 1.2 });
     // balcony with stairs into the back garden
     flat(18.3, 20.9, -5.8, -0.9, U, 0.24, 'wood');
     ramp(19.6, 5.2, 0.06, 19.6, -0.9, U, 2, 'wood');
@@ -253,7 +256,7 @@ export default {
     flat(9.95, 17.05, 5.65, 10.9, U - 0.4, 0.03, 'trim', { ...deco, b: 0.005, seg: 1.4 });
     box(9.5, U - 0.08, 8.6, 0.25, 0.9, 5.4, 'trim', { b: 0.03, seg: 1.6 });
     glow(13.5, 3.01, 8.4, 2, 0.06, 0.2);
-    box(15.3, 0, 6.5, 2.6, 1, 0.9, 'wood', { b: 0.04, seg: 1.2 });
+    box(15.3, 0, 6.14, 2.6, 1, 0.9, 'wood', { b: 0.04, seg: 1.2 });
     // ---------- buses in the middle of the street, open inside
     const bus = (x, z) => {
       const L = 8.6,
@@ -295,12 +298,14 @@ export default {
       f(-0.8, 2.2, 0.8, 0.9, 0.55, 0.9, 'dark');
       f(0.8, -2.4, 0.8, 0.9, 0.55, 0.9, 'dark');
     };
-    bus(2.1, -6);
+    bus(2.4, -6);
     // ---------- front gardens and pavement
-    cover(7.9, -4.4, 0.24, 3.4, 1, 0, { mat: 'trim', cap: 'trim' });
-    cover(7.9, 3.5, 0.24, 2.6, 1, 0, { mat: 'trim', cap: 'trim' });
-    car(3.4, 4, 'z', 'paint4');
-    car(7.4, 12.9, 'x', 'copper');
+    // the front of a plot, all in one line: hedge, fence, gate, fence, drive, hedge
+    for (const s of [-1, 1]) cover(7.9, s * 3.55, 0.24, 3.5, 1, 0, { mat: 'trim', cap: 'trim' });
+    for (const z of [-9.4, 13.1]) box(7.9, 0, z, 1, 1.4, 3.6, 'leaf', { b: 0.16, seg: 0.8 });
+    // parked at the kerb, one behind the other
+    car(3.95, 4, 'z', 'paint4');
+    car(3.95, 11.4, 'z', 'copper');
     cyl(6.3, 0, -9.6, 0.24, 0.2, 0.85, 10, 'paint2');
     cyl(6.3, 0.85, -9.6, 0.26, 0.1, 0.18, 10, 'paint2', deco);
     for (const z of [-12.4, 6.4]) {
@@ -308,18 +313,20 @@ export default {
       box(4.8, 5.1, z, 1.6, 0.1, 0.16, 'copper', { ...deco, b: 0.03 });
       box(4.2, 5.0, z, 0.6, 0.1, 0.26, 'glow', { ...deco, b: 0.02 });
     }
-    // ---------- side garden: hedge, tool shed, vegetable beds
-    box(10.4, 0, -10.6, 1, 1.5, 4, 'leaf', { b: 0.16, seg: 0.8 });
-    box(20.4, 0, -12.4, 3.2, 2.5, 2.6, 'paint', { b: 0.04, seg: 1.2 });
-    box(20.4, 2.5, -12.4, 3.6, 0.18, 3, 'dark', { b: 0.03, seg: 2 });
-    box(18.78, 0.05, -12.4, 0.08, 2, 1.1, 'trim', { ...deco, b: 0.02, seg: 3 });
-    box(15.6, 0, -13.6, 3, 0.5, 1.2, 'wood', { b: 0.04, seg: 1.2 });
-    for (const x of [14.8, 15.6, 16.4]) bush(x, 0.45, -13.6, 0.42);
-    // back garden
-    box(22.8, 0, 3.4, 1, 0.75, 2.4, 'wood', { b: 0.04, seg: 1.2 });
-    box(21, 0, 9.4, 1, 1.5, 3.6, 'leaf', { b: 0.16, seg: 0.8 });
+    // ---------- side garden: a lawn between two hedges, vegetable beds in a row at its end, the tool shed in the corner
+    for (const s of [-1, 1]) box(14.6 + s * 3.7, 0, -9.4, 1, 1.5, 3.8, 'leaf', { b: 0.16, seg: 0.8 });
+    for (const s of [-1, 1]) {
+      box(14.6 + s * 1.9, 0, -13.5, 3, 0.5, 1.2, 'wood', { b: 0.04, seg: 1.2 });
+      for (const u of [-0.8, 0, 0.8]) bush(14.6 + s * 1.9 + u, 0.45, -13.5, 0.42);
+    }
+    box(21.9, 0, -13.2, 3.2, 2.5, 2.6, 'paint', { b: 0.04, seg: 1.2 });
+    box(21.9, 2.5, -13.2, 3.6, 0.18, 3, 'dark', { b: 0.03, seg: 2 });
+    box(20.28, 0.05, -13.2, 0.08, 2, 1.1, 'trim', { ...deco, b: 0.02, seg: 3 });
+    // back garden: planters along the fence, a hedge in front of the back door of the garage
+    for (const s of [-1, 1]) box(23.5, 0, s * 2, 1, 0.75, 2.6, 'wood', { b: 0.04, seg: 1.2 });
+    box(20.8, 0, 8.45, 1, 1.5, 3.6, 'leaf', { b: 0.16, seg: 0.8 });
     tree(22.4, -8, 6.4, 0.42, 2.7, { trunk: 'accent' });
-    tree(14.8, 13.6, 6, 0.4, 2.5, { trunk: 'accent' });
+    tree(13.5, 13.4, 6, 0.4, 2.5, { trunk: 'accent' });
     // ---------- the neighbours: a closed row of houses around the block
     const row = (axis, at, a, b, h, m) => {
       const w = b - a,
@@ -416,8 +423,8 @@ export default {
           [22.4, 0, 12.8, Math.PI / 2, 0],
           [15.8, 0.08, -4.2, Math.PI / 2, 0],
           [10.4, U, 4.2, Math.PI / 2, 0],
-          [18, 0, -9.4, Math.PI / 2, 0],
-          [13, 0, -13.4, face(13, -13.4, 6, -8), 0],
+          [20.6, 0, -9, Math.PI / 2, 0],
+          [10.2, 0, -13.4, face(10.2, -13.4, 4, -8), 0],
           [15.4, 0.07, 9.6, Math.PI / 2, 0],
           [18.6, 0, 13.2, Math.PI / 2, 0]
         ],
@@ -425,7 +432,7 @@ export default {
       ),
       pads,
       heavy: V(0, 0.02, 0),
-      ammo: [V(11, 0.08, 2.6), V(-11, 0.08, -2.6), V(22.6, 0, -11), V(-22.6, 0, 11)],
+      ammo: [V(11, 0.08, 2.6), V(-11, 0.08, -2.6), V(22, 0, -10.4), V(-22, 0, 10.4)],
       zones: [V(14.6, 0, -9.4), V(0, 0, 0), V(-14.6, 0, 9.4)],
       bounds: { x: 24, z: 15 },
       killY: -14,
