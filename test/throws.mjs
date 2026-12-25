@@ -151,6 +151,23 @@ const r = await p.evaluate(() => {
   out.back = kills.find(e => e.v === A.id);
   out.left = L.catch;
   out.pid = G.projs.length;
+  // a sticky bomb that misses and lands right beside somebody
+  place();
+  G.clearAreas();
+  const toFoe = foe.clone().sub(me).setY(0).normalize();
+  G.launch(
+    G.me,
+    'sticky',
+    foe
+      .clone()
+      .addScaledVector(toFoe, -0.8)
+      .add(V(0, 1.2, 0)),
+    V(0, -8, 0)
+  );
+  step(20);
+  out.beside = { on: !!G.projs[0]?.on };
+  step(70);
+  out.beside.kill = kills.find(e => e.v === A.id);
   // a weak flash after a strong one, and a sticky bomb on somebody who dies and is back before it goes off
   place();
   const flash = s => (G.emit({ k: 'blind', t: A.id, b: G.myId, s }), A.blindT - G.time);
@@ -191,6 +208,7 @@ const r = await p.evaluate(() => {
 });
 ok(r.g.life < 60, `a frag at the body leaves hardly anything of a full life (${Math.round(r.g.life)} of 200)`);
 ok(r.sticky.kill?.on, 'the one that sticks to somebody kills');
+ok(!r.beside.on && r.beside.kill?.w === 'sticky', 'and it also kills whoever stands right beside it');
 ok(r.dagger.kill?.w === 'dagger' && r.dagger.picks === 1, 'the throwing knife kills and lies there to be picked up');
 ok(r.fire.areas === 'fire' && r.fire.kill?.w === 'fire', 'fire on the ground burns whoever stays in it');
 ok(r.fire.flames > 20 && !r.g.flames && !r.out, `and it is there to see (${r.fire.flames} flames)`);
