@@ -1925,6 +1925,8 @@ body:has(#lobby:not([hidden])) #shade {
   min-height: 0;
   margin-top: min(34px, 3vh);
   display: grid;
+  /* in a small window the picture of the map gives way first, before anything has to scroll */
+  grid-template-rows: auto auto minmax(72px, min(190px, 17vh));
   gap: min(18px, 1.7vh);
   overflow: hidden auto;
   scrollbar-width: thin;
@@ -1940,7 +1942,7 @@ body:has(#lobby:not([hidden])) #shade {
   font-size: clamp(14px, 2.2vh, 25px);
 }
 #cfg .vote {
-  height: min(190px, 17vh);
+  min-height: 0;
   margin-left: clamp(84px, 7.4vw, 150px);
   align-items: stretch;
 }
