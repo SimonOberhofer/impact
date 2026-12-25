@@ -2302,6 +2302,10 @@ button.seat:hover {
   align-items: center;
   padding: 8px 12px 6px 14px;
   gap: 4px;
+}
+/* nothing to choose: a click leads up close */
+.look:not([aria-pressed]),
+.insp {
   cursor: zoom-in;
 }
 .look:focus-visible {
@@ -2356,8 +2360,9 @@ button.seat:hover {
   width: 48%;
   height: calc(100% - 16px);
 }
-/* the short way past the close look, and the mark of what is equipped already */
-.eq {
+/* the way to the close look; it takes the place of the mark of what is equipped */
+.eq,
+.insp {
   position: absolute;
   right: 12px;
   bottom: 6px;
@@ -2367,27 +2372,33 @@ button.seat:hover {
   font-weight: 800;
   font-style: normal;
 }
-i.eq {
+.eq {
   right: 14px;
   bottom: 9px;
   padding: 0;
 }
-i.eq .ic {
+.eq .ic {
   transform: none !important; /* only the picture moves under the pointer */
 }
-button.eq {
+.insp {
   background: var(--white);
   color: var(--black);
   clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
   opacity: 0;
 }
-.card:hover button.eq,
-.card:focus-within button.eq {
+.card:is(:hover, :has(:focus-visible)) .insp {
   opacity: 1;
 }
-button.eq:hover {
+.card:is(:hover, :has(:focus-visible)) .eq {
+  opacity: 0;
+}
+.insp:hover,
+.card.on .insp {
   background: var(--black);
   color: var(--white);
+}
+.card.on .insp:hover {
+  background: var(--dim);
 }
 #loadout .acts {
   flex: none;

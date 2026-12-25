@@ -1,4 +1,4 @@
-// node test/invite.mjs   invite link, map vote in the lobby and after a match, and a lobby whose host leaves or reloads
+// node test/invite.mjs   invite link, a changed loadout, map vote in the lobby and after a match, and a lobby whose host leaves or reloads
 import { ok } from './_page.mjs';
 import { closeAll, host, join, skipFrames } from './_room.mjs';
 const [H, C] = await Promise.all([join('Hostine'), join('Clemens')]);
@@ -15,6 +15,14 @@ ok(/^Version \d+, \d+ \w+ \d{4}$/.test(await text(H, 'verT')), await text(H, 've
 await C.evaluate(c => (location.hash = c), code);
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 ok(1, 'the link leads straight into the lobby');
+// another loadout is known to everybody at once
+const chosen = await H.evaluate(() => {
+  const { pri, spe, t1, t2, s1, s2, s3 } = NG.game.me;
+  NG.game.req({ k: 'load', pri: pri === 'ak' ? 'm4' : 'ak', spe, t1, t2, s1, s2, s3 });
+  return [NG.game.myId, NG.game.me.pri];
+});
+await C.waitForFunction(([i, w]) => NG.game.players.get(i).pri === w, chosen, { timeout: 5000 });
+ok(1, 'a guest sees the weapon somebody changes to in the lobby');
 // vote: on in a new room, and the host can switch it
 await C.waitForSelector('#cfg [data-vote]', { timeout: 5000 });
 ok(await H.evaluate(() => document.querySelector('[data-k=msel][data-v=vote]').classList.contains('on')), 'a new room starts with the vote');

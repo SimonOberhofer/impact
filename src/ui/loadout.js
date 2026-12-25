@@ -36,7 +36,8 @@ export class Loadout {
       });
     click('kits', 'kit', i => this.choose(+i));
     click('tabs', 'tab', i => this.open(+i));
-    click('load', 'id', (id, b) => (b.className === 'eq' ? this.equip(id) : this.inspect(id)));
+    // a click on a card takes the thing; where there is nothing to choose, it shows it up close like the button does
+    click('load', 'id', (id, b) => (b.className === 'look' && this.partOf(id).key ? this.equip(id) : this.inspect(id)));
     click('view', 'by', by => this.turn(+by));
     $('vEq').onclick = () => {
       this.equip(this.seen.id);
@@ -201,12 +202,8 @@ export class Loadout {
   }
   card({ key, info }, id) {
     const on = !!key && this.kit[key] === id,
-      more = on
-        ? `<i class="eq" role="img" aria-label="Equipped">${icon('check')}</i>`
-        : key
-          ? `<button class="eq" data-id="${id}" aria-label="Equip ${esc(info[id].name)}">Equip</button>`
-          : '';
-    return `<div class="card${on ? ' on' : ''}"><button class="look" data-id="${id}">${picture(id, this.hud.icons)}<span>${esc(info[id].name)}</span></button>${more}</div>`;
+      name = esc(info[id].name);
+    return `<div class="card${on ? ' on' : ''}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}>${picture(id, this.hud.icons)}<span>${name}</span></button>${on ? `<i class="eq">${icon('check')}</i>` : ''}<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button></div>`;
   }
   kits() {
     const guns = PARTS.filter(p => p.info === WEAPONS);

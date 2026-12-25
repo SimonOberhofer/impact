@@ -121,9 +121,10 @@ const out = await p.evaluate(() => {
   run(1.6);
   ok(G.strikes.length === 1 && G.beacons.length === 1, 'airstrike is on its way');
   me.safe = 1e9;
+  const was = A.d;
   run(3.5);
   ok(G.strikes.length === 0 && G.projs.length === 0, 'all shells are down');
-  ok(!A.alive || full(A) < 200, 'airstrike hurts whoever stands in it: ' + (A.alive ? full(A) : 'dead'));
+  ok(A.d > was || full(A) < 200, 'airstrike hurts whoever stands in it: ' + (A.d > was ? 'dead' : full(A))); // may stand somewhere else again by then
 
   // explosive weapons fly and go off
   for (const id of ['m79', 'rpg']) {
@@ -196,12 +197,12 @@ const out = await p.evaluate(() => {
   G.launch(B, 'n', home.clone().setY(30), new V(0, 1, 0));
   G.sound.play = play;
   ok(calls === 1, 'shells of an airstrike do not sound like a grenade launcher');
-  NG.hud.shots = NG.hud.hits = 0;
+  NG.game.me.shots = NG.game.me.hits = 0;
   place(A, 5);
   place(B, 6);
   L.shot();
   for (let i = 0; i < 7; i++) L.hitOnce();
-  ok(NG.hud.hits === 1 && NG.hud.shots === 1, 'seven bolts of one shot count as one hit');
+  ok(NG.game.me.hits === 1 && NG.game.me.shots === 1, 'seven bolts of one shot count as one hit');
 
   // what the hands were about to do ends with the life
   const back = () => {

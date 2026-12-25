@@ -31,15 +31,15 @@ function columns(G, online) {
 }
 
 /** where the own points came from, and how many shots hit */
-function summary(G, hud) {
-  const from = G.me?.from || {},
+function summary({ me }) {
+  const { from = {}, shots, hits } = me || {},
     parts = Object.entries(SOURCES).filter(([k]) => from[k]),
-    acc = hud.shots ? Math.min(100, Math.round((hud.hits / hud.shots) * 100)) : null;
+    acc = shots ? Math.min(100, Math.round((hits / shots) * 100)) : null;
   return parts.map(([k, name]) => `<span>${name} <b>${from[k]}</b></span>`).join('') + (acc === null ? '' : `<span>Accuracy <b>${acc} %</b></span>`);
 }
 
 /** result: { text, sub } once the match is over */
-export function boardHtml(G, net, hud, result) {
+export function boardHtml(G, net, result) {
   const team = G.teamWin,
     { limit } = G.mode,
     L = ranking(G),
@@ -60,6 +60,6 @@ export function boardHtml(G, net, hud, result) {
         .join('')
     : L.map(row).join('');
   const side = result && G.nextIn > 0 ? `Next match in ${Math.ceil(G.nextIn)}` : '',
-    foot = summary(G, hud);
+    foot = summary(G);
   return `<h2>${esc(result ? result.sub : G.mode.name)}<small>${esc(result ? '' : G.mode.desc)}</small><em>${esc(side)}</em></h2><table><tr><th>${esc(G.world.def.name)}</th>${C.map(c => `<th>${c[0]}</th>`).join('')}</tr>${body}</table>${foot ? `<p>${foot}</p>` : ''}`;
 }

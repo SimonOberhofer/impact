@@ -147,8 +147,8 @@ const PAGES = {
     document.getElementById('click').hidden = true;
     for (const p of NG.game.roster)
       Object.assign(p, { pts: 12345, k: 20, d: 18, a: 11, dmg: 12888, w: 2 }).from = { kill: 2000, medal: 1250, assist: 440, capture: 300 };
-    NG.hud.hits = 5;
-    NG.hud.shots = 9;
+    NG.game.me.hits = 5;
+    NG.game.me.shots = 9;
     NG.input.k.add('Tab');
     window.__raf = true;
     window.__f && requestAnimationFrame(window.__f);

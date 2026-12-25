@@ -267,7 +267,7 @@ export const Projectiles = {
     const B = BLAST[q.ty],
       more = { ...(q.back && { bk: 1 }), ...(q.on && q.hit && { on: 1 }) },
       n = B.r ? this.area(p, q.p, B, q.hit, more) : q.hit && B.direct ? this.pierce(p, q, B, more) : 0;
-    if (n && q.ty !== 'a' && p.id === this.myId) this.local.hud.hits++;
+    if (n && q.ty !== 'a' && p.id === this.myId) p.hits++;
   },
   /** what has no blast hits only the one it touches */
   pierce(p, q, { direct: d, cause: w }, more) {

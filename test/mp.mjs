@@ -85,7 +85,7 @@ await C.evaluate(() => {
 await C.waitForFunction(() => NG.game.me.k >= 1, null, { timeout: 15000 })
   .then(() => ok(1, 'client kills host, credited on client'))
   .catch(async () =>
-    ok(0, 'client kill ' + JSON.stringify(await C.evaluate(() => [NG.hud.hits, NG.hud.shots, NG.game.players.get(0).hp, NG.local.id])))
+    ok(0, 'client kill ' + JSON.stringify(await C.evaluate(() => [NG.game.me.hits, NG.game.me.shots, NG.game.players.get(0).hp, NG.local.id])))
   );
 ok(await H.evaluate(i => NG.game.players.get(i).k === 1 && NG.game.me.d === 1, cid), 'host score agrees');
 // both film the same kill on their own; the killer's crosshair has to be on the target although everything arrives late

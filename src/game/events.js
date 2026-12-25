@@ -3,6 +3,7 @@ import { V } from '../util.js';
 import { WEAPONS, HEAVY, LATE, LAUNCHER, STREAKS, UNMANNED } from '../weapons/data.js';
 import { POINTS, extra } from './points.js';
 import { Player, chestOf, spotOf } from './player.js';
+import { cleanLoadout } from './loadout.js';
 import { GADGET_EVENTS } from './gadgets.js';
 import { AREA_EVENTS } from './areas.js';
 import { PING_EVENTS } from './pings.js';
@@ -101,6 +102,11 @@ export const EVENTS = {
     else if (this.isHost && !this.vote) this.openVote();
     this.ui.lobby();
   },
+  /** p has chosen another loadout, which counts from the next life on */
+  choice(e) {
+    const p = this.players.get(e.id);
+    if (p) Object.assign(p, cleanLoadout(e));
+  },
   team(e) {
     const p = this.players.get(e.id);
     if (p) p.team = e.t;
@@ -150,6 +156,8 @@ export const EVENTS = {
         pts: 0,
         from: {},
         dmg: 0,
+        shots: 0,
+        hits: 0,
         alive: false,
         role: '',
         using: false,

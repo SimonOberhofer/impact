@@ -123,7 +123,7 @@ const r = await p.evaluate(
       if (G.projs.length + G.picks.size + G.strikes.length + G.beacons.length + G.gadgets.size)
         bad.add('something survives the way back to the lobby');
     }
-    return { hash: hash.toString(16), seen, bad: [...bad], me: [G.me.k, G.me.d], hits: [NG.hud.hits, NG.hud.shots] };
+    return { hash: hash.toString(16), seen, bad: [...bad], me: [G.me.k, G.me.d], hits: [NG.game.me.hits, NG.game.me.shots] };
   },
   [+minutes, mode, maps.split(',')]
 );

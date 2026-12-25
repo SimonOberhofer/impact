@@ -3,7 +3,7 @@ import { V, clamp } from '../util.js';
 import { WEAPONS } from '../weapons/data.js';
 import { LADDER, nextGun } from '../game/gungame.js';
 import { zoneView } from '../game/zones.js';
-import { font } from './dom.js';
+import { WHITE, font } from './dom.js';
 import { iconPath } from './icons.js';
 
 /** slanted box like the ones around the scores */
@@ -61,7 +61,7 @@ export class Objective {
       x.globalAlpha = s[2];
       this.chip(x, q, s[0], s[1], 28 * u, 22 * u);
       x.font = font(600, 12 * u);
-      x.fillStyle = '#f5f6f7';
+      x.fillStyle = WHITE;
       x.shadowColor = 'rgba(0,0,0,.8)';
       x.shadowBlur = 4;
       x.fillText(Math.round(q.z.p.distanceTo(o.cam.position)) + ' m', s[0], s[1] + 25 * u);
@@ -87,7 +87,7 @@ export class Objective {
   words(x, text, cx, cy, size) {
     x.font = font(700, size);
     x.textAlign = 'center';
-    x.fillStyle = '#f5f6f7';
+    x.fillStyle = WHITE;
     x.shadowColor = 'rgba(0,0,0,.8)';
     x.shadowBlur = 4;
     x.fillText(text, cx, cy);
@@ -107,7 +107,7 @@ export class Objective {
       slab(x, s[0], s[1], 28 * u * k, 24 * u * k);
       x.fillStyle = 'rgba(0,0,0,.6)';
       x.fill();
-      x.fillStyle = m.col || '#f5f6f7';
+      x.fillStyle = m.col || WHITE;
       if (m.icon) {
         x.save();
         x.translate(s[0], s[1]);
@@ -180,6 +180,6 @@ export class Objective {
       y = view.cy + 118 * u,
       mine = z.o === me.team;
     this.words(x, z.x ? `${l} contested` : mine ? `Securing ${l}` : `Taking ${l}`, view.cx, y - 9 * u, 16 * u);
-    this.fill(x, view.cx, y, u, k, z.x ? '#f5f6f7' : to);
+    this.fill(x, view.cx, y, u, k, z.x ? WHITE : to);
   }
 }

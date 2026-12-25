@@ -105,11 +105,11 @@ export const Gunplay = {
   },
   /** for the accuracy after the match: a shot counts as one hit, however many pellets, bolts or people it takes */
   shot() {
-    this.hud.shots++;
+    this.me.shots++;
     this.landed = false;
   },
   hitOnce() {
-    if (!this.landed) this.hud.hits++;
+    if (!this.landed) this.me.hits++;
     this.landed = true;
   },
   shootLogic(dt, I, act, busy) {

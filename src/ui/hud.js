@@ -21,7 +21,6 @@ export class Hud {
     this.overlay.objective = this.objective = new Objective(this);
     this.icons = Object.fromEntries(Object.keys(CAUSE).map(k => [k, iconUrl(k)]));
     this.last = {};
-    this.shots = this.hits = 0;
     this.t = 0;
     this.resize();
   }

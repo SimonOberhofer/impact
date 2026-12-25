@@ -1,6 +1,8 @@
 // How much of the chosen graphics this machine can take. When the pictures come too slowly the resolution goes down in small steps, and only when that
 // is used up the quality. What was found is remembered, so that the next match does not begin with stutter again. The setting itself is
 // never touched, and choosing it once more starts from the top.
+import { kept } from './storage.js';
+
 const KEY = 'impact-effort',
   FINER = { high: 'medium', medium: 'low' },
   /** the lowest resolution, as a share of the whole; the smallest and the largest step down, and the step back up */
@@ -21,12 +23,7 @@ export class Effort {
     this.trial = 0; // seconds in which a step up may still prove too much
     this.roof = 1; // no use trying a higher resolution than this one
     this.clear();
-    let was;
-    try {
-      was = JSON.parse(localStorage.getItem(KEY));
-    } catch {
-      // nothing that could be read
-    }
+    const was = kept.read(KEY);
     if (was?.set !== set.quality || !(was.scale >= LEAST && was.scale <= 1)) return;
     if (was.quality !== R.quality && ['medium', 'low'].includes(was.quality)) R.setQuality(was.quality);
     this.scale(was.scale);
@@ -48,11 +45,7 @@ export class Effort {
     this.keep();
   }
   keep() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ set: this.set.quality, quality: this.R.quality, scale: +this.R.scale.toFixed(3) }));
-    } catch {
-      // then it is found out again next time
-    }
+    kept.write(KEY, { set: this.set.quality, quality: this.R.quality, scale: +this.R.scale.toFixed(3) });
   }
   /** called with every picture of a match */
   tick(dt) {

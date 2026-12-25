@@ -1,14 +1,16 @@
-// Player settings, kept in localStorage. Unknown or outdated values fall back to the defaults.
-import { COLORS, MODES } from './game/player.js';
+// Player settings, kept in localStorage.
+import { COLORS, MODES, cleanName } from './game/player.js';
 import { readKits } from './game/loadout.js';
 import { mapOf } from './maps/index.js';
 import { ACTIONS, KEYSET, RESERVED, moveKeys } from './keys.js';
+import { kept } from './storage.js';
 import { pick } from './util.js';
 const KEY = 'impact',
   OLD = 'nachglut';
 
 const DEFAULTS = {
   name: '',
+  named: false, // chosen by the player, not by us
   color: COLORS[1],
   kit: 0, // the loadout in use, one of `kits`
   sens: 1,
@@ -43,16 +45,9 @@ const DEFAULTS = {
   labels: {}
 };
 
-function read(key) {
-  try {
-    return JSON.parse(localStorage.getItem(key) || 'null');
-  } catch {
-    return null;
-  }
-}
-export function loadSettings() {
-  const raw = read(KEY) || read(OLD) || {},
-    S = { ...DEFAULTS };
+/** settings out of anything, wherever it comes from: what is missing, unknown or outdated falls back to the defaults */
+export function settingsFrom(raw) {
+  const S = { ...DEFAULTS };
   for (const k in DEFAULTS) if (typeof raw[k] === typeof DEFAULTS[k]) S[k] = raw[k];
   if (typeof raw.scopeSens !== 'number') S.scopeSens = S.adsSens; // the two used to be one
   S.kits = readKits(raw);
@@ -68,14 +63,11 @@ export function loadSettings() {
   if (raw.keyset !== KEYSET) moveKeys(S.keys, raw.keyset);
   S.keyset = KEYSET;
   S.labels = Object.fromEntries(Object.entries(S.labels || {}).filter(([, c]) => typeof c === 'string' && [...c].length === 1));
-  S.named = !!S.name.trim(); // chosen by the player, not by us
-  S.name = S.name.trim().slice(0, 16) || pick(['Ace', 'Viper', 'Echo', 'Nova', 'Ghost', 'Maverick']);
+  S.name = cleanName(S.name);
+  if (raw.named === undefined) S.named = true; // saved before there was a note about it
+  S.named &&= !!S.name;
+  S.name ||= pick(['Ace', 'Viper', 'Echo', 'Nova', 'Ghost', 'Maverick']);
   return S;
 }
-export function saveSettings(S) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(S));
-  } catch {
-    // private windows may refuse storage; the game runs without it
-  }
-}
+export const loadSettings = () => settingsFrom(kept.read(KEY) || kept.read(OLD) || {});
+export const saveSettings = S => kept.write(KEY, S);

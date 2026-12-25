@@ -188,6 +188,14 @@ export const CARRY = [
   'age',
   'tally'
 ];
+const STRANGE = /[^\p{L}\p{N} _.\-!?]/gu;
+/** a name as everybody may have it; empty if nothing is left of it */
+export const cleanName = name =>
+  String(name ?? '')
+    .replace(STRANGE, '')
+    .trim()
+    .slice(0, 16)
+    .trim();
 export const r2 = x => Math.round(x * 100) / 100,
   r3 = p => [r2(p.x), r2(p.y), r2(p.z)];
 const zero = () => ({
@@ -224,6 +232,8 @@ export class Player {
         w: 0,
         streak: 0,
         dmg: 0,
+        shots: 0, // and how many of them hit; like `from` only what this machine has seen, so only the own ones
+        hits: 0,
         ping: 0,
         run: 0, // kills of this life that count for the streaks in `str`, which come at `need`; see streaks.js
         need: [],

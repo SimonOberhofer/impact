@@ -31,6 +31,15 @@ export const finish = work => {
   return r.value;
 };
 export const pick = a => a[Math.floor(Math.random() * a.length)];
+/** up to n of them in a random order, none of them twice */
+export function* drawn(list, n = list.length) {
+  const left = [...list];
+  for (let i = 0; i < n && i < left.length; i++) {
+    const j = i + Math.floor(Math.random() * (left.length - i));
+    [left[i], left[j]] = [left[j], left[i]];
+    yield left[i];
+  }
+}
 export const angDiff = (a, b) => {
   let d = (b - a) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2;

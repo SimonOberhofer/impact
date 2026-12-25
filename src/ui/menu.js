@@ -10,7 +10,7 @@ import { Controls } from './controls.js';
 import { HEADING, Loadout, picture } from './loadout.js';
 import { WEAPONS } from '../weapons/data.js';
 import { Maps } from './maps.js';
-import { buildSettings, drawChoices, padRows } from './options.js';
+import { buildSettings, drawSettings } from './options.js';
 import { reportButtons } from './report.js';
 
 /** the one of the lobby is the mode that comes next, see lobby.js */
@@ -50,7 +50,7 @@ export class Menu {
     this.titles = { ...TITLES };
     this.title = new Shards($('title'));
     this.home();
-    this.tag();
+    this.who();
     $('verT').textContent = RELEASE;
     reportButtons(this);
     buildSettings(this);
@@ -112,10 +112,7 @@ export class Menu {
       if (s === 'home') this.refresh();
       if (s === 'loadout') this.loadout.enter(quick);
       if (s === 'maps') this.maps.enter();
-      if (s === 'sett') {
-        drawChoices(this);
-        padRows();
-      }
+      if (s === 'sett') drawSettings(this);
     } else if (this.banner) this.title.set(this.banner); // back to the result of the match
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
       replay($('wipe'), s ? 'go' : 'go out');
@@ -171,6 +168,8 @@ export class Menu {
   refresh() {
     const S = this.set,
       kit = kitOf(S);
+    $('name').value = S.name;
+    for (const b of $('cols').children) b.classList.toggle('on', b.dataset.c === S.color);
     // weapons with their names, all the rest as icons
     $('kit').innerHTML = PARTS.map(({ key, info }) => {
       const { name } = info[kit[key]],
@@ -201,26 +200,21 @@ export class Menu {
         $('quick').querySelector(`[data-k=${k}] [data-d="${b.dataset.d}"]`).focus();
       };
   }
-  tag() {
+  /** name and colour, top right */
+  who() {
     const S = this.set;
-    $('name').value = S.name;
     $('name').oninput = e => {
       S.name = e.target.value;
       S.named = true;
       this.save();
     };
-    const draw = () => {
-      $('cols').innerHTML = COLORS.map(
-        (c, i) => `<button style="background:${c}" class="${c === S.color ? 'on' : ''}" data-c="${c}" aria-label="Colour ${i + 1}"></button>`
-      ).join('');
-      for (const b of $('cols').children)
-        b.onclick = () => {
-          S.color = b.dataset.c;
-          this.save();
-          draw();
-        };
-    };
-    draw();
+    $('cols').innerHTML = COLORS.map((c, i) => `<button style="background:${c}" data-c="${c}" aria-label="Colour ${i + 1}"></button>`).join('');
+    for (const b of $('cols').children)
+      b.onclick = () => {
+        S.color = b.dataset.c;
+        this.save();
+        this.refresh();
+      };
   }
 
   /** nothing of the world can be seen right now, so nobody has to draw it */
