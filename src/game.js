@@ -14,6 +14,7 @@ import { Projectiles } from './game/projectiles.js';
 import { Pickups } from './game/pickups.js';
 import { Streaks } from './game/streaks.js';
 import { Gadgets } from './game/gadgets.js';
+import { Calls } from './game/calls.js';
 import { Planes } from './game/planes.js';
 import { GunGame } from './game/gungame.js';
 import { Zones } from './game/zones.js';
@@ -49,6 +50,7 @@ export class Game {
     this.projs = [];
     this.strikes = []; // airstrikes called from this machine
     this.beacons = []; // and the marks everybody sees
+    this.flares = [];
     this.planes = new Map(); // UAVs in the sky, see planes.js
     this.picks = new Map();
     this.gadgets = new Map(); // sentries and drones, see gadgets.js
@@ -137,6 +139,7 @@ export class Game {
     this.projs = [];
     this.strikes = [];
     this.beacons = [];
+    this.clearFlares();
     for (const k of this.picks.values()) this.world.scene.remove(k.m);
     this.picks.clear();
     this.clearGadgets();
@@ -179,7 +182,7 @@ export class Game {
       this.stepProj(dt);
       this.stepPicks(dt);
       this.stepGadgets(dt);
-      if (visual) (this.stepPlanes(), this.showZones(dt));
+      if (visual) (this.stepPlanes(), this.stepCalls(dt), this.showZones(dt));
       this.replay.film();
     }
     this.sync(dt);
@@ -255,5 +258,5 @@ export class Game {
     }
   }
 }
-for (const part of [Host, Spawns, Combat, Projectiles, Pickups, Streaks, Gadgets, Planes, GunGame, Zones, Replication, Handover, Vote, Range])
+for (const part of [Host, Spawns, Combat, Projectiles, Pickups, Streaks, Gadgets, Planes, Calls, GunGame, Zones, Replication, Handover, Vote, Range])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));

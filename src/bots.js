@@ -3,7 +3,7 @@ import { Mover } from './physics.js';
 import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, ABILITIES } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
-import { THROW, clipTime, reloadSteps, reloadTime } from './weapons/clips.js';
+import { callTime, clipOf, clipTime, reloadSteps, reloadTime } from './weapons/clips.js';
 const NAMES = [
   'Tom',
   'Jack',
@@ -433,19 +433,25 @@ export class Bot {
     G.handle(id, { k: 'hit', t: T.id, d: charged ? dmg : base, c: 0, w: 'melee', q: [fx, 0.35, fz], ...G.style(this.p) });
     if (charged) G.pushPlayer(T, V(fx * 11, 5, fz * 11));
   }
-  /** the grenade has to be readied first, as with everybody else; `load` leaves the hand on the way forward */
-  throws(load) {
-    this.toss = this.cd = THROW.prime + THROW.dur;
+  /** the free hand is busy for as long as with everybody else: with a grenade, or `name` of a streak; `load` happens when it leaves the hand */
+  throws(load, name = 'prime') {
+    const c = clipOf(this.w, name),
+      [out, all] = callTime(name);
+    this.toss = this.cd = all;
+    this.outAt = all - out;
+    this.then = c.next && { name: c.next, at: all - c.dur }; // the second half of the movement
     this.load = load;
     this.letGo();
-    setAct(this.p.s, 'prime');
+    setAct(this.p.s, name);
   }
   swingArm(dt, eye) {
     if (this.toss <= 0) return;
-    const ready = this.toss > THROW.dur;
     this.toss -= dt;
-    if (ready && this.toss <= THROW.dur) setAct(this.p.s, 'throw');
-    if (!this.load || this.toss > THROW.dur - THROW.release) return;
+    if (this.toss <= this.then?.at) {
+      setAct(this.p.s, this.then.name);
+      this.then = null;
+    }
+    if (!this.load || this.toss > this.outAt) return;
     this.load(eye);
     this.load = null;
   }
@@ -462,24 +468,30 @@ export class Bot {
     const G = this.G,
       p = this.p;
     this.wait = rnd(3, 8);
-    if (u === 'ammo') {
-      for (const w in this.ammo) this.ammo[w] = WEAPONS[w].mag;
-      this.res = 8;
-      this.nade = 0;
-    } else if (u === 'slam') {
+    if (u === 'slam') {
       this.supT = STREAKS.slam.dur / 2;
       setAct(p.s, 'super');
       this.mv.impulse(V(fx * 4, 9, fz * 4));
-    } else if (u === 'drive') setAct(p.s, 'boost');
+      return G.castStreak(p, u);
+    }
+    if (u === 'drive') {
+      setAct(p.s, 'boost');
+      return G.castStreak(p, u);
+    }
     const at = this.placeFor(u, T);
-    if (!at) return G.castStreak(p, u);
     this.throws(() => {
+      if (u === 'ammo') {
+        for (const w in this.ammo) this.ammo[w] = WEAPONS[w].mag;
+        this.res = 8;
+        this.nade = 0;
+      }
       G.castStreak(p, u, at, this.mv.yaw);
       if (u === 'strike') G.strike(p, at);
-    });
+    }, u);
   }
   wants(u, T, d) {
-    if (u === 'ammo') return this.res < 3;
+    if (u === 'uav' || u === 'jam') return !T; // nobody looks at a phone in a fight
+    if (u === 'ammo') return this.res < 3 && (!T || d > 12);
     if (u === 'drive') return T && d < 26;
     if (u === 'slam') return T && d < 6.5 && this.mv.grounded;
     if (u === 'strike') return T && d > 10 && this.seen > 0.6;

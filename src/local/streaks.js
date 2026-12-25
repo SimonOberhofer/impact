@@ -3,36 +3,13 @@
 import { V, dirFrom } from '../util.js';
 import { CASTS } from '../keys.js';
 import { BLAST, STREAKS, WEAPONS } from '../weapons/data.js';
+import { VIEW, paint, planOf } from '../weapons/screens.js';
 
-/** what the key does, called with the local player as `this`. Whatever needs a place leaves the hand first, see callIn() */
+/**
+ * Most streaks are called with a device: the hand has it for about a second, and the call goes out in the middle of that, see
+ * callIn(). Until then a change of weapon puts it away and nothing is lost. These two act on the body at once instead
+ */
 const CAST = {
-  uav() {
-    this.use('uav');
-  },
-  jam() {
-    this.use('jam');
-  },
-  ammo() {
-    for (const id in this.inv) this.refill(id);
-    this.gren = 1;
-    this.sound.play('pickup', { vol: 1 });
-    this.use('ammo');
-  },
-  strike() {
-    // under a roof the shells come down beside it, if there is open sky anywhere near
-    const at = this.aimPoint(STREAKS.strike.range);
-    this.throwTo('strike', at && (this.G.skySpot(at) || at), 'No target', 'Aim at the ground');
-  },
-  crate() {
-    const at = this.aimPoint(STREAKS.crate.range);
-    this.throwTo('crate', at && this.G.skySpot(at), 'No room', 'Aim at the ground under open sky');
-  },
-  sentry() {
-    this.throwTo('sentry', this.G.standAt(this.mv.pos, this.yaw), 'No room', 'It needs level ground in front of you');
-  },
-  drone() {
-    this.throwTo('drone', this.mv.pos.clone().add(V(0, 1.1, 0)));
-  },
   drive() {
     this.driveT = this.t + STREAKS.drive.dur;
     this.vm.play('boost');
@@ -52,6 +29,45 @@ const CAST = {
     this.use('slam');
   }
 };
+
+/** where it goes, for those that need a place; null if there is none */
+const PLACE = {
+    strike() {
+      // under a roof the shells come down beside it, if there is open sky anywhere near
+      const at = this.aimPoint(STREAKS.strike.range);
+      return at && (this.G.skySpot(at) || at);
+    },
+    crate() {
+      const at = this.aimPoint(STREAKS.crate.range);
+      return at && this.G.skySpot(at);
+    },
+    sentry() {
+      return this.G.standAt(this.mv.pos, this.yaw);
+    },
+    drone() {
+      return this.mv.pos.clone().add(V(0, 1.1, 0));
+    }
+  },
+  /** what the player reads without a place */
+  NOWHERE = {
+    strike: ['No target', 'Aim at the ground'],
+    crate: ['No room', 'Aim at the ground under open sky'],
+    sentry: ['No room', 'It needs level ground in front of you']
+  },
+  /** what happens at this machine when the call goes out */
+  OUT = {
+    ammo() {
+      for (const id in this.inv) this.refill(id);
+      this.gren = 1;
+      this.sound.play('pickup', { vol: 1 });
+    },
+    strike(at) {
+      this.G.strike(this.me, at);
+    },
+    crate(at) {
+      this.G.throwFlare(this.vm.handWorld(this.cam, 0, 0, -0.1), at);
+    }
+  };
 
 export const LocalStreaks = {
   /** the tier the controller uses: the one picked last, else the best one that is ready; -1 without any */
@@ -81,14 +97,15 @@ export const LocalStreaks = {
     this.sound.play('cloth', { vol: 0.5 });
   },
   castStreak(tier) {
+    const u = this.me.got[tier];
     this.cancelReload();
-    this.charge = 0;
-    CAST[this.me.got[tier]].call(this);
-  },
-  throwTo(u, at, title, hint) {
-    if (!at) return this.hud.toast(title, hint);
+    this.charge = this.burst = 0;
+    if (CAST[u]) return CAST[u].call(this);
+    const at = PLACE[u]?.call(this);
+    // the pointer can still look for its target
+    if (PLACE[u] && !at && u !== 'strike') return this.hud.toast(...NOWHERE[u]);
     this.calling = { u, at };
-    this.vm.play('prime');
+    this.vm.play(u);
   },
   /** tells the host and takes it off the belt at once; what comes back a moment later says the same */
   use(u, at) {
@@ -99,12 +116,33 @@ export const LocalStreaks = {
     if (i >= 0) got[i] = null;
     this.input.rumble(0.5, 0.8, 400);
   },
-  /** it has left the hand */
+  /** the button is pressed, or it has left the hand: to where the player looks by now, if that is a place */
   callIn() {
-    const { u, at } = this.calling;
+    const { u, at: first } = this.calling,
+      at = PLACE[u] ? PLACE[u].call(this) || first : undefined;
     this.calling = null;
+    if (this.G.phase !== 'play') return;
+    if (PLACE[u] && !at) return this.hud.toast(...NOWHERE[u]);
+    OUT[u]?.call(this, at);
     this.use(u, at);
-    if (u === 'strike') this.G.strike(this.me, at);
+  },
+  /** what the screen in the hand shows, t: seconds since the call */
+  watch(name, t) {
+    const { G, mv, yaw } = this,
+      foes = name === 'uav' && t > 0 ? [...G.players.values()].filter(p => p.alive && G.enemy(this.me, p)).map(p => p.s.p) : [];
+    paint(name, t, { plan: planOf(G.nav, this.world.map.bounds), me: { p: mv.pos, yaw }, foes });
+    if (name === 'drone') this.flyAlong(t);
+  },
+  /** the picture of the drone: from above the own head at first, then from wherever it is. A camera like this sends 15 a second */
+  flyAlong(t) {
+    if (t > -0.1 && this.t - this.seenT < 1 / 15) return;
+    if (this.t - this.seenT < 0.15 && t <= -0.1) return; // nothing moves yet
+    this.seenT = this.t;
+    const g = [...this.G.gadgets.values()].find(g => g.y === 'drone' && g.owner === this.me),
+      yaw = g ? g.s.yaw : this.yaw,
+      p = g ? g.m.position.clone() : this.mv.pos.clone().add(V(0, 2 + 0.6 * Math.max(0, t + 0.4), 0));
+    p.addScaledVector(dirFrom(yaw, 0), 0.35);
+    this.R.inset(VIEW, p, yaw, -0.22);
   },
   /** all the ammunition a weapon can take */
   refill(id) {

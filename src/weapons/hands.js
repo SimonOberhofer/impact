@@ -99,11 +99,62 @@ export const POSES = {
   open: [12, 16, 9, 6, 14, 18, 10, 1, 18, 22, 12, -4, 22, 26, 14, -10, 36, 18, -45, 12, 14, 0, 0, 0],
   fist: [82, 98, 60, 0, 84, 100, 60, 0, 86, 100, 60, 0, 88, 98, 58, 0, 52, 4, -30, 30, 45, 0, 0, 0]
 };
-/** what the free hand can hold: where in it, how it is turned (degrees), its size, and hints for grips.mjs */
+/**
+ * what the free hand can hold: where in it, how it is turned (degrees), its size, and hints for grips.mjs. `thumb`: its five
+ * angles (see POSE) above a button and while it presses it. `light`: [r, g, b, strength] of what shines on the hand
+ */
 export const HOLD = {
   grenade: { at: [-0.01, 0.0, -0.012], turn: [0, 0, 0], k: 0.72, how: { still: true } },
-  slam: { at: [0.006, 0, -0.106], turn: [90, 90, 0], k: 0.62, how: { still: true } },
-  drive: { at: [0, 0, 0], turn: [-90, 0, 0], k: 0.9, how: { still: true } }
+  slam: { at: [0.006, 0, -0.106], turn: [90, 90, 0], k: 0.62, how: { still: true }, light: [1, 0.35, 0.13, 1] },
+  drive: { at: [0, 0, 0], turn: [-90, 0, 0], k: 0.9, how: { still: true } },
+  phone: {
+    at: [0.012, 0.042, -0.012],
+    turn: [-24, -90, 0],
+    k: 0.95,
+    how: { still: true },
+    thumb: [
+      [60, 5, -40, 50, 54],
+      [40, 8, -50, 52, 60]
+    ],
+    light: [0.5, 0.8, 1, 0.5]
+  },
+  jammer: {
+    at: [0.008, 0.036, -0.012],
+    turn: [-24, -90, 0],
+    k: 0.95,
+    how: { still: true },
+    thumb: [
+      [48, 19, -60, 45, 42],
+      [40, 19, -60, 45, 60]
+    ],
+    light: [1, 0.25, 0.2, 0.5]
+  },
+  remote: {
+    at: [0.004, 0.012, -0.066],
+    turn: [-20, -90, 0],
+    k: 0.95,
+    how: { still: true },
+    thumb: [
+      [56, 35, -40, 15, 24],
+      [56, 35, -20, 10, 60]
+    ],
+    light: [0.8, 0.9, 1, 0.4]
+  },
+  pointer: {
+    at: [0.004, 0.004, -0.02],
+    turn: [0, 0, 90],
+    k: 1,
+    how: { still: true },
+    thumb: [
+      [64, 19, -60, 55, 18],
+      [72, 11, -40, 55, 48]
+    ],
+    light: [1, 0.15, 0.1, 0.3]
+  },
+  flare: { at: [0, 0, 0], turn: [0, 0, 0], k: 1, how: { still: true } },
+  torch: { at: [0, 0, 0], turn: [0, 0, 0], k: 1, how: { still: true }, light: [1, 0.3, 0.16, 1.2] },
+  case: { at: [0, 0, 0], turn: [90, 90, 0], k: 0.62, how: { still: true } },
+  pouch: { at: [-0.012, -0.01, -0.02], turn: [0, -90, 0], k: 0.95, how: { still: true }, light: [0.4, 1, 0.5, 0.08] }
 };
 const B = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(...x), V(...y), V(...z)));
 /** Hand bases: how the grip post (local y) and wrist direction (local z) sit in gun space. */

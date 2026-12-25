@@ -682,7 +682,8 @@ export class Avatar {
       };
       if (!right) {
         go(free, fistAt, V(0.35, 1, 0), fistTo);
-        go(A.arm.k, A.arm.p.clone().applyQuaternion(this.trunk).add(C.position), A.arm.held ? Y : V(0.3, 1, 0));
+        const [ahead, post] = (A.arm.way || []).map(v => V(...v).applyQuaternion(this.trunk));
+        go(A.arm.k, A.arm.p.clone().applyQuaternion(this.trunk).add(C.position), post || (A.arm.held ? Y : V(0.3, 1, 0)), ahead);
       }
       // the shoulder follows when the arm is too short
       const wrist = V(WRIST.x * w, WRIST.y, WRIST.z)

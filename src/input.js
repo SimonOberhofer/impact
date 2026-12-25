@@ -139,6 +139,7 @@ export class Input {
         super: false, // these two only for the controller
         streak: false,
         cast: CASTS.findIndex(e),
+        casting: CASTS.some(d), // one of them is still down
         inspect: e('inspect'),
         chat: e('chat'),
         loadout: e('loadout'),
@@ -194,6 +195,7 @@ export class Input {
           o[a + 'Edge'] ||= hit(a);
         }
         for (const a of ['score', 'super']) o[a] ||= down(a);
+        o.casting ||= o.super || CASTS.some(down);
         if (hit('next')) o.swap = 1;
         if (hit('prev')) o.swap = -1;
         SLOTS.forEach((a, i) => hit(a) && (o.slot = i));

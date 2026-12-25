@@ -166,9 +166,28 @@ export class Renderer {
     this.camera.fov = v;
     this.camera.updateProjectionMatrix();
   }
+  /** asks for one more picture of the match after the next frame: into `target`, from p, looking along yaw and pitch */
+  inset(target, p, yaw, pitch) {
+    const c = (this.eye2 ||= new THREE.PerspectiveCamera(70, target.width / target.height, 0.1, 400));
+    c.position.copy(p);
+    c.rotation.set(pitch, yaw, 0, 'YXZ');
+    this.wanted = target;
+  }
+  drawInset() {
+    const { gl } = this,
+      s = gl.shadowMap.autoUpdate;
+    gl.shadowMap.autoUpdate = false; // the shadows of this frame will do
+    gl.setRenderTarget(this.wanted);
+    gl.clear(true, true, false);
+    gl.render(this.scene, this.eye2);
+    gl.setRenderTarget(null);
+    gl.shadowMap.autoUpdate = s;
+    this.wanted = null;
+  }
   render(dt) {
     if (this.dirty) this.applySize();
     this.final.u.time.value = (this.final.u.time.value + dt) % 1000;
     this.comp.render(dt);
+    if (this.wanted) this.drawInset();
   }
 }

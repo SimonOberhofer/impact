@@ -84,9 +84,18 @@ await p.evaluate(() => {
   };
   T.cast = u => {
     const i = ['s1', 's2', 's3'].findIndex(k => G.me[k] === u);
+    T.free();
     G.me.got[Math.max(0, i)] = u;
     NG.input.edge.add('Digit' + (Math.max(0, i) + 4));
     T.run(1 / 60);
+  };
+  /** until the hands have nothing to do, and until the call has gone out: seconds */
+  T.free = () => T.until(() => !L.tied);
+  T.out = () => T.until(() => !L.calling);
+  T.until = done => {
+    let t = 0;
+    while (!done() && t < 3) (T.run(1 / 60), (t += 1 / 60));
+    return t;
   };
 });
 
@@ -116,6 +125,15 @@ await p.evaluate(() => {
   run(1 / 60);
   ok(me.got[0] && me.got[1] && !L.calling, '6 does nothing before the ninth');
   NG.input.edge.add('Digit4');
+  run(0.2);
+  ok(me.got[0] === 'uav' && L.calling && NG.vm.held.phone.visible && !(me.uavT > G.time), 'a phone comes up first, nothing is used yet');
+  L.equip('awm');
+  run(1.5);
+  ok(me.got[0] === 'uav' && !L.calling && !(me.uavT > G.time) && L.id === 'awm', 'another weapon puts it away, the streak is still there');
+  NG.input.edge.add('Digit4');
+  run(1 / 60);
+  const took = T.out();
+  ok(took > 0.3 && took < 0.8, `the second time it is called after ${took.toFixed(2)} s`);
   run(1 / 60);
   ok(!me.got[0] && me.got[1] && me.uavT > G.time && G.radarOf(me) === 'uav', '4 uses the first and only that: the radar shows everybody');
   run(1 / 60);
@@ -179,7 +197,8 @@ await p.evaluate(() => {
   G.castStreak(bots[0], 'jam');
   ok(G.radarOf(me) === 'jam' && G.radarOf(bots[0]) === '', 'an enemy Counter-UAV scrambles the radar, not the one of its owner');
   cast('uav');
-  ok(G.radarOf(me) === 'jam', 'and beats a UAV');
+  T.out();
+  ok(me.uavT > G.time && G.radarOf(me) === 'jam', 'and beats a UAV');
   run(1 / 60);
   ok([...G.planes.keys()].sort().join() === [me.id + 'uav', bots[0].id + 'jam'].sort().join(), 'a plane for each of them');
   bots[0].jamT = 0;
@@ -191,8 +210,37 @@ await p.evaluate(() => {
   me.hp = me.sh = 20;
   me.lastHit = G.time;
   cast('ammo');
+  T.out();
   ok(L.it.mag === 30 && L.inv.awm.mag === 4 && L.inv.awm.res === 10 && L.gren > 0.99 && me.hp + me.sh === 200, 'Resupply fills everything');
   run(0.5);
+});
+// ---------- Airstrike
+await p.evaluate(() => {
+  const { game: G, local: L } = NG,
+    { ok, run, cast, stand } = T,
+    me = G.me,
+    { k } = NG.input;
+  stand(-0.12);
+  G.strikes = [];
+  k.add('Digit5');
+  me.s2 = 'strike';
+  cast('strike');
+  run(1.5);
+  ok(L.calling && NG.vm.waiting && G.shines(me) && me.got[1], 'the laser pointer stays up as long as the key is down');
+  L.pitch = -0.3;
+  run(0.1);
+  const near = L.aimPoint(70).distanceTo(me.s.p);
+  k.delete('Digit5');
+  T.out();
+  const at = G.beacons[0]?.at;
+  ok(at && Math.abs(at.distanceTo(me.s.p) - near) < 1.5 && !me.got[1], 'letting go calls the shells to where the dot is by then');
+  G.strikes = [];
+  L.pitch = 1.4;
+  cast('strike');
+  T.out();
+  T.free();
+  ok(me.got[1] === 'strike', 'into the sky it calls nothing and is not lost');
+  G.beacons = [];
 });
 // ---------- Supply Drop
 await p.evaluate(() => {
@@ -203,7 +251,10 @@ await p.evaluate(() => {
   const at = L.aimPoint(40);
   T.sky = at && G.openSky(at);
   cast('crate');
-  run(1.2);
+  T.out();
+  run(0.1);
+  ok(G.flares.length === 1, 'the flare flies');
+  run(0.3);
   const k = [...G.picks.values()].find(k => k.y === 'crate');
   ok(T.sky && k && k.fall > 0, 'a crate is on its way');
   if (!k) return;
@@ -247,7 +298,11 @@ await p.evaluate(() => {
   stand();
   me.got = [null, null, null];
   cast('sentry');
-  run(1.2);
+  T.out();
+  run(0.1);
+  const box = [...G.gadgets.values()][0];
+  ok(box?.box && box.head.parent.scale.y < 0.9, 'its case opens');
+  run(1);
   const g = (T.g = [...G.gadgets.values()][0]);
   ok(g?.y === 'sentry' && g.owner === me, 'it stands');
   if (!g) return;
@@ -300,6 +355,7 @@ await p.evaluate(() => {
   q.s.p.copy(spots[0].p);
   for (const o of bots) if (o !== q) place(o);
   cast('drone');
+  T.out();
   run(1);
   const g = (T.g = [...G.gadgets.values()][0]);
   ok(g?.y === 'drone', 'it takes off');

@@ -1,6 +1,7 @@
 // Sentry Gun and Attack Drone. The host decides whom they shoot at and where the drone flies; everybody shows them.
 // They look like a player to everything that aims and hits: position in `s`, health, and `owner` for friend or foe.
-import { V, angDiff, clamp, damp, dirFrom, rnd } from '../util.js';
+import * as THREE from 'three';
+import { V, angDiff, clamp, damp, dirFrom, rnd, smooth } from '../util.js';
 import { GADGETS, STREAKS } from '../weapons/data.js';
 import { BOOMS } from '../weapons/feel.js';
 import { prop } from '../weapons/props.js';
@@ -10,6 +11,7 @@ import { chestOf, r2, r3 } from './player.js';
 const FIRST = 200, // ids stay clear of those of the players and fit into a byte
   LAST = 250,
   TURN = 6.283,
+  UNFOLD = 0.75, // seconds a sentry takes to climb out of its case, less than it needs for its first shot
   HEAR = 34; // metres at which the rotors are heard
 
 class Gadget {
@@ -70,9 +72,36 @@ export const Gadgets = {
     const m = prop(e.y, !!this.me && this.enemy(this.me, owner)),
       g = new Gadget(e, owner, m);
     m.position.copy(g.s.p);
+    if (e.y === 'sentry') g.box = this.openCase(m, e.yaw);
     this.world.scene.add(m);
     this.gadgets.set(e.i, g);
     return g;
+  },
+  /** the case it came in: it stands on its edge, falls open to both sides and stays there under the gun */
+  openCase(m, yaw) {
+    const box = new THREE.Group(),
+      c = prop('case');
+    c.position.y = -new THREE.Box3().setFromObject(c).min.y;
+    c.traverse(o => (o.castShadow = false)); // it lies flat, under something that has one
+    box.rotation.order = 'YXZ';
+    box.rotation.y = yaw;
+    box.add(c);
+    m.add(box);
+    return box;
+  },
+  unfold(g) {
+    const t = (STREAKS[g.y].dur - g.left) / UNFOLD,
+      body = g.head.parent;
+    if (g.open) return;
+    g.open = t >= 1;
+    const flat = (1 - Math.pow(1 - clamp(t / 0.45, 0, 1), 2)) * (Math.PI / 2),
+      up = clamp((t - 0.2) / 0.8, 0, 1) - 1,
+      high = 1 + 2.4 * up * up * up + 1.4 * up * up; // a little too far, and back
+    g.box.rotation.x = flat;
+    g.box.position.y = Math.sin(flat) * 0.085;
+    g.box.getObjectByName('lid').rotation.x = -2 * flat;
+    body.visible = t > 0.2;
+    body.scale.set(0.35 + 0.65 * smooth((t - 0.2) / 0.5), Math.max(0.08, high), 0.35 + 0.65 * smooth((t - 0.2) / 0.5));
   },
   rmGadget(g) {
     this.world.scene.remove(g.m);
@@ -144,7 +173,10 @@ export const Gadgets = {
       );
       for (const r of g.rotors) r.rotation.y = g.t * 41;
       this.sound.hold(g, 'drone', { pos: s.p, vol: 0.5, quiet: HEAR, ref: 4, wet: 0.1 });
-    } else head.rotation.y = s.yaw;
+    } else {
+      head.rotation.y = s.yaw;
+      this.unfold(g);
+    }
     gun.rotation.x = s.pitch;
     gun.position.z = damp(gun.position.z, g.gunZ, 18, dt);
     // one in ruins smokes before it goes
@@ -255,8 +287,9 @@ export const GADGET_EVENTS = {
   'g+'(e) {
     const g = this.mkGadget(e);
     if (!g) return;
-    this.sound.play('deploy', { pos: g.s.p, vol: 1 });
-    this.fx.spawnIn(g.s.p, [0.8, 0.9, 1]);
+    if (g.box) this.sound.handle('all', 'caseopen', { pos: g.s.p, vol: 1 });
+    else this.fx.spawnIn(g.s.p, [0.8, 0.9, 1]);
+    this.sound.play('deploy', { pos: g.s.p, vol: 1, delay: g.box ? 0.25 : 0 });
   },
   gp(e) {
     this.gadgets.get(e.i)?.goal.set(...e.p);

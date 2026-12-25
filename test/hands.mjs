@@ -49,7 +49,9 @@ if (process.argv.length < 3) {
       const w = WEAPONS[g];
       return [
         ...(w.mode === 'blade' ? BLADE_CLIPS.slice(1).map(n => [n]) : w.shell ? [] : [['reload'], ['reloadE']]),
-        ...['melee', 'melee', 'melee', 'prime', 'throw', 'super', 'boost', 'inspect'].map(n => [n]),
+        ...['melee', 'melee', 'melee', 'prime', 'throw', 'super', 'boost', 'uav', 'jam', 'ammo', 'strike', 'crate', 'sentry', 'drone', 'inspect'].map(
+          n => [n]
+        ),
         ['draw']
       ].map(q => [g, ...q]);
     }),

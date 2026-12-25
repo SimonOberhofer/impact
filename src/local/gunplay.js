@@ -79,7 +79,8 @@ export const Gunplay = {
       this.fx.smoke(m, V(0, 1, 0), 5, 0.09, 0.9, [0.5, 0.52, 0.55], 0.22);
     } else if (e === 'strike') this.strike();
     else if (e === 'cut') this.cut();
-    else if (e === 'release' && this.calling) this.callIn();
+    else if (e === 'light') this.G.ignite(this.vm.handWorld(this.cam, 0, 0.1, -0.05));
+    else if (e === 'release' && this.vm.busy !== 'throw') this.calling && this.callIn();
     else if (e === 'release') {
       const o = this.cam.position.clone(),
         d = this.dir();

@@ -8,7 +8,8 @@ import { GRIPS } from './grips.js';
 import { WEAPONS, FLASHCOL } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
-import { clipOf, clipTime, track, Z } from './clips.js';
+import { clipOf, clipTime, heldAt, track, Z } from './clips.js';
+import { paint } from './screens.js';
 import { prop } from './props.js';
 import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';
 
@@ -103,7 +104,7 @@ export class ViewModel {
     this.muzzleFlash();
     this.held = {};
     for (const id in HOLD) this.root.add((this.held[id] = prop(id)));
-    this.glare = new THREE.PointLight(0xffa060, 0, 1.6, 1.5); // the charge of a Shockwave lights up the hand
+    this.glare = new THREE.PointLight(0xffa060, 0, 1.6, 1.5); // a charge, a flare or a screen lights up the hand
     this.root.add(this.glare);
     this.sPos = new Spring3(5.2, 0.42); // recoil position, recoil rotation, look sway, movement
     this.sRot = new Spring3(4.6, 0.38);
@@ -126,6 +127,7 @@ export class ViewModel {
       R.vmScene.add(m);
       return { m, v: V(), w: V(), t: 9 };
     });
+    this.onScreen = paint; // (name, seconds since the call) for every frame with a screen in the hand
     this.onCase = () => {}; // a case leaves the picture and falls on into the world
     this.ci = 0;
     this.drops = {};
@@ -350,7 +352,7 @@ export class ViewModel {
     const P = this.m.parts,
       add = [...Z],
       o = [...Z],
-      pose = { add, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: null, t: 0, roll: 0 },
+      pose = { add, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: '', tap: 0, t: 0, roll: 0 },
       done = [];
     for (const p of Object.values(P)) {
       p.position.copy(p.userData.rest);
@@ -392,7 +394,9 @@ export class ViewModel {
         pose.cam = track(c.cam, t, [...Z]);
         pose.fist = !!c.fist;
         pose.away = c.back ? 1 - smooth((t - c.back) / (1 - c.back)) : 1;
-        if (c.hold && t >= c.hold[1] && t < c.hold[2]) pose.hold = c.hold[0];
+        pose.hold = heldAt(c.hold, t);
+        if (c.tap) pose.tap = track(c.tap, t, [...Z])[0];
+        if (c.screen && pose.hold) this.onScreen(c.screen, (t - c.on) * r.dur);
         pose.t = t;
       }
       if (r.t >= r.dur && !c.stay) done.push(key);
@@ -569,12 +573,31 @@ export class ViewModel {
       m.quaternion.premultiply(left.quaternion);
       m.scale.setScalar(k);
     }
-    this.glare.position.copy(left.position);
-    this.glare.intensity = pose.hold === 'slam' ? 1 + pose.t * 3.5 : 0; // more and more until it goes off
+    this.shine(left, pose);
     // a hand that swings about takes its elbow along
     const swing = this.m.guard ? 0.5 : 0;
     aimArm(this.hr, V(0.3 - 0.1 * at + (this.gun.position.x - this.m.hip[0]) * swing, -0.4 + (this.gun.position.y - this.m.hip[1]) * swing, 0.14));
     aimArm(left, V(...elbow));
+  }
+  /** what the hand holds throws its light on it */
+  shine(left, pose) {
+    const [r, g, b, k] = HOLD[pose.hold]?.light || [0, 0, 0, 0],
+      L = this.glare;
+    L.intensity = k;
+    if (!k) return;
+    L.color.setRGB(r, g, b);
+    if (pose.hold === 'slam') L.intensity += pose.t * 3.5; // more and more until it goes off
+    if (pose.hold === 'torch') L.intensity *= rnd(0.75, 1.15);
+    // in front of the palm, at the upper end of what it holds
+    L.position.set(0.05, 0.07, 0).applyQuaternion(left.quaternion).add(left.position);
+  }
+  /** a place in the space of the free hand, in the world; corrected like muzzleWorld() */
+  handWorld(cam, x, y, z) {
+    const p = V(x, y, z).applyQuaternion(this.hl.quaternion).add(this.hl.position),
+      k = Math.tan((cam.fov * D) / 2) / Math.tan((this.R.vmCamera.fov * D) / 2);
+    p.x *= k;
+    p.y *= k;
+    return p.applyQuaternion(cam.quaternion).add(cam.position);
   }
   /** fingers close around what the hands get hold of and open on the way there */
   bendFingers(dt, s, pose) {
@@ -593,6 +616,8 @@ export class ViewModel {
       const P = pose.hold ? GRIPS.props[pose.hold] : pose.fist ? POSES.fist : POSES.open,
         k = smooth(pose.away * 1.6 - 0.3);
       L = L.map((v, i) => lerp(v, P[i], k));
+      const [above, down] = HOLD[pose.hold]?.thumb || [];
+      above?.forEach((v, i) => (L[16 + i] = lerp(v, down[i], pose.tap)));
     }
     F.squeeze = damp(F.squeeze, s.trigger && !m.guard ? 1 : 0, 40, dt);
     [2, 9, 7].forEach((v, i) => (R[i] += v * F.squeeze));

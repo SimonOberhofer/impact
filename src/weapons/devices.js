@@ -1,0 +1,148 @@
+// What a player calls a streak with: two phones, the remote with the picture of the drone, a laser pointer, a flare, the case of the
+// Sentry Gun and a pouch full of magazines. In metres, -z is forward; whatever has a screen shows it to the back, towards the eyes.
+import * as THREE from 'three';
+import { Build } from './builder.js';
+import { glowMat } from './materials.js';
+import { SCREENS, screenMat } from './screens.js';
+
+/** outline of a rectangle with round corners, for Build.frame() */
+const round = (w, h, r) => {
+  const a = w / 2,
+    b = h / 2;
+  return [
+    [-a + r, -b],
+    [a - r, -b],
+    [a, -b + r, a, -b],
+    [a, b - r],
+    [a - r, b, a, b],
+    [-a + r, b],
+    [-a, b - r, -a, b],
+    [-a, -b + r],
+    [-a + r, -b, -a, -b]
+  ];
+};
+/** a flat thing with a screen, W x H and D thick, lying around the origin; `skin` of the shell, `inset` frame around the screen */
+function slab(skin, glow, [W, H, D], [w, h], x = 0) {
+  const b = new Build(glow);
+  b.frame(skin, round(W, H, 0.012), -D / 2, D, 0.0022)
+    .frame('black', round(W - 0.007, H - 0.007, 0.009), -D / 2 - 0.0006, 0.002, 0.0004)
+    .frame('dark', round(w + 0.003, h + 0.003, 0.004), -D / 2 - 0.0009, 0.001, 0.0002);
+  b.screen = [w, h, x, D / 2 + 0.0012];
+  return b;
+}
+/** puts the shining pictures of a screen in front of a finished model */
+function lit(b, name) {
+  const { group } = b.done({}),
+    [w, h, x, z] = b.screen;
+  screenMat(name).forEach((mat, i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    m.position.set(x, 0, z + i * 0.0002);
+    m.renderOrder = i;
+    group.add(m);
+  });
+  return group;
+}
+/** the phone that calls a UAV: slim, with the corners in rubber and a stub of an aerial */
+export function phoneMesh(glow) {
+  const [w, h] = SCREENS.uav.size,
+    b = slab('poly', glow, [0.08, 0.156, 0.011], [w, h]);
+  for (const x of [-1, 1])
+    for (const y of [-1, 1]) b.frame('rubber', round(0.02, 0.026, 0.006), -0.0066, 0.0132, 0.002, { x: x * 0.0315, y: y * 0.0665 });
+  return lit(b.cyl('rubber', 0.031, 0.076, 0, 0.0045, 0.024, { axis: 'y' }).box('dark', -0.0405, 0.03, 0, 0.002, 0.022, 0.005, 0.0006), 'uav');
+}
+/** the jammer: a thick box in grey with two long aerials and red lamps */
+export function jammerMesh() {
+  const [w, h] = SCREENS.jam.size,
+    b = slab('grey', glowMat(7, 0.5, 0.4), [0.086, 0.15, 0.02], [w, h]);
+  for (const s of [-1, 1])
+    b.cyl('dark', s * 0.029, 0.072, 0, 0.0075, 0.014, { axis: 'y' })
+      .cyl('rubber', s * 0.029, 0.084, 0, 0.0052, 0.062, { axis: 'y', r2: 0.0036 })
+      .cyl('glow', s * 0.029, 0.146, 0, 0.0036, 0.004, { axis: 'y' })
+      .box('dark', s * 0.044, -0.01, 0, 0.004, 0.1, 0.014, 0.001);
+  return lit(b.box('dark', 0, 0.078, 0, 0.026, 0.008, 0.012, 0.002), 'jam');
+}
+/** the remote of the drone: a phone lying on its side between two grips */
+export function remoteMesh(glow) {
+  const [w, h] = SCREENS.drone.size,
+    b = slab('black', glow, [0.178, 0.09, 0.013], [w, h]);
+  for (const s of [-1, 1])
+    b.box('poly', s * 0.081, 0, 0.003, 0.022, 0.094, 0.021, 0.004)
+      .cyl('dark', s * 0.081, 0.024, -0.0155, 0.0066, 0.007, { b: 0.001 })
+      .cyl('rubber', s * 0.081, 0.024, -0.0195, 0.0052, 0.005, { b: 0.001 })
+      .box('glow', s * 0.081, -0.006, -0.0078, 0.008, 0.0025, 0.001, 0.0004)
+      .cyl('dark', s * 0.081, 0.045, 0.004, 0.0036, 0.022, { axis: 'y' });
+  return lit(b, 'drone');
+}
+/** the pointer that shows the shells the way, its button on top */
+export function pointerMesh() {
+  const b = new Build(glowMat(9, 0.5, 0.3));
+  b.box('black', 0, 0, -0.012, 0.034, 0.029, 0.112, 0.005)
+    .box('olive', 0, 0.001, -0.02, 0.037, 0.018, 0.074, 0.004)
+    .cyl('dark', 0, 0, 0.044, 0.0162, 0.026, { b: 0.002 })
+    .tor('steel', 0, 0, 0.0705, 0.0125, 0.0022)
+    .cyl('glow', 0, 0, 0.0695, 0.0085, 0.002)
+    .box('dark', 0, 0.0165, -0.03, 0.02, 0.006, 0.034, 0.0015)
+    .cyl('red', 0, 0.0185, -0.022, 0.0068, 0.0045, { axis: 'y', b: 0.001 })
+    .box('glow', 0, 0.0185, -0.043, 0.004, 0.0035, 0.004, 0.0006)
+    .box('steel', 0, 0.0165, 0.026, 0.008, 0.005, 0.02, 0.001);
+  return b.done({}).group;
+}
+/** a hand flare; `burning` has lost its cap and shines at the top */
+function flare(burning) {
+  const b = new Build(glowMat(14, 2.2, 0.9));
+  b.cyl('red', 0, -0.075, 0, 0.0145, 0.15, { axis: 'y', b: 0.0015 })
+    .cyl('black', 0, -0.082, 0, 0.0158, 0.022, { axis: 'y', b: 0.002 })
+    .cyl('white', 0, 0.028, 0, 0.0149, 0.012, { axis: 'y', b: 0.0005 })
+    .cyl('white', 0, 0.048, 0, 0.0149, 0.005, { axis: 'y', b: 0.0005 });
+  if (burning)
+    b.cyl('dark', 0, 0.074, 0, 0.0125, 0.008, { axis: 'y' })
+      .cyl('glow', 0, 0.081, 0, 0.0105, 0.01, { axis: 'y', r2: 0.006 })
+      .cyl('glow', 0, 0.09, 0, 0.0062, 0.026, { axis: 'y', r2: 0.0012 });
+  else b.cyl('black', 0, 0.066, 0, 0.0162, 0.036, { axis: 'y', b: 0.003 }).tor('steel', 0, 0.107, 0, 0.0085, 0.0013);
+  return b.done({}).group;
+}
+export const flareMesh = () => flare(false);
+export const torchMesh = () => flare(true);
+
+const CASE = [0.52, 0.34, 0.16];
+/**
+ * the case of the Sentry Gun, standing under its handle, which lies at the origin along x. The front half is the part `lid`: it
+ * turns around the lower edge until the case lies open on the ground
+ */
+export function caseMesh(glow) {
+  const [W, H, D] = CASE,
+    b = new Build(glow),
+    y = -H / 2 - 0.035;
+  const half = f => {
+    b.box('olive', 0, y, f, W, H, D / 2 - 0.004, 0.014);
+    for (const x of [-0.17, 0, 0.17]) b.box('olive', x, y, f + Math.sign(f) * 0.034, 0.035, H - 0.05, 0.012, 0.004);
+    for (const x of [-1, 1])
+      for (const q of [-1, 1]) b.box('dark', x * (W / 2 - 0.026), y + q * (H / 2 - 0.026), f, 0.06, 0.06, D / 2 + 0.002, 0.008);
+  };
+  half(-D / 4);
+  b.tube('rubber', [[-0.075, -0.036, 0], [-0.07, -0.002, 0], [0.07, -0.002, 0], [0.075, -0.036, 0]], 0.0115).box('dark', 0, y, 0, W - 0.03, H - 0.03, 0.02, 0.002); // prettier-ignore
+  b.part('lid', [0, -H - 0.035, 0]);
+  half(D / 4);
+  for (const x of [-0.14, 0.14]) b.box('steel', x, -0.05, 0.004, 0.035, 0.04, D / 2 + 0.03, 0.004);
+  b.box('glow', 0, y + 0.07, D / 2 + 0.002, 0.1, 0.012, 0.004, 0.001);
+  return b.done({}).group;
+}
+/** a pouch with its flap thrown back, magazines looking out */
+export function pouchMesh() {
+  const b = new Build(glowMat(0.5, 3, 1.2));
+  b.box('tan', 0, -0.02, 0, 0.15, 0.13, 0.058, 0.012)
+    .box('tan', 0, -0.045, -0.033, 0.118, 0.066, 0.014, 0.006)
+    .box('strap', 0, 0.036, 0, 0.154, 0.018, 0.062, 0.004)
+    .box('tan', 0, 0.075, 0.031, 0.142, 0.085, 0.007, 0.003, [0.2, 0, 0])
+    .box('glow', 0, 0.018, -0.0305, 0.05, 0.008, 0.002, 0.0006)
+    .box('dark', 0, -0.03, -0.041, 0.022, 0.013, 0.004, 0.001);
+  for (const s of [-1, 1]) b.box('strap', s * 0.05, -0.02, 0, 0.018, 0.134, 0.062, 0.003);
+  for (let i = 0; i < 4; i++) {
+    const x = -0.051 + i * 0.034;
+    b.box('black', x, 0.058, 0.002, 0.026, 0.05, 0.042, 0.003)
+      .box('dark', x, 0.084, 0.002, 0.022, 0.006, 0.04, 0.001)
+      .cyl('brass', x, 0.0895, -0.012, 0.0042, 0.026, { b: 0.001 })
+      .cyl('red', x, 0.0895, 0.014, 0.0042, 0.007, { r2: 0.0012 });
+  }
+  return b.done({}).group;
+}

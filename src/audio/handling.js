@@ -73,6 +73,8 @@ const LOUD = {
   magdrop: -22,
   slapm: -18,
   spin: -28,
+  boxdown: -15,
+  caseopen: -16,
   dry: -24
 };
 /** corrections by hand for single movements, in dB: in the game they stood out of their reload or got lost in it */
@@ -142,7 +144,10 @@ const WEAPON = {
     slapm: [0.9, 'boxIn'],
     casing: [1, 'brass'],
     spin: [1.1, ['hammer', 0, 1], ['hammer', 0.05, 0.7], ['hammer', 0.11, 0.5], ['hammer', 0.18, 0.3]],
-    dry: [1, 'hammer']
+    dry: [1, 'hammer'],
+    // the case of the Sentry Gun: put down, and its two catches
+    boxdown: [0.62, 'lidDrop', ['boxIn', 0.03, 0.6]],
+    caseopen: [0.85, ['latch', 0, 1], ['latch', 0.07, 0.8], ['lidOpen', 0.13, 0.9]]
   }
 };
 

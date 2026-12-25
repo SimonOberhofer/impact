@@ -1,7 +1,7 @@
 // Weapon animations seen from outside. They are the same clips as in the first person: the hands follow the weapon,
 // magazines leave it and come back, pumps and bolts move.
 import * as THREE from 'three';
-import { THROW, clipOf, clipTime, track, Z } from '../weapons/clips.js';
+import { THROW, clipOf, clipTime, heldAt, track, Z } from '../weapons/clips.js';
 import { trackFingers, trackHand } from '../weapons/hands.js';
 import { V, damp, ease } from '../util.js';
 
@@ -10,11 +10,132 @@ const D = Math.PI / 180,
   o = [...Z];
 /** clips that need the weapon in front of the chest instead of at the shoulder */
 const WORK = new Set(['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect']);
+/** a phone in front of the chest, its screen towards the face */
+const CALM = [
+    [0, 0],
+    [0.3, -0.12],
+    [0.75, -0.12],
+    [1, 0]
+  ],
+  PHONE = held => ({
+    path: [
+      [0, -0.2, 0.1, -0.3],
+      [0.22, -0.07, 0.4, -0.36, 'o'],
+      [0.4, -0.07, 0.39, -0.35],
+      [0.44, -0.07, 0.37, -0.36],
+      [0.54, -0.07, 0.4, -0.36],
+      [0.78, -0.07, 0.39, -0.36],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: CALM,
+    held: [held, 0.06, 0.86],
+    way: [
+      [0.9, 0.4, 0.1],
+      [-0.4, 0.9, 0.2]
+    ]
+  }),
+  /** the arm stretched out, thumb on top */
+  AHEAD = [
+    [0, 0, -1],
+    [-0.87, 0.5, 0]
+  ];
 /**
  * The free hand on its own: [t, x, y, z] from the base of the chest, and how far the chest turns with it.
- * The first and the last place are left to the weapon.
+ * The first and the last place are left to the weapon. way: where fingers and thumb point, without it along the arm.
  */
 const ARM = {
+  // the streaks, see weapons/clips.js: they take as long as in the first person
+  uav: PHONE('phone'),
+  jam: PHONE('jammer'),
+  drone: PHONE('remote'),
+  ammo: {
+    path: [
+      [0, -0.2, 0.1, -0.3],
+      [0.22, -0.1, 0.34, -0.4, 'o'],
+      [0.42, 0.0, 0.3, -0.42, 'i'],
+      [0.49, -0.06, 0.35, -0.41, 'o'],
+      [0.56, 0.01, 0.29, -0.42, 'i'],
+      [0.72, -0.12, 0.26, -0.38],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: CALM,
+    held: ['pouch', 0.08, 0.72],
+    way: [
+      [0.85, 0, -0.5],
+      [0, 1, 0]
+    ]
+  },
+  strike: {
+    stay: true,
+    path: [
+      [0, -0.2, 0.2, -0.3],
+      [0.7, -0.1, 0.42, -0.56, 'o'],
+      [1, -0.1, 0.42, -0.56]
+    ],
+    turn: [
+      [0, 0],
+      [1, -0.3]
+    ],
+    held: ['pointer', 0.15, 2],
+    way: AHEAD
+  },
+  mark: {
+    path: [
+      [0, -0.1, 0.42, -0.56],
+      [0.16, -0.1, 0.43, -0.6, 'o'],
+      [0.4, -0.1, 0.42, -0.56],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: [
+      [0, -0.3],
+      [0.5, -0.3],
+      [1, 0]
+    ],
+    held: ['pointer', 0, 0.75],
+    way: AHEAD
+  },
+  crate: {
+    path: [
+      [0, -0.2, 0.2, -0.3],
+      [0.27, -0.16, 0.4, -0.38, 'o'],
+      [0.33, -0.08, 0.28, -0.42, 'i'],
+      [0.44, -0.22, 0.46, -0.32, 'o'],
+      [0.62, -0.36, 0.66, 0.1],
+      [0.72, -0.12, 0.68, -0.48, 'i'],
+      [0.8, -0.04, 0.26, -0.52, 'o'],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: [
+      [0, 0],
+      [0.44, 0.15],
+      [0.62, 0.55],
+      [0.74, -0.45],
+      [1, 0]
+    ],
+    held: [
+      ['flare', 0.08, 0.33],
+      ['torch', 0.33, 0.72]
+    ]
+  },
+  sentry: {
+    path: [
+      [0, -0.34, 0.0, -0.1],
+      [0.26, -0.28, 0.08, -0.34, 'o'],
+      [0.5, -0.12, -0.34, -0.52, 'i'],
+      [0.62, -0.12, -0.34, -0.52],
+      [1, -0.1, 0.2, -0.35]
+    ],
+    turn: [
+      [0, 0],
+      [0.5, -0.35],
+      [1, 0]
+    ],
+    held: ['case', 0.04, 0.5],
+    way: [
+      [0.1, -0.9, -0.3],
+      [1, 0, 0]
+    ]
+  },
   melee: {
     dur: 0.46,
     path: [
@@ -142,7 +263,7 @@ export class Action {
     this.gun = [...Z]; // offset of the weapon and its turn, like in the clips
     this.lh = { p: V(), q: new THREE.Quaternion(), fingers: [] }; // place, turn and what the fingers do
     this.rh = { p: V(), q: new THREE.Quaternion(), fingers: [] };
-    this.arm = { p: V(), k: 0, turn: 0, held: '' }; // the free hand and what is in it
+    this.arm = { p: V(), k: 0, turn: 0, held: '', way: null }; // the free hand and what is in it
     this.work = 0;
     this.left = [...Z]; // what an ended clip leaves behind, on its way to nothing
     this.stop();
@@ -162,7 +283,7 @@ export class Action {
     if (name === 'melee') name = ['melee', 'melee2', 'melee3'][(this.punches = (this.punches || 0) + 1) % 3];
     if (this.free?.stay) this.free = null;
     if (ARM[name]) {
-      this.free = { ...ARM[name], t: 0 };
+      this.free = { dur: clipTime(id, name), ...ARM[name], t: 0 };
       if (!name.startsWith('melee')) this.main = null;
       return;
     }
@@ -262,7 +383,8 @@ export class Action {
       45,
       dt
     );
-    a.held = f.held && t >= f.held[1] && t < f.held[2] ? f.held[0] : '';
+    a.held = heldAt(f.held, t);
+    a.way = f.way;
     ease(a, 'k', t < 0.8 || f.stay ? 1 : 0, 26, dt);
   }
 }

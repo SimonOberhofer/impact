@@ -6,6 +6,7 @@ import { loudness, ownStep } from './steps.js';
 import { chestOf } from './game/player.js';
 import { PRACTICE } from './game/range.js';
 import { setAct } from './game/acts.js';
+import { ABLE } from './weapons/clips.js';
 import { CAM_DELAY } from './replay.js';
 import { Gunplay } from './local/gunplay.js';
 import { Aim } from './local/aim.js';
@@ -82,6 +83,8 @@ export class Local {
     this.dead = null;
     this.vm.onEvent = e => this.vmEvent(e);
     this.vm.onCase = c => this.fx.dropCase(c.case, c.m.position.clone().add(this.cam.position), c.v.clone().add(this.mv.vel), c.m.quaternion);
+    this.vm.onScreen = (name, t) => this.watch(name, t);
+    this.seenT = -9; // the last picture from the drone
     this.killV = 0;
     this.quickT = 0;
     this.camR = 0;
@@ -110,7 +113,7 @@ export class Local {
   }
   /** the hands or the whole body are busy with something that nothing else may interrupt */
   get tied() {
-    return ['melee', 'prime', 'throw', 'super', 'boost'].includes(this.vm.busy);
+    return ABLE.has(this.vm.busy);
   }
   /** few rounds left, more in the pocket and the hands free */
   get low() {
@@ -230,7 +233,8 @@ export class Local {
     this.walk(dt, { ...I, crouch: S.crouchToggle ? this.duck(I) : I.crouch, ads: this.ads > 0.4, sprint });
     this.abilities(G.phase === 'play' && !G.wait ? dt : 0, dt, I, act);
     act = this.tied; // a streak may have started just now
-    const free = !act || this.vm.busy === 'prime'; // what is only in the hand can be put away again
+    const { busy: does } = this.vm,
+      free = !act || does === 'prime' || does === 'mark' || !!STREAKS[does]; // what is only in the hand can be put away again
     if (free && I.slot >= 0) this.equip(this.slots[I.slot]);
     else if (free && I.swap) {
       // the knife has its own key; from there the wheel leads back to what was in hand before
@@ -287,6 +291,7 @@ export class Local {
     me.s.ads = this.ads > 0.5;
     me.s.weapon = this.id;
     if (this.shown !== this.vm.main) setAct(me.s, (this.shown = this.vm.main)?.name);
+    if (G.shines(me)) G.laser(this.cam.position, this.dir(), this.vm.handWorld(this.cam, 0.004, 0.004, -0.1));
     this.lockOn();
     // the launcher is thrown away once it is empty, in the hand or not
     const tube = this.inv[HEAVY];
@@ -416,7 +421,7 @@ export class Local {
     this.mel = Math.min(1, this.mel + charge / ABILITIES.melee.cd);
     this.meleeCd -= dt;
     // it stays in the hand as long as the key is down, and so it does after the match
-    if (this.vm.waiting && charge && (this.calling || !I.grenade)) this.vm.play('throw');
+    if (this.vm.waiting && charge && !(this.calling ? I.casting : I.grenade)) this.vm.play(this.vm.main.c.next);
     if (act) return;
     if (I.streak) this.nextStreak();
     const tier = I.super ? this.readyTier() : I.cast;

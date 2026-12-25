@@ -9,6 +9,7 @@ import { actOf } from './game/acts.js';
 import { clipOf, clipTime } from './weapons/clips.js';
 import { FlightCam, along, flies, flightOf, plan } from './flightcam.js';
 import { eyeHeight } from './physics.js';
+import { paint, planOf } from './weapons/screens.js';
 import { CLOSE } from './ui/frame.js';
 import { multi, skill } from './game/medals.js';
 import { projMesh } from './game/projectiles.js';
@@ -322,6 +323,8 @@ export class Replay {
     this.twist.reset();
     this.meshes = [];
     this.vmEvent = this.vm.onEvent;
+    this.vmScreen = this.vm.onScreen;
+    this.vm.onScreen = (name, t) => paint(name, t, { plan: planOf(this.game.nav, this.world.map.bounds), me: this.eye.s });
     this.vm.onEvent = e => /^done:reload/.test(e) && (this.eye.full = 1); // a punch in the film hits nobody
     this.fx.mute = this.sound.mute = true;
     const G = this.game,
@@ -362,6 +365,7 @@ export class Replay {
     this.clip = null;
     this.fx.mute = this.sound.mute = false;
     this.vm.onEvent = this.vmEvent;
+    this.vm.onScreen = this.vmScreen;
     for (const g of this.ghosts.values()) g.av.g.visible = false;
     for (const m of this.meshes) this.world.scene.remove(m);
     for (const q of this.game.projs) q.m.visible = true;
@@ -568,7 +572,7 @@ export class Replay {
     const E = this.eye,
       name = actOf(act);
     E.act = act;
-    if (this.vm.waiting && name !== 'throw') this.vm.stop(); // put away again
+    if (this.vm.waiting && name !== this.vm.main.c.next) this.vm.stop(); // put away again
     if (!clipOf(E.id, name)) return; // free hands, or something that has no picture of its own
     const dur = clipTime(E.id, name),
       c = this.clip;

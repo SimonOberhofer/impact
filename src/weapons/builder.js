@@ -173,7 +173,7 @@ export class Build {
   frame(mat, pts, f, l, bev = 0.001, o = {}) {
     const g = extrude(outline(pts, o.holes), l, bev, o.seg);
     if (o.tilt) g.rotateX(o.tilt);
-    g.translate(0, o.y || 0, -f - l / 2);
+    g.translate(o.x || 0, o.y || 0, -f - l / 2);
     return this.add(mat, soften(g));
   }
   box(mat, x, y, f, w, h, l, b = 0.002, r) {

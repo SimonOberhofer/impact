@@ -6,6 +6,8 @@ import { weaponModel } from '../weapons/models.js';
 import { prop } from '../weapons/props.js';
 import { r3 } from './player.js';
 
+const FLARE = 0.7; // seconds until a flare lies there, about
+
 export const Pickups = {
   dropSpot(p) {
     const h = p.y > -1 && this.world.col.ray(p.clone().add(V(0, 0.6, 0)), V(0, -1, 0), 14);
@@ -54,8 +56,8 @@ export const Pickups = {
     k.in.rotation.y = k.i + k.fall * 0.5;
     k.in.getObjectByName('chute').visible = k.fall > 0;
     if (k.fall) {
-      // red smoke tells everybody to stay clear of the spot
-      if (Math.random() < dt * 30) this.fx.smoke(k.p, V(0, 1, 0), 1, 0.7, 1.2, [0.85, 0.2, 0.15], 0.4);
+      // red smoke tells everybody to stay clear of the spot, as soon as the flare is there
+      if (k.fall < S.fall - FLARE && Math.random() < dt * 30) this.fx.smoke(k.p, V(0, 1, 0), 1, 0.7, 1.2, [0.85, 0.2, 0.15], 0.4);
       return false;
     }
     if (was) {
