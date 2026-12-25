@@ -1,35 +1,36 @@
-# Eine Map nach Vorlage überarbeiten
+# Giving a map its look
 
-So sind Quarry, Citadel, Orbit und Depot entstanden (Commit `e4c179c`), mit Vorlagen von ChatGPT. Die übrigen elf hat Claude am 25.12.2026
-nach denselben Regeln ohne Vorlagen überarbeitet, dann fallen die Schritte 2 und 3 weg. Beides geht, auch bei neuen Maps.
+How the 20 maps got theirs, and how to do it for a new one or redo an old one. Quarry, Citadel, Orbit and Depot came from paint-overs by ChatGPT
+(commit `e4c179c`); the others were done by Claude after the same rules without them, then steps 2 and 3 fall away. Both work.
+How a map is built and what its file contains: [guide.md](guide.md).
 
-Kurz: Screenshot aus dem Spiel, ChatGPT malt ihn über, die Ideen daraus werden in Code nachgebaut, am Ende Vergleichsbild.
-Am besten drei oder vier Maps pro Runde. Simon schaut sich das Ergebnis an, bevor die nächste Runde beginnt.
+In short: a screenshot from the game, ChatGPT paints over it, the ideas are rebuilt in code, a comparison picture at the end.
+Three or four maps per round at most. Simon looks at the result before the next round starts.
 
-## Tabu
+## Never
 
-- **Layout, Deckungen und Laufwege bleiben.** Weicht das Bild vom Spiel ab, gilt das Spiel. ChatGPT verschiebt immer etwas.
-- **Keine neue Deckung.** Kisten, Kübel und Ähnliches aus dem Bild weglassen. Neue Teile sind nur sichtbar (`solid: false`) oder außer Reichweite.
-  Was man im Weg stehen sieht, darf aber nie ohne Kollision sein, und unsichtbare Wände gibt es nicht.
-- **Gegner bleiben gut sichtbar.** Große Flächen ruhig halten, keine dunkelgrauen Wände.
-- **Wenig und geordnet.** Ein Wahrzeichen und eine Akzentfarbe pro Map. Nichts zufällig verteilen.
-- **Planeten am Himmel bleiben**, wo es sie gibt.
-- **Andere Maps ändern sich nicht nebenbei.** Vor Änderungen an gemeinsamen Teilen (`surfaces.js`, `parts.js`, `backdrop.js`) nachsehen, wer sie benutzt.
+- **Layout, cover and ways stay.** Where the picture differs from the game, the game is right. ChatGPT always moves something.
+- **No new cover.** Leave out crates, planters and the like from the picture. New parts are only visible (`solid: false`) or out of reach.
+  But what one sees standing in the way must never be without collision, and there are no invisible walls.
+- **Enemies stay easy to see.** Keep large areas calm, no dark grey walls.
+- **Little and in order.** One landmark and one accent colour per map. Nothing scattered at random.
+- **Planets in the sky stay** where there are some.
+- **Other maps do not change along the way.** Before changing shared parts (`surfaces.js`, `parts.js`, `backdrop.js`), look up who uses them.
 
-## 1. Screenshots machen
+## 1. Take screenshots
 
     npm run dev
     node test/world.mjs bazaar view
 
-Das Bild (1280 × 720) liegt danach in `/tmp/w_bazaar_0.jpg`. `view` ist die Kamera des Map-Bildes aus `src/maps/bazaar.js`.
-Zeigt sie zu wenig, eine eigene angeben: `"x,y,z/blickx,blicky,blickz"`. Gut ist ein Blick von schräg oben, auf dem Mitte, Rand und Himmel zu sehen sind.
+The picture (1280 × 720) is then in `/tmp/w_bazaar_0.jpg`. `view` is the camera of the map card from `src/maps/bazaar.js`.
+If it shows too little, give your own: `"x,y,z/lookx,looky,lookz"`. A view from above at a slant is good, with centre, edge and sky in it.
 
-**Kamera notieren und das Bild als „vorher“ aufheben.** Für das Vergleichsbild braucht es später genau dieselbe Kamera.
-Bei Quarry war sie nicht notiert, deshalb zeigen Vorlage und Vergleichsbild dort verschiedene Ecken.
+**Write the camera down and keep the picture as "before".** The comparison needs exactly the same camera.
+For Quarry it was not written down, so paint-over and comparison show different corners there.
 
-## 2. ChatGPT beauftragen
+## 2. Ask ChatGPT
 
-Die Screenshots anhängen und diesen Prompt schicken. Nur der erste Absatz wird angepasst: Anzahl, Namen und eine kurze Beschreibung je Map.
+Attach the screenshots and send this prompt. Only the first paragraph changes: number, names and a short description per map.
 
 ```text
 You are the environment artist for a browser first-person shooter. The attached pictures are four real screenshots of maps that still look too empty and too plain: Quarry (white marble pit), Citadel (marble fortress in the clouds), Orbit (space station above a giant ringed planet) and Depot (container yard).
@@ -47,111 +48,111 @@ Style: the clean, slightly stylized look of the screenshots. Everything gets reb
 After each image, list in at most 6 short bullet points what you changed.
 ```
 
-Die Bilder als `1.png`, `2.png` … speichern, die Stichpunkte als `notes.txt`. Beides zusammen an Claude geben.
+Save the pictures as `1.png`, `2.png` … and the bullet points as `notes.txt`. Give both to Claude.
 
-## 3. Bilder auswerten
+## 3. Read the pictures
 
-Vorlage und Screenshot nebeneinander ansehen und pro Map aufschreiben:
+Look at paint-over and screenshot side by side and write down for each map:
 
-1. **Wahrzeichen:** Was ist es, und wo passt es hin, ohne im Weg zu stehen?
-2. **Akzentfarbe:** Welche, und an welchen Kanten taucht sie auf?
-3. **Material:** Welche Fläche bekommt welches Muster, wie groß sind die Platten?
-4. **Licht und Himmel:** Sonne, Farbe, Dunst, Horizont, Lampen.
-5. **Weglassen:** Was wäre neue Deckung, was steht anders als im Spiel?
+1. **Landmark:** what is it, and where does it fit without being in the way?
+2. **Accent colour:** which one, and on which edges does it appear?
+3. **Material:** which area gets which pattern, how big are the slabs?
+4. **Light and sky:** sun, colour, haze, horizon, lamps.
+5. **Leave out:** what would be new cover, what stands elsewhere in the game?
 
-Was die ersten vier Maps bekommen haben:
+What the first four maps got:
 
-| Map     | Wahrzeichen                     | Akzent                                | Dazu                                                                | Weggelassen            |
-| ------- | ------------------------------- | ------------------------------------- | ------------------------------------------------------------------- | ---------------------- |
-| Quarry  | Portalkran mit Marmorblock      | Türkis an Terrassen, Blöcken, Treppen | breitere Fugen, Wasser mit Lichtnetz, Lampen, schräge Streifen      | Kisten an der Rückwand |
-| Citadel | leuchtender Ring                | Gold, dazu Rot                        | Marmor, Spitzbogen-Rahmen, Ranken, Inseln mit Wasserfällen          | Pflanzkübel            |
-| Orbit   | Ringplanet vor dunklerem Himmel | Cyan als Lichtleisten                 | große Bodenplatten, warme Türlampen                                 | zusätzliche Monde      |
-| Depot   | Hafenkräne hinter der Mauer     | Orange an Toren, Wänden, Boden        | Container mit Ecken und Rippen, Rohre, flache Lampen, wärmere Sonne | nichts                 |
+| Map     | Landmark                       | Accent                                | Also                                                            | Left out                |
+| ------- | ------------------------------ | ------------------------------------- | --------------------------------------------------------------- | ----------------------- |
+| Quarry  | gantry crane with marble block | turquoise on terraces, blocks, stairs | wider joints, water with a net of light, lamps, slanted stripes | crates at the back wall |
+| Citadel | glowing ring                   | gold, with red                        | marble, pointed arches, creepers, islands with waterfalls       | planters                |
+| Orbit   | ringed planet on a darker sky  | cyan as light strips                  | large floor plates, warm door lamps                             | additional moons        |
+| Depot   | harbour cranes behind the wall | orange on gates, walls, ground        | containers with corners and ribs, pipes, flat lamps, warmer sun | nothing                 |
 
-## 4. Umsetzen
+## 4. Build
 
-Von groß nach klein, dann stimmt das Bild früh:
+From large to small, then the picture is right early:
 
-1. **`theme` der Map** (`src/maps/<id>.js`): Sonne, Himmel, Dunst, `pal` (Farben), `tex` (Muster), `metal`, `albedo`. Das macht den größten Unterschied.
-2. **Hintergrund:** `land` in `src/backdrop.js`. Einzelne Teile lassen sich mit `tint` färben. Eine neue Landschaft bekommt einen eigenen Namen
-   (so entstanden `gardens` und `harbour`), damit andere Maps gleich bleiben.
-   Zum Lichtstandard gehören bei jeder Map warme Sonne gegen kühlen Schatten, `sky.puffs` (Wolken), `fog.haze` (Dunst) und `grade` (Farbstimmung).
-   `sunCol` liegt im Freien bei etwa 2,7 bis 3,1 im Rotwert, bei weißem Stein bei 2.
-3. **Kanten und Streifen** im Material `accent`.
-4. **Wahrzeichen**, dann erst Kleinteile.
+1. **`theme` of the map** (`src/maps/<id>.js`): sun, sky, haze, `pal` (colours), `tex` (patterns), `metal`, `albedo`. This makes the biggest difference.
+2. **Background:** `land` in `src/backdrop.js`. Single parts take a colour with `tint`. A new landscape gets a name of its own
+   (that is how `gardens` and `harbour` came about), so that other maps stay the same.
+   The light standard for every map is warm sun against cool shadow, `sky.puffs` (clouds), `fog.haze` and `grade` (colour mood).
+   Outdoors the red value of `sunCol` is about 2.7 to 3.1, with white stone 2.
+3. **Edges and stripes** in the material `accent`.
+4. **Landmark**, and only then small parts.
 
-Fertige Bausteine:
+Finished building blocks:
 
-| Baustein                                 | Wofür                                                                                                                        |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Material `accent`                        | gemalte Linien, Rahmen, Bänder                                                                                               |
-| Material `lamp` (`lampCol`)              | warmes Licht über Türen und an Wänden                                                                                        |
-| Material `glow` (`glowCol`)              | Leuchtfarbe der Map, Lichtleisten                                                                                            |
-| `paint`                                  | gemalte Fläche auf Boden oder Wand                                                                                           |
-| `slash`                                  | schräger Streifen auf einer Wand                                                                                             |
-| `sconce`                                 | flache Wandlampe                                                                                                             |
-| `creeper`, `bush`                        | Ranke und Busch, Farbe über `leaf`, mit `mat` über ein anderes Material                                                      |
-| `palm`, `fir`, `spruce`, `tree`          | Palme, verschneite Tanne, leichte Fichte für ganze Wälder, Laubbaum (Krone über `mat`)                                       |
-| `gable`                                  | Satteldach mit Giebeln, First in beide Richtungen                                                                            |
-| `bluff`                                  | Felswand rund um die Map, an der niemand hochkommt                                                                           |
-| `bars`                                   | Fenstergitter: Licht, Schüsse und Granaten gehen durch, Spieler nicht                                                        |
-| `rope`, `bunting`                        | durchhängendes Seil, an dem etwas hängen kann (Lampen, Wäsche), und Wimpelkette                                              |
-| `pool`, `fall`                           | Wasser zum Durchwaten und Wasserfall, Schaum am Ufer kommt von selbst                                                        |
-| `drift` im `theme`                       | Partikel in der Luft, Arten in `DRIFT` (`src/drift.js`): Staub, Sand, Pollen, Blätter, Schnee, Gischt, Funken, Eis, Konfetti |
-| `grows` in `MATERIALS`                   | Gras und Blätter wachsen von selbst auf `grass` und `leaves`, darunter liegt Laub                                            |
-| `grade` im `theme`                       | Farbe der dunklen (`lo`) und hellen (`hi`) Bildteile                                                                         |
-| `fog.haze`, `fog.shafts`                 | Dunst pro Meter und Sonnenstrahlen, Strahlen höchstens 0,01, sonst sieht man ihr Muster                                      |
-| Muster `marble`, `deck`, `pool`, `books`, `straw` | Marmor, große Metallplatten, Wasser mit Lichtnetz, Bücherreihen (jede 0,5 m hoch, Bretter auf Vielfache davon legen), Stroh und Säcke |
-| Material `paint4`                        | freier Platz für eine weitere Farbe                                                                                          |
-| `twin` in der Map, `only` am Teil        | andere Farben oder Teile in der gedrehten Hälfte, damit man weiß, wo man ist                                                 |
+| Block                                               | For                                                                                                                                       |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Material `accent`                                   | painted lines, frames, bands                                                                                                              |
+| Material `lamp` (`lampCol`)                         | warm light above doors and on walls                                                                                                       |
+| Material `glow` (`glowCol`)                         | the glowing colour of the map, light strips                                                                                               |
+| `paint`                                             | painted area on ground or wall                                                                                                            |
+| `slash`                                             | slanted stripe on a wall                                                                                                                  |
+| `sconce`                                            | flat wall lamp                                                                                                                            |
+| `creeper`, `bush`                                   | creeper and bush, colour from `leaf`, or another material with `mat`                                                                      |
+| `palm`, `fir`, `spruce`, `tree`                     | palm, snowy fir, light spruce for whole forests, broadleaf tree (crown with `mat`)                                                        |
+| `gable`                                             | saddle roof with gables, ridge in either direction                                                                                        |
+| `bluff`                                             | rock face around the map that nobody can climb                                                                                            |
+| `bars`                                              | window bars: light, shots and grenades pass, players do not                                                                               |
+| `rope`, `bunting`                                   | sagging rope that can carry things (lamps, washing), and bunting                                                                          |
+| `pool`, `fall`                                      | water to wade through and a waterfall, foam at the bank comes by itself                                                                   |
+| `drift` in the `theme`                              | particles in the air, kinds in `DRIFT` (`src/drift.js`): dust, sand, pollen, leaves, snow, spray, sparks, ice, confetti                   |
+| `grows` in `MATERIALS`                              | grass and leaves grow by themselves on `grass` and `leaves`, with fallen leaves below                                                     |
+| `grade` in the `theme`                              | colour of the dark (`lo`) and bright (`hi`) parts of the picture                                                                          |
+| `fog.haze`, `fog.shafts`                            | haze per metre and sun shafts; shafts 0.01 at most, else their pattern shows                                                              |
+| Patterns `marble`, `deck`, `pool`, `books`, `straw` | marble, large metal plates, water with a net of light, rows of books (each 0.5 m high, put shelves at multiples of that), straw and sacks |
+| Material `paint4`                                   | free for one more colour                                                                                                                  |
+| `twin` in the map, `only` on a part                 | other colours or parts in the turned half, so that one knows where one is                                                                 |
 
-`paint`, `slash`, `sconce`, `creeper` und die Pflanzen und Seile stehen in `src/maps/parts.js`, die Muster in `src/surfaces.js`.
-Was zwei Maps brauchen, gehört dorthin und nicht in die Map.
+`paint`, `slash`, `sconce`, `creeper`, the plants and ropes are in `src/maps/parts.js`, the patterns in `src/surfaces.js`.
+What two maps need belongs there and not in the map.
 
-Dabei gelernt:
+Learned along the way:
 
-- Farben wirken im Spiel viel heller als ihre Zahlen. Weißer Stein liegt bei etwa 0,5 bis 0,6, sonst überstrahlt er. Die Vorlage nicht mit der Pipette übernehmen.
-- Viele Lichtleisten färben beim Berechnen die ganze Map ein. Dann `lamps` senken (Orbit: 0,12).
-- Weniger Dunst (`fog.density`), sonst verschwindet der neue Hintergrund.
-- Ein helles Wahrzeichen braucht Himmel hinter sich. In Quarry ist deshalb die unerreichbare Wand hinter dem Kran niedriger.
-- Was in Reichweite auf dem Weg steht, braucht Kollision. Seile, Wimpel und Lampenketten hängen mindestens drei Meter über dem höchsten Platz, auf dem man stehen kann.
-- Das Material `facade` leuchtet nur mit dem Muster `facade`, für Dächer oder Rinde darf man es also nehmen.
-- Laub aus einzelnen Blättern bauen (`creeper`). Verformte Kugeln sehen aus der Nähe wie Stoff aus.
+- Colours look much brighter in the game than their numbers. White stone is at about 0.5 to 0.6, else it burns out. Do not pick colours from the paint-over.
+- Many light strips tint the whole map when it is baked. Then lower `lamps` (Orbit: 0.12).
+- Less haze (`fog.density`), else the new background disappears.
+- A bright landmark needs sky behind it. That is why the unreachable wall behind the crane on Quarry is lower.
+- What stands within reach on a way needs collision. Ropes, bunting and chains of lamps hang at least three metres above the highest place one can stand on.
+- The material `facade` only glows with the pattern `facade`, so it can be used for roofs or bark.
+- Build foliage from single leaves (`creeper`). Deformed spheres look like cloth from close by.
 
-## 5. Licht berechnen und prüfen
+## 5. Bake the light and check
 
-    node bake.mjs bazaar 40      # schnell, zum Ausprobieren
-    node bake.mjs bazaar 160     # endgültig, nach der letzten Änderung an Form, Farbe oder Licht
+    node bake.mjs bazaar 40      # quick, for trying things out
+    node bake.mjs bazaar 160     # final, after the last change to shape, colour or light
     npm run dev
 
-Screenshots mit der Kamera aus Schritt 1, dazu mindestens drei auf Augenhöhe (Boden + 1,7 m): Wahrzeichen, ein Innenraum oder Durchgang, eine Wand aus der Nähe.
+Screenshots with the camera from step 1, and at least three at eye level (ground + 1.7 m): landmark, a room or passage, a wall from close by.
 
     node test/world.mjs bazaar view "0,1.7,12/0,2,0"
 
-Danach die Prüfungen für jede geänderte Map:
+Then the checks for every map that changed:
 
-    node test/flights.mjs bazaar     # Treppen laufen sich frei
-    node test/overlap.mjs bazaar     # keine Blöcke ineinander
-    node test/hanging.mjs bazaar     # keine Säule, die kurz vor dem Dach endet
-    node test/zfight.mjs bazaar      # keine flackernden Flächen
-    node test/nav.mjs bazaar         # Bots finden alle Wege, "all good"
-    node test/climb.mjs bazaar       # niemand bleibt stecken, "stuck 0"
+    node test/flights.mjs bazaar     # stairs can be walked freely
+    node test/overlap.mjs bazaar     # no blocks inside each other
+    node test/hanging.mjs bazaar     # no column that ends just below the roof
+    node test/zfight.mjs bazaar      # no flickering faces
+    node test/nav.mjs bazaar         # bots find all ways, "all good"
+    node test/climb.mjs bazaar       # nobody gets stuck, "stuck 0"
     node test/bots.mjs ffa 3 1 bazaar
     npm test
 
-`view` der Map prüfen: Das Bild auf der Map-Karte soll das Wahrzeichen zeigen. Wurden gemeinsame Teile geändert, auch eine unveränderte Map ansehen, die sie benutzt.
+Check the `view` of the map: the picture on the map card should show the landmark. If shared parts changed, also look at an unchanged map that uses them.
 
-## 6. Vergleichsbild und veröffentlichen
+## 6. Comparison and going live
 
-    node test/compare.mjs vergleich.jpg 3 vorher.jpg 1.png /tmp/w_bazaar_0.jpg
+    node test/compare.mjs comparison.jpg 3 before.jpg 1.png /tmp/w_bazaar_0.jpg
 
-Eine Zeile pro Map: vorher, Vorlage, jetzt. Weitere Maps einfach hinten anhängen, immer drei Bilder.
+One row per map: before, paint-over, now. Add further maps at the end, always three pictures.
 
-Dann direkt auf `main` pushen, das stellt die Seite live. Simon bekommt das Vergleichsbild, pro Map einen Satz und eine ehrliche Liste, was weggelassen wurde oder noch fehlt.
+Then push straight to `main`, that puts it live. Simon gets the comparison, one sentence per map and an honest list of what was left out or is still missing.
 
-## Fertig, wenn
+## Done when
 
-- [ ] Wahrzeichen und Akzentfarbe sind auf den ersten Blick zu erkennen
-- [ ] Layout, Deckungen und Laufwege sind unverändert
-- [ ] Licht mit 160 berechnet, alle Prüfungen bestanden
-- [ ] Vergleichsbild gezeigt und live
+- [ ] landmark and accent colour can be told at first glance
+- [ ] layout, cover and ways are unchanged
+- [ ] light baked with 160, all checks passed
+- [ ] comparison shown and live
