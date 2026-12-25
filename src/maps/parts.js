@@ -154,7 +154,7 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
   /** wooden crate on its underside at y: boards in a frame that stands proud of them, with a brace across every side. Solid as one plain block */
   const crate = (x, y, z, w, h = w, d = w, { ry = 0, mat = 'wood', ...o } = {}) => {
     const POST = 0.13,
-      OUT = 0.035,
+      OUT = 0.045, // how far the frame stands out, not more than bake.mjs looks for the way out of the solid block
       f = (u, v, y0, l, hh, t, e) =>
         box(x + u * Math.cos(ry) + v * Math.sin(ry), y + y0, z - u * Math.sin(ry) + v * Math.cos(ry), l, hh, t, mat, {
           b: 0.015,
@@ -177,8 +177,8 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
         brace = L => ({ l: Math.hypot(L - POST * 2, H) - 0.1, a: Math.atan2(H, L - POST * 2) }),
         p = brace(w),
         q = brace(d);
-      f(0, s * (d / 2 - 0.032), h / 2 - 0.055, p.l, 0.11, 0.03, { rz: s * p.a, b: 0 });
-      f(s * (w / 2 - 0.032), 0, h / 2 - 0.055, 0.03, 0.11, q.l, { rx: s * q.a, b: 0 });
+      f(0, s * (d / 2 - 0.034), h / 2 - 0.055, p.l, 0.11, 0.03, { rz: s * p.a, b: 0 });
+      f(s * (w / 2 - 0.034), 0, h / 2 - 0.055, 0.03, 0.11, q.l, { rx: s * q.a, b: 0 });
     }
   };
   /** wheel of a car, bus or cart, its hub at y. `axis`: where the vehicle points, `out`: the side the rim is seen from, 1 or -1 */
