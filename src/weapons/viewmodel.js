@@ -4,11 +4,11 @@ import { weaponModel } from './models.js';
 import { MAT } from './materials.js';
 import { addReticle } from './reticles.js';
 import { POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand, wristAt } from './hands.js';
-import { CARRY, carry, putIn } from './carry.js';
+import { CARRY, carry, putIn, thumbOn } from './carry.js';
 import { WEAPONS, FLASHCOL, HEAVY, THROWS } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
-import { clipOf, clipTime, gripAt, heldAt, inHand, track, Z } from './clips.js';
+import { clipOf, clipTime, gripAt, heldAt, inHand, touches, track, Z } from './clips.js';
 import { paint } from './screens.js';
 import { prop } from './props.js';
 import { elbowOf, hingeOf, jointOf, relax, swing } from '../rig.js';
@@ -134,7 +134,7 @@ export class ViewModel {
       this.loose.add(m);
       return { m, v: V(), w: V(), t: 9 };
     });
-    this.onScreen = paint; // (name, seconds since the call) for every frame with a screen in the hand
+    this.onScreen = (name, t, touch) => paint(name, t, { touch }); // (name, seconds since the call, what the thumb has touched) for every frame with a screen in the hand
     this.onCase = () => {}; // a case leaves the picture and falls on into the world
     this.ci = 0;
     this.drops = {};
@@ -362,7 +362,7 @@ export class ViewModel {
     const P = this.m.parts,
       add = [...Z],
       o = [...Z],
-      pose = { add, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: '', grip: '', tap: 0, t: 0, roll: 0 },
+      pose = { add, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: '', grip: '', tap: [0, 0], t: 0, roll: 0 },
       done = [];
     for (const p of Object.values(P)) {
       p.position.copy(p.userData.rest);
@@ -406,8 +406,8 @@ export class ViewModel {
         pose.away = c.back ? 1 - smooth((t - c.back) / (1 - c.back)) : 1;
         pose.hold = inHand(heldAt(c.hold, t), this.kit);
         pose.grip = inHand(gripAt(c.hold, t), this.kit);
-        if (c.tap) pose.tap = track(c.tap, t, [...Z])[0];
-        if (c.screen && pose.hold) this.onScreen(c.screen, (t - c.on) * r.dur);
+        if (c.tap) pose.tap = track(c.tap, t, [...Z]).slice(0, 2);
+        if (c.screen && pose.hold) this.onScreen(c.screen, (t - c.on) * r.dur, touches(c, t, r.dur));
         pose.t = t;
       }
       if (r.t >= r.dur && !c.stay) done.push(key);
@@ -656,7 +656,7 @@ export class ViewModel {
         P = it ? it.pose : pose.fist ? POSES.fist : POSES.open,
         k = smooth(pose.away * 1.6 - 0.3);
       L = L.map((v, i) => lerp(v, P[i], k));
-      it?.above?.forEach((v, i) => (L[16 + i] = lerp(L[16 + i], lerp(v, it.down[i], pose.tap), k)));
+      if (it?.above) thumbOn(it, ...pose.tap).forEach((v, i) => (L[16 + i] = lerp(L[16 + i], v, k)));
     }
     F.squeeze = damp(F.squeeze, s.trigger && !m.guard ? 1 : 0, 40, dt);
     [2, 9, 7].forEach((v, i) => (R[i] += v * F.squeeze));

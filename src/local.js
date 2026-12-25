@@ -94,7 +94,7 @@ export class Local {
     this.dead = null;
     this.vm.onEvent = e => this.vmEvent(e);
     this.vm.onCase = c => this.fx.dropCase(c.case, c.m.position.clone().add(this.cam.position), c.v.clone().add(this.mv.vel), c.m.quaternion);
-    this.vm.onScreen = (name, t) => this.watch(name, t);
+    this.vm.onScreen = (name, t, touch) => this.watch(name, t, touch);
     this.seenT = -9; // the last picture from the drone
     this.killV = 0;
     this.quickT = 0;
