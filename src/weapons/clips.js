@@ -234,6 +234,16 @@ export const REACH = .26, PUT = .2;
 export const reached = (t, dur) => { const u = (t * dur) / REACH; return u < 1 ? (u * u * (2 - u) * REACH) / dur : t; };
 /** the model for what a clip calls t1 or t2; kit: whoever carries them */
 export const inHand = (name, kit) => (name === 't1' || name === 't2' ? kit?.[name] || '' : name);
+/** how much of its flames a thing in the hand has: none until the moment in which it is made ready, then they grow. 0 to 1 */
+export const litAt = (c, t) => (c === COMMON.prime ? Math.min(1, Math.max(0, ((t - LIGHTS) * c.dur) / 0.2)) : 1);
+const LIGHTS = COMMON.prime.ev.find(e => e[1] === 'ready')[0];
+/** shows that much of the flames of a model that has some */
+export function kindle(model, lit) {
+  for (const f of model.getObjectByName('flames')?.children || []) {
+    f.visible = lit > 0;
+    f.scale.setScalar(f.userData.h * (0.3 + 0.7 * lit));
+  }
+}
 /** seconds until a grenade is ready in the hand, how long the throw takes after that, and when it leaves the hand */
 export const THROW = { prime: COMMON.prime.dur, dur: COMMON.throw.dur, release: COMMON.throw.dur * COMMON.throw.ev.find(e => e[1] === 'release')[0] };
 /** the animation `n` of weapon `w`. Not every one has something special for an empty magazine */

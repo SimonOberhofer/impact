@@ -8,7 +8,7 @@ import { CARRY, carry, putIn, tapping } from './carry.js';
 import { WEAPONS, FLASHCOL, HEAVY } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
-import { POCKET, PUT, REACH, clipOf, clipTime, gripAt, heldAt, inHand, reached, thumbAt, touches, track, Z } from './clips.js';
+import { POCKET, PUT, REACH, clipOf, clipTime, gripAt, heldAt, inHand, kindle, litAt, reached, thumbAt, touches, track, Z } from './clips.js';
 import { cues } from './cues.js';
 import { paint } from './screens.js';
 import { prop } from './props.js';
@@ -451,6 +451,7 @@ export class ViewModel {
         pose.tap = thumbAt(c, t, r.dur);
         if (c.screen && pose.hold) this.onScreen(c.screen, (t - c.on) * r.dur, touches(c, t, r.dur));
         pose.t = t;
+        pose.lit = litAt(c, t);
       }
       if (r.t >= r.dur && !c.stay) done.push(key);
     }
@@ -675,6 +676,7 @@ export class ViewModel {
       const m = this.held[id];
       if (!(m.visible = id === pose.hold)) continue;
       putIn(m, carry(id), left.quaternion, down);
+      kindle(m, pose.lit ?? 1);
       m.position.applyQuaternion(left.quaternion).add(left.position);
       m.quaternion.premultiply(left.quaternion);
     }
@@ -713,6 +715,7 @@ export class ViewModel {
     if (!k) return;
     L.color.setRGB(r, g, b);
     if (pose.hold === 'slam') L.intensity += pose.t * 3.5; // more and more until it goes off
+    L.intensity *= pose.lit ?? 1;
     if (CARRY[pose.hold].flicker) L.intensity *= rnd(0.75, 1.15);
     // in front of the palm, at the upper end of what it holds
     L.position.set(0.05, 0.07, 0).applyQuaternion(left.quaternion).add(left.position);

@@ -229,5 +229,30 @@ ok(
   `it holds on to the outside of the body and turns with it: ${r.skin.map(q => q.map(x => x.toFixed(1)))}`
 );
 ok(r.freed, 'a bomb stays with the body and does not follow into the next life');
+// the rag of the Molotov burns from the moment in which the lighter is heard
+const rag = await p.evaluate(() => {
+  const { vm, sound } = NG,
+    was = vm.kit,
+    play = sound.play,
+    out = [];
+  let heard = false;
+  sound.play = (n, o) => ((heard ||= n === 'lighter'), play.call(sound, n, o));
+  vm.kit = { ...was, t1: 'fire' };
+  vm.play('prime');
+  for (let i = 0; i < 48; i++) {
+    NG.step(1 / 60, true);
+    out.push([vm.main?.t ?? -1, vm.held.fire.getObjectByName('flames').children[0].visible, heard]);
+  }
+  sound.play = play;
+  vm.stop();
+  vm.kit = was;
+  return out;
+});
+const caught = rag.findLastIndex((q, i) => i && q[1] && !rag[i - 1][1]),
+  strike = rag.findIndex(q => q[2]);
+ok(
+  strike > 0 && !rag[strike][1] && Math.abs(rag[caught]?.[0] - 0.49) < 0.04,
+  `its rag catches fire with the lighter, ${rag[caught]?.[0].toFixed(2)} s after the key`
+);
 ok(!p.errors.length, 'no errors');
 await b.close();

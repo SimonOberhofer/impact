@@ -391,7 +391,7 @@ Before and after any effect look at the frame rate; the software renderer of the
 | `handling.js`              | every movement of a weapon: `m4.magin`, or `all.magin` if it has none | recordings, cut             |
 | `movement.js`              | steps and hits by ground                                              | recordings                  |
 | `designed.js`              | blasts, streaks, knife, body, menu                                    | made with ChatGPT           |
-| `found.js`                 | everything else that is free                                          | CC0 recordings              |
+| `found.js`                 | everything else that is free                                          | free recordings             |
 | `effects.js`, `synth.js`   | hit signals, chords, wind                                             | synthesised at start-up     |
 | `tracks.js`, `sound/*.mp3` | background of each map (recordings) and music (ChatGPT)               | loaded from the website     |
 
@@ -402,6 +402,7 @@ Before and after any effect look at the frame rate; the software renderer of the
 - Chain: voices → `dry` (goes down for a moment under `duck()`) → `muffle` (low health) → compressor. `front` goes past both: hit marks and the interface are always heard. More than 54 voices at once are not started.
 - **Interface:** only `ui('move' | 'press' | 'equip' | 'page')`, table `UI` in `src/audio.js`. All of them are about equally loud and one click makes one sound: what it did, or else the plain click. `move` is for a step from one choice to the next: a row of the front page that opens, Q and E, a slider that is let go. Passing over a button or a card with the mouse makes no sound, or it rattles.
 - Footsteps: `loudness()` from speed, crouching and ground, `otherStep()` for others with walls and floors in between, `ownStep()` quieter than those of others, because hearing somebody else is the information.
+- **Licences:** CC0 wherever possible. A recording under CC BY is named in README.md under Credits and at the top of `src/index.html`, which also stands in the single file.
 - Each value in the tables is seconds and peak: levels are set when packing, not at the place that plays it. `test/sounds.mjs` finds dull, clipped and clicking ones.
 - **Backgrounds:** 30 s loops from real recordings, mixed by `/mnt/project-files/sounds/backgrounds/mix.py` (table `MAPS`; sources in the README beside it), then `recordings.mjs`. They stay calm: no single event in them, or it is taken for a step. Too much hiss gets a soft fixed high cut and never a noise reduction, because that leaves holes and warbling that are heard as soon as it is quiet.
 - **Music at the end:** `setEnding()` brings the music of the menu back with the Play of the Game, softer during the film (`BACKING` in `src/replay.js`), and lets it run without a gap to the next match. It plays alone: `hush()` takes the background and the wind away under it.
@@ -470,6 +471,7 @@ Before and after any effect look at the frame rate; the software renderer of the
 ### A new grenade
 
 - One line in `THROWS`, one in `BLAST` and, if something stays, one in `AREAS` (`src/weapons/data.js`); the model in `src/weapons/throwables.js`, an icon in `src/ui/icons.js`, look and sound in `BOOMS` (`src/weapons/feel.js`). Bots then throw it by themselves (`src/botarm.js`). How often they think of anything that flies is `KEEN` there, how far they miss is `MISS`. Both hold for every new weapon with `shot` too.
+- **Lit in the hand:** `ready` names the sound of the moment it is made ready. Flames in a group called `flames` in its model burn from then on (`litAt()` and `kindle()` in `src/weapons/clips.js`), for the player and on the soldier others see.
 - **Bouncing:** what has `bounce` also bounces off players and only goes off after `fuse`.
 - **Seeing:** whether one player sees another is only answered by `inSight(a, b)` (`src/game/areas.js`), smoke included. Do not use `col.los` unless it is really only about walls.
 - **Awards:** a new title is a line in `AWARDS` (`src/game/awards.js`), counting is in `COUNT` below it.

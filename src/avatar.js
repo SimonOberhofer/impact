@@ -11,7 +11,7 @@ import { HAND, geos, rimMat } from './avatar/body.js';
 import { BONES, FINGERS, FORE, INVERSE, SHIN, THIGH, UPPER, ik } from './avatar/skeleton.js';
 import { holdOf } from './avatar/holds.js';
 import { Action, STOW } from './avatar/action.js';
-import { clipTime } from './weapons/clips.js';
+import { clipTime, kindle } from './weapons/clips.js';
 import { JOINTS, SLACK, elbowOf, hingeOf, jointOf, outside, relax, settle, shortest, swing, within } from './rig.js';
 import { V, angDiff, clamp, damp, ease, lerp, rnd, times, smooth, Spring } from './util.js';
 import { Blend, Follow, sway } from './motion.js';
@@ -958,7 +958,7 @@ export class Avatar {
       }
       this.bend(n, P, hand, k);
     }
-    this.hold(A.arm.held);
+    this.hold(A.arm.held, A.arm.lit);
   }
   /** moves the fingers of a hand towards a pose; k: how far in this frame */
   bend(n, P, { fingers: F, shown }, k) {
@@ -978,11 +978,14 @@ export class Avatar {
     });
   }
   /** what the free hand holds, by its name in props.js: a grenade before it flies, or a streak. '' for nothing */
-  hold(id) {
+  hold(id, lit = 1) {
     if (id && !this.held[id]) {
       this.b.hdL.add((this.held[id] = prop(id)));
     }
-    if (id) putIn(this.held[id], carry(id), this.b.hdL.quaternion, DOWN, HAND);
+    if (id) {
+      putIn(this.held[id], carry(id), this.b.hdL.quaternion, DOWN, HAND);
+      kindle(this.held[id], lit);
+    }
     for (const q in this.held) this.held[q].visible = q === id;
   }
   /** the pieces of a fallen soldier: they bounce, come to lie flat and burn away */
