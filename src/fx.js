@@ -123,6 +123,15 @@ export class FX {
     L.k = k;
     L.l.distance = dist;
   }
+  /** one of the lights stands still beside soldiers who pose, away from the spot in metres. Set it anew in every frame */
+  lamp(i, { feet, f, r }, [side, up, front], c, v, dist) {
+    const L = this.lights[i];
+    L.l.position.copy(feet).addScaledVector(r, side).addScaledVector(f, front);
+    L.l.position.y += up;
+    L.l.color.setRGB(...c);
+    L.l.distance = dist;
+    L.v = v;
+  }
   sparks(p, n, count, col, sp = 6, len = 0.05, k = 1) {
     for (let i = 0; i < count; i++) {
       const v = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1))

@@ -7,7 +7,7 @@
  * regen   false: nothing comes back by itself, prize: shield after a kill
  * marked  everybody knows where they are
  */
-export const ROLES = {
+const ROLES = {
   infected: { name: 'Infected', gear: { pri: 'knife', t1: 'dagger' }, speed: 1.16, sh: 0, tough: () => 105 },
   colossus: { name: 'Colossus', gear: { pri: 'm249' }, speed: 0.94, size: 1.28, tough: n => 600 + 300 * n, regen: false, prize: 24, marked: true }
 };

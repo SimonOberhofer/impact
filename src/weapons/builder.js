@@ -31,27 +31,6 @@ export function solid(g) {
   r.setAttribute('edge', new THREE.Uint8BufferAttribute(e, 1, true)); // 1 where use rubs the finish off, see materials.js
   return r;
 }
-/** box with rounded edges of radius b, turned by r (Euler angles) and moved to x, y, z */
-export function rbox(w, h, d, b, x = 0, y = 0, z = 0, r) {
-  const c = new THREE.BoxGeometry(w, h, d, 4, 4, 4),
-    P = c.attributes.position,
-    v = V(),
-    H = V(w / 2 - b, h / 2 - b, d / 2 - b),
-    nH = H.clone().negate();
-  for (let i = 0; i < P.count; i++) {
-    v.fromBufferAttribute(P, i);
-    const k = v.clone().clamp(nH, H);
-    v.sub(k);
-    const l = v.length();
-    if (l > 0) v.multiplyScalar(b / l);
-    v.add(k);
-    P.setXYZ(i, v.x, v.y, v.z);
-  }
-  c.computeVertexNormals();
-  if (r) c.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...r)));
-  c.translate(x, y, z);
-  return c;
-}
 /** outline of a rectangle with rounded corners around x, y; `r` is one radius or [bottom, top] */
 export function rounded(w, h, r, x = 0, y = 0, n = 6) {
   const [lo, hi] = Array.isArray(r) ? r : [r, r],

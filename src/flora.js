@@ -156,6 +156,7 @@ export class Flora {
       G.setAttribute('gi', pack(Uint8Array, all('light'), 3, 255));
       G.boundingSphere = new THREE.Box3().setFromArray(all('p').flat()).expandByScalar(size).getBoundingSphere(new THREE.Sphere());
       const mesh = new THREE.Mesh(G, mat);
+      mesh.renderOrder = -5; // before the ground and the crowns, much of which they hide
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
       group.add(mesh);

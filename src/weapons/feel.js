@@ -145,7 +145,7 @@ export const ringing = (id, roof) => FEEL[id].tail * (0.75 + 0.95 * roof);
  * weight   how fast they come down, 1 as everything does
  * burn     colour in which the pieces glow away; without it they dissolve in the colour of the player
  */
-export const FALLS = {
+const FALLS = {
   // the strings are cut: it drops where it stood
   light: { near: 0.28, blow: 1.15, rest: 0.28, lift: 1.1, scatter: 1, spin: 0.7, weight: 1.1 },
   bullet: { near: 0.32, blow: 1.35, rest: 0.45, lift: 1.7, scatter: 1.2, spin: 1, weight: 1 },

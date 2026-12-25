@@ -23,7 +23,7 @@ export function remember({ game, world, net }) {
     ['Connection', !net.role ? 'Alone against bots' : game.isHost ? 'Room, as the host' : 'Room, as a guest']
   ];
 }
-export function reportUrl({ set: S, R }) {
+function reportUrl({ set: S, R }) {
   const gl = R.gl.getContext(),
     gpu = gl.getExtension('WEBGL_debug_renderer_info'),
     facts = [

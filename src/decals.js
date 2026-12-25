@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { V, rnd } from './util.js';
 
 /** the looks, in the order the shader knows them */
-export const KINDS = ['stone', 'metal', 'wood', 'soft', 'glass', 'scorch', 'crack'];
+const KINDS = ['stone', 'metal', 'wood', 'soft', 'glass', 'scorch', 'crack'];
 const HOLES = 320,
   /** burn marks: how many, and corners along one side of each */
   PATCHES = 14,

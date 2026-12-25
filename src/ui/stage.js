@@ -145,16 +145,8 @@ export class Stage {
     cam.lookAt(eye.add(to));
     cam.updateMatrixWorld();
     // two lamps from the effects pool: a warm key from the camera side, a cool edge from behind
-    const lamp = (i, side, up, front, c, v) => {
-      const L = this.fx.lights[i];
-      L.l.position.copy(feet).addScaledVector(r, side).addScaledVector(f, front);
-      L.l.position.y += up;
-      L.l.color.setRGB(...c);
-      L.l.distance = 9;
-      L.v = v;
-    };
-    lamp(0, -1.8, 2.6, 2.6, [1, 0.97, 0.92], 26);
-    lamp(1, 1.6, 2.4, -1.9, [0.8, 0.9, 1], 22);
+    this.fx.lamp(0, this.spot, [-1.8, 2.6, 2.6], [1, 0.97, 0.92], 26, 9);
+    this.fx.lamp(1, this.spot, [1.6, 2.4, -1.9], [0.8, 0.9, 1], 22, 9);
     const cast = guns ? [] : this.cast(screen),
       keep = new Set(cast.map(c => c.key));
     for (const [k, a] of this.soldiers)

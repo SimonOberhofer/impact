@@ -101,7 +101,7 @@ export class Podium {
     if (!this.on) this.build();
     this.t += dt;
     for (const p of G.players.values()) if (p.av) p.av.g.visible = false;
-    const { feet, f, r } = this.spot,
+    const { feet, f } = this.spot,
       angle = -ARC * Math.cos((this.t / ROUND) * Math.PI) * 0.95,
       way = f.clone().applyAxisAngle(V(0, 1, 0), angle),
       far = FAR + 0.55 * (1 - smooth(this.t / NEAR)) - 0.35 * smooth(this.t / 20);
@@ -112,18 +112,10 @@ export class Podium {
     cam.updateMatrixWorld();
     this.R.final.u.scope.value = this.R.final.u.low.value = this.R.final.u.hurt.value = 0;
     this.sound.listener(cam.position, way.negate());
-    const lamp = (i, side, up, front, c, v) => {
-      const L = fx.lights[i];
-      L.l.position.copy(feet).addScaledVector(r, side).addScaledVector(f, front);
-      L.l.position.y += up;
-      L.l.color.setRGB(...c);
-      L.l.distance = 10;
-      L.v = v;
-    };
     const { rgb } = this.cast[0];
-    lamp(0, -2.4, 3.2, 3.2, [1, 0.96, 0.9], 38);
-    lamp(1, 2, 2.9, -2.1, [0.8, 0.9, 1], 26);
-    lamp(2, 0, 1.3, -1.2, [rgb.r, rgb.g, rgb.b], 16); // the winner has the light of their colour behind them
+    fx.lamp(0, this.spot, [-2.4, 3.2, 3.2], [1, 0.96, 0.9], 38, 10);
+    fx.lamp(1, this.spot, [2, 2.9, -2.1], [0.8, 0.9, 1], 26, 10);
+    fx.lamp(2, this.spot, [0, 1.3, -1.2], [rgb.r, rgb.g, rgb.b], 16, 10); // the winner has the light of their colour behind them
     this.cast.forEach((c, i) => {
       if ((c.next -= dt) < 0) {
         c.av.action.play(c.weapon, 'inspect');

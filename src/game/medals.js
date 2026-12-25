@@ -1,7 +1,7 @@
 // What is special about a kill. The same table feeds the medals on the screen, the points and the choice of the best kill of a round.
 
 /** unanswered kills after which somebody is your nemesis */
-export const NEMESIS = 3;
+const NEMESIS = 3;
 /**
  * name; points; tier: 1 normal, 2 rare, 3 epic, which decides how big it enters and how it sounds;
  * why: one line below the name where that alone says too little (e: the 'kill' event, who: name of the victim).

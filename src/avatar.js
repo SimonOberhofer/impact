@@ -75,6 +75,11 @@ const LONG = /^(th|sh|ua|fa)/,
   /** seconds the pieces lie there, and how long they take to burn away */
   LAST = 1.35,
   FADE = 0.65;
+const /** the space a soldier takes up, and how far a piece reaches from its joint */
+  WHOLE = new THREE.Sphere(V(0, 0.9, 0), 1.5),
+  LIMB = 0.6,
+  BOX = new THREE.Box3(),
+  BALL = new THREE.Sphere();
 /** how bright the edges of a soldier shine */
 const GLOW = 0.5,
   WHITE = new THREE.Color(1, 1, 1);
@@ -107,7 +112,7 @@ export class Avatar {
     this.meshes = Object.keys(G).map(m => {
       const k = new THREE.SkinnedMesh(G[m].whole, this.mats[m]);
       k.bind(this.skeleton, new THREE.Matrix4());
-      k.boundingSphere = new THREE.Sphere(V(0, 0.9, 0), 1.5);
+      k.boundingSphere = WHOLE.clone();
       k.castShadow = k.receiveShadow = true;
       k.onBeforeRender = (r, sc, cam) => this.distance(k, cam);
       this.g.add(k);
@@ -161,7 +166,7 @@ export class Avatar {
     const G = geos(this.far);
     for (const [k, m] of this.meshes) {
       k.geometry = G[m][this.broken ? 'torn' : 'whole'];
-      k.frustumCulled = !this.broken;
+      if (!this.broken) k.boundingSphere.copy(WHOLE);
     }
   }
   get springs() {
@@ -338,6 +343,7 @@ export class Avatar {
     this.dress();
     this.g.position.set(0, 0, 0);
     this.g.quaternion.identity();
+    this.tumble(0);
     this.g.updateMatrixWorld();
   }
   revive() {
@@ -805,6 +811,9 @@ export class Avatar {
       d.o.position.copy(d.p).divideScalar(this.g.scale.x); // somebody huge is one because of this scale, see roles.js
       d.o.quaternion.copy(d.q);
     }
+    // all of them, for whoever asks what is in the picture
+    BOX.setFromPoints(D.L.map(d => d.o.position)).getBoundingSphere(BALL).radius += LIMB;
+    for (const [k] of this.meshes) k.boundingSphere.copy(BALL);
     this.gunH.scale.setScalar(Math.max(1 - gone, 0.001)); // its materials are shared with all the others
     this.g.visible = gone < 1;
   }

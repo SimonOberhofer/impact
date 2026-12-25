@@ -8,6 +8,7 @@ import { Space } from './space.js';
 import { Flora } from './flora.js';
 import { Drift } from './drift.js';
 import { Backdrop } from './backdrop.js';
+import { Shade } from './shade.js';
 import { Collider } from './physics.js';
 import { V } from './util.js';
 import { surfaceOf } from './theme.js';
@@ -77,6 +78,7 @@ export class World {
     L.shadow.normalBias = 0.035;
     L.shadow.radius = 2.2;
     scene.add(L, L.target);
+    this.shade = new Shade(renderer, L);
     scene.fog = new THREE.FogExp2(0xffffff, 0.004);
     this.drift = new Drift(scene, this.surf.shared);
     this.mats = this.surf.mats;
@@ -119,6 +121,7 @@ export class World {
     this.drift.load(T.drift);
     this.banners(map.banners);
     this.pads();
+    this.shade.set(this.group);
     return true;
   }
   /** sunlight, with a shadow area that just covers the map */
