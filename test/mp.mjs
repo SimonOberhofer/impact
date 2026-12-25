@@ -121,7 +121,7 @@ await sees('the client reload', '/^reload/.test(a.main?.name)');
 // grenade and push reach the other side
 await C.evaluate(() => {
   NG.local.bag.t1 = 1;
-  NG.input.edge.add('KeyQ');
+  NG.input.edge.add('KeyE');
 });
 await sees('the arm that throws', '!!a.free');
 await H.waitForFunction(() => NG.game.projs.length > 0, null, { timeout: 5000 })

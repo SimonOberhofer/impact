@@ -34,6 +34,7 @@ await p.evaluate(() => {
 // ---------- defaults
 ok((await poll('I.edge.add("KeyV")')).melee, 'V is melee');
 for (const c of ['KeyE', 'M3', 'M4']) ok(!(await poll(`I.edge.add("${c}")`)).melee, c + ' is not melee any more');
+for (const i of [0, 1, 2]) ok((await poll(`I.edge.add("Digit${i + 1}")`)).vote === i, i + 1 + ' votes for map ' + (i + 1));
 await p.evaluate(() => (window.__raf = true));
 
 // ---------- the page
@@ -57,7 +58,7 @@ ok((await text('melee', 1)) === 'Middle mouse', 'a mouse button as second key');
 await field('grenade').click();
 await p.mouse.down();
 await p.mouse.up();
-ok((await text('grenade')) === 'Left mouse' && (await text('fire')) === 'Q', 'left mouse on a field binds it and does not press the field again');
+ok((await text('grenade')) === 'Left mouse' && (await text('fire')) === 'V', 'left mouse on a field binds it and does not press the field again');
 await p.waitForTimeout(100);
 await field('inspect').click();
 await p.mouse.wheel(0, -100);
@@ -128,8 +129,23 @@ const moved = (own, version) => (moveKeys(own, version), load(own)),
   first = await moved({ knife: ['Digit3', '', 'P9'], super: ['KeyF', 'M4', 'P11'], primary: ['Digit1', 'KeyB', ''], inspect: ['KeyJ', '', ''] }),
   second = await moved({ knife: ['KeyZ', '', 'P9'], streak1: ['Digit1', 'KeyB', ''], streak2: ['KeyJ', '', ''], inspect: ['KeyX', '', 'P9'] }, 2),
   all = m => ['primary', 'special', 'heavy', 'streak1', 'streak2', 'knife', 'inspect', 'super'].map(a => m[a].slice(0, 2)).join(' ');
-ok(all(first) === 'Digit1,KeyB Digit2, Digit3, Digit4, Digit5, KeyF, KeyJ, ,', 'keys of the first version: ' + all(first));
-ok(all(second) === 'Digit1, Digit2, Digit3, Digit4,KeyB KeyJ, KeyF, KeyZ, ,', 'keys of the second: ' + all(second));
+ok(all(first) === 'Digit1,KeyB Digit2, Digit6, Digit3, Digit4, KeyG, KeyJ, ,', 'keys of the first version: ' + all(first));
+ok(all(second) === 'Digit1, Digit2, Digit6, Digit3,KeyB KeyJ, KeyG, KeyZ, ,', 'keys of the second: ' + all(second));
+const thrown = m => ['grenade', 'tactical', 'use', 'knife'].map(a => m[a].slice(0, 2)).join(' '),
+  fourth = [
+    // only the controller or the second key was changed: the first key moves along
+    [{ grenade: ['KeyQ', 'M3', 'P4'], knife: ['KeyF', '', 'P9'] }, 'KeyE,M3 KeyQ, KeyF, KeyG,'],
+    // grenade and use had changed places by hand
+    [{ grenade: ['KeyE', '', 'P4'], use: ['KeyQ', '', ''] }, 'KeyE, KeyF, KeyQ, KeyG,'],
+    // the knife on the new key of the grenade, which had none of its own left
+    [{ knife: ['KeyE', '', 'P14'], use: ['KeyF', '', ''], grenade: ['KeyQ', '', 'P5'] }, 'KeyG, KeyQ, KeyF, KeyE,'],
+    // without a key on purpose
+    [{ use: ['', '', ''], grenade: ['KeyX', '', 'P4'] }, 'KeyX, KeyQ, , KeyG,']
+  ];
+for (const [own, want] of fourth) {
+  const got = thrown(await moved(own, 4));
+  ok(got === want, `keys of the fourth: ${got}`);
+}
 
 // ---------- the match
 await solo(p);
@@ -138,7 +154,7 @@ await p.evaluate(() => (NG.game.me.got[1] = 'strike'));
 await run(p, 0.3);
 const tile = id => p.locator(`#${id} kbd`).textContent();
 ok(
-  (await tile('ag')) === 'LMB' && (await tile('am')) === 'R' && (await tile('st0')) === '4' && (await tile('st1')) === '5',
+  (await tile('ag')) === 'LMB' && (await tile('am')) === 'R' && (await tile('st0')) === '3' && (await tile('st1')) === '4',
   'the plates of the abilities'
 );
 await shot('hud');
@@ -146,8 +162,8 @@ let I = await poll('I.mb[0] = 1; I.edge.add("M0")');
 ok(I.grenade && I.grenadeEdge && !I.fire, 'left mouse readies a grenade');
 I = await poll('');
 ok(I.grenade && !I.grenadeEdge, 'and holds it');
-I = await poll('I.mb[0] = 0; I.k.add("KeyQ"); I.edge.add("KeyQ")');
-ok(I.fire && I.fireEdge && !I.grenade, 'Q shoots');
+I = await poll('I.mb[0] = 0; I.k.add("KeyV"); I.edge.add("KeyV")');
+ok(I.fire && I.fireEdge && !I.grenade, 'V shoots');
 I = await poll('I.k.clear(); I.edge.add("WU")');
 ok(I.inspect && I.swap === 0, 'the wheel inspects');
 const wheel = await p.evaluate(() => {
@@ -176,7 +192,7 @@ ok(
 );
 ok(wheel[2] === 'true,WU', 'the wheel also works while Shift is held');
 ok(wheel[3] === 'false', 'menus still scroll');
-ok((await p.evaluate(() => NG.hud.skip())) === '<kbd>Space</kbd> or <kbd>Q</kbd>: ', 'the keys that skip a replay');
+ok((await p.evaluate(() => NG.hud.skip())) === '<kbd>Space</kbd> or <kbd>V</kbd>: ', 'the keys that skip a replay');
 await p.evaluate(() => {
   NG.input.keys.bind('streak2', 0, 'KeyY');
   NG.local.earned(1);

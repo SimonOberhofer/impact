@@ -115,12 +115,12 @@ const r = await p.evaluate(() => {
   G.launch(A, 'g', me.clone().add(V(0.6, 0.6, 0)), V(0, 0, 0));
   step(9);
   out.catchable = !!G.catchable(G.me);
-  L.useT = L.t + 0.3;
   L.yaw = Math.atan2(me.x - foe.x, me.z - foe.z);
   L.pitch = -0.3;
   A.hp = 60;
   A.sh = 0;
-  L.throwBack();
+  NG.input.edge.add('KeyF');
+  step(1);
   out.caught = L.catch;
   step(150);
   out.back = kills.find(e => e.v === A.id);

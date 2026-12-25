@@ -32,6 +32,7 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 
 - **Schatten (`src/shade.js`):** Der Schatten der Map wird einmal gezeichnet und behalten, danach nur noch dort neu, wo sich etwas bewegt. Darum gehört alles, was fest steht, in `World.group`, und alles, was sich bewegt und Schatten wirft, direkt in die Szene.
 - **Sounds in der Release:** `build.mjs` packt jede `*.bake.js` in `src/audio` von selbst ein und bricht ab, wenn eine fehlt. Vorher fehlte die mit Molotow, Feuer, Rauch und Blendgranate, sie klangen live kaputt und nur in der Testversion richtig. Nach neuen Sounds darum immer auch `npm run build` und `test/release.mjs`.
+- **Tasten (`src/keys.js`):** Die Standardbelegung folgt Call of Duty am PC, Taste X bleibt für die Gadgets frei. Wer eine Standardtaste ändert, erhöht `KEYSET` und trägt die alte Taste in `BEFORE` ein, dann ziehen gespeicherte Belegungen von selbst um.
 - **Acht Plätze** stehen als `SEATS` in `src/game/player.js`, das schnelle Nachladen nach einem Kopfschuss als `QUICK` in `src/weapons/data.js`.
 
 **Einen neuen Modus bauen**
@@ -52,7 +53,7 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 **Mit Freunden ausprobieren (nur mit Bots und Skripten geprüft)**
 
 - **Balance der neuen Sachen:** Bei Bots gewinnen die Überlebenden in Infection etwa 2 von 7 Runden. Stellschrauben sind `speed` und `tough` in `ROLES`, beim Colossus `tough` und `prize`.
-- **Zurückwerfen:** Taste E innerhalb von knapp drei Metern (`CATCH`), alles mit `back: true` in `BLAST`, also Splitter-, Blend- und Rauchgranaten. Zu leicht oder zu schwer?
+- **Zurückwerfen:** Taste F innerhalb von knapp drei Metern (`CATCH`), alles mit `back: true` in `BLAST`, also Splitter-, Blend- und Rauchgranaten. Zu leicht oder zu schwer?
 - **Bomb Squad:** 3,5 s legen, 5 s entschärfen, 35 s bis zur Explosion (oben in `src/game/rules/bomb.js`).
 - **Leistung:** In Software gemessen kostet Rauch 1 %, mitten im Rauch 11 %, Feuer nichts Messbares.
 
@@ -219,6 +220,10 @@ Das Wichtigste zuerst.
 
 ## Erledigt
 
+- [x] Tastenbelegung nach dem Vorbild von Call of Duty (25.12.2026)
+  - [x] Tödliche Granate auf E, taktische auf Q, Benutzen und Zurückwerfen auf F, Streaks auf 3, 4 und 5
+  - [x] Dafür Messer auf G und schwere Waffe auf 6
+  - [x] Selbst gewählte Tasten bleiben, alles andere zieht um, und keine Aktion verliert dabei ihre Taste
 - [x] Paket 8: das ganze Spiel geprüft und aufgeräumt (25.12.2026)
   - [x] Sounds von Molotow, Feuer, Rauch und Blendgranate waren in der Live-Version kaputt
   - [x] Bomb Squad: Die schwere Waffe kommt in jeder Runde, nicht nur in der ersten

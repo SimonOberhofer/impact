@@ -40,7 +40,7 @@ await p.evaluate(() => {
 const key = k => run(p, 1 / 60, `NG.input.edge.add('${k}')`, false),
   get = js => p.evaluate(js);
 await get('setup(1.9, true)');
-await key('KeyF');
+await key('KeyG');
 await run(p, 0.9, '', false);
 ok((await get('NG.local.id')) === 'knife', 'F draws the knife');
 await key('M0');
@@ -90,7 +90,7 @@ await key('Digit1');
 await run(p, 0.6, '', false);
 ok(await get('NG.local.id === NG.local.slots[0]'), 'and 1 goes back to the rifle');
 const wheel = [];
-for (const k of ['WD', 'WD', 'WU', 'KeyF', 'WD', 'KeyF', 'WU']) {
+for (const k of ['WD', 'WD', 'WU', 'KeyG', 'WD', 'KeyG', 'WU']) {
   await key(k);
   await run(p, 0.6, '', false);
   wheel.push(await get('NG.local.id === "knife" ? "knife" : NG.local.slots.indexOf(NG.local.id)'));
@@ -100,7 +100,7 @@ ok(!/knife/i.test(await get(`document.getElementById('oth').innerHTML`)), 'and t
 // how fast it runs
 const pace = {};
 for (const [k, id] of [
-  ['KeyF', 'knife'],
+  ['KeyG', 'knife'],
   ['Digit1', 'm4']
 ]) {
   await get('setup(20, true); NG.local.mv.pos.set(10, 0.05, 6); NG.input.mb[0] = false');

@@ -17,19 +17,19 @@ export const ACTIONS = {
   ads: ['Aim', 'M2', '', 'P6'],
   reload: ['Reload', 'KeyR', '', 'P2'],
   melee: ['Melee, pulls you in', 'KeyV', '', 'P5'],
-  grenade: ['Lethal grenade', 'KeyQ', '', 'P4'],
-  tactical: ['Tactical grenade', 'KeyG', '', ''],
-  use: ['Throw back, use', 'KeyE', '', ''],
+  grenade: ['Lethal grenade', 'KeyE', '', 'P4'],
+  tactical: ['Tactical grenade', 'KeyQ', '', ''],
+  use: ['Throw back, use', 'KeyF', '', ''],
   ping: ['Ping', 'M1', 'KeyB', ''],
   primary: ['Primary weapon', 'Digit1', '', ''],
   special: ['Special weapon', 'Digit2', '', ''],
-  heavy: ['Heavy weapon', 'Digit3', '', 'P15'],
-  streak1: [`Streak for ${TIERS[0]} kills`, 'Digit4', '', ''],
-  streak2: [`Streak for ${TIERS[1]} kills`, 'Digit5', '', ''],
-  streak3: [`Streak for ${TIERS[2]} kills`, 'Digit6', '', ''],
+  heavy: ['Heavy weapon', 'Digit6', '', 'P15'],
+  streak1: [`Streak for ${TIERS[0]} kills`, 'Digit3', '', ''],
+  streak2: [`Streak for ${TIERS[1]} kills`, 'Digit4', '', ''],
+  streak3: [`Streak for ${TIERS[2]} kills`, 'Digit5', '', ''],
   super: ['Use streak', '', '', 'P4+P5'],
   streak: ['Choose streak', '', '', 'P11'],
-  knife: ['Knife', 'KeyF', '', 'P14'],
+  knife: ['Knife', 'KeyG', '', 'P14'],
   next: ['Next weapon', 'WD', '', 'P3'],
   prev: ['Previous weapon', 'WU', '', ''],
   inspect: ['Inspect weapon', 'KeyZ', '', 'P12'],
@@ -42,23 +42,48 @@ export const SLOTS = ['primary', 'special', 'knife', 'heavy'];
 /** one key per streak, by tier */
 export const CASTS = ['streak1', 'streak2', 'streak3'];
 /** 1, 2 and 3 vote for the next map */
-export const VOTES = ['primary', 'special', 'heavy'];
+export const VOTES = ['primary', 'special', 'streak1'];
 /** a controller has too few buttons for that: one uses the streak, the other goes to the next one that is ready */
 export const PAD_ONLY = ['super', 'streak'];
-/** version of the defaults, and what the earlier ones had on the keyboard */
-export const KEYSET = 4;
+/** version of the defaults, and what a key was up to and including an earlier one, where it has changed since */
+export const KEYSET = 5;
 const BEFORE = {
   1: { primary: 'Digit1', special: 'Digit2', knife: 'Digit3', heavy: 'Digit4', inspect: 'KeyX' },
-  2: { primary: 'KeyE', special: 'KeyF', knife: 'KeyZ', heavy: 'Digit4', inspect: 'KeyX', streak1: 'Digit1', streak2: 'Digit2', streak3: 'Digit3' }
+  2: { primary: 'KeyE', special: 'KeyF', knife: 'KeyZ', heavy: 'Digit4', inspect: 'KeyX', streak1: 'Digit1', streak2: 'Digit2', streak3: 'Digit3' },
+  4: { grenade: 'KeyQ', tactical: 'KeyG', use: 'KeyE', knife: 'KeyF', heavy: 'Digit3', streak1: 'Digit4', streak2: 'Digit5', streak3: 'Digit6' }
 };
-/** second keys that belong to another action now */
-const GIVEN = { grenade: 'KeyG' };
+const before = (a, version) => {
+  for (const v in BEFORE) if (v >= version && BEFORE[v][a]) return BEFORE[v][a];
+  return ACTIONS[a][1];
+};
+/** the choice of the player comes first, a default only gets what is still free */
+function layout(own) {
+  const taken = new Set(),
+    free = c => (!c || taken.has(c) ? '' : (taken.add(c), c)),
+    map = {};
+  for (const a in ACTIONS) if (Object.hasOwn(own, a)) map[a] = own[a].map(free);
+  for (const a in ACTIONS) map[a] ||= ACTIONS[a].slice(1).map(free);
+  return map;
+}
 /** keys saved with the defaults of an earlier version: whatever the player has not changed moves to where it is now */
 export function moveKeys(own, version = 1) {
-  for (const a in own) {
-    if (own[a][0] === BEFORE[version]?.[a]) own[a][0] = ACTIONS[a][1];
-    if (own[a][1] && own[a][1] === GIVEN[a]) own[a][1] = '';
-    if (PAD_ONLY.includes(a)) own[a] = ['', '', own[a][2]];
+  if (version < 4 && own.grenade?.[1] === 'KeyG') own.grenade[1] = ''; // was its second key by default
+  for (const a of PAD_ONLY) if (own[a]) own[a] = ['', '', own[a][2]];
+  const empty = Object.keys(own).filter(a => !own[a][0] && !own[a][1]), // on purpose, so it stays that way
+    moving = Object.keys(own).filter(a => own[a][0] && own[a][0] === before(a, version));
+  for (const a of moving) own[a][0] = '';
+  const chosen = new Set(Object.values(own).flat());
+  for (const a of moving) if (!chosen.has(ACTIONS[a][1])) own[a][0] = ACTIONS[a][1];
+  // where the player has put something else on the new key, the action keeps its old one or takes one that nobody needs
+  const map = layout(own),
+    taken = new Set(Object.values(map).flat()),
+    spare = Object.values(ACTIONS).map(L => L[1]);
+  for (const a in map) {
+    if (map[a][0] || map[a][1] || !ACTIONS[a][1] || empty.includes(a)) continue;
+    const code = [before(a, version), ...spare].find(c => c && !taken.has(c));
+    if (!code) continue;
+    taken.add(code);
+    own[a] = [code, '', map[a][2]];
   }
 }
 /** the controller votes with the D-pad: left, up, right */
@@ -146,15 +171,8 @@ export class Keys {
       // not in this browser; learn() steps in
     }
   }
-  /** the choice of the player comes first, a default only gets what is still free */
   resolve() {
-    const own = this.set.keys,
-      taken = new Set(),
-      free = c => (!c || taken.has(c) ? '' : (taken.add(c), c)),
-      map = {};
-    for (const a in ACTIONS) if (Object.hasOwn(own, a)) map[a] = own[a].map(free);
-    for (const a in ACTIONS) map[a] ||= ACTIONS[a].slice(1).map(free);
-    this.map = map;
+    this.map = layout(this.set.keys);
   }
   /** puts a key on an action. Whoever had that key gets the old one in return: { action, code }, or null */
   bind(action, i, code) {

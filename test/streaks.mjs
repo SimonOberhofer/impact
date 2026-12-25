@@ -86,7 +86,7 @@ await p.evaluate(() => {
     const i = ['s1', 's2', 's3'].findIndex(k => G.me[k] === u);
     T.free();
     G.me.got[Math.max(0, i)] = u;
-    NG.input.edge.add('Digit' + (Math.max(0, i) + 4));
+    NG.input.edge.add('Digit' + (Math.max(0, i) + 3));
     T.run(1 / 60);
   };
   /** until the hands have nothing to do, and until the call has gone out: seconds */
@@ -125,21 +125,21 @@ await p.evaluate(() => {
   ok(me.got[1] === 'strike' && L.readyTier() === 1, 'the sixth brings the second');
   L.nextStreak();
   ok(L.readyTier() === 0, 'a controller can go to the other one');
-  NG.input.edge.add('Digit6');
+  NG.input.edge.add('Digit5');
   run(1 / 60);
-  ok(me.got[0] && me.got[1] && !L.calling, '6 does nothing before the ninth');
-  NG.input.edge.add('Digit4');
+  ok(me.got[0] && me.got[1] && !L.calling, '5 does nothing before the ninth');
+  NG.input.edge.add('Digit3');
   run(0.2);
   ok(me.got[0] === 'uav' && L.calling && NG.vm.held.phone.visible && !(me.uavT > G.time), 'a phone comes up first, nothing is used yet');
   L.equip('awm');
   run(1.5);
   ok(me.got[0] === 'uav' && !L.calling && !(me.uavT > G.time) && L.id === 'awm', 'another weapon puts it away, the streak is still there');
-  NG.input.edge.add('Digit4');
+  NG.input.edge.add('Digit3');
   run(1 / 60);
   const took = T.out();
   ok(took > 0.3 && took < 0.8, `the second time it is called after ${took.toFixed(2)} s`);
   run(1 / 60);
-  ok(!me.got[0] && me.got[1] && me.uavT > G.time && G.radarOf(me) === 'uav', '4 uses the first and only that: the radar shows everybody');
+  ok(!me.got[0] && me.got[1] && me.uavT > G.time && G.radarOf(me) === 'uav', '3 uses the first and only that: the radar shows everybody');
   run(1 / 60);
   ok(G.planes.get(me.id + 'uav')?.visible, 'and its plane is in the sky');
   const seen = (v, uav) => {
@@ -226,7 +226,7 @@ await p.evaluate(() => {
     { k } = NG.input;
   stand(-0.12);
   G.strikes = [];
-  k.add('Digit5');
+  k.add('Digit4');
   me.s2 = 'strike';
   cast('strike');
   run(1.5);
@@ -234,7 +234,7 @@ await p.evaluate(() => {
   L.pitch = -0.3;
   run(0.1);
   const near = L.aimPoint(70).distanceTo(me.s.p);
-  k.delete('Digit5');
+  k.delete('Digit4');
   T.out();
   const at = G.beacons[0]?.at;
   ok(at && Math.abs(at.distanceTo(me.s.p) - near) < 1.5 && !me.got[1], 'letting go calls the shells to where the dot is by then');

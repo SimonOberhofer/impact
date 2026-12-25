@@ -99,7 +99,7 @@ const out = await p.evaluate(() => {
     me.got[tier] = u;
     L.mv.reset(home, best[1]);
     L.yaw = best[1];
-    NG.input.edge.add('Digit' + (tier + 4));
+    NG.input.edge.add('Digit' + (tier + 3));
     run(1 / 60);
   };
   place(A, 5);
@@ -209,7 +209,7 @@ const out = await p.evaluate(() => {
   };
   back();
   L.bag.t1 = 1;
-  NG.input.edge.add('KeyQ');
+  NG.input.edge.add('KeyE');
   run(0.05);
   const thrown = G.pid,
     loops = [];
@@ -223,30 +223,30 @@ const out = await p.evaluate(() => {
   back();
   const busy = () => L.vm.busy,
     before = G.pid;
-  NG.input.edge.add('KeyQ');
-  NG.input.k.add('KeyQ');
+  NG.input.edge.add('KeyE');
+  NG.input.k.add('KeyE');
   run(0.3);
   ok(busy() === 'prime' && !L.vm.waiting, 'getting a grenade ready takes a moment');
   run(2);
   ok(busy() === 'prime' && L.vm.waiting && G.pid === before && L.bag.t1 === 1, 'it stays in the hand as long as the key is down');
   ok((me.s.act & 15) === 10, 'and the others see that');
-  NG.input.k.delete('KeyQ');
+  NG.input.k.delete('KeyE');
   run(0.3);
   ok(G.pid === before + 1 && L.bag.t1 < 1, 'letting go throws it');
   run(0.5);
   ok(!busy(), 'and the hand is back at the weapon');
   L.bag.t1 = 1;
-  NG.input.edge.add('KeyQ');
+  NG.input.edge.add('KeyE');
   run(0.4);
   ok(G.pid === before + 1, 'a short press readies it first');
   run(1.1);
   ok(G.pid === before + 2, 'and throws it then');
   L.bag.t1 = 1;
-  NG.input.edge.add('KeyQ');
-  NG.input.k.add('KeyQ');
+  NG.input.edge.add('KeyE');
+  NG.input.k.add('KeyE');
   run(1);
   L.equip(L.slots.find(id => id && id !== L.id));
-  NG.input.k.delete('KeyQ');
+  NG.input.k.delete('KeyE');
   run(1.2);
   ok(G.pid === before + 2 && L.bag.t1 === 1, 'another weapon puts it away again');
   // the streak starts in the very frame in which the empty launcher would be put away
@@ -257,7 +257,7 @@ const out = await p.evaluate(() => {
   Object.assign(L.it, { mag: 0, res: 0 });
   L.next = L.t;
   me.got[1] = 'slam';
-  NG.input.edge.add('Digit5');
+  NG.input.edge.add('Digit4');
   run(1 / 60);
   ok(L.it && L.vm.busy === 'super', 'a shockwave with an empty launcher in hand');
   run(1.5);

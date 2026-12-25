@@ -40,6 +40,7 @@ const r = await p.evaluate(
         'KeyQ',
         'KeyF',
         'KeyE',
+        'KeyG',
         'KeyZ',
         'KeyX',
         'KeyC',
