@@ -141,7 +141,7 @@ export class Hud {
         (his.run > 1 ? `<small>Killed you ${his.run === 2 ? 'twice' : his.run + ' times'} in a row</small>` : '');
     } else $('deadV').innerHTML = '';
     this.deadAt = this.t;
-    this.respawn = e.rs || 3.4;
+    this.respawn = e.rs || this.game.mode.back;
   }
   /** the keys that skip a replay */
   skip() {
