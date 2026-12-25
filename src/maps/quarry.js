@@ -34,7 +34,10 @@ export default {
     glowCol: [3.4, 3.0, 2.2],
     land: 'mountains',
     far: [0.62, 0.66, 0.68],
-    ember: [0.9, 0.95, 1],
+    drift: [
+      ['dust', [1.1, 1.1, 1.1], 1.5],
+      ['sand', [0.8, 0.8, 0.8], 0.5]
+    ],
     tex: { stone: 'marble', floor: 'asphalt', copper: 'smooth', dark: 'cast', trim: 'smooth', paint: 'smooth', water: 'pool' },
     metal: { copper: 0.4, trim: 0.3, paint: 0.15 },
     pal: {

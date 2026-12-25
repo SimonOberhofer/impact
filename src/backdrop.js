@@ -1,11 +1,12 @@
-// Everything beyond the map: sky, sea of clouds, the land on the horizon and drifting embers. Colours come from the theme of the map.
+// Everything beyond the map: sky, sea of clouds and the land on the horizon. Colours come from the theme of the map.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE } from './surfaces.js';
 import { V, rng } from './util.js';
 
-const SKYFRAG = `precision highp float; varying vec3 vD; uniform float time; uniform vec3 sun; uniform float env,planet,stars; uniform vec3 kH,kM,kZ,kG,kS,kA,kL,kU; ${NOISE}
+const SKYFRAG = `precision highp float; varying vec3 vD; uniform float time; uniform vec3 sun; uniform float env,planet,stars,puffs; uniform vec3 kH,kM,kZ,kG,kS,kA,kL,kU; ${NOISE}
 float cl(vec2 p){return fbm(p,256.);}
+float cu(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p,256.);p=p*2.03+7.;a*=.5;}return s;}
 void main(){ vec3 d=normalize(vD); float y=d.y,t=max(y,0.); float s=max(dot(d,sun),0.);
  vec3 c=mix(mix(kH,kM,smoothstep(0.,.3,t)),kZ,smoothstep(.15,.95,t));
  c=mix(c,kS,.55*exp(-t*9.)*(0.4+.6*pow(s,2.)));
@@ -23,6 +24,10 @@ void main(){ vec3 d=normalize(vD); float y=d.y,t=max(y,0.); float s=max(dot(d,su
   if(k.y>0.)ring*=1.-body;c=mix(c,vec3(1.,.80,.60)*(.5+.5*haze),ring*.62*mix(.35,1.,haze));c=mix(c0,c,planet); }
  // high cloud streaks
  if(y>.01){vec2 u=d.xz/(y+.16);float n=cl(u*vec2(1.3,4.2)+vec2(time*.004,40.)+cl(u*1.6+20.)*1.4);float m=smoothstep(.5,.78,n)*smoothstep(.01,.16,y)*smoothstep(1.,.3,y);vec3 cc=mix(kL,kU,pow(s,1.5)*.85+.18);c=mix(c,cc,m*.72);}
+ // heaps of cloud: lit where they get thinner towards the sun, dark underneath, lost in the haze at the horizon
+ if(y>.015&&puffs>0.){vec2 u=d.xz/(y+.22)*1.15+vec2(time*.006,9.);float n=cu(u+.35*cu(u*2.6)),k=cu(u+.35*cu(u*2.6)+normalize(sun.xz)*.16);
+  float m=smoothstep(.72-.30*puffs,.92-.26*puffs,n+.12*smoothstep(.0,.35,y))*smoothstep(.015,.10,y);float l=clamp((n-k)*3.4+.62,0.,1.);
+  vec3 cc=mix(kL,kU*(1.+.5*pow(s,4.)),l);cc=mix(cc,kH,.55*exp(-y*9.));c=mix(c,cc,m*.94);}
  // sun
  c+=kA*1.12*pow(s,40.)*.55+kA*pow(s,7.)*.32; if(env<.5)c+=kA*6.5*smoothstep(.99935,.9997,s); else c+=kA*7.*smoothstep(.985,.995,s);
  gl_FragColor=vec4(c,1.); }`;
@@ -308,14 +313,12 @@ export class Backdrop {
   constructor(scene, time, sun) {
     this.time = time;
     this.sun = { value: sun };
-    this.skyU = { time, sun: this.sun, planet: { value: 1 }, stars: { value: 1 } };
+    this.skyU = { time, sun: this.sun, planet: { value: 1 }, stars: { value: 1 }, puffs: { value: 0 } };
     for (const k in SKY) this.skyU[k] = colour();
     this.seaU = { time, sun: this.sun, lo: colour(), hi: colour(), hz: colour(), glow: colour() };
-    this.embers = colour();
     this.addSky(scene);
     this.addSea(scene);
     this.addLand(scene);
-    this.addEmbers(scene);
   }
   apply(T) {
     const K = T.sky,
@@ -323,12 +326,12 @@ export class Backdrop {
     for (const [k, name] of Object.entries(SKY)) set(this.skyU[k], K[name]);
     this.skyU.planet.value = K.planet;
     this.skyU.stars.value = K.stars;
+    this.skyU.puffs.value = K.puffs;
     set(this.seaU.lo, T.sea.lo);
     set(this.seaU.hi, T.sea.hi);
     // the far sea fades into the lowest strip of the sky, without a line between them
     this.seaU.hz.value.setRGB(...K.horizon).lerp(new THREE.Color(...K.glow), 0.25);
     set(this.seaU.glow, K.halo);
-    set(this.embers, T.ember);
     this.far.material.color.setRGB(...T.far);
     this.far.visible = !!T.land;
     if (!T.land) return;
@@ -391,35 +394,5 @@ export class Backdrop {
     this.far = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.8 }));
     this.lands = {};
     scene.add(this.far);
-  }
-  addEmbers(scene) {
-    const r = rng(8),
-      n = 420,
-      pos = new Float32Array(n * 3),
-      sd = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      pos[i * 3] = (r() - 0.5) * 90;
-      pos[i * 3 + 1] = r() * 22 - 4;
-      pos[i * 3 + 2] = (r() - 0.5) * 70;
-      sd[i] = r();
-    }
-    const pg = new THREE.BufferGeometry();
-    pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    pg.setAttribute('s', new THREE.BufferAttribute(sd, 1));
-    const pts = new THREE.Points(
-      pg,
-      new THREE.ShaderMaterial({
-        uniforms: { time: this.time, ec: this.embers },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        vertexShader:
-          'attribute float s;uniform float time;varying float a;void main(){vec3 p=position;p.y=mod(p.y+4.+time*(.2+s*.5),22.)-4.;p.x+=sin(time*.4+s*40.)*1.5;p.z+=cos(time*.3+s*60.)*1.5;vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=min((14.+20.*s)/-m.z,7.);a=(.5+.5*sin(time*(1.+s*3.)+s*90.))*smoothstep(.6,2.5,-m.z);}',
-        fragmentShader:
-          'varying float a;uniform vec3 ec;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(ec*smoothstep(.5,.0,d)*a*.7,1.);}'
-      })
-    );
-    pts.frustumCulled = false;
-    scene.add(pts);
   }
 }

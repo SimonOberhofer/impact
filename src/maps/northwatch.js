@@ -32,7 +32,7 @@ export default {
       stars: 0.8
     },
     sea: { lo: [0.34, 0.44, 0.6], hi: [1.0, 0.82, 0.82] },
-    ember: [1.3, 1.7, 2.1],
+    drift: [['snow', [0.85, 0.92, 1.05], 1]],
     fog: { col: [0.62, 0.6, 0.7], density: 0.0048 },
     pal: {
       stone: [

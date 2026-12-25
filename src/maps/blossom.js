@@ -41,7 +41,7 @@ export default {
     bannerCol: [0.6, 0.06, 0.08],
     land: 'mountains',
     far: [0.5, 0.42, 0.52],
-    ember: [1.5, 0.75, 0.95],
+    drift: [['petal', [1.0, 0.45, 0.6], 1.6]],
     tex: {
       stone: 'rock',
       floor: 'pavers',

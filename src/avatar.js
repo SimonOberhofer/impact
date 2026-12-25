@@ -79,6 +79,9 @@ const LONG = /^(th|sh|ua|fa)/,
 const GLOW = 0.5,
   WHITE = new THREE.Color(1, 1, 1);
 
+/** size of the soft shadow under the feet, see Space.stand */
+const STANDS = 0.5;
+
 export class Avatar {
   constructor(scene, color) {
     const G = geos();
@@ -87,6 +90,7 @@ export class Avatar {
     this.held = {}; // models in the free hand, see hold()
     this.g = new THREE.Group();
     scene.add(this.g);
+    this.g.userData.stands = STANDS;
     this.u = {
       rim: { value: new THREE.Color() },
       fl: { value: new THREE.Color(0, 0, 0) },
@@ -284,6 +288,7 @@ export class Avatar {
             .add(V(0, -0.75, 0))
         : at,
       across = V(dir.z, 0, -dir.x); // the axis around which the shot topples things over
+    this.g.userData.stands = 0; // the pieces lie somewhere else
     this.debris = {
       t: 0,
       hold: crit ? 0.07 : 0.04,
@@ -336,6 +341,7 @@ export class Avatar {
     this.g.updateMatrixWorld();
   }
   revive() {
+    this.g.userData.stands = STANDS;
     this.debris = null;
     this.broken = false;
     this.dress();

@@ -36,7 +36,10 @@ export default {
     glowCol: [0.35, 2.6, 4.2],
     bannerCol: [0.08, 0.3, 0.62],
     far: [0.2, 0.12, 0.24],
-    ember: [0.4, 0.9, 1.4],
+    drift: [
+      ['spark', [0.5, 1.6, 2.6], 0.5],
+      ['dust', [1.1, 0.7, 0.9], 1]
+    ],
     windowCol: [2.6, 1.7, 0.85],
     land: null,
     tex: { stone: 'concrete', floor: 'asphalt', copper: 'plate', dark: 'cast', trim: 'smooth' },

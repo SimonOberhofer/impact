@@ -27,7 +27,10 @@ export default {
       stars: 0
     },
     sea: { lo: [0.5, 0.62, 0.7], hi: [1.15, 1.1, 1.02] },
-    ember: [1.1, 0.9, 0.5],
+    drift: [
+      ['sand', [1.0, 0.78, 0.5], 1.2],
+      ['dust', [1.3, 1.1, 0.8], 1]
+    ],
     fog: { col: [0.58, 0.65, 0.66], density: 0.0028 },
     tex: { stone: 'plaster', floor: 'pavers', dark: 'planks' },
     metal: { dark: 0 },

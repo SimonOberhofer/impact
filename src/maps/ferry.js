@@ -20,6 +20,7 @@ export default {
   ],
   detail: 1.8,
   theme: {
+    drift: [['spray', [1.0, 1.05, 1.1], 1.2]],
     sun: [0.38, 0.6, 0.62],
     sunCol: [2.6, 2.35, 1.95],
     sky: {

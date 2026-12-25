@@ -17,6 +17,7 @@ export default {
   ],
   detail: 1.45,
   theme: {
+    drift: [['dust', [1.6, 1.5, 1.35], 1.8]],
     sun: [0.36, 0.84, 0.3],
     sunCol: [3.1, 2.9, 2.6],
     sky: {

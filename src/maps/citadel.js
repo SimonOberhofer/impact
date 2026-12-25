@@ -14,26 +14,31 @@ export default {
   detail: 1.12,
   theme: {
     sun: [0.62, 0.52, 0.36],
-    sunCol: [2.25, 2.0, 1.7],
+    sunCol: [2.7, 2.2, 1.65],
     sky: {
-      horizon: [0.7, 0.79, 0.9],
-      mid: [0.24, 0.44, 0.74],
-      zenith: [0.04, 0.15, 0.4],
+      horizon: [0.52, 0.68, 0.88],
+      mid: [0.17, 0.38, 0.72],
+      zenith: [0.03, 0.12, 0.38],
       ground: [0.44, 0.48, 0.56],
       glow: [0.95, 0.88, 0.8],
       halo: [0.9, 0.75, 0.55],
-      cloudLo: [0.55, 0.62, 0.72],
+      cloudLo: [0.42, 0.5, 0.64],
       cloudHi: [1.35, 1.3, 1.25],
       planet: 1,
-      stars: 0.3
+      stars: 0.3,
+      puffs: 0.45
     },
-    sea: { lo: [0.42, 0.5, 0.62], hi: [1.05, 1.05, 1.08] },
-    fog: { col: [0.6, 0.67, 0.76], density: 0.0013 },
+    sea: { lo: [0.26, 0.36, 0.54], hi: [0.98, 0.95, 0.94] },
+    fog: { col: [0.5, 0.62, 0.8], density: 0.0013, haze: 0.003 },
+    grade: { lo: [0.95, 0.99, 1.08], hi: [1.03, 1, 0.96] },
     glowCol: [3.4, 3.0, 2.3],
     bannerCol: [0.5, 0.04, 0.06],
     land: 'gardens',
     far: [0.3, 0.32, 0.33],
-    ember: [0.9, 0.9, 1.0],
+    drift: [
+      ['petal', [0.75, 0.06, 0.09], 0.7],
+      ['dust', [1.2, 1.15, 1.05], 1]
+    ],
     tex: { stone: 'marble', floor: 'pavers', copper: 'smooth', trim: 'smooth' },
     metal: { copper: 0.75, trim: 0.75 },
     pal: {

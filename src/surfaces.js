@@ -1,6 +1,7 @@
 // Procedural surface textures and the level material. A map picks a texture per material slot through theme.tex.
 import * as THREE from 'three';
 import { MATS, LIGHTS, MATERIALS, isClear } from './theme.js';
+import { SPACE } from './space.js';
 
 export const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -55,13 +56,95 @@ vec4 S(vec2 uv){ // height, tone, roughness, second colour
 void main(){vec4 s=S(vUv);if(outp==1){float e=1./1024.;float hx=S(vUv+vec2(e,0)).x-s.x,hy=S(vUv+vec2(0,e)).x-s.x;vec3 n=normalize(vec3(-hx*strength*22.,-hy*strength*22.,1.));gl_FragColor=vec4(n*.5+.5,1.);return;}
  gl_FragColor=vec4(clamp(s.y,0.,1.),clamp(s.z,0.,1.),clamp(s.w,0.,1.),1.);}`;
 
+/** what the shade gets of the baked light (2.1 would be all of it): less than in nature, so that sun and shade stay apart on every map */
+const FILL = '1.85';
+
 /** Slots with rounded shapes. They blend three projections, because flat texture coordinates smear where a surface curves. */
 const ROUND = new Set(['rock', 'leaf']);
 
+/**
+ * What lies between the eye and a surface. `air` holds the haze per metre, how fast it thins out with height and the strength of the shafts
+ * of sunlight, which are looked up in the shadow map in a few steps along the way.
+ */
+const AIR = `
+uniform vec3 airCol,sunHaze,sunV; uniform vec4 air; uniform mat4 sunM;
+vec3 through(vec3 c,vec3 p){
+ vec3 ray=p-cameraPosition; float len=length(ray); ray/=len;
+ float s=max(dot(ray,sunV),0.), low=exp(-max(0.,.5*(p.y+cameraPosition.y))*air.y);
+ c=mix(c,mix(airCol,sunHaze,.75*s*s*s*s),1.-exp(-len*air.x*low-len*len*fogDensity*fogDensity));
+ #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+ if(air.z>0.){
+  float far=min(len,24.),o=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),n=0.;
+  for(int i=0;i<10;i++){vec4 q=sunM*vec4(cameraPosition+ray*far*(float(i)+o)*.1,1.); n+=step(q.z,unpackRGBAToDepth(texture2D(directionalShadowMap[0],q.xy)));}
+  c+=sunHaze*air.z*n*.1*far*(.35+.65*s*s);
+ }
+ #endif
+ return c;}`;
+
+/**
+ * Blades and leaves are drawn many at a time (flora.js): `root`, `up` and `gi` say where one grows, `luck` holds turn, size, shade and lean.
+ * vTip: shade from root to tip, and the shade of its own.
+ */
+const plant = (shape, normal) => v =>
+  v
+    .replace('#include <common>', '#include <common>\nattribute vec3 root,up; attribute vec4 luck; uniform float time; varying vec2 vTip;')
+    .replace('#include <uv_vertex>', 'vMapUv=root.xz*.25;')
+    .replace('#include <beginnormal_vertex>', `vec3 objectNormal=${normal};`)
+    .replace(
+      '#include <begin_vertex>',
+      `vGi=gi*gi*${FILL}; vWp=root; vWn=up; float turn=luck.x*6.2832,cs=cos(turn),sn=sin(turn),gust=sin(time*1.3+root.x*.35+root.z*.22)*.6+sin(time*2.9+root.x*1.1+luck.w*6.)*.4;
+      vTip=vec2(1.,.82+.36*luck.z); float grown=sqrt(1.+max(0.,distance(root,cameraPosition)-12.)*.07); vec3 transformed; ${shape}`
+    );
+const PLANT = {
+  // a tuft: thin blades that bend over with their height. Beyond 40 m the ground alone will do
+  blades: plant(
+    `vec3 q=position*vec3(1.,.55+.75*luck.y,1.); q.xz=mat2(cs,sn,-sn,cs)*q.xz; float k=position.y*5.; q.xz*=grown; q.xz+=(vec2(gust*.035)+(luck.wz-.5)*.10)*k*k;
+     transformed=root+q*smoothstep(42.,30.,distance(root,cameraPosition)); vTip.x=.62+.75*min(k,1.);`,
+    'up'
+  ),
+  // a sprig that sits on the crown at an angle and trembles
+  leaves: plant(
+    `vec3 t=normalize(abs(up.y)>.9?vec3(1.,0.,0.):vec3(up.z,0.,-up.x)),b=cross(up,t),q=position*(.65+.7*luck.y)*grown;
+     vec3 side=t*cs+b*sn,ahead=normalize(cross(side,up)*(1.-.5*luck.w)+up*(.25+.75*luck.w)),face=cross(ahead,side);
+     transformed=root+side*q.x+ahead*(q.y+gust*.02*position.y*4.)+face*q.z; vTip.x=.78+.34*uv.y;`,
+    'normalize(up+vec3(0.,.25,0.))'
+  )
+};
+/** water: two layers of ripples that drift apart, clear where it is shallow, foam where it meets a wall or a bank */
+const WATER = f =>
+  f
+    .replace(
+      'float dirt=',
+      `float bank=near(vWp),lap=vn(vWp.xz*2.6+vec2(time*.35,-time*.2),512.)*.6+vn(vWp.xz*7.-time*.5,512.)*.4;
+       float foam=smoothstep(.30,.02,bank+(lap-.5)*.34+.05*sin(time*1.1+vWp.x+vWp.z))*step(.5,vWn.y);
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.7),foam*.75); diffuseColor.a=mix(mix(diffuseColor.a*.62,diffuseColor.a,smoothstep(.05,.5,bank)),.92,foam); float dirt=`
+    )
+    .replace('clamp(tx.g,.06,1.)', 'mix(.07,.8,foam)')
+    .replace(
+      '#include <normal_fragment_maps>',
+      `vec2 ra=texture2D(normalMap,vWp.xz*.21+vec2(time*.021,time*.013)).xy+texture2D(normalMap,vWp.zx*.13-vec2(time*.017,-time*.011)).xy-1.;
+       if(vWn.y>.5)normal=normalize((viewMatrix*vec4(ra.x*1.15,1.,ra.y*1.15,0.)).xyz);`
+    )
+    .replace(
+      '#include <opaque_fragment>',
+      `float glance=1.-max(0.,dot(normal,normalize(vViewPosition))); diffuseColor.a=mix(diffuseColor.a,1.,glance*glance*glance*glance*.8);\n#include <opaque_fragment>`
+    );
+
 /** Owns the texture cache and one material per slot. */
 export class Surfaces {
-  constructor(renderer) {
+  /** time and sun are shared with the rest of the world, `space` is what is known about the room around every point (space.js) */
+  constructor(renderer, { time, sun, space }) {
     this.gl = renderer;
+    this.shared = {
+      ...space.u,
+      time,
+      sunV: { value: sun },
+      sunM: { value: new THREE.Matrix4() },
+      airCol: { value: new THREE.Color() },
+      sunHaze: { value: new THREE.Color() },
+      air: { value: new THREE.Vector4() }
+    };
+    this.plants = {};
     this.cache = new Map();
     this.u = {};
     this.mats = {};
@@ -110,6 +193,9 @@ export class Surfaces {
     const used = new Set();
     for (const m in LIGHTS) this.mats[m].color.setRGB(...T[LIGHTS[m]]);
     this.lamp.value.setRGB(...T.windowCol);
+    this.shared.airCol.value.setRGB(...T.fog.col);
+    this.shared.sunHaze.value.setRGB(...T.sky.halo);
+    this.shared.air.value.set(T.fog.haze, T.fog.thin, T.fog.shafts, 0);
     for (const m in this.u) {
       const t = T.tex[m],
         [a, b] = this.texture(t),
@@ -131,21 +217,21 @@ export class Surfaces {
         this.cache.delete(k);
       }
   }
-  /** water drifts and swells a little; t in seconds */
-  flow(t) {
-    for (const k of ['water', 'pool'])
-      for (const rt of this.cache.get(k) || []) rt.texture.offset.set(t * 0.012, t * 0.007 + Math.sin(t * 0.7) * 0.006);
-  }
-  material(name) {
-    const u = (this.u[name] = { cA: { value: new THREE.Color() }, cB: { value: new THREE.Color() }, sharp: { value: 0 } }),
-      white = (this.white ||= new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1));
+  /** the material of a slot; with `grows` for the blades or leaves on it, which take their colour and their light from where they are rooted */
+  material(name, grows) {
+    const u = (this.u[name] ||= { cA: { value: new THREE.Color() }, cB: { value: new THREE.Color() }, sharp: { value: 0 } }),
+      white = (this.white ||= new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1)),
+      round = ROUND.has(name),
+      wet = name === 'water';
     white.needsUpdate = true;
-    const m = new THREE.MeshStandardMaterial({ map: white, normalMap: white, roughness: 1, normalScale: new THREE.Vector2(0.9, 0.9) });
+    const m = new THREE.MeshStandardMaterial({ map: white, normalMap: grows ? null : white, roughness: 1, normalScale: new THREE.Vector2(0.9, 0.9) });
+    if (grows) m.side = THREE.DoubleSide;
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, u, { lamp: this.lamp });
-      s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec3 gi; varying vec3 vGi; varying vec3 vWp;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGi=gi*gi*2.1; vWp=position;');
+      Object.assign(s.uniforms, u, this.shared, { lamp: this.lamp });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 gi; varying vec3 vGi,vWp,vWn;');
+      s.vertexShader = grows
+        ? PLANT[grows](s.vertexShader)
+        : s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvGi=gi*gi*${FILL}; vWp=position; vWn=normal;`);
       // the shadow map cannot shade a face that looks away from the sun, so normal-map grooves there would catch sunlight
       const lights = THREE.ShaderChunk.lights_fragment_begin.replace(
         'getDirectionalLightInfo( directionalLight, directLight );',
@@ -154,13 +240,17 @@ export class Surfaces {
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nvarying vec3 vGi; varying vec3 vWp; uniform vec3 cA,cB,lamp; uniform float sharp; vec3 tx; ${NOISE}`
+          `#include <common>\nvarying vec3 vGi,vWp,vWn; uniform vec3 cA,cB,lamp; uniform float sharp,time; vec3 tx; ${NOISE} ${SPACE}`
         )
+        .replace('void main() {', `${AIR}\nvoid main() {`)
         .replace(
           '#include <map_fragment>',
           `tx=texture2D(map,vMapUv).rgb; float macro=vn(vWp.xz*.23+vWp.y*.17,512.)*.6+vn(vWp.zx*.71+vWp.y*.4,512.)*.4;
           float pt=clamp(tx.b*1.15+(macro-.5)*.9-.05,0.,1.); float two=mix(pt*.8,smoothstep(.12,.55,${name === 'facade' ? '0.' : 'mix(pt,tx.b,step(.5,sharp)*.6)'}),sharp);
-          diffuseColor.rgb=mix(cA,cB,two)*tx.r*(.86+.3*macro); float dirt=smoothstep(.55,.12,dot(vGi,vec3(.333))); diffuseColor.rgb*=mix(1.,.72,dirt);`
+          vec3 up=normalize(vWn); float open=${wet ? '1.' : '1.-shut(vWp,up)'};
+          diffuseColor.rgb=mix(cA,cB,two)*tx.r*(.86+.3*macro); float dirt=smoothstep(.55,.12,dot(vGi,vec3(.333))*open); diffuseColor.rgb*=mix(1.,.72,dirt);
+          // light goes back and forth between bright walls, so their corners stay brighter than dark ones and take on their colour
+          vec3 al=min(diffuseColor.rgb*1.4,vec3(1.)),nook=max(vec3(open),((open*(2.0404*al-.3324)+(.6417-4.7951*al))*open+(2.7552*al+.6903))*open);`
         )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tx.g,.06,1.);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness*(1.-.75*sharp*two);')
@@ -169,28 +259,37 @@ export class Surfaces {
           '#include <lights_fragment_maps>',
           `#include <lights_fragment_maps>
           #if defined(USE_ENVMAP)
-          iblIrradiance=vec3(0.); radiance*=clamp(dot(vGi,vec3(.333))*2.6,0.05,1.);
+          iblIrradiance=vec3(0.); radiance*=clamp(dot(vGi,vec3(.333))*2.6,0.05,1.)*open;
           #endif
-          irradiance+=vGi*PI;`
-        );
-      if (ROUND.has(name)) {
-        s.vertexShader = s.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vWn;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWn=normal;');
-        s.fragmentShader = s.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vWn; vec3 tw;')
-          .replace(
-            'tx=texture2D(map,vMapUv).rgb;',
-            `tw=pow(abs(normalize(vWn)),vec3(5.)); tw/=tw.x+tw.y+tw.z; vec3 q=vWp*.25;
+          irradiance+=vGi*nook*PI;`
+        )
+        .replace('#include <fog_fragment>', 'gl_FragColor.rgb=through(gl_FragColor.rgb,vWp);');
+      if (round)
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvec3 tw;').replace(
+          'tx=texture2D(map,vMapUv).rgb;',
+          `tw=pow(abs(normalize(vWn)),vec3(5.)); tw/=tw.x+tw.y+tw.z; vec3 q=vWp*.25;
           tx=texture2D(map,q.zy).rgb*tw.x+texture2D(map,q.xz).rgb*tw.y+texture2D(map,q.xy).rgb*tw.z;`
-          )
-          .replace(
-            '#include <normal_fragment_maps>',
-            `vec2 nx=texture2D(normalMap,q.zy).xy*2.-1.,ny=texture2D(normalMap,q.xz).xy*2.-1.,nz=texture2D(normalMap,q.xy).xy*2.-1.;
+        );
+      if (grows)
+        s.fragmentShader = s.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec2 vTip;')
+          .replace('float dirt=', 'diffuseColor.rgb*=vTip.x*vTip.y; float dirt=')
+          // lit like what it grows on, whichever side one looks at
+          .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;');
+      else if (round)
+        s.fragmentShader = s.fragmentShader.replace(
+          '#include <normal_fragment_maps>',
+          `vec2 nx=texture2D(normalMap,q.zy).xy*2.-1.,ny=texture2D(normalMap,q.xz).xy*2.-1.,nz=texture2D(normalMap,q.xy).xy*2.-1.;
           vec3 bend=vec3(0.,nx.y,nx.x)*tw.x+vec3(ny.x,0.,ny.y)*tw.y+vec3(nz.xy,0.)*tw.z;
           normal=normalize((viewMatrix*vec4(normalize(vWn)+bend*normalScale.x,0.)).xyz);`
-          );
-      }
+        );
+      else if (wet) s.fragmentShader = WATER(s.fragmentShader);
+      // from afar the bumps shrink below a pixel: what they lose in the smaller versions of the texture makes the surface duller instead of flicker
+      else
+        s.fragmentShader = s.fragmentShader.replace(
+          '#include <normal_fragment_maps>',
+          '#include <normal_fragment_maps>\n roughnessFactor=min(1.,sqrt(roughnessFactor*roughnessFactor+1.6*max(0.,.985-length(texture2D(normalMap,vNormalMapUv).xyz*2.-1.))));'
+        );
       if (name === 'facade')
         s.fragmentShader = s.fragmentShader.replace(
           '#include <emissivemap_fragment>',
@@ -198,7 +297,14 @@ export class Surfaces {
           vec2 wc=floor(vMapUv*vec2(2.,1.)); float on=h21(mod(wc,97.)+3.); float fl=h21(vec2(mod(wc.y,89.),5.)); totalEmissiveRadiance+=lamp*smoothstep(.5,.9,tx.b)*(step(.70-.25*step(.8,fl),on)*(.25+.75*h21(mod(wc,83.)+9.)));`
         );
     };
-    m.customProgramCacheKey = () => (name === 'facade' ? 'surf_facade' : ROUND.has(name) ? 'surf_round' : 'surf');
+    const key = ['surf', grows || (name === 'facade' || wet ? name : ''), round ? 'round' : ''].join();
+    m.customProgramCacheKey = () => key;
+    return m;
+  }
+  /** what grows on a slot: 'blades' or 'leaves' */
+  plant(name, grows) {
+    const m = (this.plants[name + grows] ||= this.material(name, grows));
+    m.map = this.mats[name].map;
     return m;
   }
 }

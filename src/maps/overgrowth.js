@@ -31,7 +31,10 @@ export default {
     bannerCol: [0.62, 0.3, 0.04],
     land: 'mountains',
     far: [0.24, 0.34, 0.24],
-    ember: [1.5, 1.8, 0.6],
+    drift: [
+      ['pollen', [1.5, 1.7, 0.6], 1.3],
+      ['leaf', [0.28, 0.4, 0.08], 1]
+    ],
     tex: { stone: 'brick', floor: 'grass', copper: 'brick', dark: 'pavers', trim: 'smooth', wood: 'bark' },
     metal: { copper: 0, dark: 0 },
     pal: {

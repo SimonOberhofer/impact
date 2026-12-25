@@ -4,11 +4,16 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildMap, MATS, LIGHTS, themeOf } from './mapkit.js';
 import { MAPS, LIGHT, mapOf } from './maps/index.js';
 import { Surfaces, NOISE } from './surfaces.js';
+import { Space } from './space.js';
+import { Flora } from './flora.js';
+import { Drift } from './drift.js';
 import { Backdrop } from './backdrop.js';
 import { Collider } from './physics.js';
 import { V } from './util.js';
 import { surfaceOf } from './theme.js';
-const DOWN = V(0, -1, 0);
+const DOWN = V(0, -1, 0),
+  /** the light of every map: strength of the sun; what the shade gets of the baked light is in surfaces.js */
+  SUN = 0.92;
 
 /** baked light per vertex: base64 while developing, packed differences in the release (see build.mjs) */
 function lightBytes(v = '') {
@@ -59,9 +64,11 @@ export class World {
     this.id = null;
     this.group = null;
     this.banU = { value: new THREE.Color() };
-    this.surf = new Surfaces(renderer);
+    this.space = new Space();
+    this.surf = new Surfaces(renderer, this);
     this.backdrop = new Backdrop(scene, this.time, this.sun);
     const L = (this.light = new THREE.DirectionalLight(0xffffff, 1));
+    this.surf.shared.sunM.value = L.shadow.matrix;
     L.castShadow = true;
     L.shadow.mapSize.set(4096, 4096);
     L.shadow.camera.near = 5;
@@ -71,7 +78,9 @@ export class World {
     L.shadow.radius = 2.2;
     scene.add(L, L.target);
     scene.fog = new THREE.FogExp2(0xffffff, 0.004);
+    this.drift = new Drift(scene, this.surf.shared);
     this.mats = this.surf.mats;
+    scene.userData.prepare = R => this.prepare(R);
     this.load(mapId);
   }
   /** Swaps geometry, light and sky in place; the collider object stays the same so nobody holds a stale one. */
@@ -84,6 +93,7 @@ export class World {
       scene = this.scene,
       map = (this.map = buildMap(def));
     this.col.set(map.collide, map);
+    this.space.load(this.col, map.bounds);
     this.sun.set(...T.sun).normalize();
     if (this.group) {
       scene.remove(this.group);
@@ -104,6 +114,9 @@ export class World {
     scene.fog.density = T.fog.density;
     this.shine(T.sunCol, map.bounds);
     this.build(map.visual);
+    this.outline(map.visual);
+    this.flora = new Flora(this, map);
+    this.drift.load(T.drift);
     this.banners(map.banners);
     this.pads();
     return true;
@@ -115,7 +128,7 @@ export class World {
       c = L.shadow.camera,
       e = Math.hypot(bounds.x, bounds.z) * 0.5 + 17;
     L.color.setRGB(S[0] / mx, S[1] / mx, S[2] / mx);
-    L.intensity = mx * 0.8 * Math.PI;
+    L.intensity = mx * SUN * Math.PI;
     L.position.copy(this.sun).multiplyScalar(75);
     c.left = -e;
     c.right = e;
@@ -146,6 +159,22 @@ export class World {
       mesh.matrixAutoUpdate = false;
       this.group.add(mesh);
     }
+  }
+  /**
+   * Everything solid once more, in a single piece and without colours, drawn first: afterwards each pixel is only worked out for the wall one sees
+   * and not for the ones behind it. It lies a hair further back, so that it never hides the surface it belongs to.
+   */
+  outline(visual) {
+    const g = mergeGeometries(
+      MATS.filter(m => visual[m] && !this.mats[m].transparent).map(m =>
+        new THREE.BufferGeometry().setAttribute('position', visual[m].attributes.position).setIndex(visual[m].index)
+      )
+    );
+    this.blank ||= new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2, fog: false });
+    const mesh = new THREE.Mesh(g, this.blank);
+    mesh.renderOrder = -10;
+    mesh.matrixAutoUpdate = false;
+    this.group.add(mesh);
   }
   banners(spots) {
     if (!spots.length) return;
@@ -256,6 +285,13 @@ export class World {
   }
   update(dt) {
     this.time.value += dt;
-    this.surf.flow(this.time.value);
+  }
+  /** right before a picture is taken: what depends on the camera and on who stands where */
+  prepare({ camera, quality, final }) {
+    const { lo, hi } = this.theme.grade;
+    final.grade(lo, hi);
+    this.space.stand(this.scene, camera.position);
+    this.flora.show(camera, quality);
+    this.drift.follow(camera, this.light.shadow.map?.texture, quality);
   }
 }

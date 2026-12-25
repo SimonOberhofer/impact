@@ -41,7 +41,10 @@ export default {
     bannerCol: [0.06, 0.36, 0.4],
     land: 'town',
     far: [0.5, 0.45, 0.55],
-    ember: [1, 0.85, 0.7],
+    drift: [
+      ['dust', [1.3, 1.1, 0.8], 1.2],
+      ['petal', [0.85, 0.25, 0.12], 0.25]
+    ],
     tex: {
       stone: 'plaster',
       floor: 'pavers',

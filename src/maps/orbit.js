@@ -35,7 +35,7 @@ export default {
     lampCol: [12, 7.6, 3.4],
     glowCol: [0.35, 2.7, 3.3],
     far: [0.2, 0.18, 0.2],
-    ember: [0.5, 0.8, 1.1],
+    drift: [['ice', [0.7, 1.0, 1.3], 1]],
     land: null,
     tex: {
       stone: 'deck',

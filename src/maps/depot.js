@@ -31,7 +31,10 @@ export default {
     bannerCol: [0.75, 0.55, 0.05],
     land: 'harbour',
     far: [0.28, 0.32, 0.37],
-    ember: [0.35, 0.38, 0.42],
+    drift: [
+      ['dust', [1.0, 0.85, 0.65], 1.4],
+      ['sand', [0.55, 0.5, 0.45], 0.4]
+    ],
     tex: { stone: 'concrete', floor: 'asphalt', copper: 'ribbed', dark: 'smooth', trim: 'smooth' },
     metal: { copper: 0.3, trim: 0.25 },
     pal: {

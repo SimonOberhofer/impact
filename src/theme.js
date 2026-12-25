@@ -25,7 +25,7 @@ export const LIGHTS = { glow: 'glowCol', lamp: 'lampCol' };
 
 /**
  * Every texture a map can put on a slot, and all that follows from it: `kind` and `bump` for its look (see surfaces.js), `sound` for steps and hits,
- * `clear` for a liquid one can see through. Without `sound` it is a bare colour, then the slot decides, see soundOf.
+ * `clear` for a liquid one can see through, `grows` for what sprouts from it (flora.js). Without `sound` it is a bare colour, then the slot decides, see soundOf.
  */
 export const MATERIALS = {
   brick: { kind: 0, bump: 3, sound: 'stone' },
@@ -38,9 +38,9 @@ export const MATERIALS = {
   ribbed: { kind: 7, bump: 5, sound: 'metal' },
   asphalt: { kind: 8, bump: 2.6, sound: 'stone' },
   plate: { kind: 9, bump: 2.6, sound: 'metal' },
-  grass: { kind: 10, bump: 4, sound: 'soft' },
+  grass: { kind: 10, bump: 4, sound: 'soft', grows: 'blades' },
   planks: { kind: 11, bump: 3, sound: 'wood' },
-  leaves: { kind: 12, bump: 3, sound: 'soft' },
+  leaves: { kind: 12, bump: 3, sound: 'soft', grows: 'leaves' },
   plaster: { kind: 13, bump: 2.4, sound: 'stone' },
   snow: { kind: 14, bump: 2.6, sound: 'soft' },
   water: { kind: 15, bump: 1.1, sound: 'water', clear: true },
@@ -191,10 +191,13 @@ const THEME = {
     cloudLo: [0.5, 0.5, 0.52],
     cloudHi: [1.1, 1.1, 1.1],
     planet: 0,
-    stars: 0
+    stars: 0,
+    /** heaps of cloud, 0 to 1 */
+    puffs: 0
   },
   sea: { lo: [0.35, 0.37, 0.4], hi: [0.9, 0.9, 0.92] },
-  fog: { col: [0.62, 0.64, 0.67], density: 0.004 },
+  /** density: thickens with the square of the distance. haze: share of light lost per metre, `thin` per metre of height. shafts: sunbeams in the air */
+  fog: { col: [0.62, 0.64, 0.67], density: 0.004, haze: 0.0022, thin: 0.05, shafts: 0 },
   glowCol: [3.2, 3.2, 3.2],
   lampCol: [4, 2.7, 1.3],
   /** opacity of water */
@@ -203,7 +206,10 @@ const THEME = {
   lamps: 1,
   bannerCol: [0.45, 0.45, 0.46],
   far: [0.3, 0.31, 0.33],
-  ember: [1, 1, 1],
+  /** what drifts through the air: [kind of DRIFT in drift.js, colour, how much of it] */
+  drift: [['dust', [1, 1, 1], 1]],
+  /** what the dark and the bright parts of the picture are multiplied with, to give a map its mood */
+  grade: { lo: [0.97, 1, 1.04], hi: [1.01, 1, 0.985] },
   windowCol: [2.2, 1.5, 0.8],
   /** what stands on the horizon, see LANDS in backdrop.js: islands, gardens, mountains, mesas, city, harbour, town or null */
   land: 'islands',
@@ -216,7 +222,7 @@ const THEME = {
 export const themeOf = def => {
   const t = def.theme || {},
     out = { ...THEME, ...t };
-  for (const k of ['sky', 'sea', 'fog']) out[k] = { ...THEME[k], ...t[k] };
+  for (const k of ['sky', 'sea', 'fog', 'grade']) out[k] = { ...THEME[k], ...t[k] };
   for (const [k, base] of [
     ['pal', PAL],
     ['albedo', ALBEDO],

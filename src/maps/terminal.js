@@ -35,7 +35,7 @@ export default {
     glowCol: [3.6, 3.0, 2.0],
     land: 'city',
     far: [0.36, 0.42, 0.42],
-    ember: [1, 0.9, 0.65],
+    drift: [['dust', [1.6, 1.35, 0.95], 2]],
     tex: { stone: 'brick', floor: 'pavers', copper: 'copper', dark: 'cast', rock: 'asphalt', paint: 'plate', paint2: 'smooth', trim: 'smooth' },
     metal: { copper: 0.35, paint: 0.2, paint2: 0.15, trim: 0.3 },
     pal: {

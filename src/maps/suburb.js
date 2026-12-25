@@ -15,6 +15,10 @@ export default {
   ],
   detail: 1.9,
   theme: {
+    drift: [
+      ['leaf', [0.3, 0.42, 0.1], 0.6],
+      ['pollen', [1.2, 1.1, 0.7], 0.9]
+    ],
     sun: [0.46, 0.7, -0.4],
     sunCol: [2.6, 2.3, 1.85],
     sky: {

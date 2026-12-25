@@ -10,6 +10,8 @@ import { MAPS, RANGE } from '../src/maps/index.js';
 import { buildMap } from '../src/mapkit.js';
 import { MATS, LIGHTS, MATERIALS, isClear, soundOf, themeOf } from '../src/theme.js';
 import { Surfaces } from '../src/surfaces.js';
+import { Space } from '../src/space.js';
+import { DRIFT } from '../src/drift.js';
 import { LANDS } from '../src/backdrop.js';
 let bad = 0;
 const check = (name, g) => {
@@ -80,7 +82,7 @@ for (const far of [false, true]) {
     if (reach['fa' + s] > -0.01 || reach['hd' + s + 1] < WRIST.z * HAND + 0.02) (bad++, console.log('FAIL gap at the wrist', s, far));
 }
 // the materials as the game sets them up, only without a graphics card
-const surf = new Surfaces({ getRenderTarget() {}, setRenderTarget() {}, render() {} }),
+const surf = new Surfaces({ getRenderTarget() {}, setRenderTarget() {}, render() {} }, { time: { value: 0 }, sun: null, space: new Space() }),
   SOUNDS = ['stone', 'metal', 'wood', 'soft', 'glass', 'water'];
 for (const m of [...MAPS, RANGE]) {
   const { visual } = buildMap(m),
@@ -88,6 +90,7 @@ for (const m of [...MAPS, RANGE]) {
     fail = t => (bad++, console.log('FAIL', m.id, t));
   surf.apply(T);
   for (const [k, g] of Object.entries(visual)) check(m.id + ' ' + k, g);
+  for (const [k] of T.drift) if (!DRIFT[k]) fail(`nothing called ${k} can drift through the air`);
   for (const k of MATS) {
     const wet = k === 'water';
     if (!LIGHTS[k] && !MATERIALS[T.tex[k]]) fail(`${k} has the unknown texture ${T.tex[k]}`);
