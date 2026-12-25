@@ -84,6 +84,7 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 - **Tiefer als der Boden:** Eine Grube braucht `low` in der Map, sonst finden Bots nicht hinein (Foundry).
 - **Ton:** `sounds: 'suburb'` leiht den Hintergrund einer anderen Map. Liegt der eigene in `sound/<map>.mp3`, fällt die Zeile weg.
 - **Menü und Podium:** Den Platz der Figuren sucht `src/spot.js` selbst, `podium` legt den fürs Podium fest (Highvale). `test/spot.mjs` prüft, dass dort nichts vor der Kamera hängt.
+- **Gras:** Unter allem, was sichtbar auf der Wiese liegt, wächst von selbst nichts (`lids` in `src/flora.js`), auch wenn es nicht fest ist wie ein Weg. Das prüft `test/grass.mjs`.
 - **Rinde und Stroh:** `bark` läuft bei liegenden Stämmen von selbst längs (`grain` in `MATERIALS`), für Ballen und Säcke gibt es `straw`.
 - **Licht zuletzt berechnen:** `node bake.mjs <map> 160`, dauert knapp zwei Minuten.
 - **Leistung:** Nur in Software gemessen, ohne echte Grafikkarte. Ein Bild dauert auf Mill 828 ms, auf Overgrowth 778, auf Citadel 632 und auf Northwatch 617, das sind 20 bis 27 % weniger als vor dem Durchgang. Der größte Rest auf Mill sind Flächen und Pflanzen. Auf echten Rechnern noch zu prüfen.
