@@ -252,18 +252,19 @@ export class Sound {
   ambience() {
     // somebody clicked before the sounds were ready: load() comes back here
     if (!this.ctx || !this.loaded || this.tunes) return;
-    const bus = v => {
+    const bus = (v, to = this.master) => {
       const g = this.ctx.createGain();
       g.gain.value = v;
-      g.connect(this.master);
+      g.connect(to);
       return g;
     };
+    this.bed = bus(1);
     const w = this.ctx.createBufferSource();
     w.buffer = this.buf.wind[0];
     w.loop = true;
-    w.connect((this.wind = bus(WIND)));
+    w.connect((this.wind = bus(WIND, this.bed)));
     w.start();
-    this.back = new Tracks(this.ctx, bus(1));
+    this.back = new Tracks(this.ctx, this.bed);
     this.tunes = new Tracks(this.ctx, bus(this.music));
   }
   /** what is heard behind everything, called with every picture: the menu with its music, or the map that is played */
@@ -285,10 +286,18 @@ export class Sound {
    *  vol: 0 to 1; now: it does not wait until the victory or defeat is over */
   setEnding(vol, now) {
     const { tunes } = this;
-    if (!tunes || this.padOn) return;
+    if (!tunes) return;
+    this.hush(tunes.name === 'menu' && tunes.now ? (this.padOn ? 1 : vol) : 0);
+    if (this.padOn) return;
     if (!vol) return void (tunes.name === 'menu' && tunes.loop(null));
     if (this.music && (now || !tunes.name)) tunes.loop('menu');
     if (tunes.name === 'menu') tunes.swell(vol);
+  }
+  /** the music of the menu plays alone: as it comes, the wind and the background of the map go. 0 to 1 */
+  hush(v) {
+    if (Math.abs(v - (this.hushed || 0)) < 0.03) return;
+    this.hushed = v;
+    this.bed.gain.setTargetAtTime(1 - v, this.ctx.currentTime, 0.4);
   }
   /** a piece of music in the match. False if there is none, then the caller has a sound of its own */
   tune(name, delay) {

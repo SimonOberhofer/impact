@@ -15,7 +15,6 @@ export default {
     [19.5, 9.5, 21],
     [-4, 4.5, -8]
   ],
-  sounds: 'bazaar', // the background of that map, until this one has its own in sound/
   detail: 1.7,
   twin: { paint: 'paint2' },
   theme: {

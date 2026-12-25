@@ -27,6 +27,7 @@ export default {
     [-3, 0.6, 14]
   ],
   detail: 1.2,
+  sounds: 'gallery', // the quiet air of a large room
   theme: {
     sun: [0.5, 0.72, 0.42],
     sunCol: [2.3, 2.12, 1.86],

@@ -67,4 +67,4 @@ for (const [folder, list, length] of [
 if (only) process.exit();
 fs.mkdirSync('sound', { recursive: true });
 for (const f of fs.readdirSync(`${process.argv[2]}/tracks`))
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `${process.argv[2]}/tracks/${f}`, '-b:a', '96k', `sound/${f.replace(/\.\w+$/, '.mp3')}`]);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `${process.argv[2]}/tracks/${f}`, '-b:a', '128k', `sound/${f.replace(/\.\w+$/, '.mp3')}`]);

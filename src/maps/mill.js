@@ -17,7 +17,6 @@ export default {
     [-0.4, 4.4, -20.6],
     [0.8, 3.9, 0]
   ],
-  sounds: 'overgrowth', // the background of that map, until this one has its own in sound/
   detail: 1.9,
   twin: { paint: 'paint2' },
   theme: {
