@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GRIPS } from './grips.js';
 import { V, lerp } from '../util.js';
+import { sway } from '../motion.js';
 
 /**
  * Written down for the left hand, which is the free one. Everything looks to the eyes with +z and stands along +y.
@@ -83,10 +84,31 @@ export function carry(id) {
   });
 }
 /** the five angles of the thumb: how far it is down, and on which spot; in between it is on its way from one to the next */
-export function thumbOn({ above, down }, tap, spot) {
+export function thumbOn({ above, down }, tap, spot, late = tap) {
   const i = Math.min(above.length - 1, Math.floor(spot)),
-    j = Math.min(above.length - 1, i + 1);
-  return above[i].map((_, n) => lerp(lerp(above[i][n], down[i][n], tap), lerp(above[j][n], down[j][n], tap), spot - i));
+    j = Math.min(above.length - 1, i + 1),
+    // it goes there in a bow, and its tip comes after its root
+    high = Math.sin(Math.PI * (spot - i)) * 0.7 * (1 - tap);
+  return above[i].map((_, n) => {
+    const k = (n > 2 ? late : tap) - high;
+    return lerp(lerp(above[i][n], down[i][n], k), lerp(above[j][n], down[j][n], k), spot - i);
+  });
+}
+/**
+ * All fingers of a hand with something that is tapped on. The others hold it, so they are never quite still: they give a little while the
+ * thumb is in the air, press against it one after the other when it comes down, and shift about. at: see thumbAt() in clips.js, t: seconds
+ */
+export function tapping(it, { tap, spot, late }, t) {
+  const P = [...it.pose];
+  for (let i = 0; i < 4; i++) {
+    const give = 1 - lerp(tap, late, i / 3),
+      play = sway(t * 1.3, i * 2.3) * 1.6;
+    P[i * 4] -= give * 1.5;
+    P[i * 4 + 1] += play - give * (4 + i);
+    P[i * 4 + 2] += play - give * 3;
+  }
+  P.splice(16, 5, ...thumbOn(it, tap, spot, late));
+  return P;
 }
 const swing = new THREE.Quaternion(),
   low = V();

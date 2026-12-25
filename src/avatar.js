@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { bare, weaponModel } from './weapons/models.js';
 import { POSES, anchors, wristAt } from './weapons/hands.js';
-import { carry, putIn, thumbOn } from './weapons/carry.js';
+import { carry, putIn, tapping } from './weapons/carry.js';
 import { BONES as SKELETON, bend, few, mirror } from './weapons/handshape.js';
 import { BLADE_CLIPS, HEAVY, WEAPONS } from './weapons/data.js';
 import { prop } from './weapons/props.js';
@@ -10,7 +10,8 @@ import { actOf } from './game/acts.js';
 import { HAND, geos, rimMat } from './avatar/body.js';
 import { BONES, FINGERS, FORE, INVERSE, SHIN, THIGH, UPPER, ik } from './avatar/skeleton.js';
 import { holdOf } from './avatar/holds.js';
-import { Action } from './avatar/action.js';
+import { Action, STOW } from './avatar/action.js';
+import { clipTime } from './weapons/clips.js';
 import { JOINTS, SLACK, elbowOf, hingeOf, jointOf, outside, relax, settle, shortest, swing, within } from './rig.js';
 import { V, angDiff, clamp, damp, ease, lerp, rnd, times, smooth, Spring } from './util.js';
 import { Blend, Follow, sway } from './motion.js';
@@ -20,6 +21,7 @@ const /** ankle above the ground with the sole flat */
   X = V(1, 0, 0),
   Y = V(0, 1, 0),
   DOWN = V(0, -1, 0),
+  way = V(),
   q1 = new THREE.Quaternion(),
   q2 = new THREE.Quaternion(),
   q3 = new THREE.Quaternion(),
@@ -72,11 +74,15 @@ function pump(w, a) {
 }
 /** the most a shoulder comes out towards a hand that is too far away */
 const SHRUG = 0.03;
+/** how far the neck bends down to a sight, in radians */
+const BOW = 0.8;
 /** the bones of a hand on their way to the fingers, see bend() */
 const bent = Array.from({ length: SKELETON }, () => new THREE.Matrix4());
 
 /** limbs, which hang down from their joint */
 const LONG = /^(th|sh|ua|fa)/,
+  /** the glow in which the pieces go, the same for everybody: a kill is no firework in the colour of a player */
+  ASH = [1.5, 1.2, 0.9],
   /** seconds the pieces lie there, and how long they take to burn away */
   LAST = 1.35,
   FADE = 0.65;
@@ -144,6 +150,8 @@ export class Avatar {
     this.tip = new Follow(2, 2.4, 0.42);
     this.lag = new Follow(2, 2.8, 0.5);
     this.goL = new Blend(); // the free hand on its way from one thing to the next
+    this.goG = new Blend(); // the weapon, when the next one is held another way
+    this.next = ''; // the weapon that comes up as soon as this one is down at the hip
     this.hands = Object.fromEntries(
       ['L', 'R'].map(n => [n, { p: V(), q: new THREE.Quaternion(), fingers: Array(21).fill(0), shown: Array(21).fill(99) }])
     );
@@ -151,10 +159,31 @@ export class Avatar {
     this.setColor(color);
     this.phase = rnd(6);
     this.seed = rnd(9); // no two of them stand the same way
-    this.st = { spd: 0, turn: 0, crouch: 0, air: 0, slide: 0, sprint: 0, aim: 0, calm: 0, go: 0, lx: 0, lz: 0, ax: 0, az: 0, legs: 0 };
+    this.st = {
+      spd: 0,
+      turn: 0,
+      crouch: 0,
+      air: 0,
+      slide: 0,
+      sprint: 0,
+      aim: 0,
+      calm: 0,
+      go: 0,
+      lx: 0,
+      lz: 0,
+      ax: 0,
+      az: 0,
+      legs: 0,
+      back: 1,
+      rise: 0,
+      first: 0
+    };
     this.flash = 0;
     this.debris = null;
     this.t = this.phase * 3;
+    this.bent = new THREE.Quaternion(); // how far the weapon gives way to the wrist, see yieldTo()
+    this.bow = V(); // how the neck is bent down to the sight: an axis as long as the angle
+    this.meet = V(); // and how far the weapon comes up to the eye
     this.hot = 0;
     this.shotAt = -1;
     this.feet = null; // the way the feet point in the world while standing
@@ -199,7 +228,9 @@ export class Avatar {
   get single() {
     return this.gid === 'python' || !!this.gun.hold.free;
   }
-  setGun(id) {
+  /** takes a weapon into the hands at once. low: the hands are down at the hip already, where the last one was put away */
+  setGun(id, low = false) {
+    this.next = '';
     if (this.gid === id) return;
     if (this.gun) this.gun.group.visible = false;
     if (!this.guns[id]) {
@@ -213,10 +244,26 @@ export class Avatar {
     }
     this.gun = this.guns[id];
     this.gun.group.visible = true;
-    this.action.stop();
+    if (!low) this.action.stop();
     this.action.dirty = true;
+    this.goG.cut(16);
     if (this.gid) this.action.play(id, 'draw');
+    if (low) this.action.main.t = this.action.main.dur * STOW;
     this.gid = id;
+  }
+  /** another weapon: this one goes down first, and what comes up is the next one */
+  change(id, dt) {
+    if (id !== (this.next || this.gid)) {
+      if (id === this.gid) {
+        this.next = '';
+        this.action.play(id, 'draw');
+        this.action.main.t = this.action.main.dur * STOW;
+      } else {
+        if (!this.next) this.action.stow(clipTime(id, 'draw'));
+        this.next = id;
+      }
+    }
+    if (this.next && this.action.stowed(dt)) this.setGun(this.next, true);
   }
   /**
    * Flinch away from the shot, where it hit: the head snaps back, shoulders and arms are thrown round, a leg gives way.
@@ -262,6 +309,7 @@ export class Avatar {
     if (this.fc) this.u.fl.value.setRGB(...this.fc).multiplyScalar(f);
   }
   shoot() {
+    if (this.next) this.setGun(this.next);
     const { vm } = WEAPONS[this.gid],
       z = Math.min(0.085, vm.z),
       up = Math.min(11, vm.up);
@@ -277,6 +325,7 @@ export class Avatar {
   }
   /** a punch with the free hand, or a swing of the knife: `s` as in a `slap` event */
   punch(s) {
+    if (this.next) this.setGun(this.next);
     if (s && this.gid === 'knife') {
       this.action.play('knife', BLADE_CLIPS[s]);
       this.hot = 0.8;
@@ -312,7 +361,7 @@ export class Avatar {
       crit,
       drop,
       weight: how.weight,
-      burn: how.burn || [this.color.r * 4 + 0.5, this.color.g * 4 + 0.5, this.color.b * 4 + 0.5],
+      burn: how.burn || ASH,
       L: [...Object.entries(this.b).filter(([n]) => n.length < 4 || !n.startsWith('hd')), ['gun', this.gunH]].map(([n, o]) => {
         const p = V(),
           q = new THREE.Quaternion(),
@@ -363,7 +412,10 @@ export class Avatar {
     this.dress();
     for (const s of this.springs) s.reset();
     for (const f of [this.tip, this.lag]) f.set([0, 0]);
-    this.goL.reset();
+    for (const b of [this.goL, this.goG]) b.reset();
+    this.bent.identity();
+    this.bow.set(0, 0, 0);
+    this.meet.set(0, 0, 0);
     this.u.gone.value = 0;
     for (const [k] of this.meshes) k.castShadow = true;
     this.gunH.scale.setScalar(1);
@@ -381,8 +433,8 @@ export class Avatar {
     if (this.debris) return this.tumble(dt);
     this.g.visible = visible;
     if (!visible) return;
-    if (s.weapon) this.setGun(s.weapon);
     dt = Math.min(dt, 0.1);
+    if (s.weapon) this.change(s.weapon, dt);
     this.t += dt;
     this.hot = Math.max(0, this.hot - dt);
     if (this.act !== (s.act || 0)) this.follow(s.act || 0);
@@ -421,13 +473,14 @@ export class Avatar {
     this.poseBody(s);
     this.poseLegs(dt, s);
     this.poseGun(dt, s);
-    this.poseHead(s);
+    this.poseHead(dt, s);
     this.poseArms(dt, s);
     this.g.updateMatrixWorld();
   }
   /** the hands of the player got busy with something else */
   follow(act) {
     const name = actOf(act);
+    if (name && this.next) this.setGun(this.next);
     // after coming back to life whatever went on before is over
     if (this.act !== -1) name ? this.action.play(this.gid, name) : this.action.release();
     this.act = act;
@@ -504,10 +557,11 @@ export class Avatar {
       }
       S.legs = clamp(angDiff(s.yaw, F.yaw), -1.3, 1.3);
     }
-    const speed = Math.hypot(S.lx, S.lz) || 1,
+    // turning back on the spot the way goes through nothing: the feet come together there instead of changing places
+    const speed = Math.max(Math.hypot(S.lx, S.lz), S.spd, 0.01),
       dx = S.lx / speed,
       dz = S.lz / speed,
-      back = this.reverse ? -1 : 1,
+      back = ease(S, 'back', this.reverse ? -1 : 1, 14, dt),
       cr = S.crouch,
       kneel = cr * (1 - S.go) * (1 - S.air) * (1 - S.slide),
       duty = lerp(0.62, 0.38, smooth((S.spd - 1.5) / 4.5)),
@@ -516,7 +570,8 @@ export class Avatar {
       cl = Math.cos(S.legs),
       sl = Math.sin(S.legs),
       put = (x, y, z) => V(x * cl + z * sl, y, -x * sl + z * cl), // from the frame of the legs to the frame of the body
-      rise = clamp(s.v.y / 7, -1, 1);
+      first = ease(S, 'first', +(this.tip.v[0] > 0), 12, dt), // the foot that goes first
+      rise = ease(S, 'rise', clamp(s.v.y / 7, -1, 1), 16, dt); // a second jump turns it round at once
     for (const [n, w] of [
       ['L', -1],
       ['R', 1]
@@ -556,10 +611,9 @@ export class Avatar {
         pitch = lerp(pitch, right ? 0.75 : 0.1, S.slide);
       }
       // the feet push off behind the body and brake in front of it; what still has to find its place is lifted, not dragged
-      if (s.grounded && !s.sliding) {
-        t.add(V(-this.tip.x[1] * 1.1, 0, -this.tip.x[0] * 1.1));
-        t.y += Math.sin(Math.PI * S.go) * (right === this.tip.v[0] > 0 ? 0.055 : 0.015) * (1 - S.air);
-      }
+      const firm = (1 - S.air) * (1 - S.slide) * 1.1;
+      t.add(V(-this.tip.x[1] * firm, 0, -this.tip.x[0] * firm));
+      t.y += Math.sin(Math.PI * S.go) * lerp(0.015, 0.055, right ? first : 1 - first) * firm;
       // a shot in the leg: the knee gives way and the foot slips back
       const weak = clamp(this.leg[n].x, 0, 0.3);
       t.add(put(0, weak * 0.28, weak * 0.75));
@@ -640,6 +694,7 @@ export class Avatar {
     const o = A.gun;
     p.add(V(o[0], o[1], o[2]).applyQuaternion(q));
     q.multiply(turned((o[3] * Math.PI) / 180, (o[4] * Math.PI) / 180, (o[5] * Math.PI) / 180, q1));
+    this.goG.step(p, q, dt);
     G.updateMatrix();
     const m = this.gun;
     if (this.spent > 0) {
@@ -648,13 +703,13 @@ export class Avatar {
     }
   }
   /** the head follows the view, comes down behind the sight and looks after the hands when they are busy */
-  poseHead(s) {
+  poseHead(dt, s) {
     const S = this.st,
       C = this.b.chest,
       H = this.b.head,
       N = this.b.neck,
       work = this.action.work,
-      near = S.aim * (1 - S.sprint) * (1 - work),
+      near = S.aim * (1 - S.sprint) * (1 - work) * (1 - this.action.low),
       idle = Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1) * (1 - S.go) * (1 - S.aim),
       loose = 1 - near;
     // it sits on the chest: leaning, swinging and nodding go through to it, the neck only takes back a part
@@ -668,20 +723,41 @@ export class Avatar {
     // the neck bends half as far, and the head turns on top of it
     N.quaternion.copy(this.trunk).slerp(H.quaternion, 0.5);
     N.position.set(0, 0.41, 0).applyQuaternion(this.trunk).add(C.position);
-    H.position
-      .set(0, 0.085, 0.005)
-      .applyQuaternion(N.quaternion)
-      .add(N.position)
-      .add(V(0, 0.065, -0.02).applyQuaternion(H.quaternion));
-    if (near < 0.01) return;
-    // from the eye to the line through the sight
-    const m = this.gun,
-      to = V(m.sight.x, m.sight.y, 0).applyMatrix4(this.gunH.matrix),
-      along = V(0, 0, -1).applyQuaternion(this.gunH.quaternion);
-    to.sub(V(0.034, -0.008, -0.1).applyQuaternion(H.quaternion).add(H.position));
-    to.addScaledVector(along, -to.dot(along)).clampLength(0, 0.075);
-    H.position.addScaledVector(to, near);
-    N.position.addScaledVector(to, near * 0.4);
+    const neck = V(0, 0.085, 0.005).applyQuaternion(N.quaternion),
+      skull = V(0, 0.065, -0.02).applyQuaternion(H.quaternion),
+      bow = V(),
+      come = V();
+    if (near > 0.01) {
+      // from the eye to the line through the sight
+      const m = this.gun,
+        G = this.gunH,
+        along = V(0, 0, -1).applyQuaternion(G.quaternion),
+        across = v => v.addScaledVector(along, -v.dot(along)),
+        eye = V(0.034, -0.008, -0.1).applyQuaternion(H.quaternion).add(skull).add(neck).add(N.position),
+        to = across(V(m.sight.x, m.sight.y, 0).applyMatrix4(G.matrix).sub(eye)).clampLength(0, 0.12),
+        // the head stays on the neck: that bends to the side and forwards until the eye is there, as far as it goes
+        long = neck.length(),
+        end = across(neck.clone())
+          .add(to)
+          .clampLength(0, long * 0.98);
+      end.addScaledVector(along, Math.sqrt(long * long - end.lengthSq()));
+      bow.copy(neck).cross(end).normalize().multiplyScalar(Math.min(neck.angleTo(end), BOW * (1 - 0.6 * clamp(-s.pitch, 0, 1)))); // prettier-ignore
+      // the weapon comes to meet it for the rest
+      come.copy(neck).applyAxisAngle(way.copy(bow).normalize(), bow.length()).sub(neck).sub(to); // prettier-ignore
+      across(come).clampLength(0, 0.05);
+      G.position.add(this.meet);
+      G.updateMatrix();
+    }
+    // a lever or a bolt swings the sight about faster than a head goes after it
+    const k = 1 - Math.exp(-18 * dt),
+      angle = this.bow.lerp(bow.multiplyScalar(near), k).length();
+    this.meet.lerp(come.multiplyScalar(near), k);
+    if (angle > 1e-4) {
+      q1.setFromAxisAngle(way.copy(this.bow).divideScalar(angle), angle);
+      N.quaternion.premultiply(q1);
+      neck.applyQuaternion(q1);
+    }
+    H.position.copy(N.position).add(neck).add(skull);
   }
   /** the shoulder of a side: 1 right, -1 left */
   shoulder(w) {
@@ -699,20 +775,28 @@ export class Avatar {
       hand = this.hands.R,
       G = this.gunH;
     this.give = free * 25; // what the wrist does not have to do on its own
-    if (free < 0.01 || !hand.live || this.action.moved & 2) return;
+    const bent = this.bent;
+    if (free < 0.01 || !hand.live || this.action.moved & 2) return void bent.identity();
     const sh = this.shoulder(1),
       C = this.b.chest;
+    q3.copy(G.quaternion);
+    q4.identity();
+    G.updateMatrix();
+    const p = hand.p.clone().applyMatrix4(G.matrix);
     for (let i = 0; i < 2; i++) {
-      G.updateMatrix();
-      const p = hand.p.clone().applyMatrix4(G.matrix),
-        q = G.quaternion.clone().multiply(hand.q),
+      const q = q3.clone().multiply(hand.q),
         goal = wristAt(1, p, q, HAND),
         e = hand.e || elbowOf(1, sh, goal, q, V(0.62, -1, 0.12), UPPER, FORE, C.as, null, SLACK + this.give);
-      if (!settle(1, goal.clone().sub(jointOf(sh, goal, e, UPPER, FORE)).normalize(), hingeOf(e, sh, goal), q, undefined, q2)) return; // prettier-ignore
+      if (!settle(1, goal.clone().sub(jointOf(sh, goal, e, UPPER, FORE)).normalize(), hingeOf(e, sh, goal), q, undefined, q2)) break; // prettier-ignore
       q1.identity().slerp(q2, free);
-      G.position.sub(p).applyQuaternion(q1).add(p);
-      G.quaternion.premultiply(q1);
+      q3.premultiply(q1);
+      q4.premultiply(q1);
     }
+    // bit by bit: past the end of a joint the way out can be on the other side from one moment to the next
+    const far = bent.angleTo(q4);
+    if (far > 1e-4) bent.slerp(q4, Math.min(1 - Math.exp(-28 * dt), (14 * dt) / far));
+    G.position.sub(p).applyQuaternion(bent).add(p);
+    G.quaternion.premultiply(bent);
     G.updateMatrix();
   }
   poseArms(dt, s) {
@@ -754,6 +838,19 @@ export class Avatar {
       const p = hand.p.clone().applyMatrix4(G.matrix),
         q = G.quaternion.clone().multiply(hand.q),
         elbow = V(w * (right ? 0.62 : 0.5), -1, right ? 0.12 : 0.05);
+      // standing around, the supporting hand lies around the weapon in another way than behind the sight
+      const { lay, steep } = this.gun.hold,
+        hold = (1 - A.work) * (1 - Math.min(1, A.arm.k)) * (1 - S.sprint),
+        idle = S.calm * hold,
+        low = (1 - S.calm) * hold * clamp(-s.pitch / 1.2, 0, 1);
+      if (!right && idle + low > 0.004) {
+        const mid = V(0.03, 0, 0).applyQuaternion(q).add(p), // the middle of what it holds
+          about = q1
+            .setFromAxisAngle(V(0, 0, 1).applyQuaternion(G.quaternion), lay[0] * idle + steep[0] * low)
+            .multiply(q2.setFromAxisAngle(V(1, 0, 0).applyQuaternion(q), lay[1] * idle + steep[1] * low));
+        p.sub(mid).applyQuaternion(about).add(mid);
+        q.premultiply(about);
+      }
       // where the elbow hangs: below the hand, and out to the side when that is above the shoulder
       const hang = to => elbow.lerp(V(w * 0.55, -1, 0.12).lerp(V(w, -0.35, 0.35), smooth((to.y - sh.y) / 0.2)), A.arm.k),
         // away from the weapon: punching and throwing. Without `dir` the hand continues the forearm
@@ -842,7 +939,7 @@ export class Avatar {
         const it = A.arm.held && carry(A.arm.held);
         if (free > 0.5) P = POSES.fist;
         if (A.arm.k > 0.3) P = it?.pose || (A.arm.fist ? POSES.fist : POSES.open);
-        if (it?.above && P === it.pose) ((P = [...P]), P.splice(16, 5, ...thumbOn(it, A.arm.tap, A.arm.spot)));
+        if (it?.above && P === it.pose) P = tapping(it, A.arm.thumb, this.t);
       }
       this.bend(n, P, hand, k);
     }
@@ -885,7 +982,7 @@ export class Avatar {
     for (const d of D.L) {
       if (dt && D.t > D.hold + d.wait && !d.g) this.toss(d, D, dt);
       if (gone > 0 && gone < 0.9 && D.fx && d.n !== 'gun')
-        for (let i = times(26 * dt); i > 0; i--)
+        for (let i = times(7 * dt); i > 0; i--)
           D.fx.spawn({
             p: d.p.clone().add(V(rnd(-0.1, 0.1), rnd(-0.3, 0.1), rnd(-0.1, 0.1)).applyQuaternion(d.q)),
             v: V(rnd(-0.25, 0.25), rnd(0.3, 1.1), rnd(-0.25, 0.25)),
@@ -898,15 +995,15 @@ export class Avatar {
             drag: 0.6
           });
       if (D.crit && d.n === 'head' && !d.g && D.t < 0.9 && D.fx)
-        for (let i = times(120 * dt); i > 0; i--)
+        for (let i = times(45 * dt); i > 0; i--)
           D.fx.spawn({
             p: d.p.clone(),
             v: V(rnd(-0.6, 0.6), rnd(-0.4, 0.8), rnd(-0.6, 0.6)),
-            life: rnd(0.2, 0.55),
-            r: 6,
-            g: 3,
-            b: 0.8,
-            s0: 0.05,
+            life: rnd(0.2, 0.45),
+            r: 3.4,
+            g: 2.9,
+            b: 2.2,
+            s0: 0.03,
             s1: 0.005,
             gr: 3
           });

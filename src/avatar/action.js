@@ -1,7 +1,8 @@
 // Weapon animations seen from outside. They are the same clips as in the first person: the hands follow the weapon,
 // magazines leave it and come back, pumps and bolts move.
 import * as THREE from 'three';
-import { POCKET, PUT, THROW, clipOf, clipTime, gripAt, heldAt, inHand, reached, track, Z } from '../weapons/clips.js';
+import { drawClip } from '../weapons/moves.js';
+import { POCKET, PUT, THROW, clipOf, clipTime, gripAt, heldAt, inHand, reached, thumbAt, track, Z } from '../weapons/clips.js';
 import { carry } from '../weapons/carry.js';
 import { cues } from '../weapons/cues.js';
 import { trackFingers, trackHand } from '../weapons/hands.js';
@@ -14,9 +15,9 @@ const D = Math.PI / 180,
   off = V(),
   turn = new THREE.Quaternion(),
   o = [...Z];
+const CHANGE = new Set(['stow', 'draw']);
 /** clips that need the weapon in front of the chest instead of at the shoulder */
 const WORK = new Set(['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect']);
-/** the arm stretched out, thumb on top */
 const /** a small turn of the chest towards what the hand does */
   CALM = [
     [0, 0],
@@ -39,7 +40,27 @@ const /** a small turn of the chest towards what the hand does */
  */
 const PLAIN = { look: 0.24, turn: CALM },
   /** something else came up: what the hand still holds goes back to the belt */
-  STASH = { cam: [[0, ...POCKET]], back: 1 };
+  STASH = { cam: [[0, ...POCKET]], back: 1 },
+  stash = id => ({ ...PLAIN, c: STASH, held: [id, 0, 2], dur: PUT, t: 0, on: true, ev: [], ei: 0 });
+/** changing weapons: down with the old one in this share of the time, and the next one comes up from the same place */
+export const STOW = 0.24;
+const DOWN = { gun: [[0, ...Z], [1, ...drawClip.gun[0].slice(1), 's']] }, // prettier-ignore
+  /** no arm gets to a weapon down there: the free hand lets go, waits in front of the belly and takes hold of the next one on its way up */
+  LOOSE = {
+    loose: true,
+    until: 0.56,
+    path: [
+      [0, -0.12, 0.14, -0.38],
+      [0.3, -0.17, 0.05, -0.33],
+      [0.56, -0.1, 0.16, -0.4]
+    ],
+    turn: [
+      [0, 0],
+      [1, 0]
+    ],
+    ev: [],
+    ei: 0
+  };
 const ARM = {
   ammo: {
     bend: [
@@ -299,11 +320,11 @@ export class Action {
       fist: false,
       bend: 0,
       look: 0,
-      tap: 0,
-      spot: 0,
+      thumb: thumbAt(),
       one: 0
     };
     this.work = 0;
+    this.low = 0; // the weapon is down at the hip while another one takes its place
     // the clips say where things go, these give them their weight, see motion.js
     this.heft = new Follow(6, 4.5, 0.6);
     this.reach = new Follow(3, 5.5, 0.62);
@@ -325,8 +346,19 @@ export class Action {
   }
   /** the hands are done: whatever has not finished by now is broken off */
   release() {
-    if (this.free) this.putBy();
-    if (this.main && this.main.name !== 'draw' && this.main.t < this.main.dur * 0.8) this.main = null;
+    if (this.free && !this.free.loose) this.putBy();
+    if (this.main && !CHANGE.has(this.main.name) && this.main.t < this.main.dur * 0.8) this.main = null;
+  }
+  /** the weapon goes down to the hip; dur: how long the whole change takes */
+  stow(dur) {
+    const { held } = this.arm;
+    this.free = held ? stash(held) : { ...LOOSE, dur, t: 0 };
+    this.main = { c: DOWN, name: 'stow', t: 0, dur: dur * STOW, ev: [], ei: 0 };
+  }
+  /** is it down there? */
+  stowed(dt) {
+    const m = this.main;
+    return m?.name !== 'stow' || m.t + dt >= m.dur;
   }
   get busy() {
     return !!this.main;
@@ -335,14 +367,14 @@ export class Action {
   putBy() {
     const { arm, free: f } = this;
     if (!f || f.c === STASH || (!f.stay && f.t > f.dur * 0.75)) return;
-    this.free = arm.held ? { ...PLAIN, c: STASH, held: [arm.held, 0, 2], dur: PUT, t: 0, on: true, ev: [], ei: 0 } : null;
+    this.free = arm.held ? stash(arm.held) : null;
   }
   play(id, name) {
     this.heft.tune(2.7 + 0.42 * FEEL[id].push[0], 0.58);
     if (name === 'melee') name = ['melee', 'melee2', 'melee3'][(this.punches = (this.punches || 0) + 1) % 3];
     const free = clipOf(id, name),
       on = this.free?.c?.next === name; // the second half of what it is doing
-    if (!on && name !== 'fire') this.putBy();
+    if (!on && name !== 'fire' && !(name === 'draw' && this.free?.loose)) this.putBy();
     if (ARM[name] || free?.cam) {
       this.free = {
         dur: clipTime(id, name),
@@ -364,6 +396,7 @@ export class Action {
       r = { c, name, t: 0, dur, ...this.begin(id, c, dur) };
     if (name === 'fire') this.fire = r;
     else this.main = r;
+    if (name === 'draw' && id !== 'knife') this.free ||= { ...LOOSE, dur, t: 0 };
   }
   /** moves the parts of the weapon m (with its anchors in m.a) and works out where the hands belong */
   step(dt, m, pitch = 0) {
@@ -423,6 +456,7 @@ export class Action {
     this.last = this.main;
     this.heft.step(g, dt).forEach((v, i) => (g[i] = v));
     ease(this, 'work', this.main && WORK.has(this.main.name) ? 1 : 0, 11, dt);
+    ease(this, 'low', CHANGE.has(this.main?.name) && (this.main.name === 'stow' || this.main.t < this.main.dur * 0.5) ? 1 : 0, 14, dt);
     this.stepArm(dt, pitch);
   }
   /** pitch: how far the soldier looks up, beyond what the back does of it */
@@ -440,10 +474,15 @@ export class Action {
       return swing(0, 0, 0);
     }
     const t = f.stay ? Math.min(1, (f.t += dt) / f.dur) : (f.t += dt) / f.dur,
-      on = f.stay || t < (f.path ? 0.8 : (f.c?.back ?? 0.8));
+      on = f.stay || t < (f.until ?? (f.path ? 0.8 : (f.c?.back ?? 0.8)));
     this.hear(f);
     a.cut ||= on !== a.on;
-    if (t >= 1 && !f.stay) this.free = null;
+    if (t >= 1 && !f.stay) {
+      // what it held is back at the belt, and the next weapon is still on its way up
+      const m = f.c === STASH && CHANGE.has(this.main?.name) && this.main.id !== 'knife' && this.main,
+        dur = m && (m.name === 'stow' ? m.dur / STOW : m.dur);
+      this.free = m && m.t < dur * LOOSE.until ? { ...LOOSE, dur, t: m.t } : null;
+    }
     a.own = !f.path;
     const from = f.on ? t : reached(t, f.dur);
     if (f.path) {
@@ -462,7 +501,7 @@ export class Action {
     if (a.cut) this.reach.set(to); // the way there is up to the blend of the avatar
     a.on = on;
     a.p.fromArray(this.reach.step(to, dt));
-    [a.tap, a.spot] = f.c?.tap ? track(f.c.tap, t, o) : [0, 0];
+    a.thumb = thumbAt(f.c, t, f.dur);
     swing(track(wide(f.turn), t, o)[0], f.bend ? track(wide(f.bend), t, o)[0] : 0, f.look && t < 0.75 ? f.look : 0);
     a.held = on && (f.on || t * f.dur > 0.16) ? inHand(heldAt(f.held, t), this.kit) : '';
     a.way = f.way;

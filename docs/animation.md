@@ -6,16 +6,19 @@ For whoever adds or changes a movement. How the parts of the system are built is
 
 Every clip was well drawn, but the pictures were shown exactly as drawn, and that is stiff:
 
-| What one saw                                                       | Why                                                                                     | What does it now                                             |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Everything stops at the same moment, like a machine                | weapon, hand and thing went exactly to their keys, and the keys share their times       | `Follow`: everything has weight, runs over a little, settles |
-| A clip that breaks into another one jerks                          | a mix of the old and the new picture over a tenth of a second forgets how fast it moved | `Blend`: starts from where it is **and how fast it moves**   |
-| Hands jump by half a metre when a weapon is changed in the middle  | the hand changed what it goes by, and nothing took care of the difference               | the same `Blend` for every hand, whatever it goes by         |
-| A phone appears on the weapon and vanishes there                   | the thing was there from the first to the last moment of the clip                       | it is fetched from below the picture and put away there      |
-| What is broken off is gone at once                                 | nobody put it away                                                                      | `putBy()`: down with it first, then the hand is free         |
-| Phone and grenade are glued to the picture while one looks around  | only the weapon swayed                                                                  | the free hand hangs on the same body as the weapon           |
-| Statues: soldiers and hands that hold something do not move at all | no breath, no weight on one leg                                                         | `sway()`, breath, weight that goes from one leg to the other |
-| Soldiers start, stop and turn as if on rails                       | the lean followed the speed directly                                                    | the trunk tips over and comes back, the weapon comes later   |
+| What one saw                                                       | Why                                                                                      | What does it now                                                             |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Everything stops at the same moment, like a machine                | weapon, hand and thing went exactly to their keys, and the keys share their times        | `Follow`: everything has weight, runs over a little, settles                 |
+| A clip that breaks into another one jerks                          | a mix of the old and the new picture over a tenth of a second forgets how fast it moved  | `Blend`: starts from where it is **and how fast it moves**                   |
+| Hands jump by half a metre when a weapon is changed in the middle  | the hand changed what it goes by, and nothing took care of the difference                | the same `Blend` for every hand, whatever it goes by                         |
+| A phone appears on the weapon and vanishes there                   | the thing was there from the first to the last moment of the clip                        | it is fetched from below the picture and put away there                      |
+| What is broken off is gone at once                                 | nobody put it away                                                                       | `putBy()`: down with it first, then the hand is free                         |
+| Phone and grenade are glued to the picture while one looks around  | only the weapon swayed                                                                   | the free hand hangs on the same body as the weapon                           |
+| Statues: soldiers and hands that hold something do not move at all | no breath, no weight on one leg                                                          | `sway()`, breath, weight that goes from one leg to the other                 |
+| Soldiers start, stop and turn as if on rails                       | the lean followed the speed directly                                                     | the trunk tips over and comes back, the weapon comes later                   |
+| Arms twisted across the belly while a weapon hangs in front of it  | the supporting hand kept the turn it has behind the sight, and the elbow had to serve it | the hand moves around the barrel (`lay`, `steep`), elbows stay on their side |
+| The head slides off the neck behind the sight                      | it was moved to the sight by up to 7 cm                                                  | the neck bends down to it, the weapon comes to meet the eye                  |
+| A thumb that twists from button to button, fingers like plaster    | every button had its own turn of the thumb, only the thumb moved                         | one turn for all buttons, a bow in between, all fingers work                 |
 
 ## The layers
 
@@ -69,4 +72,5 @@ Weight, transitions, breath, putting away and the soldier come by themselves.
 - [x] A test for everything that jumps, freezes or pops up (`test/motion.mjs`)
 - [x] Ground slam with the stick grenade: up over the head, down with the whole body
 - [x] Reloads: the weapon gives way under the hand that works on it, whatever the clip says (`weigh()`)
+- [x] No twisted arms in any pose that is held, a head that stays on its neck, fingers that work a phone (`EASY` in `test/_avatar-page.js`)
 - [x] Soldiers push off with the feet behind the body, brake with the feet in front of it and give at the knees (`tip` in `src/avatar.js`)
