@@ -9,6 +9,7 @@
  * run     place and angles [x, y, z, pitch, yaw, roll] while sprinting, `rest` the same while standing around in the menu,
  * work    the same while reloading
  *         (for one hand only the angles count: it swings with the arms)
+ * one     the same while the other hand is busy with something else
  * low     the same while nobody is being attacked, for what is not aimed
  * free    one hand is enough: where the other fist waits while something is going on
  */
@@ -22,7 +23,8 @@ const LONG = {
   L: [0, 0.008, 0],
   run: [0.12, 0.17, -0.3, 0.42, 0.98, -0.12],
   rest: [0.13, 0.16, -0.29, -0.62, 0.72, -0.1],
-  work: [0.08, 0.24, -0.3, 0.2, 0.26, 0.12]
+  work: [0.08, 0.24, -0.3, 0.2, 0.26, 0.12],
+  one: [0.19, 0.15, -0.22, -0.32, 0.02, -0.16]
 };
 const HOLDS = {
   m4: { butt: 0.262 },
@@ -49,7 +51,8 @@ const HOLDS = {
     drop: 0.07,
     run: [0, 0, 0, 0, 0.3, 0.1],
     rest: [0.04, 0.02, -0.29, -0.75, 0.18, 0],
-    work: [0.05, 0.27, -0.36, 0.1, 0.1, 0]
+    work: [0.05, 0.27, -0.36, 0.1, 0.1, 0],
+    one: [0.18, 0.12, -0.3, -0.25, 0.05, 0]
   },
   knife: {
     butt: 0.36,
@@ -64,7 +67,8 @@ const HOLDS = {
     low: [0.21, 0.12, -0.27, -0.95, 0.4, 0.15],
     run: [0, 0, 0, -0.9, 0.3, 0.1],
     rest: [0.27, -0.06, -0.16, -0.75, 0.1, 0.1],
-    work: [0.08, 0.32, -0.36, 0, 0.1, 0]
+    work: [0.08, 0.32, -0.36, 0, 0.1, 0],
+    one: null
   },
   rpg: {
     butt: 0.23,
@@ -77,7 +81,8 @@ const HOLDS = {
     drop: 0,
     run: [0.19, 0.41, -0.22, 0.06, 0.06, 0],
     rest: [0.19, 0.41, -0.22, 0.06, 0.04, 0],
-    work: [0.15, 0.27, -0.13, 0.22, 0.16, 0]
+    work: [0.15, 0.27, -0.13, 0.22, 0.16, 0],
+    one: null
   }
 };
 /** height of the eye above the base of the chest when it is down behind the sight */

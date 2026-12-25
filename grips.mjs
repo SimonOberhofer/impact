@@ -1,5 +1,6 @@
-// node grips.mjs [weapon ...]   works out how the hands hold every weapon and everything else, and writes src/weapons/grips.js
-// The fingers close until they touch the model. Run it again after changing a weapon, one of its hand anchors or the shape of the hand.
+// node grips.mjs [weapon ... | props | name of a prop ...]   works out how the hands hold every weapon and everything else, and writes src/weapons/grips.js
+// The fingers close until they touch the model. Run it again after changing a weapon, one of its hand anchors, a line in
+// src/weapons/carry.js, the model it is about or the shape of the hand.
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import fs from 'fs';
@@ -7,7 +8,8 @@ import os from 'os';
 import { Worker, isMainThread, parentPort, workerData } from 'worker_threads';
 import { weaponModel } from './src/weapons/models.js';
 import { prop } from './src/weapons/props.js';
-import { anchor, HOLD, POSES } from './src/weapons/hands.js';
+import { anchor } from './src/weapons/hands.js';
+import { CARRY, reach } from './src/weapons/carry.js';
 import { GRIPS } from './src/weapons/grips.js';
 import { PALM, POSE, joints, palm } from './src/weapons/handshape.js';
 import { WEAPON_IDS } from './src/weapons/data.js';
@@ -268,6 +270,51 @@ function grasp(dist, how = {}) {
   best.at.forEach((q, k) => (best.P[21 + k] = q * 1000));
   return [best.P.map(q => +q.toFixed(1)), best.note.join(' ')];
 }
+/** the thumb with its pad on a button, or `high` above it: { a: its five angles, far: by how much it misses }. near: angles to stay close to */
+function press(P, dist, spot, side, high, near) {
+  const Q = [...P],
+    to = spot.clone().addScaledVector(side, 0.0112 + high),
+    // the pad of the thumb comes down flat, not with its nail
+    look = (a, fine) => {
+      Q.splice(16, 5, ...a);
+      const J = joints(Q, 4),
+        tip = [0, 1, 2].map(k => J[2][k] * 0.25 + J[3][k] * 0.75),
+        far = Math.hypot(tip[0] - to.x, tip[1] - to.y, tip[2] - to.z),
+        along = V(...J[3]).sub(V(...J[2])).normalize(), // prettier-ignore
+        deep = Math.max(0, -Math.min(gap(dist, J[1], J[2]), gap(dist, J[2], J[3])) - 0.001),
+        // for a thumb a round way is easier than a long one with a kink
+        odd = Math.max(0, a[3] - 40) + Math.max(0, a[4] - 45) + Math.max(0, -a[3]) * 2;
+      return {
+        a: [...a],
+        far,
+        score:
+          far * (fine ? 2 : 1) +
+          deep * 3 +
+          Math.max(0, along.dot(side)) * 0.01 +
+          odd * 6e-5 +
+          (near ? near.reduce((s, v, i) => s + Math.abs(v - a[i]), 0) * 2e-5 : 0)
+      };
+    };
+  let best = null;
+  for (let a = 0; a <= 84; a += 12)
+    for (let b = -35; b <= 60; b += 12)
+      for (const c of [-75, -50, -25, 0])
+        for (let m = -10; m <= 55; m += 13)
+          for (let i = 0; i <= 60; i += 15) {
+            const q = look([a, b, c, m, i]);
+            if (!best || q.score < best.score) best = q;
+          }
+  for (let step = 6; step > 0.4; step /= 1.6)
+    for (let again = 0; again < 4; again++)
+      for (let j = 0; j < 5; j++)
+        for (const s of [-1, 1]) {
+          const a = [...best.a];
+          a[j] = Math.max([-5, -40, -80, -12, 0][j], Math.min([88, 65, 10, 60, 70][j], a[j] + s * step));
+          const q = look(a, true);
+          if (q.score < look(best.a, true).score) best = q;
+        }
+  return { ...best, a: best.a.map(v => +v.toFixed(1)) };
+}
 /** something small between the tips of the thumb and the index finger, w thick; the hand moves so that they meet at the anchor */
 function pinch(w) {
   const P = [40, 46, 26, 2, 50, 56, 32, 0, 62, 66, 38, -1, 70, 74, 44, -3, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -307,18 +354,33 @@ const mm = (...a) => a.map(q => q / 1000),
 function work(id) {
   const G = {},
     said = [];
-  if (id === 'props') {
-    for (const [n, h] of Object.entries(HOLD)) {
-      const o = prop(n);
-      o.position.set(...h.at);
-      o.rotation.set(...h.turn.map(a => (a * Math.PI) / 180));
-      o.scale.setScalar(h.k);
-      const [P, note] = grasp(
-        surface(o, { p: V(), q: new THREE.Quaternion() }, false, () => true),
-        { still: true } // where it lies in the palm is written down, only the fingers are worked out
-      );
-      G[n] = P;
-      said.push(`${n.padEnd(12)} ${note}`);
+  if (CARRY[id]) {
+    const c = CARRY[id],
+      o = new THREE.Group(),
+      m = prop(id),
+      at = reach(id);
+    // as it stands in a clip, in its size
+    m.quaternion.copy(at.turn);
+    m.scale.setScalar(c.k);
+    o.add(m);
+    const dist = surface(o, at, true, () => true),
+      [pose, note] = grasp(dist, { y: mm(-8, -4, 0, 4, 8), z: mm(-12, -8, -4, 0, 4, 8, 12), ...c.how });
+    G.pose = pose;
+    said.push(`${id.padEnd(8)} ${note} | moved ${pose.slice(21).join()}`);
+    if (c.press) {
+      const [x, y, z, ...n] = c.press,
+        back = at.q.clone().invert(),
+        off = V(-pose[21], pose[22], pose[23]).divideScalar(1000),
+        spot = V(x, y, z).multiplyScalar(c.k).applyQuaternion(at.turn).sub(at.p).applyQuaternion(back).sub(off), // prettier-ignore
+        side = V(...n).applyQuaternion(at.turn).applyQuaternion(back); // prettier-ignore
+      spot.x *= -1;
+      side.x *= -1;
+      const free = (x, y, z) => dist(x + pose[21] / 1000, y + pose[22] / 1000, z + pose[23] / 1000),
+        down = press(pose, free, spot, side, 0),
+        above = press(pose, free, spot, side, 0.011, down.a);
+      G.down = down.a;
+      G.above = above.a;
+      said.push(`${id.padEnd(8)} thumb misses its button by ${(down.far * 1000).toFixed(1)} mm`);
     }
     return [G, said];
   }
@@ -355,17 +417,19 @@ function work(id) {
 }
 if (!isMainThread) for (const id of workerData) parentPort.postMessage([id, ...work(id)]);
 else {
-  const out = { ...GRIPS },
+  const out = { ...GRIPS, props: Object.fromEntries(Object.entries(GRIPS.props).filter(([n]) => CARRY[n])) },
     all = [...WEAPON_IDS, 'props'],
-    todo = process.argv.length > 2 ? process.argv.slice(2) : all,
+    todo = (process.argv.length > 2 ? process.argv.slice(2) : all).flatMap(id => (id === 'props' ? Object.keys(CARRY) : [id])),
     n = Math.min(todo.length, os.cpus().length);
   for (let i = 0; i < n; i++)
     new Worker(new URL(import.meta.url), { workerData: todo.filter((_, k) => k % n === i) }).on('message', ([id, G, said]) => {
-      out[id] = G;
+      if (CARRY[id]) out.props[id] = G;
+      else out[id] = G;
       console.log(said.join('\n'));
     });
   process.on('exit', () => {
-    const lines = all.filter(id => out[id]).map(id => `  ${id}: {\n${Object.entries(out[id]).map(([n, P]) => `    ${n}: [${P.join(', ')}]`).join(',\n')}\n  }`); // prettier-ignore
+    const list = P => (Array.isArray(P) ? `[${P.join(', ')}]` : `{ ${Object.entries(P).map(([n, Q]) => `${n}: ${list(Q)}`).join(', ')} }`), // prettier-ignore
+      lines = all.filter(id => out[id]).map(id => `  ${id}: {\n${Object.entries(out[id]).map(([n, P]) => `    ${n}: ${list(P)}`).join(',\n')}\n  }`); // prettier-ignore
     fs.writeFileSync(
       'src/weapons/grips.js',
       `// Written by grips.mjs, do not edit: how the fingers lie on every weapon. The numbers are explained at POSE in handshape.js.

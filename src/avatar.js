@@ -1,9 +1,9 @@
 // Third-person character: clothes and armour on a small skeleton. The weapon is placed first, hands and arms follow it.
 import * as THREE from 'three';
 import { bare, weaponModel } from './weapons/models.js';
-import { HOLD, POSES, WRIST, anchors } from './weapons/hands.js';
+import { POSES, anchors, wristAt } from './weapons/hands.js';
+import { carry, putIn } from './weapons/carry.js';
 import { BONES as SKELETON, bend, few, mirror } from './weapons/handshape.js';
-import { GRIPS } from './weapons/grips.js';
 import { BLADE_CLIPS, HEAVY, WEAPONS } from './weapons/data.js';
 import { prop } from './weapons/props.js';
 import { actOf } from './game/acts.js';
@@ -11,12 +11,14 @@ import { HAND, geos, rimMat } from './avatar/body.js';
 import { BONES, FINGERS, FORE, INVERSE, SHIN, THIGH, UPPER, ik } from './avatar/skeleton.js';
 import { holdOf } from './avatar/holds.js';
 import { Action } from './avatar/action.js';
+import { JOINTS, SLACK, elbowOf, hingeOf, jointOf, outside, relax, settle, shortest, swing, within } from './rig.js';
 import { V, angDiff, clamp, damp, ease, lerp, rnd, times, smooth, Spring } from './util.js';
 
 const /** ankle above the ground with the sole flat */
   ANKLE = 0.076,
   X = V(1, 0, 0),
   Y = V(0, 1, 0),
+  DOWN = V(0, -1, 0),
   q1 = new THREE.Quaternion(),
   q2 = new THREE.Quaternion(),
   mm = new THREE.Matrix4(),
@@ -374,7 +376,7 @@ export class Avatar {
     this.t += dt;
     this.hot = Math.max(0, this.hot - dt);
     if (this.act !== (s.act || 0)) this.follow(s.act || 0);
-    this.action.step(dt, this.gun);
+    this.action.step(dt, this.gun, s.pitch * 0.65);
     for (const q of this.springs) q.step(Math.min(dt, 0.05));
     const S = this.st,
       D = (k, v, r) => ease(S, k, +v, r, dt),
@@ -458,6 +460,9 @@ export class Avatar {
     const side = roll + clamp(this.fz1.x, -0.4, 0.4),
       blade = hold.blade * (1 - 0.45 * S.sprint) * (1 - 0.4 * S.calm);
     turned(this.tilt, -blade + swing * 1.5 + this.action.arm.turn + clamp(this.twist.x, -0.5, 0.5), side, C.quaternion);
+    C.as = { p: C.position, q: C.quaternion };
+    // the hips come along when the chest turns further than a spine does
+    within(P.quaternion, C.quaternion, JOINTS.spine);
     this.trunk = turned(this.tilt, 0, side, this.trunk); // the same without the twist: what the weapon rests on
   }
   poseLegs(dt, s) {
@@ -575,13 +580,13 @@ export class Avatar {
       .applyQuaternion(q)
       .negate()
       .add(rest);
-    const carry = ([x, y, z, rx, ry, rz], k, look) => {
+    const lead = ([x, y, z, rx, ry, rz], k, look) => {
       if (k < 0.004) return;
       p.lerp(V(x, y, z).applyQuaternion(this.trunk).add(base), k);
       q.slerp(turned(rx + s.pitch * look, ry, rz, q1), k);
     };
-    if (h.low) carry(h.low, 1 - S.aim, 0.5);
-    carry(h.rest, S.calm * (1 - work), 0);
+    if (h.low) lead(h.low, 1 - S.aim, 0.5);
+    lead(h.rest, S.calm * (1 - work), 0);
     if (S.sprint > 0.004) {
       const [x, y, z, rx, ry, rz] = h.run,
         a = this.stroke,
@@ -592,9 +597,11 @@ export class Avatar {
           k = S.sprint;
         p.lerp(at.applyQuaternion(this.b.chest.quaternion).add(base), k);
         q.slerp(turned(rx + up, ry, rz, q1), k);
-      } else carry([x - a * 0.03, y + b * 0.018, z, rx + b * 0.04, ry + a * 0.1, rz + a * 0.05], S.sprint, 0.25);
+      } else lead([x - a * 0.03, y + b * 0.018, z, rx + b * 0.04, ry + a * 0.1, rz + a * 0.05], S.sprint, 0.25);
     }
-    carry(h.work, work * 0.85, 0.5);
+    lead(h.work, work * 0.85, 0.5);
+    // the other hand is busy: this one keeps the weapon at the side
+    if (h.one) lead(h.one, A.arm.one * (1 - S.sprint) * (1 - S.calm), 0.2);
     // walking makes it sway a little, less behind the sight
     const loose = S.go * (1 - 0.7 * S.aim) * (1 - S.sprint);
     p.add(V(Math.sin(ph) * 0.008 * loose, Math.cos(ph * 2 + 0.6) * 0.007 * loose, 0));
@@ -632,6 +639,7 @@ export class Avatar {
       clamp(this.hz.x, -0.7, 0.7) - 0.17 * near + this.roll * loose,
       H.quaternion
     );
+    within(H.quaternion, C.quaternion, JOINTS.neck);
     // the neck bends half as far, and the head turns on top of it
     N.quaternion.copy(this.trunk).slerp(H.quaternion, 0.5);
     N.position.set(0, 0.41, 0).applyQuaternion(this.trunk).add(C.position);
@@ -649,6 +657,38 @@ export class Avatar {
     to.addScaledVector(along, -to.dot(along)).clampLength(0, 0.075);
     H.position.addScaledVector(to, near);
     N.position.addScaledVector(to, near * 0.4);
+  }
+  /** the shoulder of a side: 1 right, -1 left */
+  shoulder(w) {
+    const C = this.b.chest;
+    return V(w * SHOULDER.x, SHOULDER.y + (w > 0 ? 0.015 : 0.01) * this.st.aim, 0)
+      .applyQuaternion(C.quaternion)
+      .add(C.position);
+  }
+  /**
+   * The hand at the grip leads the weapon: where its wrist cannot go, the weapon does not go either. Only behind the sight the
+   * weapon points where the soldier looks, whatever that means for the wrist
+   */
+  yieldTo(dt, s) {
+    const free = this.gid === 'knife' ? 1 : 1 - this.st.aim * (1 - this.action.work),
+      hand = this.hands.R,
+      G = this.gunH;
+    this.give = free * 25; // what the wrist does not have to do on its own
+    if (free < 0.01 || !hand.live || this.action.moved & 2) return;
+    const sh = this.shoulder(1),
+      C = this.b.chest;
+    for (let i = 0; i < 2; i++) {
+      G.updateMatrix();
+      const p = hand.p.clone().applyMatrix4(G.matrix),
+        q = G.quaternion.clone().multiply(hand.q),
+        goal = wristAt(1, p, q, HAND),
+        e = hand.e || elbowOf(1, sh, goal, q, V(0.62, -1, 0.12), UPPER, FORE, C.as, null, SLACK + this.give);
+      if (!settle(1, goal.clone().sub(jointOf(sh, goal, e, UPPER, FORE)).normalize(), hingeOf(e, sh, goal), q, undefined, q2)) return; // prettier-ignore
+      q1.identity().slerp(q2, free);
+      G.position.sub(p).applyQuaternion(q1).add(p);
+      G.quaternion.premultiply(q1);
+    }
+    G.updateMatrix();
   }
   poseArms(dt, s) {
     const S = this.st,
@@ -673,6 +713,7 @@ export class Avatar {
       fistAt.lerp(at, 1 - run);
     }
     fistAt.add(C.position);
+    this.yieldTo(dt, s);
     for (const [n, w] of [
       ['L', -1],
       ['R', 1]
@@ -681,62 +722,85 @@ export class Avatar {
         hand = this.hands[n],
         at = right ? A.rh : A.lh,
         k = hand.live ? 1 - Math.exp(-(A.moved & (right ? 2 : 1) ? 45 : 22) * dt) : 1,
-        sh = V(w * SHOULDER.x, SHOULDER.y + (right ? 0.015 : 0.01) * S.aim, 0)
-          .applyQuaternion(C.quaternion)
-          .add(C.position);
+        sh = this.shoulder(w);
       hand.live = true;
       hand.p.lerp(at.p, k);
       hand.q.slerp(at.q, k);
       const p = hand.p.clone().applyMatrix4(G.matrix),
         q = G.quaternion.clone().multiply(hand.q),
         elbow = V(w * (right ? 0.62 : 0.5), -1, right ? 0.12 : 0.05);
-      // away from the weapon: punching and throwing
-      const go = (k, to, post, dir = to.clone().sub(sh)) => {
-        if (k < 0.01) return;
-        p.lerp(to, k);
-        q.slerp(fist(dir.normalize(), post, q2), k);
-      };
+      // where the elbow hangs: below the hand, and out to the side when that is above the shoulder
+      const hang = to => elbow.lerp(V(w * 0.55, -1, 0.12).lerp(V(w, -0.35, 0.35), smooth((to.y - sh.y) / 0.2)), A.arm.k),
+        // away from the weapon: punching and throwing. Without `dir` the hand continues the forearm
+        go = (k, to, post, dir) => {
+          if (k < 0.01) return;
+          p.lerp(to, k);
+          dir ||= to.clone().sub(jointOf(sh, to, elbow, UPPER, FORE + 0.08)); // prettier-ignore
+          q.slerp(fist(dir.normalize(), post, q2), k);
+        };
       if (!right) {
         go(free, fistAt, V(0.35, 1, 0), fistTo);
-        const [ahead, post] = (A.arm.way || []).map(v => V(...v).applyQuaternion(this.trunk));
-        go(A.arm.k, A.arm.p.clone().applyQuaternion(this.trunk).add(C.position), post || (A.arm.held ? Y : V(0.3, 1, 0)), ahead);
+        const to = A.arm.p.clone().applyQuaternion(this.trunk).add(C.position),
+          [ahead, post] = (A.arm.way || []).map(v => v && V(...v).applyQuaternion(this.trunk));
+        if (A.arm.k >= 0.01) hang(to);
+        if (!A.arm.own) go(A.arm.k, to, post || (A.arm.held ? Y : V(0.3, 1, 0)), ahead || undefined);
+        else if (A.arm.k >= 0.01) {
+          p.lerp(to, A.arm.k);
+          q.slerp(q2.copy(this.trunk).multiply(A.arm.q), A.arm.k);
+        }
       }
+      // on the way to the belt or anywhere else it goes around the body, not through it
+      if (!right && (A.moved & 1 || A.arm.k > 0.01)) outside(p, C.as);
       // the shoulder follows when the arm is too short
-      const wrist = V(WRIST.x * w, WRIST.y, WRIST.z)
-          .multiplyScalar(HAND)
-          .applyQuaternion(q),
-        goal = p.clone().add(wrist),
+      const goal = wristAt(w, p, q, HAND),
         way = goal.clone().sub(sh),
         L = way.length(),
         over = Math.max(0, L - (UPPER + FORE) * 0.95),
         out = Math.min(over, SHRUG + 0.06 * Math.max(0, s.pitch) * (1 - A.work)),
         bring = (over - out) * A.work;
       way.divideScalar(L);
-      sh.addScaledVector(way, out);
+      sh.addScaledVector(way, out - Math.max(0, shortest(UPPER, FORE) - L)); // and gives way to a hand that comes too close
       if (!right && bring > 0) {
         // no arm is long enough for this: the weapon comes to the hand, the left one goes first
         G.position.addScaledVector(way, -bring);
         G.updateMatrix();
         p.addScaledVector(way, -bring);
         goal.addScaledVector(way, -bring);
+      } else if (!right && A.arm.k > 0.01) {
+        // a hand without a weapon stays where the arm still gets to
+        const far = Math.max(0, over - out - (UPPER + FORE) * 0.045);
+        p.addScaledVector(way, -far);
+        goal.addScaledVector(way, -far);
       }
       elbow.lerp(V(w * 0.3, -0.5, 1), run); // behind the body while the arms swing
-      if (!right) elbow.lerp(V(-1, -0.35, 0.35), A.arm.k);
       // the elbow swings round, it does not jump from one side of the arm to the other
-      way.copy(goal).sub(sh).normalize();
-      elbow.addScaledVector(way, -elbow.dot(way)).normalize();
-      if (hand.e) elbow.copy(hand.e.lerp(elbow, 1 - Math.exp(-18 * dt)));
-      else hand.e = elbow.clone();
-      const end = ik(sh, goal, elbow, UPPER, FORE, this.b['ua' + n], this.b['fa' + n], 1),
+      const off = right ? 0 : Math.max(A.arm.k, free),
+        slack = A.moved & (right ? 2 : 1) ? 60 : SLACK + (right ? 30 * S.aim * Math.abs(s.pitch) : 15 * A.work),
+        to = elbowOf(w, sh, goal, q, elbow, UPPER, FORE, C.as, hand.e, off < 0.5 ? slack + (right ? this.give : 0) : 0),
+        e = (hand.e = hand.e ? swing(hand.e, to, sh, goal, 1 - Math.exp(-18 * dt), 16 * dt) : to);
+      // before a joint goes too far the hand gives way: a free one with what is in it, the others around their grip. Turned like
+      // that its wrist is somewhere else, so it takes a second look
+      for (let i = 0; i < 2; i++) {
+        const fore = goal.clone().sub(jointOf(sh, goal, e, UPPER, FORE)).normalize(), // prettier-ignore
+          hinge = hingeOf(e, sh, goal);
+        q2.copy(q);
+        if (off > 0.01 && relax(w, fore, hinge, q2)) q.slerp(q2, off);
+        if (off > 0.99) break;
+        settle(w, fore, hinge, q2.copy(q), slack > 50 ? 180 : i ? 0 : slack);
+        q.slerp(q2, 1 - off);
+        goal.copy(wristAt(w, p, q, HAND));
+      }
+      const end = ik(sh, goal, e, UPPER, FORE, this.b['ua' + n], this.b['fa' + n], 1),
         o = this.b['hd' + n];
       o.quaternion.copy(q);
-      o.position.copy(end).sub(wrist);
+      o.position.copy(end).sub(wristAt(w, V(), q, HAND));
       this['gap' + n] = end.distanceTo(goal);
       let P = at.fingers;
       if (!right) {
-        const busy = A.arm.held ? GRIPS.props[A.arm.held] : POSES.fist;
+        const it = A.arm.held && carry(A.arm.held);
         if (free > 0.5) P = POSES.fist;
-        if (A.arm.k > 0.3) P = busy;
+        if (A.arm.k > 0.3) P = it?.pose || (A.arm.fist ? POSES.fist : POSES.open);
+        if (it?.above && P === it.pose) ((P = [...P]), it.above.forEach((v, i) => (P[16 + i] = lerp(v, it.down[i], A.arm.tap))));
       }
       this.bend(n, P, hand, k);
     }
@@ -762,13 +826,9 @@ export class Avatar {
   /** what the free hand holds, by its name in props.js: a grenade before it flies, or a streak. '' for nothing */
   hold(id) {
     if (id && !this.held[id]) {
-      const m = (this.held[id] = prop(id));
-      const { at, turn, k } = HOLD[id]; // written down for a right hand
-      m.position.set(-at[0], at[1], at[2]).multiplyScalar(HAND);
-      m.rotation.set((turn[0] * Math.PI) / 180, (-turn[1] * Math.PI) / 180, (-turn[2] * Math.PI) / 180);
-      m.scale.setScalar(k * HAND);
-      this.b.hdL.add(m);
+      this.b.hdL.add((this.held[id] = prop(id)));
     }
+    if (id) putIn(this.held[id], carry(id), this.b.hdL.quaternion, DOWN, HAND);
     for (const q in this.held) this.held[q].visible = q === id;
   }
   /** the pieces of a fallen soldier: they bounce, come to lie flat and burn away */

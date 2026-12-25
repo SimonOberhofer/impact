@@ -44,7 +44,22 @@ window.film = (rows, w, h) => {
     });
   });
 };
-/** numbers instead of pictures: broken clips, hands that do not find back to the weapon, magazines changed out of sight */
+/**
+ * What the free arm does while a clip runs: how far the hand is turned from what the clip asks for, in degrees. Only while one can
+ * look at it: a swinging arm takes the hand along, and that is how it should be
+ */
+const asked = vm.freeArm,
+  arm = { off: 0, t: 0, at: V() };
+vm.freeArm = function (h, elbow, k, dt) {
+  const q = h.quaternion.clone(),
+    fast = arm.at.distanceTo(h.position) / dt > 0.8;
+  arm.at.copy(h.position);
+  const at = asked.call(this, h, elbow, k, dt),
+    off = (q.angleTo(h.quaternion) * 180) / Math.PI;
+  if (k > 0.99 && !fast && off > arm.off) Object.assign(arm, { off, t: this.main?.t ?? 0 });
+  return at;
+};
+/** numbers instead of pictures: broken clips, hands that do not find back to the weapon, arms that cannot do it, magazines changed out of sight */
 window.check = plays => {
   const bad = [];
   for (const [gun, name] of plays) {
@@ -55,6 +70,7 @@ window.check = plays => {
     const L = vm.hl.position.clone(),
       R = vm.hr.position.clone();
     vm.play(name);
+    arm.off = 0;
     const T = vm.main.dur,
       c = vm.main.c,
       into = c.ev?.find(e => e[1] === 'ammo')?.[0];
@@ -77,6 +93,8 @@ window.check = plays => {
         seen ||= Math.abs(p.x) < 1 && Math.abs(p.y) < 1;
       }
     }
+    if (window.log) log.push([gun, name, arm.off.toFixed(0), arm.t.toFixed(2)]);
+    if (arm.off > 30) bad.push(`${gun} ${name}: no arm holds it like that, ${arm.off.toFixed(0)} degrees too far at ${arm.t.toFixed(2)} s`);
     if (!seen) bad.push(`${gun} ${name}: the magazine goes in outside the picture`);
     if (vm.busy) bad.push(`${gun} ${name}: does not end`);
     if (vm.hl.position.distanceTo(L) > 0.012 || !vm.hl.visible) bad.push(`${gun} ${name}: left hand does not come back`);

@@ -52,6 +52,14 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 - **Sehen:** Ob jemand einen anderen sieht, sagt nur noch `inSight(a, b)` (`src/game/areas.js`), Rauch zählt dort mit. Nicht `col.los` nehmen, außer es geht wirklich nur um Wände.
 - **Awards:** ein neuer Titel ist eine Zeile in `AWARDS` (`src/game/awards.js`), gezählt wird in `COUNT` darunter.
 
+**Etwas Neues in die Hand geben**
+
+- **Einmal beschreiben:** Eine Zeile in `CARRY` (`src/weapons/carry.js`): wo die Faust zugreift, wohin der Daumen zeigt, auf welcher Seite die Handfläche liegt, bei Bedarf der Knopf für den Daumen. Dann `node grips.mjs <Name>`, das legt Handfläche und Finger an das Modell. `node test/carry.mjs` prüft es, `node test/carry.mjs bild.jpg <Name>` zeigt es von allen Seiten. Nach einer Änderung am Modell genügt der Lauf von `grips.mjs`.
+- **Clips sagen nur, was das Ding tut:** `cam` in `COMMON` bewegt den Gegenstand, nicht die Hand. Lauter Nullen heißt aufrecht und den Augen zugewandt. Hand, Handgelenk und Ellbogen folgen von selbst.
+- **Gelenke:** `JOINTS` in `src/rig.js` sagt, wie weit Handgelenk, Unterarm, Ellbogen, Schulter, Hals und Rücken gehen. Das gilt für die eigene Sicht und für die Figur von außen, auch bei Bots und in der Killcam. Eine Waffe an der Hüfte gibt nach, wenn das Handgelenk nicht weiter kann, beim Zielen nicht.
+- **Figur von außen:** Sie nimmt denselben Clip wie die eigene Sicht. Eine Zeile in `ARM` (`src/avatar/action.js`) braucht nur, was den ganzen Körper bewegt, wie Werfen und Schlagen.
+- **Tests:** `test/hands.mjs` meldet Clips, die kein Arm kann, `test/avatar.mjs` jedes Gelenk der Figur, das zu weit geht.
+
 **Mit Freunden ausprobieren (nur mit Bots und Skripten geprüft)**
 
 - **Balance der neuen Sachen:** Bei Bots gewinnen die Überlebenden in Infection etwa 2 von 7 Runden. Stellschrauben sind `speed` und `tough` in `ROLES`, beim Colossus `tough` und `prize`.
@@ -89,7 +97,7 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 
 **Aus Paket 4 für später**
 
-- **Neue Streak:** Ein Clip in `COMMON` (`src/weapons/clips.js`) mit dem Namen der Streak und derselbe Name in `ACTS` (`src/game/acts.js`, 20 von 32 Plätzen belegt, nur anhängen). Bei `release` geht sie raus. Was sie vor Ort tut, steht in `PLACE`, `NOWHERE` und `OUT` (`src/local/streaks.js`), Geräte in `src/weapons/devices.js`, die Haltung der Figur in `ARM` (`src/avatar/action.js`).
+- **Neue Streak:** Ein Clip in `COMMON` (`src/weapons/clips.js`) mit dem Namen der Streak und derselbe Name in `ACTS` (`src/game/acts.js`, 20 von 32 Plätzen belegt, nur anhängen). Bei `release` geht sie raus. Was sie vor Ort tut, steht in `PLACE`, `NOWHERE` und `OUT` (`src/local/streaks.js`), Geräte in `src/weapons/devices.js`. Wie die Hand das Gerät hält, ist eine Zeile in `CARRY`, siehe „Etwas Neues in die Hand geben“.
 - **Minimap:** `planOf` in `src/weapons/screens.js` zeichnet schon jede Map von oben, aus den Wegen der Bots. Das Handy des UAV benutzt es.
 - **Zweites Bild im Bild:** `R.inset` (`src/render.js`) rendert die Sicht einer anderen Kamera, bisher für die Drone. Dabei wird etwa halb so viel gezeichnet wie im normalen Bild, darum nur 15-mal pro Sekunde und nur kurz.
 - **Schießstand** zum Ausprobieren: Map `range`, Regeln in `src/game/range.js`.
