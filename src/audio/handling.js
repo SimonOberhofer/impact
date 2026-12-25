@@ -87,14 +87,14 @@ const TRIM = {
   fal: { magout: -4, magin: -4, boltback: -3 },
   mp5: { magout: 4, magin: 0, boltback: -2, boltfwd: 4 },
   vector: { magout: 3, boltback: -1, boltfwd: 3 },
-  m249: { boltback: -4 },
+  m249: { boltback: -4, casing: 7 },
   aa12: { boltback: -4 },
   awm: { magin: -3, cylopen: 2 },
   r870: { pump1: 0, pump2: 2 },
   lever: { shell: 3, levershut: 2 },
   python: { cylopen: 4, cylclose: 3 },
   m79: { cylopen: 2 },
-  rpg: { magin: -5 },
+  rpg: { magin: -2 },
   fusion: { cylopen: 2, magout: 3 },
   beam: { cylopen: 3, magout: 3, magin: -2 },
   all: { dry: 6 }
@@ -150,7 +150,7 @@ const WEAPON = {
     spin: [1.1, ['hammer', 0, 1], ['hammer', 0.05, 0.7], ['hammer', 0.11, 0.5], ['hammer', 0.18, 0.3]],
     dry: [1, 'hammer'],
     // the case of the Sentry Gun: put down, and its two catches
-    boxdown: [0.62, 'lidDrop', ['boxIn', 0.03, 0.6]],
+    boxdown: [0.62, 'lidDrop', ['boxIn', 0.03, 0.4]],
     caseopen: [0.85, ['latch', 0, 1], ['latch', 0.07, 0.8], ['lidOpen', 0.13, 0.9]],
     pouch: [0.95, 'velcro'],
     ignite: [0.9, 'ignition']

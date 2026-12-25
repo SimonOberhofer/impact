@@ -220,7 +220,11 @@ Order in `Local.update()`: pain → a replay or the podium may take the camera �
 - **A weapon also brings its data for the hands:** `muzzle`, `sight`, `eject`, `hip`, `ads` and anchors: `R` the trigger hand, `L` the front hand, `Lm` at the magazine, `Lb` and `Rb` at the bolt.
 - `weaponModel(id)` and `prop(name)` build a model once and give out copies that share geometry and material. `bare()` hides labels and loose parts, for a weapon that nobody holds. Never build a second version of something for the menu or the ground.
 - Materials are `MeshStandardMaterial` with procedural grain. `MAT` is the whole list. `glowMat` is for lamps.
-- Checks: `test/geometry.mjs` (broken normals), `test/floating.mjs` (loose pieces), `test/zfight.mjs`, and pictures by `test/guns.mjs`.
+- **Shapes from above:** `plan` draws an outline seen from above upwards, `prof` one from the side, `frame` one from the front.
+- **Shared parts** are in `src/weapons/fittings.js`: `corners`, `latch`, `hole`, `can` (ammo box), `warhead` (PG-7), `screws`, sights. Look there before building one more.
+- **Even effort:** a thing for the hand has 2000 to 8000 triangles, one that stands in the world up to 16000, like the M4A1. Hold a new model next to the others before it goes in.
+- **Hollow things** need something inside where a finger presses: `grips.mjs` measures the distance to the nearest surface and puts the thumb into an empty housing.
+- Checks: `test/geometry.mjs` (broken normals), `test/floating.mjs` (loose pieces; both also check everything in `PROPS`), `test/zfight.mjs`, and pictures by `test/guns.mjs`.
 
 ## 9 Animation
 
@@ -245,7 +249,7 @@ A clip is plain data: how long it takes (`dur`) and for each thing that moves a 
 - Eases: `s` smooth at both ends, `i` and `i3` speeding up, `o` slowing down, `l` steady, `b` overshoots and settles. **A key without an ease is passed through smoothly**, which is what makes a movement of several keys one movement instead of stops and starts.
 - Every weapon has `reload` and `reloadE` (empty) or the shell-by-shell set `rin`, `rshell`, `rout`, `routp`, and `inspect`, `fire`, `draw`. `COMMON` has what every hand can do: melee, throwing, and one clip per streak. `magReload()` in `moves.js` writes the reload of a weapon with a magazine from a few numbers.
 - **Clips are the clock of the game.** `reloadTime()`, `callTime()`, `THROW` and `clipTime()` are read by gunplay, bots, host and tests. There is no second number anywhere.
-- An event belongs to the moment one sees it: the click of a magazine at the key where it stops moving.
+- An event belongs to the moment one sees it. For a sound that is the moment of contact, not the start of the recording: `cues()` in `src/weapons/cues.js` starts it as much earlier as its loudest point lies inside. For magazines, bolts, pumps, lids and thumbs it finds the exact moment itself, at the key where the part arrives, if the written time is within 5 % of the clip. So change `dur` or move keys freely and never shift a sound by hand; `node test/timing.mjs` says what has lost its movement. A new kind of movement is a line in `MOMENT`.
 
 ### First person
 
@@ -289,6 +293,7 @@ A map is an object: `id`, `name`, `desc`, `players: [from, to]`, `view` (camera 
 - `MATERIALS` decides everything that follows from a texture: look, sound of steps and hits, whether grass grows on it, whether one sees through it. `soundOf()` is the only place that answers what something sounds like.
 - **Water:** `water()` makes a sheet people wade through, `fall()` one that is only looked at. The slot throws an error anywhere else.
 - **Light is baked per vertex:** `bake.mjs` sends rays from every vertex to the sky, the sun and the lamps (`glow`, `lamp`). It is stored in the order of `MATS` and then of the vertices. After any change of the geometry the number of vertices is wrong, the console says so and the map is lit flat until it is baked again. `albedo` above 1 is on purpose: it lifts dark rooms so that nobody can hide in black corners. The grid of vertices (`seg`, `detail`) is the resolution of the light.
+- **Crates and vehicles come from `parts.js`:** `crate`, `car`, `container`, and `hull` and `wheel` for buses and vans. What is solid is one plain box (`show: false`), all the rest is only drawn, so the look can change without touching the cover. A drawn face may lie up to 8 cm inside the solid box, `bake.mjs` looks for the way out that far; deeper ones take the light of their neighbours.
 - **What happens on loading** (`World.parts()`): geometry → tree for collisions → `Space` (distance to the next wall and height of the roofs) → meshes → grass and leaves → textures. `enter()` swaps it all in at once.
 
 Tests after changing a map: `test/nav.mjs`, `test/spawns.mjs`, `test/climb.mjs`, `test/fit.mjs`, `test/hanging.mjs`, `test/overlap.mjs`, `test/flights.mjs`, `test/zfight.mjs`, `test/spot.mjs`, each with the id of the map where it takes one, then pictures with `test/world.mjs`.
@@ -347,8 +352,9 @@ Before and after any effect look at the frame rate; the software renderer of the
 
 - All tables are merged into `BANK` and one name exists once. **A later table wins**, that is how a recording replaces a synthesised sound.
 - `play(name, {pos, vol, rate, delay, wet, front})`: with `pos` it is in the world (HRTF, quieter and duller with distance, `dull` through walls), without it belongs to the own head. `handle(weapon, name)` takes the own sound of a weapon or the common one, `step(ground)` the ground, `hold(who, name)` one that goes on as long as it is asked for again and again (beam, drone, fire).
-- **When:** a sound of a movement is an event `ev` in the clip, never a timer. A sound of the world is played in the handler of the event, so that everybody hears it.
+- **When:** a sound of a movement is an event `ev` in the clip, never a timer (see 9). The same events are heard from other soldiers within `HANDS` metres (`listenTo()` in `src/game.js`), live and in replays, so a new clip is heard by everybody without a line of its own. `TOLD` names what has its own event or is too soft. A sound of the world is played in the handler of the event, so that everybody hears it.
 - Chain: voices → `dry` (goes down for a moment under `duck()`) → `muffle` (low health) → compressor. `front` goes past both: hit marks and the interface are always heard. More than 54 voices at once are not started.
+- **Interface:** only `ui('move' | 'press' | 'equip' | 'page')`, table `UI` in `src/audio.js`. All of them are about equally loud and one click makes one sound: what it did, or else the plain click.
 - Footsteps: `loudness()` from speed, crouching and ground, `otherStep()` for others with walls and floors in between, `ownStep()` quieter than those of others, because hearing somebody else is the information.
 - Each value in the tables is seconds and peak: levels are set when packing, not at the place that plays it. `test/sounds.mjs` finds dull, clipped and clicking ones.
 - The MP3 files are missing in the single HTML file without a connection; then there is wind and a few chords.
@@ -373,6 +379,8 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Two layers of the HUD:** text and numbers are HTML (`src/ui/hud.js`, `index.html`), what moves every frame is one canvas (`src/ui/overlay.js` with `reticle.js`, `vitals.js`, `medals.js`, `objective.js`, `radar.js`). `Hud.txt()`, `sty()` and `cls()` write to the page only when a value has changed: use them, a write in every frame costs layout.
 - **Size:** `--u` is the unit of the HUD, `--t` the text size of the menus. Both follow the window; pixels elsewhere are a mistake. `test/layout.mjs` looks at every page in nine sizes.
 - **Pages:** `Menu.show(name)` switches between the sections in `index.html`; `from` remembers where a page was opened, `null` is the running match. A page has a class of its own (`Loadout`, `Lobby`, `Maps`, `Controls`), the settings are a list in `src/ui/options.js`.
+- **One look:** whatever offers a choice is `seg()` from `src/ui/dom.js`, in the lobby as in the settings, `ON_OFF` for a switch; no native lists and checkboxes. White means chosen or the main action, grey the rest. Text in front of the running map needs a dark ground (`--panel` or a strip like `.set`), because some maps are almost white. Everything is cut at the same slant.
+- **Sounds:** `sound.ui()` with `move`, `press`, `equip` or `page`. `Menu` plays `move` and `press` for every button by itself, a page only adds what is special.
 - **Behind the menu** is the game itself: `Stage` puts soldiers and the weapon on display into the real map.
 - **Pictures are made, not drawn twice:** icons are paths in `src/ui/icons.js`, medals in `emblems.js`, weapons are rendered at start-up (`silhouettes.js`), maps by the build (`pictures.mjs`).
 - **Everything that comes from a player goes through `esc()`** before it becomes HTML.
@@ -443,6 +451,8 @@ Before and after any effect look at the frame rate; the software renderer of the
 
 ### New sounds
 
+- **How loud** (loudest 50 ms as the ear weighs it, what `test/sounds.mjs` measures is close to it): shots -14 to -9 dB by the weight of the weapon, the shotgun at the top; hits -15; what the hands do on the weapon -20 to -14, by movement in `LOUD`; steps and cloth below -23; interface about -25 with its volume. A new sound goes where its neighbours are.
+- **Shotguns:** `mix.py` in the project folder under `sounds/schuesse/shotgun` lays three things on one instant: a short crack, the body and bass of a second 12 gauge, and the tail that all weapons of the game have. Fewer mids and a sharper top is what makes a shot heavy, not more volume.
 - `build.mjs` packs every `*.bake.js` in `src/audio` by itself and stops if one is missing. After new sounds always run `npm run build` and `test/release.mjs` too: once a missing pack sounded right in the test version only.
 - Free recordings (`src/audio/found.js`): the recordings, their origin and `mix.py`, which makes the finished sounds, are in the project folder under `sounds/aufnahmen-cc0/found`. Then `node recordings.mjs <…/aufnahmen-cc0> found`. Claude loads nothing from OpenGameArt and BigSoundBank, both do not want that. Free sounds come from npm and Ubuntu packages with a licence per file.
 

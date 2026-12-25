@@ -134,7 +134,7 @@ export default {
     // what is thin does without the chamfer, nobody sees it and it takes a quarter of the light data
     const box = (x, y, z, w, h, d, m, o = {}) => kit.box(x, y, z, w, h, d, m, { ...(Math.min(w, h, d) < 0.24 ? { b: 0 } : {}), ...o }),
       { cyl, ramp, add, xf } = kit,
-      { flat, mass, cover, facade, railing, bunting, rope, bush, blob } = parts({ ...kit, box }, { slab: { b: 0.05, seg: 1.2, th: 0.3 } }),
+      { flat, mass, cover, crate, facade, railing, bunting, rope, bush, blob } = parts({ ...kit, box }, { slab: { b: 0.05, seg: 1.2, th: 0.3 } }),
       deco = { solid: false },
       TAU = Math.PI * 2;
     /** ring of `n` things around a point: f(x, z, angle, i) */
@@ -487,7 +487,7 @@ export default {
     );
     box(18.4, U, -12.6, 0.3, 2.4, 3.4, 'stone', { b: 0.05 });
     box(21.6, U, -11.2, 2.6, 1.1, 1.0, 'wood', { b: 0.06 });
-    box(14.4, U, -13.2, 1.1, 1.2, 1.1, 'wood', { b: 0.06, ry: 0.3 });
+    crate(14.4, U, -13.2, 1.1, 1.2, 1.1, { ry: 0.3, plain: true });
     flat(hx0 + 0.02, hx1 - 0.02, hz0 + 0.02, hz1 - 0.02, U + E + 0.2, 0.2, 'wood');
     parts({ ...kit, box }).gable(hx0, hx1, hz0, hz1, U + E + 0.18, 7.4, { over: 0.55, end: 'paint3', cap: 'accent' });
     // round window in both gables, chimney, a lamp in every room
@@ -571,7 +571,7 @@ export default {
       [21.4, 21.6, 1.3, 0.3],
       [22.8, 21.4, 1.1, 0.8]
     ])
-      box(x, 0, z, s, s, s, 'wood', { ry: r, b: 0.05 });
+      crate(x, 0, z, s, s, s, { ry: r, plain: true });
 
     // ---------- the lane between bumper cars and haunted house: a small round tent to go through, stalls
     ring(19.4, -0.6, 2.9, 8, (x, z, a, i) => {

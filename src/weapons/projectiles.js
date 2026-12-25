@@ -9,12 +9,13 @@ const GREEN = [0.5, 3, 1.2];
 export const grenadeMesh = () => fragOn(new Build(glowMat(5, 0.6, 0.4))).done({}).group;
 /** the same as a part of something else */
 export function fragOn(b) {
-  b.cyl('olive', 0, -0.064, 0, 0.031, 0.014, { axis: 'y', r2: 0.0405, b: 0.003 })
+  b.cyl('olive', 0, -0.064, 0, 0.031, 0.014, { axis: 'y', r2: 0.0405, b: 0.003, seg: 32 })
     .cyl('olive', 0, -0.052, 0, 0.0385, 0.076, { axis: 'y' })
-    .cyl('olive', 0, 0.022, 0, 0.0415, 0.022, { axis: 'y', r2: 0.024, b: 0.003 });
+    .cyl('olive', 0, 0.022, 0, 0.0415, 0.022, { axis: 'y', r2: 0.024, b: 0.003, seg: 40 })
+    .cyl('dark', 0, -0.0665, 0, 0.0135, 0.004, { axis: 'y', b: 0.001, seg: 6 }); // the plug it was filled through
   for (const y of [-0.05, -0.0255, -0.001]) b.cyl('olive', 0, y, 0, 0.0415, 0.0225, { axis: 'y', b: 0.0022, seg: 32 });
   // the fuze with its lever, which lies over the shoulder on the side of the fingers, and the ring of the pin
-  b.cyl('dark', 0, 0.042, 0, 0.0165, 0.018, { axis: 'y' })
+  b.cyl('dark', 0, 0.042, 0, 0.0165, 0.018, { axis: 'y', seg: 28 })
     .prof(
       'steel',
       [

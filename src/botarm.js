@@ -129,7 +129,6 @@ export const BotArm = {
         .add(this.miss(t, v, { gravity: B.gravity, r: (B.r || AREAS[B.leaves]?.r || B.reach) * 0.5 }));
     if (B.bounce) to.lerp(o, 0.12); // it rolls on
     this.G.launch(this.p, T.ty, o, arc(o, to, T.speed, B.gravity), back);
-    this.G.sound.play('throw', { pos: from });
   },
   /** a grenade in reach: some are quick enough to send it back */
   catchIt() {

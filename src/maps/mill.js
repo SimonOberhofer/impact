@@ -155,7 +155,7 @@ export default {
     // what is thin does without the chamfer, nobody sees it and it takes a quarter of the light data
     const box = (x, y, z, w, h, d, m, o = {}) => kit.box(x, y, z, w, h, d, m, { ...(Math.min(w, h, d) < 0.26 ? { b: 0 } : {}), ...o }),
       { cyl, ramp, add, xf, fall } = kit,
-      { flat, mass, facade, pool, tree, bush, blob, gable, bluff, spruce, sconce } = parts(
+      { flat, mass, crate, facade, pool, tree, bush, blob, gable, bluff, spruce, sconce } = parts(
         { ...kit, box },
         { slab: { b: 0.05, seg: 1.25, th: 0.3 }, seed: 23 }
       ),
@@ -342,8 +342,8 @@ export default {
     };
     sacks(1.6, 2.4, 4);
     sacks(5.9, -3, 3);
-    box(-1.6, T, 2.6, 1.5, 1.15, 1.1, 'wood', { b: 0.05, seg: 1 });
-    box(4.6, L, 1.6, 1.5, 1.1, 2, 'wood', { b: 0.05, seg: 1 });
+    crate(-1.6, T, 2.6, 1.5, 1.15, 1.1);
+    crate(4.6, L, 1.6, 1.5, 1.1, 2);
     bale(2, L, -1.8, 0.2);
     bale(0.3, L, 2.4, 1.5);
     bale(2, L + 0.85, -1.8, 0.4);

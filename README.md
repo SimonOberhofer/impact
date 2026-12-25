@@ -132,6 +132,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/overlap.mjs            # blocks that lie inside each other, things in the way on stairs
     node test/water.mjs              # wading, splashes, airstrikes and supply drops through an open roof
     node test/sounds.mjs out         # no sound is dull, clips or clicks; writes them all to out/ as WAV files
+    node test/timing.mjs [list]      # every sound of a clip lands when the weapon shuts, snaps back or comes apart
     node test/screens.mjs            # pictures of every menu
     node test/loading.mjs            # the headline does not move between the loading screen and the menu
     node test/still.mjs              # bots stand still after the match and in the countdown, a menu stops a match against bots

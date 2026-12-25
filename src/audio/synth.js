@@ -272,3 +272,21 @@ export function room(rate, len = 1.5) {
   }
   return d;
 }
+/** the first sample at which a sound is about as loud as it gets for the ear: where something touches or shuts, not where it begins to slide */
+export function loudest(b) {
+  const ear = new Filter(420, 0.5),
+    w = Math.round(0.003 * SR),
+    e = new Float32Array(b.length);
+  let sum = 0,
+    max = 0;
+  const power = Float32Array.from(b, v => (ear.go(v), ear.high * ear.high));
+  for (let i = 0; i < b.length; i++) {
+    sum += power[i] - (i < w ? 0 : power[i - w]);
+    e[i] = sum;
+    max = Math.max(max, sum);
+  }
+  return Math.max(
+    0,
+    e.findIndex(v => v >= max / 2)
+  );
+}

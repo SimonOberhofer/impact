@@ -163,6 +163,13 @@ export function daggerMesh() {
     ) // prettier-ignore
     .tor('dark', 0, 0, 0.114, 0.0052, 0.0014, { rot: [0, Math.PI / 2, 0], seg: 20 });
   for (let i = 0; i < 9; i++) b.box('rubber', 0, 0, -0.096 + i * 0.0092, 0.0095, 0.0215, 0.0078, 0.0026);
+  // ferrules hold the wrapping, a rivet through each of them; notches on both edges for the thumb
+  for (const f of [-0.1045, -0.0135]) {
+    b.box('dark', 0, 0, f, 0.0085, 0.0212, 0.0056, 0.0014);
+    for (const s of [-1, 1]) b.cyl('steel', s * 0.0041, 0, f, 0.0018, 0.0009, { axis: 'out', b: 0.0003, seg: 20 });
+  }
+  for (const s of [-1, 1])
+    for (let i = 0; i < 4; i++) b.box('black', 0, s * (0.0156 - i * 0.00018), 0.018 + i * 0.0052, 0.0046, 0.0018, 0.0022, 0.0004);
   return b.done({}).group;
 }
 /** the top of a grenade with its lever and the ring of the pin, at the height y */

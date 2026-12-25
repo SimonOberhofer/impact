@@ -62,6 +62,25 @@ for (const m in LIGHTS) {
 const toLamp = V();
 const out = new Uint8Array(total * 3);
 let o = 0;
+/** whether most of the first look around from p along n meets backs of faces */
+const buried = () => {
+  let back = 0;
+  for (let k = 0; k < 8; k++) {
+    around(k, 8);
+    if (col.ray(p, d, 60)?.back) back++;
+  }
+  return back === 8;
+};
+/** direction number k of a dome of `rays` over n */
+const around = (k, rays) => {
+  const u = (k + 0.5) / rays,
+    s = Math.sqrt(u),
+    a = k * GA;
+  d.copy(n)
+    .multiplyScalar(Math.sqrt(1 - u))
+    .addScaledVector(t, s * Math.cos(a))
+    .addScaledVector(b, s * Math.sin(a));
+};
 const p = V(),
   n = V(),
   t = V(),
@@ -98,19 +117,15 @@ for (const m of MATS) {
       .cross(n)
       .normalize();
     b.crossVectors(n, t);
+    // a little out of the surface, and further if that is still inside something solid: boards and glass sink into the plain block that stands for them
     p.addScaledVector(n, 0.03);
+    if (buried()) p.addScaledVector(n, 0.05);
     let R = 0,
       G = 0,
       B = 0,
       back = 0;
     for (let k = 0; k < rays; k++) {
-      const u = (k + 0.5) / rays,
-        s = Math.sqrt(u),
-        a = k * GA;
-      d.copy(n)
-        .multiplyScalar(Math.sqrt(1 - u))
-        .addScaledVector(t, s * Math.cos(a))
-        .addScaledVector(b, s * Math.sin(a));
+      around(k, rays);
       const h = col.ray(p, d, 60);
       if (!h) {
         const c = skyColor(T, SUN, d);

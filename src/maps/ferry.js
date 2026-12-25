@@ -118,7 +118,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, water, add, xf } = kit,
-      { flat, cover, facade, car, prism, blob, railing, rope, bunting } = parts(kit, { seed: 8, slab: { b: 0.03, seg: 1.1 } }),
+      { flat, cover, facade, car, hull, prism, blob, railing, rope, bunting } = parts(kit, { seed: 8, slab: { b: 0.03, seg: 1.1 } }),
       C = { sym: false },
       deco = { solid: false };
     // ---------- sea, foam around the hull
@@ -194,9 +194,46 @@ export default {
     ])
       car(x, z, 'x', m);
     // a van to block the long view
-    box(24, 0.3, 0, 5, 2.3, 2, 'copper', { b: 0.1, seg: 1.3 });
-    box(26.45, 1.4, 0, 0.12, 0.9, 1.7, 'dark', { ...deco, b: 0.03, seg: 3 });
-    for (const s of [-1, 1]) for (const w of [-1.6, 1.6]) cyl(24 + w, 0.26, s * 0.92, 0.36, 0.36, 0.24, 14, 'dark', { ...deco, rx: Math.PI / 2 });
+    box(24, 0.3, 0, 5, 2.3, 2, 'copper', { show: false });
+    hull(
+      24,
+      0,
+      0,
+      'x',
+      2,
+      [-1.55, 1.6],
+      0.36,
+      [
+        [2.4, 0.38],
+        [2.45, 0.6],
+        [2.42, 1.25],
+        [2.3, 1.38],
+        [1.95, 2.42],
+        [1.8, 2.52],
+        [-2.36, 2.52],
+        [-2.45, 2.42],
+        [-2.45, 0.6],
+        [-2.42, 0.38]
+      ],
+      'copper'
+    );
+    const van = (u, y, v, l, h, w, m, o) => box(24 + u, y, v, l, h, w, m, { ...deco, b: 0.02, seg: 9, ...o });
+    van(0, 0.3, 0, 4.6, 0.5, 1.5, 'dark', { b: 0 });
+    van(2.19, 1.44, 0, 0.05, 0.94, 1.66, 'dark', { rz: 0.325 });
+    for (const s of [-1, 1]) {
+      van(1.5, 1.42, s, 0.86, 0.72, 0.03, 'dark');
+      // seams of the doors, the rail the sliding door runs on, handles, mirrors
+      for (const u of [1.02, -0.5]) van(u, 0.5, s * 1.002, 0.016, 1.85, 0.012, 'dark', { b: 0 });
+      van(-1.4, 1.36, s * 1.005, 1.8, 0.04, 0.02, 'dark', { b: 0 });
+      for (const u of [0.86, 1.16]) van(u, 1.22, s * 1.01, 0.16, 0.04, 0.03, 'dark', { b: 0 });
+      van(2, 1.4, s * 1.1, 0.12, 0.34, 0.18, 'dark', { b: 0.03 });
+      van(s * 2.45, 0.36, 0, 0.14, 0.2, 1.96, 'dark', { b: 0.04 });
+      van(2.48, 0.78, s * 0.72, 0.05, 0.2, 0.34, 'trim');
+      van(-2.49, 0.8, s * 0.86, 0.04, 0.42, 0.13, 'paint');
+      van(-2.5, 1.5, s * 0.46, 0.02, 0.62, 0.72, 'dark');
+    }
+    van(2.48, 0.8, 0, 0.04, 0.16, 0.9, 'dark');
+    van(-2.5, 0.6, 0, 0.012, 1.8, 0.016, 'dark', { b: 0 });
     // ---------- stairs from the open deck to the promenade
     ramp(20.4, -7.1, 0, 14.2, -7.1, D2, 2, 'floor');
     // ---------- promenade deck with the saloon

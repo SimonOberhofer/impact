@@ -73,36 +73,38 @@ export function jamMesh(glow) {
   for (let i = 0; i < 4; i++) b.prof('steel', [0, 1, 2, 3].map(k => [[0.0, -0.045], [-0.024, 0.042], [-0.034, 0.042], [-0.022, -0.045]][k]).map(([f, y]) => [0.095 - i * 0.055 + f, 0.118 + y]), 0.005, 0.0012); // prettier-ignore
   return b.done({}).group;
 }
-/** the charge that drives you into the ground: a weight with a spike */
+/** the charge that is driven into the ground: a heavy stick grenade, its head hangs below the fist and strikes with a plate and three prongs */
 export function slamMesh() {
-  const b = new Build(glowMat(7, 1.6, 0.3));
-  b.cyl('steel', 0, -0.17, 0, 0.004, 0.11, { axis: 'y', r2: 0.05, b: 0.001, seg: 32 })
-    .cyl('dark', 0, -0.075, 0, 0.058, 0.02, { axis: 'y', b: 0.004, seg: 40 })
-    .cyl('dark', 0, -0.06, 0, 0.09, 0.03, { axis: 'y', r2: 0.13, b: 0.004, seg: 48 })
-    .cyl('dark', 0, -0.03, 0, 0.13, 0.046, { axis: 'y', b: 0.006, seg: 48 })
-    .cyl('black', 0, 0.01, 0, 0.12, 0.032, { axis: 'y', seg: 48 })
-    .cyl('glow', 0, 0.0225, 0, 0.1215, 0.007, { axis: 'y', b: 0.001, seg: 48 })
-    .cyl('dark', 0, 0.036, 0, 0.13, 0.051, { axis: 'y', b: 0.006, seg: 48 })
-    .cyl('black', 0, 0.087, 0, 0.1, 0.02, { axis: 'y', r2: 0.07, b: 0.004, seg: 40 })
-    .cyl('steel', 0, 0.105, 0, 0.032, 0.008, { axis: 'y', b: 0.002, seg: 6 })
-    .cyl('glow', 0, 0.111, 0, 0.0085, 0.005, { axis: 'y', b: 0.001, seg: 20 });
+  const b = new Build(glowMat(7, 1.6, 0.3)),
+    y = (mat, r, from, to, o = {}) => b.cyl(mat, 0, from, 0, r, to - from, { axis: 'y', b: 0.0015, seg: 40, ...o });
+  // handle with a cap on top, whose ring holds the safety pin
+  y('dark', 0.0155, -0.066, 0.056, { seg: 28 });
+  for (let i = 0; i < 8; i++) y('rubber', 0.0175, -0.0535 + i * 0.0135, -0.0425 + i * 0.0135, { seg: 28 });
+  y('steel', 0.0165, 0.054, 0.059, { seg: 28 });
+  y('dark', 0.0185, 0.059, 0.071, { seg: 28, b: 0.003 });
+  b.cyl('steel', -0.024, 0.065, 0, 0.0022, 0.056, { axis: 'x', seg: 20 }).tor('steel', 0.03, 0.0535, 0, 0.0115, 0.0016, {
+    rot: [0, 0.5, 0],
+    seg: 28
+  });
+  // head: a drum with a shoulder, screwed to a collar
+  y('dark', 0.0235, -0.073, -0.06, { b: 0.003 });
+  y('olive', 0.054, -0.09, -0.073, { r2: 0.026 });
+  y('olive', 0.058, -0.166, -0.088, { b: 0.004 });
+  y('white', 0.0584, -0.109, -0.103, { b: 0.0005 });
+  y('dark', 0.0605, -0.1315, -0.119, { b: 0.002 });
+  y('glow', 0.0612, -0.1268, -0.1237, { b: 0.0005 });
+  y('dark', 0.0605, -0.176, -0.162, { b: 0.003 });
+  y('steel', 0.052, -0.186, -0.174, { b: 0.003 });
   for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2,
-      [x, f] = [Math.sin(a), Math.cos(a)];
-    b.box('steel', x * 0.128, 0.026, f * 0.128, 0.022, 0.12, 0.022, 0.004, [0, -a, 0]).cyl('dark', x * 0.114, 0.084, f * 0.114, 0.008, 0.007, {
-      axis: 'y',
-      b: 0.002,
-      seg: 6
-    });
+    const a = ((i + 0.5) / 6) * Math.PI * 2;
+    b.cyl('steel', Math.sin(a) * 0.0598, -0.169, Math.cos(a) * 0.0598, 0.0042, 0.0022, { axis: 'out', b: 0.0006, seg: 20 });
   }
-  // the bar for the fist, wrapped, on two brackets
-  for (const s of [-1, 1])
-    b.box('dark', s * 0.091, 0.104, 0, 0.034, 0.026, 0.042, 0.005).cyl('steel', s * 0.108, 0.106, 0, 0.007, 0.004, {
-      axis: 'out',
-      b: 0.001,
-      seg: 20
-    });
-  return b.tube('rubber', [[-0.092, 0.1, 0], [-0.0915, 0.155, 0], [-0.074, 0.186, 0], [0, 0.19, 0], [0.074, 0.186, 0], [0.0915, 0.155, 0], [0.092, 0.1, 0]], 0.0135, 40).done({}).group; // prettier-ignore
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    b.cyl('dark', Math.sin(a) * 0.034, -0.191, Math.cos(a) * 0.034, 0.0095, 0.007, { axis: 'y', b: 0.0015, seg: 6 });
+    b.cyl('steel', Math.sin(a) * 0.034, -0.222, Math.cos(a) * 0.034, 0.0014, 0.032, { axis: 'y', r2: 0.0065, b: 0.0004, seg: 20 });
+  }
+  return b.done({}).group;
 }
 /** an injector, lying on its side with the needle ahead: a glass tube in a cage, a shining thread of what is in it */
 export function driveMesh() {

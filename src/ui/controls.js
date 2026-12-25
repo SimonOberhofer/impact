@@ -111,7 +111,7 @@ export class Controls {
         if (code !== null) {
           const hit = this.keys.bind(action, i, code);
           this.save();
-          this.sound.play('all.magin', { vol: 0.6 });
+          this.sound.ui('press');
           if (hit) text = `${label(hit.action)} ${hit.code ? 'is now on ' + this.keys.name(hit.code) : `has lost its ${COLUMNS[i]}`}.`;
         }
         this.draw(text);

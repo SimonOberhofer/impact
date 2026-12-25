@@ -76,7 +76,7 @@ export function buildSettings(menu) {
       if (k === 'radar') minimap();
       if (k === 'vol') sound.setVol(S.vol);
       if (k === 'music') sound.setMusic(S.music);
-      menu.tick();
+      sound.ui('move');
       save();
     };
   }

@@ -114,7 +114,7 @@ export default {
       glow = (x, y, z, w, h, d, o) => raw.glow(x, y, z, w, h, d, { ...o, ...N }),
       ramp = (a, b, c, d, e, f, w, m = 'stone', o) => raw.ramp(a, b, c, d, e, f, w, m, { ...o, ...N }),
       add = (g, m, o) => raw.add(g, m, { ...o, ...N });
-    const { flat, cover, pillar, wall, arch, dome, rock, palm, rope, bunting, creeper } = parts(
+    const { flat, cover, crate, pillar, wall, arch, dome, rock, palm, rope, bunting, creeper } = parts(
         { ...raw, box, cyl, glow, add },
         { slab: { b: 0.05, seg: 0.9 } }
       ),
@@ -141,10 +141,6 @@ export default {
         const [px, pz] = P((i - 1) * w * 0.28, -0.05);
         cyl(px, 1.12, pz, 0.2, 0.26, 0.24, 14, i % 2 ? 'cloth' : 'copper', deco);
       }
-    };
-    const crate = (x, y, z, s, ry = 0) => {
-      box(x, y, z, s, s, s, 'wood', { ry, b: 0.04, seg: 0.7 });
-      for (const h of [0.12, 0.8]) box(x, y + s * h, z, s + 0.05, s * 0.09, s + 0.05, 'trim', { ry, b: 0.015, seg: 2, ...deco });
     };
     const windows = (axis, at, dir, y, list) => {
       for (const p of list) {

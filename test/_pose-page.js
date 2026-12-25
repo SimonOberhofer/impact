@@ -12,7 +12,7 @@ const R = new Renderer(c);
 R.setQuality('medium');
 const W = new World(R.gl, R.scene);
 const fx = new FX(R.scene, W);
-const vm = new ViewModel(R, { play() {}, handle() {} });
+const vm = new ViewModel(R, { play() {}, handle() {}, lead: () => 0 });
 window.vm = vm;
 const cols = ['#e5484d', '#3e8bff', '#2fb67c', '#f2c230'];
 const st = [{ go: 0 }, { go: 6 }, { go: 9, sprint: 1 }, { go: 9, sliding: 1, crouch: 1 }];

@@ -29,8 +29,9 @@ export const CARRY = {
   torch: { at: [0, -0.012, 0], up: [0, 1, 0], palm: [-1, 0, 0], k: 1, light: [1, 0.3, 0.16, 1.2], flicker: true },
   // needle down
   drive: { at: [0, 0, 0.03], up: [0, 0, 1], palm: [-1, 0, 0], k: 0.9, stand: [-90, 0, 0], light: [1, 0.6, 0.15, 0.14] },
-  // bars: the weight goes on in line with the arm
-  slam: { at: [0, 0.19, 0], up: [1, 0, 0], palm: [0, 0, -1], k: 0.62, light: [1, 0.35, 0.13, 1] },
+  // its handle stands in the fist, the head hangs below
+  slam: { at: [0, 0, 0], up: [0, 1, 0], palm: [-1, 0, 0], k: 0.9, light: [1, 0.35, 0.13, 1] },
+  // a bar: the weight goes on in line with the arm
   case: { at: [0, 0, 0], up: [1, 0, 0], palm: [0, 0, -1], k: 0.62, hangs: true },
   // what is looked at: fingers behind it, the thumb in front
   phone: { at: [-0.012, -0.034, 0], up: [-0.5, 0.87, 0], palm: [-0.55, -0.3, -0.8], k: 0.95, mid: [0, 0, 0], press: [[-0.013, -0.016, 0.007, 0, 0, 1], [0.003, -0.031, 0.007, 0, 0, 1], [0.006, -0.052, 0.007, 0, 0, 1]], light: [0.5, 0.8, 1, 0.5] }, // prettier-ignore

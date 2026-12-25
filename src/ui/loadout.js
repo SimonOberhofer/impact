@@ -23,8 +23,8 @@ export const HEADING = 'LOADOUT';
 const cols = n => (n === 4 ? 4 : Math.min(3, n));
 
 export class Loadout {
-  constructor({ set, save, sound, game, local, hud, stage, input, title, tick }) {
-    Object.assign(this, { set, save, sound, game, local, hud, stage, input, title, tick });
+  constructor({ set, save, sound, game, local, hud, stage, input, title }) {
+    Object.assign(this, { set, save, sound, game, local, hud, stage, input, title });
     this.quick = false; // opened with its key during a match
     this.tab = 0;
     this.seen = null; // what is on display: { part, id }
@@ -158,7 +158,7 @@ export class Loadout {
   }
   changed() {
     this.save();
-    this.sound.play('all.magin', { vol: 0.8 });
+    this.sound.ui('equip');
     if (this.game.phase !== 'menu') this.game.req({ k: 'load', ...cleanLoadout(this.kit) });
     this.draw();
     this.panel();
@@ -223,7 +223,7 @@ export class Loadout {
     this.stage.show(id);
     this.panel();
     if (same) return;
-    this.tick();
+    this.sound.ui('move');
     replay($('shN'), 'go');
     if (this.near) this.title.set(this.heading);
   }

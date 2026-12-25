@@ -60,13 +60,13 @@ export class Menu {
       this.sound.init();
       const to = e.target.closest('[data-go]');
       if (to) this.go(to.dataset.go);
-      if (e.target.closest('button')) this.sound.play('uiok', { vol: 0.6 });
+      if (e.target.closest('button')) this.sound.ui('press');
     });
     // the same small click on everything that can be pressed
     let under = null;
     $('menu').addEventListener('pointerover', e => {
       const b = e.target.closest('button:not(:disabled)');
-      if (b && b !== under) this.tick();
+      if (b && b !== under) this.sound.ui('move');
       under = b;
     });
     $('title').addEventListener('pointerdown', e => {
@@ -77,13 +77,6 @@ export class Menu {
     $('title').addEventListener('pointermove', e => this.title.hit(e.clientX, e.clientY, 0.05));
     addEventListener('keydown', e => this.keys(e));
   }
-  /** the pointer or a key has moved on. One sound, also where a card and the button on it both notice */
-  tick = () => {
-    const now = performance.now();
-    if (now - (this.ticked || 0) < 45) return;
-    this.ticked = now;
-    this.sound.play('ui');
-  };
   /** settings and the like remember where they were opened from */
   go(s) {
     this.from[s] = this.screen;
@@ -131,7 +124,7 @@ export class Menu {
     }
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
       replay($('wipe'), s ? 'go' : 'go out');
-      if (this.sound.ctx) this.sound.play('page', { wet: 0.15 });
+      this.sound.ui('page');
     }
   }
   /** another headline for a page, also while it is open */
@@ -167,7 +160,7 @@ export class Menu {
     if (this.on === 'join' && $('code').value && document.activeElement === $('code') && k !== 'join') return;
     this.on = k;
     for (const r of document.querySelectorAll('.rw')) r.classList.toggle('on', r.dataset.r === k);
-    this.tick();
+    this.sound.ui('move');
   }
   keys(e) {
     if (e.target.tagName === 'INPUT' || e.repeat) return;

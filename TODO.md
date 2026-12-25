@@ -48,7 +48,6 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 
 Found while the guide was written (25 Dec 2026), to be fixed once the packages that run now are done:
 
-- **Sticky Bomb:** `ready` in `THROWS` is `scopein`, the click of a scope, while every other grenade has a sound that fits what the hand does.
 - **Numbers in texts:** `desc` in `MODES` repeats limits that also stand in numbers (`limit` there, `HOT` in `src/game/rules/hotzone.js`). Free for All builds its text from the number already (`src/game.js`), the others would go stale.
 - **Hooks of modes:** `role(p)` and `deed(p)` are used but missing in the list at the top of `src/game/rules.js`.
 - **Old comments:** `knife` in `src/weapons/data.js` says "on the third key", it is on F. In `src/avatar/action.js` the comment "the arm stretched out, thumb on top" stands before `CALM`, to which it does not belong.
@@ -161,6 +160,17 @@ The most important first.
 
 ## Done
 
+- [x] Menus from one piece (25 Dec 2026), the rules are in the guide under "Interface"
+  - [x] Settings with the same buttons as the lobby, readable in front of every map
+  - [x] Loadout: the equipment fits on one page, a tick marks what is equipped, the bars of the close look have the same width everywhere
+  - [x] Every button and slider sounds when the pointer reaches it
+  - [x] The small lines at the bottom of the front page and of the podium are readable on bright maps
+- [x] All models from one mould (25 Dec 2026)
+  - [x] Style rules for every model in CLAUDE.md under "Models": shape, edges, material, light, and each thing only once
+  - [x] Built again next to the weapons: supply crate, ammo can, bomb, tag, Sentry Gun, drone, both planes, shells, launch pads, and everything a hand calls a streak with
+  - [x] The Shockwave is a heavy stick grenade that stands in the fist, an Airstrike drops bombs instead of rockets of the RPG
+  - [x] Frag grenade, flashbang and throwing knife got the details of the others
+  - [x] Wooden crates, cars, school buses and the van on seven maps, cover unchanged
 - [x] More molotov, a little more shotgun (25 Dec 2026)
   - [x] Molotov: burns 4.7 m wide in every direction instead of 3.7, with 92 damage a second instead of 68. A full life is over after about 2.3 instead of 3 seconds. It still burns for six seconds; bots throw it from 8 m on so that they do not stand in it.
   - [x] Remington 870: 80 instead of 72 rounds a minute, a slightly tighter pattern, full damage up to 11 instead of 9 m. Two shots kill up to twelve metres, one alone still never does at full life. The AA-12 is unchanged.
@@ -176,6 +186,11 @@ The most important first.
   - [x] In bot matches on Normal 5 instead of 15 % of the kills come from it. Half as many grenades fly, M79 and RPG fire about five times less often.
   - [x] Frag, flash and smoke no longer explode on a direct hit, they bounce off and go off shortly after, the same for everybody
   - [x] Bug fixed: an explosion in water stopped the match
+- [x] Sounds out of one piece (25 Dec 2026)
+  - [x] Remington 870 and AA-12: sharper crack, more bass, fewer mids, both halves of the pump are heard
+  - [x] Every sound of a weapon lands when the part does, whatever the length of the animation; before they were up to 0.16 s off
+  - [x] Other soldiers are heard close by when they reload, pump, throw and call a streak, also in the killcam
+  - [x] One set of sounds for all menus, one sound per click
 - [x] 16 open sounds from free recordings (25 Dec 2026)
   - [x] Armour falling to the ground, shotgun shell, rubble after explosions, burning smoke flare
   - [x] UAV phone, jammer, slow motion at the last kill, awards at the podium
