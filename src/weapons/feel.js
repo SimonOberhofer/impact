@@ -143,7 +143,7 @@ export const ringing = (id, roof) => FEEL[id].tail * (0.75 + 0.95 * roof);
  * near     metres around the hit in which the pieces get most of it: `blow` times the force, all the others `rest` times
  * lift     metres a second upwards, scatter: the same in any direction, spin: how fast they tumble
  * weight   how fast they come down, 1 as everything does
- * burn     colour in which the pieces glow away; without it they dissolve in the colour of the player
+ * burn     colour in which the pieces glow away; without it they glow like ash
  */
 const FALLS = {
   // the strings are cut: it drops where it stood
@@ -177,7 +177,7 @@ const CAUSES = {
 };
 export const fallOf = w => {
   const [force, how] = WEAPONS[w] ? [WEAPONS[w].force, FEEL[w].fall] : CAUSES[w] || [4, 'bullet'];
-  return { force, ...FALLS[how], burn: FALLS[how].burn && FLASHCOL[WEAPONS[w].tracer] };
+  return { force, ...FALLS[how], burn: FALLS[how].burn && FLASHCOL[WEAPONS[w].tracer].map(c => c * 0.4) };
 };
 
 /**

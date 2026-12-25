@@ -705,7 +705,7 @@ export class Replay {
       this.hand(e);
       const v = this.ghosts.get(e.v);
       if (!v) return;
-      G.fallApart(v.av, v.s, this.clip.who.get(e.v), e);
+      G.fallApart(v.av, v.s, e);
       if (e.b !== by) return;
       G.local.hud.filmed();
       if (!this.ride) G.local.hud.mark(e.c ? 'killc' : 'kill');

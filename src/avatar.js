@@ -77,6 +77,8 @@ const bent = Array.from({ length: SKELETON }, () => new THREE.Matrix4());
 
 /** limbs, which hang down from their joint */
 const LONG = /^(th|sh|ua|fa)/,
+  /** the glow in which the pieces go, the same for everybody: a kill is no firework in the colour of a player */
+  ASH = [1.5, 1.2, 0.9],
   /** seconds the pieces lie there, and how long they take to burn away */
   LAST = 1.35,
   FADE = 0.65;
@@ -312,7 +314,7 @@ export class Avatar {
       crit,
       drop,
       weight: how.weight,
-      burn: how.burn || [this.color.r * 4 + 0.5, this.color.g * 4 + 0.5, this.color.b * 4 + 0.5],
+      burn: how.burn || ASH,
       L: [...Object.entries(this.b).filter(([n]) => n.length < 4 || !n.startsWith('hd')), ['gun', this.gunH]].map(([n, o]) => {
         const p = V(),
           q = new THREE.Quaternion(),
@@ -885,7 +887,7 @@ export class Avatar {
     for (const d of D.L) {
       if (dt && D.t > D.hold + d.wait && !d.g) this.toss(d, D, dt);
       if (gone > 0 && gone < 0.9 && D.fx && d.n !== 'gun')
-        for (let i = times(26 * dt); i > 0; i--)
+        for (let i = times(7 * dt); i > 0; i--)
           D.fx.spawn({
             p: d.p.clone().add(V(rnd(-0.1, 0.1), rnd(-0.3, 0.1), rnd(-0.1, 0.1)).applyQuaternion(d.q)),
             v: V(rnd(-0.25, 0.25), rnd(0.3, 1.1), rnd(-0.25, 0.25)),
@@ -898,15 +900,15 @@ export class Avatar {
             drag: 0.6
           });
       if (D.crit && d.n === 'head' && !d.g && D.t < 0.9 && D.fx)
-        for (let i = times(120 * dt); i > 0; i--)
+        for (let i = times(45 * dt); i > 0; i--)
           D.fx.spawn({
             p: d.p.clone(),
             v: V(rnd(-0.6, 0.6), rnd(-0.4, 0.8), rnd(-0.6, 0.6)),
-            life: rnd(0.2, 0.55),
-            r: 6,
-            g: 3,
-            b: 0.8,
-            s0: 0.05,
+            life: rnd(0.2, 0.45),
+            r: 3.4,
+            g: 2.9,
+            b: 2.2,
+            s0: 0.03,
             s1: 0.005,
             gr: 3
           });

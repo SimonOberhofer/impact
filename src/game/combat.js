@@ -18,10 +18,10 @@ export const Combat = {
     this.shotFx(p.av.g.visible && !p.av.debris ? p.av.muzzle() : chestOf(p.s), e);
   },
   /** a body that breaks into pieces; the player at this machine has none */
-  fallApart(av, s, who, e) {
+  fallApart(av, s, e) {
     const dir = V(...e.q),
       at = spotOf(s, e.p);
-    if (e.w !== 'fall') this.fx.death(chestOf(s), this.rgb(who), e.c, dir, at);
+    if (e.w !== 'fall') this.fx.death(at, e.c, dir);
     av?.shatter(dir, fallOf(e.w), {
       at,
       crit: e.c,
