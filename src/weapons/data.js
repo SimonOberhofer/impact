@@ -84,11 +84,11 @@ export const WEAPONS = {
     tracer: 'rifle', flash: 1.3, reticle: 'ring', bot: [20, 0.18], force: 6.5
   },
   r870: {
-    name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. Two good hits, up to ten metres.',
-    mode: 'semi', rpm: 72, mag: 5, reserve: 4, reserveMax: 12, brick: 4, shell: true,
-    body: 15, crit: 16, pellets: 12, cone: 2.6, adsCone: 2.05, r0: 9, r1: 19, min: 0.12, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
+    name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. Two good hits, up to twelve metres.',
+    mode: 'semi', rpm: 80, mag: 5, reserve: 4, reserveMax: 12, brick: 4, shell: true,
+    body: 15, crit: 16, pellets: 12, cone: 2.4, adsCone: 1.9, r0: 11, r1: 21, min: 0.12, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
     kick: [4.6, 0.9], kickRet: 6, vm: { z: 0.13, up: 13, roll: 5, y: 0.02 }, move: 1, shake: 1.6, equip: 0.51, pump: true,
-    tracer: 'pellet', flash: 1.5, loud: true, reticle: 'spread', bot: [5, 0.1], botUse: [0, 10], force: 8
+    tracer: 'pellet', flash: 1.5, loud: true, reticle: 'spread', bot: [5, 0.1], botUse: [0, 12], force: 8
   },
   aa12: {
     name: 'AA-12', type: 'Automatic Shotgun', slot: 1, desc: 'Hold the trigger and walk forward.',
@@ -159,7 +159,7 @@ export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'fla
 export const THROWS = {
   grenade: { ty: 'g', slot: 0, name: 'Frag Grenade', type: 'Explosive', cd: 16, speed: 20, lift: 3.2, ready: 'pin', bot: [7, 26], desc: 'Bounces round corners and goes off soon after it lands.' },
   sticky: { ty: 'sticky', slot: 0, name: 'Sticky Bomb', type: 'Explosive', cd: 17, speed: 19, lift: 2.6, ready: 'scopein', bot: [5, 18], desc: 'A frag grenade smeared with glue. It stays on whatever it hits, and on somebody it is over.' },
-  fire: { ty: 'fire', slot: 0, name: 'Molotov', type: 'Fire', cd: 18, speed: 17, lift: 3, ready: 'ignite', bot: [7, 20], desc: 'Bursts where it lands and keeps the ground burning.' },
+  fire: { ty: 'fire', slot: 0, name: 'Molotov', type: 'Fire', cd: 18, speed: 17, lift: 3, ready: 'ignite', bot: [8, 20], desc: 'Bursts where it lands and keeps the ground burning.' },
   dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, pace: 0.6, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
   flash: { ty: 'flash', slot: 1, name: 'Flashbang', type: 'Tactical', cd: 16, speed: 21, lift: 3, ready: 'pin', bot: [7, 22], desc: 'Blinds and deafens whoever looks at it, you too.' },
   smoke: { ty: 'smoke', slot: 1, name: 'Smoke Grenade', type: 'Tactical', cd: 20, speed: 18, lift: 3, ready: 'pin', bot: [4, 30], desc: 'A thick cloud. Nobody sees through it, bots and sentries neither.' }
@@ -211,7 +211,7 @@ export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t
  * dmg: every `every` seconds, hides: nobody sees through it
  */
 export const AREAS = {
-  fire: { dur: 6, r: 3.7, dmg: 17, every: 0.25, cause: 'fire' },
+  fire: { dur: 6, r: 4.7, dmg: 23, every: 0.25, cause: 'fire' },
   smoke: { dur: 12, r: 4.4, grow: 1.1, hides: true }
 };
 const MACHINES = ['crate', 'sentry', 'drone'];
