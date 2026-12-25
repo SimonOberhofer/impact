@@ -57,17 +57,31 @@ Approved by Simon, in this order. **Nothing of it is built until Simon says so.*
 
 **Settled by Simon**
 
-- All weapons, grenades and streaks are free for everybody from the start. Only looks and proof of what somebody has done are earned.
+- **Levels open up the loadout, kills with a weapon earn its camos, prestige is for showing off.**
+  - A strong start: one good weapon of each kind, frag and flash, a streak for each step. One can win with that from the first match.
+  - Something new at almost every level, everything open by about level 20. It plays differently and is not stronger.
+  - Levels 20 to 50 and prestige give looks only: skins, emblems, poses.
+  - The host can switch on "Everything unlocked" in the lobby.
 - Matches against bots give half the XP, the shooting range gives none.
-- After level 50 one can start again at level 1 with a prestige badge and keeps everything.
+- After level 50 one can start again at level 1 with a prestige emblem and keeps everything, the open loadout too.
 - Level-up, unlocks and prestige get animations with great effort: they are the reward.
+- An account page holds statistics, friends and the rest. The emblem of the prestige, a really nice design, stands beside the account.
+- A guest can play, but some features are locked.
 - There is a friends list, but no leaderboard.
 - **Not wanted:** challenges, leaderboards, real money. Shop, loot boxes, currency and attachments are only [loose ideas](#loose-ideas), nothing here prepares for them.
+
+**Guest and account** (proposal by Claude, Simon only said that some features are locked)
+
+| Guest                                                                                                                              | Needs an account                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| every mode, map and room, XP and levels, unlocking the loadout, all of it saved in the browser and moved over at the first sign-in | friends, skins, the player card, all statistics, prestige |
+
+What is locked is seen in its place with a small lock and one line, and the button to sign in. No window asks for it by itself. Kills for camos are counted for a guest too, so the first sign-in gives them at once.
 
 **How it becomes one piece with the game**
 
 - It uses what is there: XP are the `POINTS` (`src/game/points.js`) and `MEDALS` (`src/game/medals.js`) of the match, no second system of points. Tables decide (ranks, skins, card parts), as everywhere else.
-- No menu of its own beside the others: skins are chosen on the weapon's page in the loadout, the soldier and the card where name and colour are chosen, XP appear beside the podium. The only new pages are the profile and the friends. All of them with `seg()`, `sound.ui()` and the look from the guide, chapter 16.
+- No menu of its own beside the others: skins are chosen on the weapon's page in the loadout, the soldier and the card where name and colour are chosen, XP appear beside the podium. The only new page is the account. All of them with `seg()`, `sound.ui()` and the look from the guide, chapter 16.
 - Skins and armour follow "Models" in [CLAUDE.md](CLAUDE.md). Own side blue, other side red, and the shape of a soldier stay as easy to read as without them.
 - A match never waits for the database, and nothing is sent to it during one.
 
@@ -82,7 +96,8 @@ Approved by Simon, in this order. **Nothing of it is built until Simon says so.*
 
 #### Package 1: account and saving
 
-- [ ] **Sign in with Google** in the menu, a guest plays exactly as before.
+- [ ] **Account button** on the front page: name, level and emblem, or "Sign in" for a guest. It leads to the account page, which has sign-in, sign-out and saving in this package and gets its other parts with the next ones.
+- [ ] **Sign in with Google** in the menu, never needed for playing.
   - Redirect with PKCE: it comes back with `?code=` in the address and leaves the part behind `#` to the room code (`src/room.js`). Three traps: the redirect reloads the page, so it is offered only outside a room; an invitation in the address is noted before leaving (`note()`) and used after coming back; and `?code=` has to be out of the address before anything else, because `inviteLink()` and `clearAddress()` keep the part behind `?`.
   - Only on the website. The file on a disk, the dev build and the tests have no button and never call the database; tests get an answer made up by the test.
   - One module for everything that talks to Supabase (`src/account.js`). Signing in and refreshing by the official `@supabase/auth-js`, the rest by `fetch`. Compare the size of `dist/impact.html` before and after.
@@ -99,44 +114,41 @@ Approved by Simon, in this order. **Nothing of it is built until Simon says so.*
   Rights are given one by one, by default nobody has any. Players may write name, colour, settings and what they have chosen, all of it by functions that check it. XP and counts are only written by `report_match()`.
 
 - [ ] **`report_match()`**: the browser sends what happened (points, kills, medals, result, seconds), never XP. The database works out the XP, with a limit per minute of play and no more play than time has passed. Each match has an id made by the browser, so one that is sent twice counts once.
-  - Somebody can still invent plausible matches, because the match runs on the computers of the players. That is accepted: only looks can be won with it, and nobody is compared with anybody.
+  - Somebody can still invent plausible matches, because the match runs on the computers of the players. That is accepted: only choice and looks can be won with it, nothing stronger, and nobody is compared with anybody.
 - [ ] **One queue for guests, bad lines and a paused database:** a finished match goes into a list in `localStorage` and is sent when there is an account and an answer. So a guest's progress moves over at the first sign-in by sending the list, and nothing is lost when Supabase does not answer.
-- [ ] **Delete account** (with everything in the tables, after a second click) and **sign out** in the settings, and a short privacy page on the website: what is stored, where, what for, how to delete it. Only the id of the Google account is used; address and name from Google stay in the sign-in table of Supabase, the game neither shows nor copies them, and the page says so.
+- [ ] **Delete account** (with everything in the tables, after a second click) and **sign out** on the account page, and a short privacy page on the website: what is stored, where, what for, how to delete it. Only the id of the Google account is used; address and name from Google stay in the sign-in table of Supabase, the game neither shows nor copies them, and the page says so.
 - [ ] **Backup** once a week by a workflow, encrypted before it is stored, because anybody can load the files of a public repository's workflows. The key to open it is only with Simon. Try once whether it can be restored.
 - [ ] **Tests:** one player cannot read or write the rows of another, `report_match()` refuses what is impossible and counts nothing twice, and the game starts and plays with the database out of reach.
 
-#### Package 2: XP, levels and statistics
+#### Package 2: XP, levels, unlocking and statistics
 
 - [ ] **XP** = the points of the match, plus something for playing to the end and for winning. Half without another human in the match, none on the shooting range (`practice`). Whoever leaves early keeps the points without the bonus.
 - [ ] **50 levels**, quick at first, level 50 after roughly 150 matches. Measure first what a match gives in every mode, then draw the curve, so that no mode is the best one for collecting. Curve and bonus stand in one table in the code; the database has the same numbers, and a test compares the two.
-- [ ] **Prestige:** a button on the profile at level 50, never by itself. Each one has a badge of its own that is richer than the last.
+- [ ] **Unlocking the loadout:** a `level` for each entry that `PARTS` (`src/game/loadout.js`) offers. Menu, checks and the announcement after a match follow from it, and a new weapon only needs its number.
+  - Everybody starts with the parts of `DEFAULT_LOADOUT` (`src/weapons/data.js`): M4A1, Remington 870, frag, flash, UAV, Airstrike, Attack Drone. The other 23 parts are spread over levels 2 to 20, so that weapon, grenade and streak take turns and a different way to play comes early (a submachine gun, the sniper rifle).
+  - The five loadouts from `KITS` use weapons that are locked at first. They get others, and a loadout with a locked part plays the starting one in its place until it is open. What the player had chosen is not deleted.
+  - In the loadout page a locked part stays visible, with its level. It can be looked at up close and tried on the shooting range.
+  - **"Everything unlocked"** is a switch in the lobby beside "Streaks" and part of `cfg`, so guests of the room see it. Gun Game, the shooting range, what lies on the map and the bots do not care about levels.
+  - The host cannot check a level. It is a rule among friends and not a protection.
+  - Everybody who plays already starts at level 1 as well.
+- [ ] **Prestige:** a button on the account page at level 50, never by itself.
+- [ ] **Emblems of prestige:** one for each time, ten to begin with, each richer than the last, so that one sees from afar how far somebody has come. Drawn in code like the medals (`src/ui/emblems.js`), of the same metal, but a family of its own that nobody takes for a medal. Beside the name on the account button, the account page, in the lobby and on the scoreboard; it has to be clear at 16 px and beautiful at 300. Simon sees all of them in one picture before they go in.
 - [ ] **Counting:** every machine sees the events, so each counts for its own player: kills by weapon, headshots, medals, with one more listener beside `COUNT` in `src/game/awards.js`, which only runs on the host. Shots and hits for the accuracy are not counted anywhere yet, the place is `src/game/combat.js`. It has to survive a change of host and a reload.
 - [ ] **After a match:** beside the podium (`src/ui/finish.js`) a bar fills up. It comes with the awards and never delays the next match. Nothing about XP during the match.
 - [ ] **Animations of level-up, unlock and prestige**, a piece of work of its own and not a line at the end:
   - Three steps that grow: the bar fills and counts up by where the XP came from, a level-up strikes, prestige is the biggest moment outside a match and has the screen for itself.
   - From the language that is there: the badge comes down like a medal with a shine over the metal (`src/ui/medals.js`, `src/ui/emblems.js`), headlines break and form out of splinters (`src/ui/shards.js`), slanted cuts, the width of the font. Movement by the rules of [docs/animation.md](docs/animation.md): getting ready, the thing itself, following through, nothing stops dead.
-  - What was unlocked is shown as it is: the real weapon turns in its new skin on the stage of the menu (`src/ui/stage.js`), with one button to put it on.
-  - Several level-ups in one match become one movement, any key skips it, and what was missed because the next match began waits on the profile.
+  - What was unlocked is shown as it is: the real weapon, later in its new skin, turns on the stage of the menu (`src/ui/stage.js`), with one button to put it into the loadout.
+  - Several level-ups in one match become one movement, any key skips it, and what was missed because the next match began waits on the account page.
   - Every step has a sound that lands with the picture. First free recordings, else a line under [Sounds for ChatGPT](#sounds-for-chatgpt).
   - Pictures of every step for Simon before the package is called done.
-- [ ] **Profile page:** level, K/D, wins, accuracy, favourite weapon, medals, best match. A guest sees it too, from the list in the browser, with the button to sign in.
+- [ ] **Account page:** everything about oneself in one place, with tabs like the loadout: overview (name, emblem, level, what comes next), statistics (K/D, wins, accuracy, favourite weapon, best match, by weapon and mode), medals. The card comes with package 4, friends with package 5. A guest sees the overview, the rest is locked.
 - [ ] **Level in the lobby and on the scoreboard**, small beside the name; bots have none.
-
-**Open decision for Simon, before package 2 begins: do levels unlock the loadout?** His idea: with every level more weapons, grenades and streaks to choose from. Until he decides, everything stays free from the start, as settled above.
-
-- **For it:** the levels have a real goal early on, each new weapon is a small event and gets played, and a newcomer does not have to choose among 17 weapons at once.
-- **Against it:** a friend who joins for one evening has less choice than the others, and those who play already would lose what they have.
-- **How it could work without being unfair** (proposal by Claude, not confirmed):
-  - A strong start: one good weapon of each kind, frag and flash, a streak for each step.
-  - The rest comes quickly, all of it by about level 20. What comes later is different, never stronger. Levels 20 to 50 and prestige give looks only.
-  - Prestige never locks anything again.
-  - A switch "Everything unlocked" in the lobby for rounds with friends. Gun Game, the shooting range and what is found in a match are not affected.
-- **What it would touch:** a `level` for each entry that `PARTS` (`src/game/loadout.js`) offers, so that menu and checks follow from the data; the five loadouts everybody starts with (`KITS`), which use weapons that would be locked; guests, whose level is only in the browser; the starting set for everybody who plays already. The host cannot check a level, so it is a rule among friends and not a protection. In [CLAUDE.md](CLAUDE.md#what-the-game-is) the rule "Fair from the first match" would have to change.
 
 #### Package 3: weapon skins
 
 - [ ] **Earned with the weapon:** simple camos at 25, 75 and 150 kills, a special one for headshots, then Gold. The knife has tasks of its own. Gold on all weapons unlocks one moving top skin for every weapon.
-- [ ] **Earned by level:** about 12 more, for example carbon, worn steel, desert, neon.
+- [ ] **Earned by level,** between 20 and 50, when the loadout is open: about 12 more, for example carbon, worn steel, desert, neon.
 - [ ] **How a skin is made:** a line in a table `SKINS` (`src/weapons/skins.js`): colours, pattern, roughness, wear. It replaces only the main colour of a weapon (polymer, wood); `dark`, `steel`, brass, markings and glass stay, so the weapon remains the same thing in another finish, with the same worn edges.
   - Pattern as one more kind of `wearMat()` (`src/weapons/materials.js`), its numbers as uniforms: all skins then share one shader, which `Stock` (`src/stock.js`) makes ready at the start like the others.
   - `weaponModel(id, ownGlow)` (`src/weapons/models.js`) gives out copies that share geometry; a skin only changes the material of a copy. Each model says which of its materials is the main colour.
@@ -153,8 +165,8 @@ Approved by Simon, in this order. **Nothing of it is built until Simon says so.*
 
 #### Package 5: friends
 
-- [ ] **Friends list** on a page of its own: name, card, level, and whether somebody is in a room one can join. One click joins, instead of sending a link. The link stays for everybody else.
-- [ ] **Adding:** by a short friend code on the profile, or from the lobby and the scoreboard for people one has just played with. The other side has to accept. Removing somebody works at once and for both.
+- [ ] **Friends list** as a tab of the account page: name, card, level, and whether somebody is in a room one can join. One click joins, instead of sending a link. The link stays for everybody else.
+- [ ] **Adding:** by a short friend code on the account page, or from the lobby and the scoreboard for people one has just played with. The other side has to accept. Removing somebody works at once and for both.
 - [ ] **No comparison:** no ranks, no order by level or K/D. Those who are there come first, then by name.
 - [ ] **What friends see** comes from one function in the database and is only name, colour, card, level and an open room, nothing else from `profiles`. The code of a room is a way in, so only accepted friends get it, and a switch in the settings turns it off.
 - [ ] **Being there** is written when a room opens, fills up or closes, and runs out by itself if a browser just disappears. Not during a fight.
@@ -162,6 +174,8 @@ Approved by Simon, in this order. **Nothing of it is built until Simon says so.*
 #### Open questions, to be asked when the package begins
 
 - Package 1: volume and size of the minimap stay on the computer. Right for Simon?
+- Package 1: is the split between guest and account right?
+- Package 2: is "Everything unlocked" on or off when a room opens? Proposal: off, and the room remembers it.
 - Package 3: do kills of bots count fully for the camos, or half like the XP? Proposal: half.
 - Package 3: the RPG is only found in a match. Does "Gold on all weapons" include it? Proposal: no.
 
@@ -224,7 +238,7 @@ Collected, nothing decided.
   - A currency that one earns by playing
   - A shop where it buys skins and other looks
   - Loot boxes, opened with a big animation
-  - Attachments for weapons. To think about then: they change how a weapon plays, and what changes that is free for everybody from the start ([CLAUDE.md](CLAUDE.md#what-the-game-is))
+  - Attachments for weapons. To think about then: they may make a weapon different, but not stronger ([CLAUDE.md](CLAUDE.md#what-the-game-is))
 - 🗺️ **Special gadgets on key X**, like in Call of Duty: one place in the loadout for a gadget that recharges after a while, the way the grenade does.
   - By Simon:
     - Mine: on doors or on the ground, beeps shortly before it goes off
