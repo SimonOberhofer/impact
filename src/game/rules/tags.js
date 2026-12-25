@@ -1,4 +1,4 @@
-// Tag Rush: whoever goes down drops a tag. The team that picks up a tag of the other one gets the point, an own one is saved.
+// Kill Confirmed: whoever goes down drops a tag. The team that picks up a tag of the other one gets the point, an own one is saved.
 import { V, rnd } from '../../util.js';
 
 /** seconds a tag lies there, and what it is worth to whoever takes it, see points.js */

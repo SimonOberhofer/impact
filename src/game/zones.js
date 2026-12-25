@@ -1,4 +1,4 @@
-// Zones: three circles on the ground. Standing in one alone takes it, every zone held brings points.
+// Domination: three circles on the ground. Standing in one alone takes it, every zone held brings points.
 import * as THREE from 'three';
 import { clamp, damp } from '../util.js';
 

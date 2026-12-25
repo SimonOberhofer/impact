@@ -1,4 +1,4 @@
-// bots only, many minutes of simulated play per mode: node test/bots.mjs ffa|gun|tdm|zones|hot|tags|bomb|infection|colossus minutes skill map
+// bots only, many minutes of simulated play per mode: node test/bots.mjs ffa|gun|tdm|zones|hot|tags|bomb|infection|juggernaut minutes skill map
 import { open, solo } from './_page.mjs';
 const [, , mode = 'ffa', min = '4', skill = '1', map = ''] = process.argv;
 const { b, p } = await open({ w: 320, h: 180, settings: { name: 'S', mode, bots: 7, skill: +skill, map } });

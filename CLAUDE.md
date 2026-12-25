@@ -42,7 +42,7 @@ Everything that exists in the game looks as if one person had built it. The weap
 
 ## No-gos
 
-- Nothing copied from Call of Duty or other games: no graphics, sounds or names. Inspiration is fine.
+- Nothing copied from Call of Duty or other games: no graphics, sounds or names. Inspiration is fine. The names of the game modes are the exception: Simon wants the ones players know (25.12.2026).
 - No work on controllers, no tutorials or hints for beginners.
 - No names, room codes or addresses in logs or reports.
 - No effect without a look at the frame rate, and no loss of quality for speed without asking.
