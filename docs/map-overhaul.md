@@ -61,12 +61,12 @@ Vorlage und Screenshot nebeneinander ansehen und pro Map aufschreiben:
 
 Was die ersten vier Maps bekommen haben:
 
-| Map | Wahrzeichen | Akzent | Dazu | Weggelassen |
-| --- | --- | --- | --- | --- |
-| Quarry | Portalkran mit Marmorblock | Türkis an Terrassen, Blöcken, Treppen | breitere Fugen, Wasser mit Lichtnetz, Lampen, schräge Streifen | Kisten an der Rückwand |
-| Citadel | leuchtender Ring | Gold, dazu Rot | Marmor, Spitzbogen-Rahmen, Ranken, Inseln mit Wasserfällen | Pflanzkübel |
-| Orbit | Ringplanet vor dunklerem Himmel | Cyan als Lichtleisten | große Bodenplatten, warme Türlampen | zusätzliche Monde |
-| Depot | Hafenkräne hinter der Mauer | Orange an Toren, Wänden, Boden | Container mit Ecken und Rippen, Rohre, flache Lampen, wärmere Sonne | nichts |
+| Map     | Wahrzeichen                     | Akzent                                | Dazu                                                                | Weggelassen            |
+| ------- | ------------------------------- | ------------------------------------- | ------------------------------------------------------------------- | ---------------------- |
+| Quarry  | Portalkran mit Marmorblock      | Türkis an Terrassen, Blöcken, Treppen | breitere Fugen, Wasser mit Lichtnetz, Lampen, schräge Streifen      | Kisten an der Rückwand |
+| Citadel | leuchtender Ring                | Gold, dazu Rot                        | Marmor, Spitzbogen-Rahmen, Ranken, Inseln mit Wasserfällen          | Pflanzkübel            |
+| Orbit   | Ringplanet vor dunklerem Himmel | Cyan als Lichtleisten                 | große Bodenplatten, warme Türlampen                                 | zusätzliche Monde      |
+| Depot   | Hafenkräne hinter der Mauer     | Orange an Toren, Wänden, Boden        | Container mit Ecken und Rippen, Rohre, flache Lampen, wärmere Sonne | nichts                 |
 
 ## 4. Umsetzen
 
@@ -82,23 +82,28 @@ Von groß nach klein, dann stimmt das Bild früh:
 
 Fertige Bausteine:
 
-| Baustein | Wofür |
-| --- | --- |
-| Material `accent` | gemalte Linien, Rahmen, Bänder |
-| Material `lamp` (`lampCol`) | warmes Licht über Türen und an Wänden |
-| Material `glow` (`glowCol`) | Leuchtfarbe der Map, Lichtleisten |
-| `paint` | gemalte Fläche auf Boden oder Wand |
-| `slash` | schräger Streifen auf einer Wand |
-| `sconce` | flache Wandlampe |
-| `creeper`, `bush` | Ranke und Busch, Farbe über `leaf`, mit `mat` über ein anderes Material |
-| `palm`, `fir`, `tree` | Palme, verschneite Tanne, Baum |
-| `rope`, `bunting` | durchhängendes Seil, an dem etwas hängen kann (Lampen, Wäsche), und Wimpelkette |
-| `pool`, `fall` | Wasser zum Durchwaten und Wasserfall, Schaum am Ufer kommt von selbst |
-| `drift` im `theme` | Partikel in der Luft, Arten in `DRIFT` (`src/drift.js`): Staub, Sand, Pollen, Blätter, Schnee, Gischt, Funken |
-| `grows` in `MATERIALS` | Gras und Blätter wachsen von selbst auf `grass` und `leaves`, darunter liegt Laub |
-| `grade` im `theme` | Farbe der dunklen (`lo`) und hellen (`hi`) Bildteile |
-| `fog.haze`, `fog.shafts` | Dunst pro Meter und Sonnenstrahlen, Strahlen höchstens 0,01, sonst sieht man ihr Muster |
-| Muster `marble`, `deck`, `pool` | Marmor, große Metallplatten, Wasser mit Lichtnetz |
+| Baustein                                 | Wofür                                                                                                                        |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Material `accent`                        | gemalte Linien, Rahmen, Bänder                                                                                               |
+| Material `lamp` (`lampCol`)              | warmes Licht über Türen und an Wänden                                                                                        |
+| Material `glow` (`glowCol`)              | Leuchtfarbe der Map, Lichtleisten                                                                                            |
+| `paint`                                  | gemalte Fläche auf Boden oder Wand                                                                                           |
+| `slash`                                  | schräger Streifen auf einer Wand                                                                                             |
+| `sconce`                                 | flache Wandlampe                                                                                                             |
+| `creeper`, `bush`                        | Ranke und Busch, Farbe über `leaf`, mit `mat` über ein anderes Material                                                      |
+| `palm`, `fir`, `spruce`, `tree`          | Palme, verschneite Tanne, leichte Fichte für ganze Wälder, Laubbaum (Krone über `mat`)                                       |
+| `gable`                                  | Satteldach mit Giebeln, First in beide Richtungen                                                                            |
+| `bluff`                                  | Felswand rund um die Map, an der niemand hochkommt                                                                           |
+| `bars`                                   | Fenstergitter: Licht, Schüsse und Granaten gehen durch, Spieler nicht                                                        |
+| `rope`, `bunting`                        | durchhängendes Seil, an dem etwas hängen kann (Lampen, Wäsche), und Wimpelkette                                              |
+| `pool`, `fall`                           | Wasser zum Durchwaten und Wasserfall, Schaum am Ufer kommt von selbst                                                        |
+| `drift` im `theme`                       | Partikel in der Luft, Arten in `DRIFT` (`src/drift.js`): Staub, Sand, Pollen, Blätter, Schnee, Gischt, Funken, Eis, Konfetti |
+| `grows` in `MATERIALS`                   | Gras und Blätter wachsen von selbst auf `grass` und `leaves`, darunter liegt Laub                                            |
+| `grade` im `theme`                       | Farbe der dunklen (`lo`) und hellen (`hi`) Bildteile                                                                         |
+| `fog.haze`, `fog.shafts`                 | Dunst pro Meter und Sonnenstrahlen, Strahlen höchstens 0,01, sonst sieht man ihr Muster                                      |
+| Muster `marble`, `deck`, `pool`, `books` | Marmor, große Metallplatten, Wasser mit Lichtnetz, Bücherreihen (jede 0,5 m hoch, Bretter auf Vielfache davon legen)         |
+| Material `paint4`                        | freier Platz für eine weitere Farbe                                                                                          |
+| `twin` in der Map, `only` am Teil        | andere Farben oder Teile in der gedrehten Hälfte, damit man weiß, wo man ist                                                 |
 
 `paint`, `slash`, `sconce`, `creeper` und die Pflanzen und Seile stehen in `src/maps/parts.js`, die Muster in `src/surfaces.js`.
 Was zwei Maps brauchen, gehört dorthin und nicht in die Map.

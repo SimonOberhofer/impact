@@ -26,21 +26,25 @@ Gerade leer.
 
 ### Übergabe an das nächste Paket
 
-Stand nach dem Grafik-Paket (25.12.2026), als Nächstes kommt Paket 6: die erste große Map mit Minimap, danach neue Modi, Throwables und Gadgets. Der Auftrag steht unter [Zuerst: größere Maps](#zuerst-größere-maps).
+Stand nach dem Paket „Große und mittelgroße Maps“ (25.12.2026), als Nächstes kommen neue Modi, Throwables und Gadgets. Es gibt jetzt 20 Maps, für Modi mit viel Platz passen vor allem Highvale (88 × 58 m), Funfair, Foundry, Library, Mill, Citadel und Northwatch.
 
-**Was eine neue Map für den neuen Look braucht**
+**Neu für alle Maps**
 
-- **Licht:** warme Sonne, kühler Schatten, dazu `sky.puffs`, `fog.haze` und `grade` im `theme`. Werte und alle Bausteine stehen in [docs/map-overhaul.md](docs/map-overhaul.md), am schnellsten geht es, das `theme` einer ähnlichen Map zu übernehmen.
-- **Partikel:** eine Zeile `drift` im `theme`. Gras, Blätter, Laub, Schaum am Ufer und Kontaktschatten entstehen beim Laden von selbst.
-- **Leistung:** Gemessen ist nur in Software, ohne echte Grafikkarte. Dort braucht ein Bild auf den meisten Maps bis zu 20 % länger, auf Northwatch etwa 35 % und auf Overgrowth wegen der vielen Blätter etwa 45 %. Auf einem echten Rechner ist das noch zu prüfen. Auf einer großen Map zuerst die Pflanzen zählen: Menge und Entfernung stehen oben in `src/flora.js` (`SORTS`, `THIN`, `SHARE`).
-- **Große Map:** Der Abstand zu Wänden (`src/space.js`) wird beim Laden berechnet, bisher in 0,07 bis 0,28 Sekunden. Bei der vierfachen Fläche die Kästchen größer machen oder die Zeit messen.
-- **Licht zuletzt berechnen:** `node bake.mjs <map> 160`, auch nach kleinen Änderungen an der Form. Sonst steht in der Konsole „Light bake missing or out of date“.
+- **Spawns in Zones:** Neben einem Punkt startet niemand mehr, die Regel steht als `ZONE` in `src/game/spawns.js`. Der eigene Punkt zählt weniger. Ein Modus mit wandernder Zone bekommt das von selbst, wenn seine Punkte in `zones` stehen.
+- **Zufall:** `room: 8` in `MODES.zones` heißt, dass der Zufall Zones nur auf Maps für acht Spieler zieht. Von Hand geht jede Map.
+- **Minimap:** `src/ui/radar.js` zeichnet den Grundriss des Stockwerks, auf dem man steht, in kleinen Stücken während der ersten Sekunden. Für Pings oder Objekte neuer Modi ist `draw` die Stelle.
 
-**Was eine neue Map sonst noch braucht**
+**Eine neue Map bauen**
 
-- **Podium und Lobby:** `src/spot.js` sucht den Platz der Figuren selbst, mit Blick auf das Ziel von `view`. Passt er nicht, legt `podium: [[x, y, z], [x, y, z]]` in der Map ihn fest: Platz der Figuren und was dahinter stehen soll. So machen es Blossom, Canals, Ferry, Northwatch und Skyline.
-- **Suchzeit:** Die Suche läuft beim Laden der Map und dauerte auf dem Testrechner 0,1 bis 0,5 Sekunden. Eine große Map hat mehr Plätze, dort lieber gleich `podium` eintragen. Die Lobby sucht weiter selbst.
-- **Zufall:** `players` in der Map ist die passende Spielerzahl, danach zieht `fitting` in `src/maps/index.js`.
+- **Vorlage:** Am schnellsten geht es, eine ähnliche Map zu übernehmen: draußen Mill oder Highvale, in der Stadt Funfair, drinnen Foundry oder Library. Bausteine stehen in [docs/map-overhaul.md](docs/map-overhaul.md), Partikel sind eine Zeile `drift`.
+- **Zwei Hälften:** Alles wird einmal gebaut und um 180 Grad gedreht wiederholt. `twin: { paint: 'paint2' }` gibt der zweiten Hälfte andere Farben, `only: 0` oder `only: 1` lässt ein Teil nur auf einer Seite stehen.
+- **Größe:** höchstens 130000 Punkte, das prüft `test/nav.mjs`. `detail` über 1 spart Punkte, dünne Teile brauchen keine Fase (siehe `box` am Anfang von `build` in Mill).
+- **Dächer:** Mit Doppelsprung kommt man 3 m hoch, vom Geländer im ersten Stock also auf fast jedes Dach. Der Rand der Map muss darüber liegen, `test/climb.mjs` muss „falls 0“ sagen.
+- **Tiefer als der Boden:** Eine Grube braucht `low` in der Map, sonst finden Bots nicht hinein (Foundry).
+- **Ton:** `sounds: 'suburb'` leiht den Hintergrund einer anderen Map. Liegt der eigene in `sound/<map>.mp3`, fällt die Zeile weg.
+- **Podium:** Der Platz wird gesucht, `podium` legt ihn fest (Highvale).
+- **Licht zuletzt berechnen:** `node bake.mjs <map> 160`, dauert knapp zwei Minuten.
+- **Leistung:** Nur in Software gemessen, ohne echte Grafikkarte. Ein Bild dauert auf den neuen Maps 780 bis 850 ms (Mill 1090), auf Citadel 660 bis 710 und auf Overgrowth 980. Auf echten Rechnern noch zu prüfen.
 
 **Was ein neuer Modus jetzt noch braucht**
 
@@ -65,17 +69,15 @@ Stand nach dem Grafik-Paket (25.12.2026), als Nächstes kommt Paket 6: die erste
 - **Schießstand** zum Ausprobieren: Map `range`, Regeln in `src/game/range.js`.
 - **Molotow:** `fx.decals.burn` legt eine Brandspur auf jeden Boden, auch an Kanten.
 
-### Zuerst: größere Maps
+### Größere Maps
 
-- [ ] **Größere Maps wie in Call of Duty.** Sie sind die Voraussetzung für die neue Spieltiefe: Neue Modi, Throwables, Streaks und Gadgets brauchen Platz, damit sie funktionieren. Auch Capture the Point (im Spiel: Zones) spielt sich dort besser.
-  - [ ] Wie in Call of Duty: längere Laufwege zwischen Spawn und Zonen und mehr Deckung, damit niemand direkt neben einem Punkt spawnt
-  - [ ] Gadgets auf X erst mal noch nicht
+- [ ] **Noch mehr große Maps wie Highvale.** Die erste steht. Bevor eine zweite kommt, sollten Simon und seine Freunde auf Highvale gespielt haben: Sind die Wege zu lang, fehlt irgendwo Deckung?
 
 Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle und schnelle Runden sinnvoll (Ergänzung von Claude).
 
 ### Maps
 
-- [ ] **Mehr Maps** (bisher 15), kleine bis mittelgroße, eher mittelgroß: verschachtelter, mit mehr Deckung und gutem Leveldesign
+- [ ] **Mehr Maps** (bisher 20), kleine bis mittelgroße, eher mittelgroß: verschachtelter, mit mehr Deckung und gutem Leveldesign
 - [ ] **Mehr Leben auf den Maps:** zum Beispiel ein fahrender Zug auf Terminal, zerbrechendes Glas oder explosive Fässer
 - [ ] **Map-Ereignisse:** einmal pro Match passiert etwas, zum Beispiel fällt auf Terminal der Strom aus oder auf Ferry kommt Seegang auf
   - Für diesen Punkt und „Mehr Leben auf den Maps“ gilt: nur einfach Umsetzbares wie der fahrende Zug, nicht übertreiben und nicht zu viel Arbeit hineinstecken.
@@ -108,9 +110,6 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 ### Im Match
 
-- [ ] **Minimap verbessern**
-  - [ ] Umrisse der Umgebung zeigen, damit man Wände und Gebäude erkennt
-  - [ ] Größe in den Einstellungen anpassbar
 - [ ] **Ping-System:** mit einer Taste Gegner oder Orte für das eigene Team markieren
 - [ ] **Bots verbessern**, zum Beispiel mit Charakter: einer campt, einer rusht, einer wirft ständig Granaten
 - [ ] **Dynamische Musik:** wird es am Ende knapp, zieht die Musik an
@@ -135,20 +134,25 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 Sounds, für die es keine gute freie Aufnahme gibt. Jeder bekommt eine Zeile mit Zweck, Länge und fertigem englischen Prompt. Simon erzeugt sie, Claude baut sie ein.
 
-| Wofür                                                                                                                          | Länge              | Prompt                                                                                                                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Teile eines zerfallenen Soldaten fallen auf den Boden. Bisher klirrt nur seine Waffe.                                          | 0,7 s              | Several pieces of hard plastic and ceramic body armour dropping onto a concrete floor one after another within half a second, dull heavy knocks with short plastic clatter, close microphone, dry, no reverb, no voice, no music                        |
-| Schrothülse fällt auf den Boden. Bisher eine tiefer gestellte Messinghülse.                                                    | 0,5 s              | A single empty plastic shotgun shell with a brass base dropping onto concrete, bouncing two or three times, hollow light plastic taps with a faint brass click, close microphone, dry, no reverb, no music                                              |
-| Trümmer prasseln nach einer Explosion herunter. Bisher einzelne Einschläge von Kugeln.                                         | 1,5 s              | Small rocks, gravel and dirt raining down on concrete after an explosion, dense at first and then thinning out to a few last pebbles, no explosion itself, no rumble, close microphone, dry, no music                                                   |
-| Seltene Medaille (Gold) rastet ein, zum Beispiel Triple Kill. Bisher der normale Medaillenton, höher gestellt.                 | 0,6 s              | A heavy polished metal badge snapping into place with a crisp solid click, followed at once by a short bright golden shimmer with two rising bell-like notes, confident and rewarding, game interface sound, clean, very short tail, no voice, no music |
-| Epische Medaille rastet ein, zum Beispiel Collateral oder Penta Kill. Bisher der normale Medaillenton, noch höher gestellt.    | 1,0 s              | A massive metal emblem slamming into place with a deep punchy impact, then a bright metallic ring and a rising sparkling shimmer of three notes, powerful and triumphant, game interface sound, clean, short tail, no voice, no music                   |
-| Rauchfackel brennt am Boden, bis die Kiste landet. Bisher hört man nur das Anzünden.                                           | 3 s, als Schleife  | A burning red signal flare lying on concrete, steady strong hissing with fine crackling sparks, constant volume from start to end so that it loops without a seam, close microphone, dry, no ignition, no wind, no music                                |
-| UAV-Handy: Verbindung steht, die Karte leuchtet auf. Bisher der normale Menüklick.                                             | 0,5 s              | A rugged military handheld device confirming a connection, one short soft key click followed by two quick clean rising electronic beeps and a faint radio chirp, small speaker, dry, no voice, no music                                                 |
-| Störsender des Counter-UAV springt an. Bisher ein Klick.                                                                       | 0,7 s              | A handheld signal jammer switching on, a firm switch click, then a rising electrical buzz that breaks into short digital static, slightly menacing, small device, dry, no voice, no music                                                               |
-| Final Kill: Die Zeit bleibt beim letzten Schuss des Matches fast stehen. Bisher nur der normale Treffer.                       | 1,5 s              | Time slowing down to a near stop, a deep cinematic sub drop that falls in pitch, soft and round with a low airy whoosh sucked backwards at the start, no gunshot, no metallic ring, no voice, no music                                                  |
-| Vorspann vom Play of the Game, der Spieler steht im Bild. Bisher ein tiefer Wusch.                                             | 2,0 s              | A short epic sports broadcast sting, one heavy low drum hit with a tight brass and synth stab, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail                        |
-| Podium: Die besten drei stehen da, läuft im Hintergrund bis zum nächsten Match. Bisher nur die Musik für Sieg oder Niederlage. | 16 s, als Schleife | Calm confident electronic hip hop beat for a winners podium, 90 bpm, deep warm bass, sparse crisp drums, a dark simple synth motif, cool and relaxed swagger, no build-up, loops without a seam, instrumental, no voice                                 |
-| Awards schieben sich am Podium einer nach dem anderen herein, einmal pro Award. Bisher kein Ton.                               | 0,3 s              | A small flat metal plate sliding in quickly and locking with one soft precise click, light and dry, game interface sound, very short, no ring, no reverb, no voice, no music                                                                            |
+| Wofür                                                                                                                          | Länge              | Prompt                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Teile eines zerfallenen Soldaten fallen auf den Boden. Bisher klirrt nur seine Waffe.                                          | 0,7 s              | Several pieces of hard plastic and ceramic body armour dropping onto a concrete floor one after another within half a second, dull heavy knocks with short plastic clatter, close microphone, dry, no reverb, no voice, no music                                                                                                                                                  |
+| Schrothülse fällt auf den Boden. Bisher eine tiefer gestellte Messinghülse.                                                    | 0,5 s              | A single empty plastic shotgun shell with a brass base dropping onto concrete, bouncing two or three times, hollow light plastic taps with a faint brass click, close microphone, dry, no reverb, no music                                                                                                                                                                        |
+| Trümmer prasseln nach einer Explosion herunter. Bisher einzelne Einschläge von Kugeln.                                         | 1,5 s              | Small rocks, gravel and dirt raining down on concrete after an explosion, dense at first and then thinning out to a few last pebbles, no explosion itself, no rumble, close microphone, dry, no music                                                                                                                                                                             |
+| Seltene Medaille (Gold) rastet ein, zum Beispiel Triple Kill. Bisher der normale Medaillenton, höher gestellt.                 | 0,6 s              | A heavy polished metal badge snapping into place with a crisp solid click, followed at once by a short bright golden shimmer with two rising bell-like notes, confident and rewarding, game interface sound, clean, very short tail, no voice, no music                                                                                                                           |
+| Epische Medaille rastet ein, zum Beispiel Collateral oder Penta Kill. Bisher der normale Medaillenton, noch höher gestellt.    | 1,0 s              | A massive metal emblem slamming into place with a deep punchy impact, then a bright metallic ring and a rising sparkling shimmer of three notes, powerful and triumphant, game interface sound, clean, short tail, no voice, no music                                                                                                                                             |
+| Rauchfackel brennt am Boden, bis die Kiste landet. Bisher hört man nur das Anzünden.                                           | 3 s, als Schleife  | A burning red signal flare lying on concrete, steady strong hissing with fine crackling sparks, constant volume from start to end so that it loops without a seam, close microphone, dry, no ignition, no wind, no music                                                                                                                                                          |
+| UAV-Handy: Verbindung steht, die Karte leuchtet auf. Bisher der normale Menüklick.                                             | 0,5 s              | A rugged military handheld device confirming a connection, one short soft key click followed by two quick clean rising electronic beeps and a faint radio chirp, small speaker, dry, no voice, no music                                                                                                                                                                           |
+| Störsender des Counter-UAV springt an. Bisher ein Klick.                                                                       | 0,7 s              | A handheld signal jammer switching on, a firm switch click, then a rising electrical buzz that breaks into short digital static, slightly menacing, small device, dry, no voice, no music                                                                                                                                                                                         |
+| Final Kill: Die Zeit bleibt beim letzten Schuss des Matches fast stehen. Bisher nur der normale Treffer.                       | 1,5 s              | Time slowing down to a near stop, a deep cinematic sub drop that falls in pitch, soft and round with a low airy whoosh sucked backwards at the start, no gunshot, no metallic ring, no voice, no music                                                                                                                                                                            |
+| Vorspann vom Play of the Game, der Spieler steht im Bild. Bisher ein tiefer Wusch.                                             | 2,0 s              | A short epic sports broadcast sting, one heavy low drum hit with a tight brass and synth stab, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail                                                                                                                                                  |
+| Podium: Die besten drei stehen da, läuft im Hintergrund bis zum nächsten Match. Bisher nur die Musik für Sieg oder Niederlage. | 16 s, als Schleife | Calm confident electronic hip hop beat for a winners podium, 90 bpm, deep warm bass, sparse crisp drums, a dark simple synth motif, cool and relaxed swagger, no build-up, loops without a seam, instrumental, no voice                                                                                                                                                           |
+| Awards schieben sich am Podium einer nach dem anderen herein, einmal pro Award. Bisher kein Ton.                               | 0,3 s              | A small flat metal plate sliding in quickly and locking with one soft precise click, light and dry, game interface sound, very short, no ring, no reverb, no voice, no music                                                                                                                                                                                                      |
+| Hintergrund für Highvale: Bergdorf. Bisher der Hintergrund von Suburb.                                                         | 30 s, als Schleife | Background ambience of an alpine mountain village on a clear summer morning. A fast shallow brook, light wind in spruce trees, a few mountain birds, very rarely cowbells far away in the valley, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                           |
+| Hintergrund für Funfair: Jahrmarkt ohne Besucher. Bisher der Hintergrund von Bazaar.                                           | 30 s, als Schleife | Background ambience of an empty fairground in the evening. Light wind in striped canvas and bunting, a faint electric hum of many light bulbs, a big wheel creaking softly far away, evening birds, no organ and no melody, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam |
+| Hintergrund für Foundry: Stahlwerk. Bisher der Hintergrund von Depot.                                                          | 30 s, als Schleife | Background ambience of a large steelworks hall. Deep steady furnace roar in the distance, low hum of machines, soft hiss of hot metal, wide reverberant room, very rarely a chain moving far away, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                          |
+| Hintergrund für Library: Bibliothek. Bisher der Hintergrund von Gallery.                                                       | 30 s, als Schleife | Background ambience of a large old library with a glass roof. Warm quiet room tone, a slow wall clock very far away, old wood settling now and then, faint garden birds through the windows, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                                |
+| Hintergrund für Mill: Wassermühle. Bisher der Hintergrund von Overgrowth.                                                      | 30 s, als Schleife | Background ambience of a watermill in an autumn forest. A steady brook, water dripping from a slow wooden wheel, wind in dry leaves, a few crows far away, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                                                                  |
 
 Der Sturz ins Wasser klingt jetzt wie das Gehen im Wasser.
 
@@ -173,13 +177,9 @@ Spontan gesammelt, noch nichts davon ist entschieden.
 
 ### Grafik, nächste Schritte
 
-- **Auf echten Rechnern prüfen:** Bildrate auf Overgrowth, Citadel und Northwatch bei Simon und seinen Freunden (Zähler in den Settings). Ist eine Map zu langsam, zuerst weniger Blätter.
+- **Auf echten Rechnern prüfen:** Bildrate auf Overgrowth, Citadel, Northwatch, Highvale und Library bei Simon und seinen Freunden (Zähler in den Settings). Ist eine Map zu langsam, zuerst weniger Blätter.
 - **Noch offen:** lokale Spiegelungen auf Metall und Wasser, sie spiegeln bisher nur den Himmel.
 - **Bewusst nicht:** Raytracing, Bewegungsunschärfe, starke Tiefenunschärfe und TAA, weil es Gegner beim Bewegen unscharf macht. SSAO auch nicht, die Kontaktschatten aus `src/space.js` sehen ähnlich aus und kosten weniger.
-
-### Große Maps
-
-- **Neue große Maps statt gestreckter alter:** Die bestehenden Maps bleiben, wie sie sind. Zuerst wird eine einzige große Map gebaut.
 
 ### Aus der Spielkritik vom 24.12.2026
 
@@ -191,7 +191,7 @@ Das Wichtigste zuerst.
 
 ### Rund ums Spiel
 
-- **Leistung:** automatische Grafikeinstellung beim ersten Start für schwächere Rechner, besonders vor den großen Maps.
+- **Leistung:** automatische Grafikeinstellung beim ersten Start für schwächere Rechner, besonders für die großen Maps.
 - **Ladezeit:** Maps erst laden, wenn man sie spielt.
 - **Einstellungen für alle:** Farben für Farbenblinde, eigenes Fadenkreuz und weniger Kamerawackeln.
 
@@ -202,12 +202,20 @@ Das Wichtigste zuerst.
 3. ~~Medaillen und Kill-Anzeige, Collaterals, Granaten-Killcam~~ (erledigt)
 4. ~~Streak-Animationen~~ (erledigt)
 5. ~~Lobby und Match-Ende~~ (erledigt)
-6. Erste große Map mit Minimap, dann neue Modi, Throwables und Gadgets
-7. Ganz am Schluss, nach allen anderen Paketen: das komplette Spiel auf Konsistenz prüfen, Bugs beheben, Code und Logik verbessern, unnötige Redundanz entfernen (Simon, 25.12.2026)
+6. ~~Erste große Map mit Minimap, vier mittelgroße Maps~~ (erledigt)
+7. Neue Modi, Throwables und Gadgets
+8. Ganz am Schluss, nach allen anderen Paketen: das komplette Spiel auf Konsistenz prüfen, Bugs beheben, Code und Logik verbessern, unnötige Redundanz entfernen (Simon, 25.12.2026)
 
 Der Map-Overhaul und die Grafik sind fertig, das große Aufräumen bleibt ganz am Schluss.
 
 ## Erledigt
+
+- [x] Paket 6: große und mittelgroße Maps (25.12.2026)
+  - [x] Highvale, die erste große Map (6 bis 8 Spieler): Bergdorf mit Uhrturm, zwei Bächen, Sägewerk, Seilbahn und Häusern mit zwei Stockwerken
+  - [x] Vier mittelgroße Maps (4 bis 8 Spieler): Funfair (Jahrmarkt im Abendlicht), Foundry (Stahlwerk mit Gießgrube und Laufstegen), Library (zwei Stockwerke voller Regale), Mill (Wassermühle im Herbstwald)
+  - [x] Zones: Auf allen Maps startet niemand mehr neben einem Punkt. Der Weg bis zum nächsten war bisher bei jedem zehnten Start unter 6 bis 18 m, jetzt 9 bis 32 m, auf den neuen Maps 27 bis 31 m.
+  - [x] Minimap: Wände, Gebäude und Deckung sind zu sehen, die Größe steht in den Settings
+  - [x] Konfetti als neue Partikel, Buchregale als neues Muster
 
 - [x] Grafik und Map-Overhaul (25.12.2026)
   - [x] Licht auf allen 15 Maps nach einem Standard: warme Sonne, kühle Schatten, Dunst, Wolken und eine Farbstimmung pro Map

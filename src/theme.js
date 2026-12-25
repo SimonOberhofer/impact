@@ -18,7 +18,8 @@ export const MATS = [
   'facade',
   'lamp',
   'accent',
-  'paint3'
+  'paint3',
+  'paint4'
 ];
 /** Slots that shine by themselves, and the colour a theme gives them. `glow` is the signal light of a map, `lamp` its warm light over doors and walls. */
 export const LIGHTS = { glow: 'glowCol', lamp: 'lampCol' };
@@ -75,7 +76,8 @@ const ALBEDO = {
   facade: [0.2, 0.22, 0.28],
   lamp: [0.9, 0.9, 0.9],
   accent: [0.5, 0.5, 0.5],
-  paint3: [0.5, 0.45, 0.2]
+  paint3: [0.5, 0.45, 0.2],
+  paint4: [0.5, 0.5, 0.5]
 };
 
 /** Two colours per slot, mixed by the texture. */
@@ -139,6 +141,10 @@ const PAL = {
   paint3: [
     [0.6, 0.5, 0.12],
     [0.5, 0.4, 0.1]
+  ],
+  paint4: [
+    [0.6, 0.56, 0.48],
+    [0.48, 0.45, 0.4]
   ]
 };
 /** Texture, one of MATERIALS, and metalness per slot. */
@@ -157,7 +163,8 @@ const TEX = {
   water: 'water',
   facade: 'facade',
   accent: 'matte',
-  paint3: 'matte'
+  paint3: 'matte',
+  paint4: 'matte'
 };
 const METAL = {
   stone: 0,
@@ -174,7 +181,8 @@ const METAL = {
   water: 0.1,
   facade: 0.3,
   accent: 0,
-  paint3: 0
+  paint3: 0,
+  paint4: 0
 };
 
 /** What a slot sounds like while it is a bare colour; a map says so where it means something else. */

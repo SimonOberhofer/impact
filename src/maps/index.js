@@ -17,6 +17,7 @@ import highvale from './highvale.js';
 import funfair from './funfair.js';
 import foundry from './foundry.js';
 import library from './library.js';
+import mill from './mill.js';
 import range from './range.js';
 import moonwellLight from './moonwell.bake.js';
 import galleryLight from './gallery.bake.js';
@@ -37,6 +38,7 @@ import highvaleLight from './highvale.bake.js';
 import funfairLight from './funfair.bake.js';
 import foundryLight from './foundry.bake.js';
 import libraryLight from './library.bake.js';
+import millLight from './mill.bake.js';
 import rangeLight from './range.bake.js';
 /** Smallest first; the menu keeps this order. */
 export const MAPS = [
@@ -54,6 +56,7 @@ export const MAPS = [
   orbit,
   foundry,
   quarry,
+  mill,
   library,
   northwatch,
   terminal,
@@ -88,5 +91,6 @@ export const LIGHT = {
   funfair: funfairLight,
   foundry: foundryLight,
   library: libraryLight,
+  mill: millLight,
   range: rangeLight
 };
