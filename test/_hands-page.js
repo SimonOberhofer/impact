@@ -1,6 +1,7 @@
 // The first-person weapon on its own in front of a plain wall, for looking at its animations. See hands.mjs.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { clipTime } from '../src/weapons/clips.js';
 import { ViewModel } from '../src/weapons/viewmodel.js';
 import { V } from '../src/util.js';
 
@@ -75,7 +76,7 @@ window.check = plays => {
       c = vm.main.c,
       into = c.ev?.find(e => e[1] === 'ammo')?.[0];
     let seen = !into;
-    for (let t = 0; t < T + (c.stay ? 1 : 0.25); t += 1 / 60) {
+    for (let t = 0; t < T + (c.stay ? 0.55 + clipTime(gun, c.next) : 0.25); t += 1 / 60) {
       vm.update(1 / 60, s);
       if (c.stay && vm.main?.c === c && t > T + 0.3) {
         if (!vm.waiting || !vm.held[vm.kit[c.hold[0]] || c.hold[0]].visible) bad.push(`${gun} ${name}: does not wait with it in the hand`);

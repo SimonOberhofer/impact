@@ -223,27 +223,43 @@ await p.evaluate(() => {
   const { game: G, local: L } = NG,
     { ok, run, cast, stand } = T,
     me = G.me,
-    { k } = NG.input;
+    { edge } = NG.input;
   stand(-0.12);
   G.strikes = [];
-  k.add('Digit4');
   me.s2 = 'strike';
   cast('strike');
   run(1.5);
-  ok(L.calling && NG.vm.waiting && G.shines(me) && me.got[1], 'the laser pointer stays up as long as the key is down');
+  ok(L.calling && NG.vm.waiting && G.shines(me) && me.got[1], 'the key only gets out the laser pointer, and it stays');
   L.pitch = -0.3;
+  run(0.5);
+  ok(!G.beacons.length && !me.ring, 'looking around calls nothing');
+  const { mag } = L.it,
+    at = L.aimPoint(70);
+  edge.add('M0');
   run(0.1);
-  const near = L.aimPoint(70).distanceTo(me.s.p);
-  k.delete('Digit4');
+  const picked = me.ring?.at.clone();
+  L.yaw += 1; // the place does not move any more
+  let wide = 0;
+  for (let i = 0; i < 60; i++) {
+    run(1 / 60);
+    if (me.ring?.last) wide = Math.max(wide, me.ring.last.distanceTo(picked));
+  }
+  L.yaw -= 1;
+  ok(picked && Math.abs(wide - 4.8) < 1, 'the trigger picks the place, and the dot circles around it: ' + wide.toFixed(1) + ' m');
   T.out();
-  const at = G.beacons[0]?.at;
-  ok(at && Math.abs(at.distanceTo(me.s.p) - near) < 1.5 && !me.got[1], 'letting go calls the shells to where the dot is by then');
+  ok(!me.got[1] && G.beacons[0].at.distanceTo(picked) < 0.01 && picked.distanceTo(G.skySpot(at) || at) < 1.5, 'then the shells come down there');
+  ok(L.it.mag === mag, 'and the weapon has not fired');
+  T.free();
   G.strikes = [];
   L.pitch = 1.4;
   cast('strike');
-  T.out();
-  T.free();
-  ok(me.got[1] === 'strike', 'into the sky it calls nothing and is not lost');
+  run(1);
+  edge.add('M0');
+  run(0.5);
+  ok(me.got[1] === 'strike' && L.vm.busy === 'strike', 'into the sky it calls nothing, and the pointer stays');
+  edge.add('Digit4');
+  run(0.5);
+  ok(me.got[1] === 'strike' && !L.vm.busy && !L.calling, 'its key puts it away again, and the streak is kept');
   G.beacons = [];
 });
 // ---------- Supply Drop

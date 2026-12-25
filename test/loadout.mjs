@@ -49,6 +49,7 @@ ok(kept.kit === 1 && kept.kits[1].spe === 'r870', 'the choice is stored');
 // ---------- every choice up close
 const odd = await js(() => {
   const L = NG.menu.loadout,
+    CALLED = ['uav', 'jam', 'ammo', 'strike', 'crate', 'sentry', 'drone'], // these also show their device
     out = [];
   NG.menu.go('loadout');
   for (const tab of document.querySelectorAll('#tabs [data-tab]')) {
@@ -57,7 +58,7 @@ const odd = await js(() => {
       L.inspect(id);
       const lines = [...document.querySelectorAll('#shB b')].map(b => b.textContent),
         bars = [...document.querySelectorAll('#shB i')].map(i => +i.style.getPropertyValue('--v'));
-      const fine = NG.stage.gun.children.length === 1 && NG.stage.room.w > 0.05 && bars.every(v => v > 0 && v <= 1);
+      const fine = NG.stage.gun.children.length === (CALLED.includes(id) ? 2 : 1) && NG.stage.room.w > 0.05 && bars.every(v => v > 0 && v <= 1);
       if (!lines.length || !fine || /NaN|undefined/.test(lines.join())) out.push(id + ' ' + lines);
     }
     L.inspect(null);

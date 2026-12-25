@@ -33,9 +33,7 @@ const CAST = {
 /** where it goes, for those that need a place; null if there is none */
 const PLACE = {
     strike() {
-      // under a roof the shells come down beside it, if there is open sky anywhere near
-      const at = this.aimPoint(STREAKS.strike.range);
-      return at && (this.G.skySpot(at) || at);
+      return this.G.strikeSpot(this.cam.position, this.dir());
     },
     crate() {
       const at = this.aimPoint(STREAKS.crate.range);
@@ -107,6 +105,22 @@ export const LocalStreaks = {
     this.calling = { u, at };
     this.vm.play(u);
   },
+  /** the laser pointer is out: the trigger picks the place, the key of any streak puts it away again */
+  point(charge, I) {
+    const c = this.calling;
+    if (this.vm.busy !== 'strike') return;
+    if (I.cast >= 0 && this.vm.waiting) {
+      this.calling = null;
+      this.sound.play('cloth', { vol: 0.5 });
+      return this.vm.stop();
+    }
+    c.go ||= I.fireEdge; // also while it is still on its way up
+    if (!c.go || !charge || !this.vm.waiting) return;
+    c.go = false;
+    c.at = PLACE.strike.call(this);
+    if (c.at) this.vm.play('mark');
+    else this.hud.toast(...NOWHERE.strike);
+  },
   /** tells the host and takes it off the belt at once; what comes back a moment later says the same */
   use(u, at) {
     const { got } = this.me,
@@ -119,7 +133,7 @@ export const LocalStreaks = {
   /** the button is pressed, or it has left the hand: to where the player looks by now, if that is a place */
   callIn() {
     const { u, at: first } = this.calling,
-      at = PLACE[u] ? PLACE[u].call(this) || first : undefined;
+      at = PLACE[u] ? (u !== 'strike' && PLACE[u].call(this)) || first : undefined; // the ring is already drawn
     this.calling = null;
     if (this.G.phase !== 'play') return;
     if (PLACE[u] && !at) return this.hud.toast(...NOWHERE[u]);
@@ -153,13 +167,7 @@ export const LocalStreaks = {
   },
   /** ground under the crosshair, also when aiming at a wall */
   aimPoint(range) {
-    const col = this.world.col,
-      d = this.dir(),
-      h = col.ray(this.cam.position, d, range);
-    if (!h) return null;
-    const p = h.point.clone().addScaledVector(h.normal, 0.3),
-      g = col.ray(p, V(0, -1, 0), 14);
-    return g ? g.point.clone() : p;
+    return this.G.groundAt(this.cam.position, this.dir(), range);
   },
   landSlam() {
     const p = this.mv.pos.clone().add(V(0, 0.2, 0)),

@@ -383,7 +383,10 @@ export class Bot {
       c = this.aimHead ? headOf(T.s) : chestOf(T.s),
       d = c.distanceTo(eye);
     this.seen += dt;
-    if (w.mode === 'launch') {
+    if (this.toss <= 0) this.spot = null;
+    if (this.spot)
+      c.copy(this.spot); // the laser pointer is out
+    else if (w.mode === 'launch') {
       c.copy(T.s.p).addScaledVector(T.s.v, d / w.speed);
       c.y += 0.4;
     }
@@ -489,6 +492,7 @@ export class Bot {
       return G.castStreak(p, u);
     }
     const at = this.placeFor(u, T);
+    this.spot = u === 'strike' ? at : null;
     this.throws(() => {
       if (u === 'ammo') {
         for (const w in this.ammo) this.ammo[w] = WEAPONS[w].mag;

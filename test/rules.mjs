@@ -116,7 +116,9 @@ const out = await p.evaluate(() => {
   L.pitch = Math.atan2(-1.6, 9);
   cast('strike');
   A.brain.mv.pos.copy(A.s.p.copy(L.calling.at)); // from a raised spawn the crosshair goes over the edge and lands further away
-  run(1.1);
+  run(0.8);
+  NG.input.edge.add('M0'); // the pointer is out, this picks the place
+  run(1.6);
   ok(G.strikes.length === 1 && G.beacons.length === 1, 'airstrike is on its way');
   me.safe = 1e9;
   run(3.5);
