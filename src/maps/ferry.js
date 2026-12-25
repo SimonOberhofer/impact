@@ -157,7 +157,7 @@ export default {
     box(30.5, -0.2, 0, 0.3, 3.6, 6, 'copper', { b: 0.06, seg: 1.4, rz: -0.16 });
     for (const z of [-2, 0, 2]) box(30.32, 0.3, z, 0.1, 2.8, 0.2, 'trim', { ...deco, b: 0.02, seg: 3, rz: -0.16 });
     // lane markings on the car deck
-    for (const z of [-4.9, -1.9, 1.9, 4.9]) box(20.6, -0.02, z, 10, 0.03, 0.12, 'trim', { ...deco, b: 0.005, seg: 4 });
+    for (const z of [-4.9, -1.9, 1.9, 4.9]) box(12.8, -0.02, z, 25.6, 0.03, 0.12, 'trim', { ...deco, b: 0.005, seg: 4 });
     // ---------- superstructure around the car deck, large openings to both sides
     for (const s of [-1, 1])
       facade(
@@ -184,13 +184,15 @@ export default {
     for (const x of [-10.6, 10.6]) for (const z of [-4.9, 4.9]) glow(x, D2 - 0.39, z, 2.4, 0.06, 0.2, C);
     for (const z of [-4.9, 4.9]) glow(0, D2 - 0.39, z, 2.4, 0.06, 0.2, C);
     glow(0, D2 - 0.39, 0, 0.9, 0.06, 1.4, C);
+    // the cars stand in the middle of their lanes, 14 m apart, every lane half of that behind the one beside it: that leaves ways across
+    // the deck and no view along it
     for (const [x, z, m] of [
-      [10.4, 3.4, 'cloth'],
-      [4, 6.2, 'paint'],
-      [-3.6, 3.5, 'copper'],
-      [-9.8, 6.1, 'trim'],
-      [19.4, 3.3, 'paint'],
-      [18.4, -3.2, 'cloth']
+      [24.5, 3.4, 'paint'],
+      [10.5, 3.4, 'cloth'],
+      [-3.5, 3.4, 'copper'],
+      [-17.5, 3.4, 'trim'],
+      [3.5, 6.45, 'paint'],
+      [-10.5, 6.45, 'cloth']
     ])
       car(x, z, 'x', m);
     // a van to block the long view
@@ -273,14 +275,31 @@ export default {
       ],
       { mat: 'stone', frame: 'paint2' }
     );
-    // saloon: bar and benches
-    box(4.6, D2, 0.9, 0.9, 1.1, 3.2, 'wood', { b: 0.05, seg: 1.2 });
-    box(5.4, D2, -3.3, 3.2, 0.75, 0.9, 'cloth', { b: 0.08, seg: 1.4 });
+    /** bench on both sides of a back, runs along `axis`; `one`: only the side towards the room, 1 or -1, because it stands at a wall */
+    const bench = (axis, x, z, len, one = 0, o = {}) => {
+      const f = (u, v, y, l, w, h, m, e) =>
+        box(...(axis === 'x' ? [x + u, D2 + y, z + v, l, h, w] : [x + v, D2 + y, z + u, w, h, l]), m, { ...o, ...e });
+      f(0, 0, 0, len, 0.12, one ? 0.88 : 1, 'trim', { b: 0.02, seg: 1.6 });
+      for (const s of one ? [one] : [-1, 1]) {
+        f(0, s * 0.32, 0.36, len - 0.16, 0.5, 0.12, 'cloth', { b: 0.04, seg: 1.6 });
+        f(0, s * 0.11, 0.5, len - 0.16, 0.1, 0.36, 'cloth', { ...deco, b: 0.03, seg: 2 });
+        for (const e of [-1, 1]) f(e * (len / 2 - 0.05), s * 0.32, 0, 0.1, 0.56, 0.6, 'trim', { b: 0.02, seg: 2 });
+      }
+      f(0, 0, one ? 0.88 : 1, len + 0.06, 0.18, 0.06, 'wood', { ...deco, b: 0.02, seg: 3 });
+    };
+    // saloon: a bar with stools behind either door, a bench below every window
+    box(4.6, D2, 0.7, 0.8, 1.04, 3.2, 'wood', { b: 0.04, seg: 1.2 });
+    box(4.6, D2 + 1.04, 0.7, 1, 0.08, 3.4, 'copper', { b: 0.02, seg: 1.6 });
+    for (const z of [-0.4, 0.7, 1.8]) {
+      cyl(3.7, D2, z, 0.17, 0.17, 0.04, 14, 'dark', deco);
+      cyl(3.7, D2 + 0.04, z, 0.035, 0.035, 0.64, 8, 'copper', deco);
+      cyl(3.7, D2 + 0.68, z, 0.19, 0.19, 0.09, 14, 'cloth', deco);
+    }
+    for (const x of [-5.2, 5.2]) bench('x', x, -3.95, 2.6, 1);
     glow(4, D3 - 0.36, 0, 4, 0.06, 0.3);
-    // benches and life rafts on the promenade
-    box(11.2, D2, 3.2, 1, 0.8, 3.4, 'cloth', { b: 0.06, seg: 1.4 });
-    box(11.2, D2, -3, 1, 0.8, 3.4, 'cloth', { b: 0.06, seg: 1.4 });
-    box(-7.4, D2, 7.6, 2.8, 1.15, 1, 'trim', { b: 0.16, seg: 1.4 });
+    // rows of benches towards bow and stern, a life raft in its canister below each lifeboat
+    for (const z of [-3.1, 3.1]) bench('z', 11.2, z, 3.6);
+    box(-9, D2, 7.6, 2.8, 1.15, 1, 'trim', { b: 0.16, seg: 1.4 });
     // ---------- sun deck, reached from the promenade
     flat(-9.4, 9.4, -5.4, 5.4, D3, 0.3, 'wood', C);
     ramp(-3.4, -6.45, D2, 2.4, -6.45, D3, 1.7, 'copper');
@@ -294,8 +313,8 @@ export default {
     box(0, D3, 0, 3.4, 4.6, 2, 'paint', { ...C, b: 0.3, seg: 1.2 });
     box(0, D3 + 3.1, 0, 3.46, 0.6, 2.06, 'stone', { ...C, ...deco, b: 0.27, seg: 2 });
     box(0, D3 + 4.5, 0, 3, 0.4, 1.6, 'dark', { ...C, b: 0.1, seg: 2 });
-    cover(5.8, 2.6, 2.4, 1, 1, D3, { mat: 'cloth', cap: 'wood' });
-    cover(5.8, -2.8, 1, 2, 1, D3, { mat: 'trim', cap: 'copper' });
+    // lockers for the life jackets, two on each side of the funnel
+    for (const z of [-2.9, 2.9]) cover(5.8, z, 2.4, 1, 1, D3, { mat: 'trim', cap: 'copper' });
     // mast with lights and radar
     cyl(3, D3, 0, 0.12, 0.07, 7, 8, 'copper', deco);
     box(3, D3 + 5, 0, 0.1, 0.1, 2.8, 'copper', { ...deco, b: 0.02 });
@@ -394,7 +413,7 @@ export default {
       ),
       pads,
       heavy: V(0, 0.02, 0),
-      ammo: [V(8.6, 0, 6.6), V(-8.6, 0, -6.6), V(6.6, D2, 3), V(-6.6, D2, -3)],
+      ammo: [V(8.6, 0, 6.6), V(-8.6, 0, -6.6), V(2.4, D2, 2.6), V(-2.4, D2, -2.6)],
       zones: [V(17.6, 0, 0), V(0, D2, 0), V(-17.6, 0, 0)],
       bounds: { x: 30, z: 8 },
       killY: -6.4, // overboard: into the water first

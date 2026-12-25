@@ -187,38 +187,28 @@ export class Stage {
       }
     const column = lobby ? $('rules').getBoundingClientRect().right : 0; // no names across the menu
     cast.forEach((c, i) => {
+      const [sx, sz] = c.at,
+        p = feet.clone().addScaledVector(r, sx).addScaledVector(f, -sz),
+        yaw = Math.atan2(-f.x, -f.z) + (sx ? sx * 0.12 : 0.28),
+        s = { p, yaw, pitch: -0.05, v: STILL, grounded: true, crouch: 0, sliding: 0, sprint: 0, calm: true, weapon: c.weapon };
       let who = this.soldiers.get(c.key);
       if (!who) {
         // in: seconds since they came, look: when they look at the weapon next. Kept beside the soldier, who has names like these too
-        this.soldiers.set(c.key, (who = { a: new Avatar(this.world.scene, c.color), color: c.color, in: 0, look: 4 + i * 3 }));
-        who.a.setGun(c.weapon); // they come with it
-        who.a.action.stop();
+        this.soldiers.set(c.key, (who = { a: new Avatar(this.world.scene, c.color), color: c.color, p, yaw, in: 0, look: 4 + i * 3 }));
+        who.a.settle(s);
       }
       const { a } = who;
       if (who.color !== c.color) a.setColor((who.color = c.color));
+      // another place, after a change of teams or of the map: they stand there, nobody walks
+      if (who.yaw !== yaw || who.p.distanceTo(p) > 0.01) a.plant();
+      Object.assign(who, { p, yaw });
       who.in += dt;
       // now and then somebody has a look at the weapon
       if (who.in > who.look) {
         a.action.play(c.weapon, 'inspect');
         who.look = who.in + rnd(9, 15);
       }
-      const [sx, sz] = c.at,
-        p = feet.clone().addScaledVector(r, sx).addScaledVector(f, -sz),
-        drop = Math.max(0, 1 - who.in / 0.22);
-      p.y += drop * drop * 2.2; // everyone lands with a thud
-      const yaw = Math.atan2(-f.x, -f.z) + (sx ? sx * 0.12 : 0.28);
-      a.update(dt, {
-        p,
-        yaw,
-        pitch: -0.05,
-        v: STILL,
-        grounded: true,
-        crouch: who.in < 0.5 ? smooth(1 - Math.abs(who.in - 0.3) / 0.2) * 0.4 : 0,
-        sliding: 0,
-        sprint: 0,
-        calm: true,
-        weapon: c.weapon
-      });
+      a.update(dt, s);
       if (c.name) overlay.label(p.clone().add(V(0, 2.12, 0)), c.name, font(700, 15), column + 8);
     });
   }

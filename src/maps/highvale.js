@@ -273,10 +273,12 @@ export default {
         l: [[-18.6, -16.4, ...wide]]
       }
     });
-    cover(9.4, -20.2, 3, 0.8, 1.1, 0.08, { mat: 'wood', cap: 'trim' });
-    box(8, 0.08, -16.4, 2, 0.78, 1, 'wood', { b: 0.05, seg: 1.4 });
-    box(10.6, U, -21.4, 2.2, 1.9, 0.7, 'wood', { b: 0.04, seg: 1.4 });
-    box(8.6, U, -16.6, 1.6, 0.6, 2.1, 'trim', { b: 0.08, seg: 1.4 });
+    // bar beside the back door, a table below the lamp on both floors, wardrobe and bed against the walls
+    cover(7.2, -21.2, 3, 0.8, 1.1, 0.08, { mat: 'wood', cap: 'trim' });
+    box(8.35, 0.08, -17.8, 2, 0.78, 1, 'wood', { b: 0.05, seg: 2 });
+    box(10.6, U, -22.3, 2.2, 1.9, 0.7, 'wood', { b: 0.04, seg: 2 });
+    box(10.7, U, -15.2, 2.1, 0.6, 1.6, 'trim', { b: 0.08, seg: 2 });
+    box(8.35, U, -18, 1.7, 0.78, 1, 'wood', { b: 0.05, seg: 2 });
     // the smithy beside it: two arches to the square, a room behind, no way up
     {
       const [x0, x1, z0, z1] = [-11.6, -2.5, -22.4, -13],
@@ -321,9 +323,9 @@ export default {
       box(-3.6, 0.07, -20.6, 1.5, 1.1, 1.7, 'copper', { b: 0.05, seg: 1 });
       box(-3.6, 1.17, -20.6, 1.1, 0.06, 1.3, 'lamp', deco);
       box(-7, 0.07, -15.6, 1.3, 1.05, 0.7, 'dark', { b: 0.08, seg: 1.4 });
-      box(-10.9, 0.07, -21.2, 0.6, 2, 1.6, 'wood', { b: 0.03, seg: 1.4 });
+      box(-10.9, 0.07, -21.2, 0.6, 2, 1.6, 'wood', { b: 0.03, seg: 2 });
       for (const x of [-9.4, -4.8]) glow(x, 3.24, -15.4, 0.8, 0.06, 0.4, { mat: 'lamp' });
-      cyl(-9.8, 5.6, -19.6, 0.55, 0.5, 4.2, 4, 'copper', { ry: Math.PI / 4 });
+      cyl(-3.6, 5.6, -20.6, 0.55, 0.5, 4.2, 4, 'copper', { ry: Math.PI / 4 });
     }
 
     // ---------- the hall with the clock tower: open below, a deck around the tower above, one flight of stairs on each side
@@ -336,7 +338,7 @@ export default {
       box(x, D - 0.75, z, w, 0.42, d, 'wood', { b: 0.03, seg: 1.4 });
     for (const z of [-2.4, 0, 2.4]) box(0, D - 0.62, z, 10.6, 0.3, 0.26, 'wood', { ...C, ...deco, b: 0.02, seg: 2 });
     flat(-5.7, 5.7, -5.7, 5.7, D, 0.34, 'wood', { ...C, seg: 1 });
-    cover(4.75, -2.6, 0.5, 2.6, 1.05);
+    cover(4.75, -2.7, 0.5, 2.6, 1.05);
     cover(2.7, 4.75, 2.6, 0.5, 1.05);
     ramp(11.6, -4.6, 0, 5.7, -4.6, D, 1.8, 'wood', { cheek: 'wood' });
     const rail = (x0, x1, z0, z1) => box((x0 + x1) / 2, D, (z0 + z1) / 2, x1 - x0, 0.95, z1 - z0, 'wood', { b: 0.03, seg: 1.4 });
@@ -444,14 +446,14 @@ export default {
       ])
         (f(u, 0, 1.1, 0.7, 0.8, 0.14, 'wood', thin), bush(axis === 'x' ? x + u : x, 1.16, axis === 'x' ? z : z + u, 0.28, { mat: m, fine: 1 }));
     };
-    stall(9.4, -9.4, 'x');
-    stall(-2.6, -9.6, 'x');
-    stall(9.9, 1.6, 'z');
+    // stalls to both sides of the street in the north and south and beside the bridge, planters at the mouth of the street
+    for (const x of [-4.6, 5.6]) stall(x, -9.4, 'x');
+    stall(10, 3.6, 'z');
     for (const [x, z, w, d] of [
-      [-8.2, -9.2, 1.1, 2.4],
-      [6.2, 9.8, 2.6, 1.1]
+      [-3, -11.2, 1.1, 2.4],
+      [4, -11.2, 1.1, 2.4]
     ]) {
-      box(x, -0.05, z, w, 0.85, d, 'copper', { b: 0.07, seg: 1 });
+      box(x, -0.05, z, w, 0.85, d, 'copper', { b: 0.07, seg: 1.3 });
       for (let i = 0; i < 4; i++)
         bush(x + (w > d ? i * 0.6 - 0.9 : 0), 0.78, z + (w > d ? 0 : i * 0.55 - 0.82), 0.4, { mat: i % 2 ? 'leaf' : 'paint2', fine: 2 });
     }
@@ -477,7 +479,7 @@ export default {
     // ---------- bridges: a covered one in the middle, stone to the terrace, planks to the mill
     mass(12.6, 17.4, -4.4, 0.4, -0.34, 0.02, 'wood', { b: 0.03 });
     for (const z of [-4.3, 0.3]) {
-      box(15, 0, z, 4.7, 1.05, 0.16, 'wood', { b: 0.03, seg: 1.4 });
+      box(15, 0, z, 4.7, 1.05, 0.16, 'wood', { b: 0.03, seg: 1.8 });
       box(15, 2.3, z, 4.7, 0.5, 0.14, 'wood', { b: 0.03, seg: 1.6 });
       for (const x of [12.7, 14.23, 15.77, 17.3]) box(x, 0, z, 0.2, 2.9, 0.22, 'wood', { b: 0.02, seg: 2 });
     }
@@ -565,16 +567,16 @@ export default {
       ramp(32.5, 15.4, 0, 32.5, 9.7, 3.2, 1.5, 'wood', { cheek: 'wood' });
       box(25.9, 3.2, 9.62, 11.5, 0.95, 0.1, 'wood', { b: 0.02, seg: 1.4 });
       for (const x of [23.4, 28.2]) box(x, 0, 9.5, 0.3, 3, 0.3, 'wood', { b: 0.03, seg: 2 });
-      box(21.4, 3.2, 7.2, 1.6, 1.1, 1.2, 'wood', { b: 0.04, seg: 1.4 });
-      box(27, 0, 7.4, 2.6, 1.15, 1.3, 'wood', { b: 0.04, seg: 1.2 });
+      box(26.5, 3.2, 6.85, 1.6, 1.1, 1.2, 'wood', { b: 0.04, seg: 1.4 });
+      box(28.4, 0, 6.85, 2.6, 1.15, 1.3, 'wood', { b: 0.04, seg: 1.2 });
       // machine with a log on it, or a cabin in the station: the same size for everybody who hides behind it
-      box(22.9, 0, 17.4, 3.6, 0.85, 1.3, 'dark', { ...EAST, b: 0.05, seg: 1.2 });
-      cyl(24.6, 1.22, 17.4, 0.36, 0.34, 3.4, 10, 'accent', { ...EAST, ...deco, rz: Math.PI / 2 });
+      box(23.4, 0, 17.4, 3.6, 0.85, 1.3, 'dark', { ...EAST, b: 0.05, seg: 1.2 });
+      cyl(25.1, 1.22, 17.4, 0.36, 0.34, 3.4, 10, 'accent', { ...EAST, ...deco, rz: Math.PI / 2 });
       const blade = new THREE.CylinderGeometry(0.72, 0.72, 0.04, 28).rotateX(Math.PI / 2);
       blade.deleteAttribute('uv');
-      add(xf(blade, 22.6, 1.1, 17.4), 'copper', { ...EAST, ...deco });
-      box(22.9, 0, 17.4, 3.6, 1.5, 1.5, 'paint2', { ...WEST, b: 0.16, seg: 1.2 });
-      box(22.9, 0.75, 17.4, 3.3, 0.6, 1.54, 'dark', { ...WEST, ...deco, b: 0.03, seg: 3 });
+      add(xf(blade, 23.1, 1.1, 17.4), 'copper', { ...EAST, ...deco });
+      box(23.4, 0, 17.4, 3.6, 1.5, 1.5, 'paint2', { ...WEST, b: 0.16, seg: 1.2 });
+      box(23.4, 0.75, 17.4, 3.3, 0.6, 1.54, 'dark', { ...WEST, ...deco, b: 0.03, seg: 3 });
       const logs = (x, z, axis, L, n = 3, o = {}) => {
         for (let row = 0; row < n; row++)
           for (let i = 0; i < n - row; i++) {
@@ -585,12 +587,11 @@ export default {
               : cyl(x + v, y - L / 2, z, 0.32, 0.3, L, 7, 'accent', { rx: Math.PI / 2, ...o });
           }
       };
-      logs(29.8, 17.6, 'z', 3.4);
+      logs(29.7, 17.4, 'z', 3.4);
       // yard and forest behind the mill
-      logs(24.6, 24.6, 'x', 4.6);
-      logs(35.6, 23.4, 'z', 3.8);
-      logs(18.8, 16.4, 'z', 3, 2);
-      logs(6.4, 26.6, 'x', 3.6);
+      for (const s of [-1, 1]) logs(29.7 + s * 5.6, 23.8, 'z', 4.2); // to both sides of the gate
+      logs(18.8, 17.7, 'z', 3, 2);
+      logs(5.4, 26.4, 'x', 3.6);
       // a wheel in the brook, and the ropes into the mountains
       const wheel = (r, t, z) => {
         const g = new THREE.TorusGeometry(r, t, 5, 26).rotateY(Math.PI / 2);
@@ -631,10 +632,10 @@ export default {
         }
       f(0, 0, 0, 2.8, 1.3, 0.56, 'dark', { show: false });
     };
-    cart(29.4, -1.2, 'x');
-    cart(8.4, 25, 'x');
-    cover(22.4, 0.9, 0.7, 3.2, 1.2, 0, { mat: 'copper', cap: 'copper' });
-    cover(20.4, -5, 2.4, 0.7, 1.2, 0, { mat: 'copper', cap: 'copper' });
+    cart(29.4, -2, 'x');
+    cart(10, 26.4, 'x');
+    // a wall on either side of the way off the bridge
+    for (const s of [-1, 1]) cover(21.6, -2 + s * 2.9, 0.7, 3.2, 1.2, 0, { mat: 'copper', cap: 'copper', seg: 1.1 });
     // the well
     cyl(33.8, 0, 0.4, 1.05, 1, 0.95, 12, 'copper');
     for (const s of [-1, 1]) box(33.8 + s * 0.95, 0, 0.4, 0.14, 3, 0.14, 'wood', { b: 0.02, seg: 3 });
@@ -652,7 +653,7 @@ export default {
       w('x', 5.3, 37.55, 43.05, [[39.4, 41.8, 0, 2.7]], 1);
       w('x', 12.5, 37.55, 43.05, [[38.8, 41.4, 0, 2.7]], -1);
       gable(37.3, 43.3, 5.2, 12.6, 3.35, 2, { axis: 'z', over: 0.6 });
-      box(42.2, 0, 7.2, 1.4, 1.2, 2.2, 'paint', { b: 0.1, seg: 1 });
+      box(42.3, 0, 9, 1.4, 1.2, 2.2, 'paint', { b: 0.1, seg: 1 });
       glow(40.3, 3.1, 9, 0.5, 0.1, 0.5, { mat: 'lamp' });
     }
 
@@ -681,31 +682,34 @@ export default {
         l: [[-19.6, -17.4, ...wide]]
       }
     });
-    cover(30.4, -20.6, 0.8, 2.8, 1.1, T + 0.08, { mat: 'wood', cap: 'trim' });
+    cover(30.1, -19.4, 0.9, 2.8, 1.1, T + 0.08, { mat: 'wood', cap: 'trim' });
     box(32.4, T + U, -22.8, 2.2, 0.6, 1.9, 'trim', { b: 0.08, seg: 1.4 });
-    box(29.4, T + U, -18, 0.7, 1.9, 1.8, 'wood', { b: 0.04, seg: 1.4 });
-    cover(31.8, -9.6, 4.4, 0.6, 1.15, T, { mat: 'copper', cap: 'copper' });
-    cover(22.6, -12.6, 0.6, 3.6, 1.15, T, { mat: 'copper', cap: 'copper' });
-    cover(37.4, -13.4, 0.6, 3.2, 1.15, T, { mat: 'copper', cap: 'copper' });
-    // hay, round and stacked
+    box(33.3, T + U, -16.2, 0.7, 1.9, 1.8, 'wood', { b: 0.04, seg: 2 });
+    box(30.1, T + U, -19.4, 1.7, 0.78, 1, 'wood', { b: 0.05, seg: 2 });
+    // front garden: walls on three sides, its gate in line with the door
+    for (const s of [-1, 1]) {
+      cover(30 + s * 3.9, -9.6, 4.4, 0.6, 1.15, T, { mat: 'copper', cap: 'copper', seg: 1.1 });
+      cover(30 + s * 6.4, -12.1, 0.6, 3.8, 1.15, T, { mat: 'copper', cap: 'copper', seg: 1.1 });
+    }
+    // round bales in rows
     for (const [x, z, y] of [
-      [36.6, -20.4, T],
-      [36.6, -22.1, T],
-      [28, -27.4, T],
-      [24.4, -9, T],
-      [19, -10.4, 0]
+      [37.2, -18.6, T],
+      [37.2, -20.5, T],
+      [37.2, -22.4, T],
+      [19, -10.4, 0],
+      [19, -12.3, 0]
     ])
       cyl(x, y + 0.05, z, 0.78, 0.78, 1.5, 14, 'paint', { b: 0 });
-    // wood pile and trough behind the inn and the smithy
-    box(1, 0, -27.6, 3.4, 1.35, 1, 'accent', { b: 0.1, seg: 0.8 });
-    box(-8.4, 0, -26.4, 2.4, 0.9, 1, 'copper', { b: 0.06, seg: 1.2 });
+    // wood pile and trough at the back walls of the inn and the smithy
+    box(6.6, 0, -23.9, 3.4, 1.35, 1, 'accent', { b: 0.1, seg: 1.3 });
+    box(-9.4, 0, -23.4, 2.4, 0.9, 1, 'copper', { b: 0.06, seg: 1.2 });
     box(11.4, 0, -26.6, 1.6, 2.2, 1.6, 'wood', { b: 0.04, seg: 1.2 });
     gable(10.6, 12.2, -27.4, -25.8, 2.15, 0.6, { over: 0.3 });
-    // trees: fruit on the terrace, spruces towards the rock. Trunks are solid, crowns out of the way
+    // trees: fruit in a row behind the farmhouse, spruces towards the rock. Trunks are solid, crowns out of the way
     for (const [x, z, h, y] of [
-      [24, -27.2, 4.4, T],
-      [33.6, -28, 4.2, T],
-      [38.6, -17.4, 4.6, T]
+      [24, -27.6, 4.4, T],
+      [29, -27.6, 4.6, T],
+      [34, -27.6, 4.2, T]
     ]) {
       cyl(x, y - 0.2, z, 0.26, 0.17, h - 0.4, 8, 'accent');
       for (let i = 0; i < 3; i++) bush(x + Math.cos(i * 2.1) * 0.9, y + h - 0.9 + (i % 2) * 0.5, z + Math.sin(i * 2.1) * 0.9, 1.35);
@@ -722,21 +726,18 @@ export default {
     ])
       spruce(x, 0, z, h, { mat: 'paint3', trunk: 'accent', foot: 0.24 });
     for (const [x, z, w, h, d, ry] of [
-      [30.8, 23.2, 2.4, 1.5, 1.7, 0.4],
+      [32.8, 27.6, 2.4, 1.5, 1.7, 0.4],
       [41.4, 23.6, 2.2, 1.7, 1.8, -0.5],
       [18.6, 26.2, 1.8, 1.3, 1.6, 0.9],
       [-12, -28.6, 2, 1.4, 1.6, 0.3]
     ])
       box(x, -0.3, z, w, h, d, 'rock', { ry, b: 0.38, seg: 0.6 });
     for (const [x, z, r, y] of [
-      [22, -7.4, 0.6, T],
-      [36.4, -7.5, 0.7, T],
-      [43.4, -7.6, 0.8, T],
+      [22.6, -7.5, 0.7, T],
+      [27.4, -7.5, 0.7, T],
       [12.4, -12.6, 0.6, 0],
       [-12.3, -12.7, 0.7, 0],
-      [35.4, 5.2, 0.7, 0],
       [34.6, 21.2, 0.8, 0],
-      [43.4, 14.4, 0.8, 0],
       [18, 4.4, 0.5, 0]
     ])
       bush(x, y, z, r, { fine: 2 });

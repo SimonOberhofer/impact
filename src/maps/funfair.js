@@ -364,20 +364,16 @@ export default {
       const [lx, lz] = at(0.96, 0);
       box(lx, 0.6, lz, 0.05, 0.14, 0.5, 'lamp', { ry, ...deco });
     };
-    bumper(16.2, 9.4, 0.5, 'cloth');
-    bumper(21.8, 8.7, 2.2, 'accent');
-    bumper(16, 15, -0.7, 'copper');
-    bumper(21.9, 15.2, 2.9, 'cloth');
-    bumper(19.1, 13.9, 1.4, 'accent');
+    // they drive in a circle around the pillar in the middle
+    ring(19, 12, 4.1, 5, (x, z, a, i) => bumper(x, z, -a - Math.PI / 2, ['cloth', 'accent', 'copper'][i % 3]), -Math.PI * 0.3);
     for (const z of [9, 15]) box(19, U - 0.42, z, 8, 0.1, 0.24, 'lamp', { ...deco, seg: 2 });
     // stairs up to the terrace from the south lane, cover on top
     ramp(6.6, 19.35, 0, 14.4, 19.35, U, 2, 'wood', { cheek: 'trim' });
     flat(14.35, 17.6, 18.15, 20.4, U, 0.3, 'wood');
     box(17.2, 0, 20, 0.3, U - 0.3, 0.3, 'trim');
     railing('x', 20.32, 14.5, 17.6, U, { cap: 'accent' });
-    cover(15.6, 8.4, 2.6, 0.8, 1.15, U, { mat: 'paint', cap: 'trim' });
-    cover(21.6, 13, 0.8, 2.8, 1.15, U, { mat: 'paint', cap: 'trim' });
-    box(17.4, U, 13.6, 2.4, 1.75, 0.3, 'accent', { b: 0.05 });
+    for (const x of [15.6, 22.4]) cover(x, 12, 0.8, 2.8, 1.15, U, { mat: 'paint', cap: 'trim' });
+    box(19, U, 12, 2.4, 1.75, 0.3, 'accent', { b: 0.05 });
     for (const [x, z, w, d] of [
       [12.98, 9.6, 0.3, 3.2],
       [12.98, 15.2, 0.3, 3.2],
@@ -482,9 +478,9 @@ export default {
       ],
       H
     );
-    box(18.4, U, -12.6, 0.3, 2.4, 3.4, 'stone', { b: 0.05 });
-    box(21.6, U, -11.2, 2.6, 1.1, 1.0, 'wood', { b: 0.06 });
-    crate(14.4, U, -13.2, 1.1, 1.2, 1.1, { ry: 0.3, plain: true });
+    box(18.5, U, -12.5, 0.3, 2.4, 3.4, 'stone', { b: 0.05 });
+    box(21.7, U, -12.5, 2.6, 1.1, 1.0, 'wood', { b: 0.06 });
+    crate(15.2, U, -12.5, 1.1, 1.2, 1.1, { plain: true });
     flat(hx0 + 0.02, hx1 - 0.02, hz0 + 0.02, hz1 - 0.02, U + E + 0.2, 0.2, 'wood');
     parts({ ...kit, box }).gable(hx0, hx1, hz0, hz1, U + E + 0.18, 7.4, { over: 0.55, end: 'paint3', cap: 'accent' });
     // round window in both gables, chimney, a lamp in every room
@@ -501,8 +497,8 @@ export default {
       [14.8, U - 0.36, -12.6, 2.6, 0.2],
       [21, U - 0.36, -11.2, 2.6, 0.2],
       [21.4, U - 0.36, -14.6, 2.6, 0.2],
-      [15, U + E - 0.07, -13.6, 0.2, 3],
-      [21.6, U + E - 0.07, -13.6, 0.2, 3]
+      [15.2, U + E - 0.07, -12.5, 0.2, 3],
+      [21.7, U + E - 0.07, -12.5, 0.2, 3]
     ])
       box(x, y, z, w, 0.07, d, 'lamp', deco);
     // shutters that hang askew
@@ -557,39 +553,37 @@ export default {
     wagon(26.3, -0.6, 5.4, 'accent');
     wagon(26.3, -12.2, 4.4, 'copper');
     wagon(29.6, 3.6, 4.6, 'cloth');
-    wagon(26.4, 9.4, 3.6, 'copper');
-    // ticket boxes and crates in the yard
-    box(29.4, 0, -7.4, 1.8, 2.5, 1.8, 'paint', { b: 0.05 });
-    box(29.4, 2.5, -7.4, 2.2, 0.16, 2.2, 'trim');
-    for (const [x, z, s, r] of [
-      [28.8, -18.4, 1.4, 0.2],
-      [30.2, -17.6, 1.1, 0.7],
-      [30.4, 9.6, 1.3, 0.1],
-      [21.4, 21.6, 1.3, 0.3],
-      [22.8, 21.4, 1.1, 0.8]
+    wagon(26.3, 9.4, 3.6, 'copper');
+    // ticket box in line with the wagons, crates in rows along the fence
+    box(29.6, 0, -7.4, 1.8, 2.5, 1.8, 'paint', { b: 0.05 });
+    box(29.6, 2.5, -7.4, 2.2, 0.16, 2.2, 'trim');
+    for (const [x, z] of [
+      [31.2, -18.8],
+      [31.2, -17.4],
+      [31.2, 9.7],
+      [21.3, 22.2],
+      [22.7, 22.2]
     ])
-      crate(x, 0, z, s, s, s, { ry: r, plain: true });
+      crate(x, 0, z, 1.3, 1.3, 1.3, { plain: true });
 
     // ---------- the lane between bumper cars and haunted house: a small round tent to go through, stalls
-    ring(19.4, -0.6, 2.9, 8, (x, z, a, i) => {
-      box(x, 0, z, 0.2, 2.9, 0.2, 'accent');
-      if (i % 4 === 0) return;
-    });
+    // it stands on the axis of the carousel, one opening looks at it through the gap between the stalls, the other one away from it
+    ring(19.4, 0, 2.9, 8, (x, z) => box(x, 0, z, 0.2, 2.9, 0.2, 'accent'), Math.PI / 8);
     const TR = 2.95;
     for (let i = 0; i < 8; i++) {
       // two of the eight sides are open
-      if (i === 1 || i === 5) continue;
-      const a = ((i + 0.5) / 8) * TAU,
+      if (i % 4 === 0) continue;
+      const a = (i / 8) * TAU,
         d = TR * Math.cos(Math.PI / 8);
-      box(19.4 + Math.cos(a) * d, 0, -0.6 + Math.sin(a) * d, 2.15, 2.8, 0.12, i % 2 ? 'trim' : 'cloth', { ry: Math.PI / 2 - a, seg: 1 });
+      box(19.4 + Math.cos(a) * d, 0, Math.sin(a) * d, 2.15, 2.8, 0.12, i % 2 ? 'trim' : 'cloth', { ry: Math.PI / 2 - a, seg: 1 });
     }
-    striped(19.4, -0.6, 2.75, 3.4, 5.6, 0.12, 16, ['cloth', 'trim']);
-    striped(19.4, -0.6, 2.5, 3.4, 2.78, 3.4, 16, ['trim', 'cloth'], { ...deco, both: true });
-    cyl(19.4, 2.7, -0.6, 3.3, 3.3, 0.1, 16, 'trim');
-    cyl(19.4, 5.4, -0.6, 0.04, 0.04, 1.4, 6, 'accent', deco);
-    box(19.75, 6.4, -0.6, 0.7, 0.36, 0.03, 'accent', deco);
-    cyl(19.4, 0, -0.6, 0.6, 0.6, 0.95, 14, 'wood');
-    box(19.4, 2.6, -0.6, 1.4, 0.08, 1.4, 'lamp', deco);
+    striped(19.4, 0, 2.75, 3.4, 5.6, 0.12, 16, ['cloth', 'trim']);
+    striped(19.4, 0, 2.5, 3.4, 2.78, 3.4, 16, ['trim', 'cloth'], { ...deco, both: true });
+    cyl(19.4, 2.7, 0, 3.3, 3.3, 0.1, 16, 'trim');
+    cyl(19.4, 5.4, 0, 0.04, 0.04, 1.4, 6, 'accent', deco);
+    box(19.75, 6.4, 0, 0.7, 0.36, 0.03, 'accent', deco);
+    cyl(19.4, 0, 0, 0.6, 0.6, 0.95, 14, 'wood');
+    box(19.4, 2.6, 0, 1.4, 0.08, 1.4, 'lamp', deco);
     /** stall: counter, back wall, awning. side: where the customers stand */
     const stall = (axis, x, z, w, side, m = 'paint', mats) => {
       const f = (u, d, y, l, h, t, mm, o) =>
@@ -620,12 +614,13 @@ export default {
       }
       f(0, 0.4, 2.65, w * 0.6, 0.1, 0.16, 'lamp', deco);
     };
-    stall('x', 15.4, 2.9, 3.6, -1);
-    stall('z', 10.2, -2.6, 4, -1, 'paint3', ['accent', 'trim']);
-    stall('z', 9.7, 6.2, 5, -1, 'paint');
-    stall('x', 6.2, 12.4, 4.4, 1, 'paint3', ['accent', 'trim']);
-    stall('x', -3.6, 13.4, 3.6, -1, 'paint');
-    // popcorn cart, barrels and benches as low cover
+    // the stalls stand in a square around the carousel and look at it, with a gap in the middle of every side
+    stall('z', 10, -4.4, 4.4, -1, 'paint3', ['accent', 'trim']);
+    stall('z', 10, 4.4, 4.4, -1, 'paint');
+    stall('x', 4.4, 12.2, 3.6, -1, 'paint3', ['accent', 'trim']);
+    stall('x', -4.4, 12.2, 3.6, -1, 'paint');
+    stall('x', 0, 21.3, 3.6, -1);
+    // popcorn carts on the four corners of the square, barrels in pairs, planters beside the entrance of the tent: low cover
     const cart = (x, z, ry) => {
       box(x, 0.45, z, 1.7, 0.7, 1.0, 'cloth', { ry, b: 0.05 });
       box(x, 1.15, z, 1.5, 0.8, 0.85, 'trim', { ry, b: 0.03 });
@@ -634,23 +629,22 @@ export default {
       for (const s of [-1, 1])
         cyl(x + Math.sin(ry) * s * 0.56, 0.42, z + Math.cos(ry) * s * 0.56, 0.42, 0.42, 0.08, 16, 'accent', { ...deco, ry, rx: Math.PI / 2 });
     };
-    cart(14.6, -3.4, 0.4);
-    cart(3.6, 9.6, -0.5);
+    for (const s of [-1, 1]) cart(8.8, s * 8.8, (s * Math.PI) / 4);
     for (const [x, z] of [
-      [23.4, -4.4],
-      [23.9, -3.5],
-      [13.1, 4.6],
-      [-1.2, 21.4],
-      [-0.2, 21.8],
-      [11.2, 11]
+      [23.3, -5.9],
+      [24.3, -5.9],
+      [18.95, 5.3],
+      [19.95, 5.3],
+      [-2.7, 21.4],
+      [2.7, 21.4]
     ]) {
       cyl(x, 0, z, 0.42, 0.42, 1.05, 12, 'wood');
       for (const y of [0.2, 0.75]) cyl(x, y, z, 0.45, 0.45, 0.08, 12, 'copper', deco);
     }
     for (const [x, z, w, d] of [
-      [8.2, -7.6, 3, 0.7],
-      [2.2, 17, 0.8, 3.2],
-      [21.4, 3.6, 0.8, 2.6]
+      [9.6, 14.4, 3, 0.7],
+      [14.8, -2.9, 0.8, 2.6],
+      [14.8, 2.9, 0.8, 2.6]
     ]) {
       cover(x, z, w, d, 1.1, 0, { mat: 'stone', cap: 'trim' });
       const along = w > d;
@@ -668,17 +662,15 @@ export default {
       g.deleteAttribute('uv');
       add(xf(g, x + 0.95, 0.8, z), m, deco);
     };
-    cup(-10.6, 16.2, 'cloth');
-    cup(-6.6, 16.4, 'paint2');
-    cup(-9.2, 19.8, 'paint2');
-    cyl(-8.6, 0.24, 17.7, 0.5, 0.4, 1.5, 12, 'cloth');
-    blob(-8.6, 2.05, 17.7, 0.5, 0.42, 0.5, 'trim', 0, { fine: 2 });
-    // high striker, taller than the stalls
-    box(-1.9, 0, 9.4, 1.5, 0.75, 1.3, 'paint', { b: 0.06 });
-    box(-1.9, 0.7, 9.8, 0.7, 6.3, 0.26, 'trim', { b: 0.03 });
-    box(-1.9, 1.0, 9.64, 0.12, 5.6, 0.08, 'cloth', deco);
-    cyl(-1.9, 7.45, 9.64, 0.5, 0.5, 0.2, 18, 'accent', { ...deco, rx: Math.PI / 2 });
-    for (const s of [-1, 1]) bulbs([-1.9 + s * 0.28, 1.3, 9.64], [-1.9 + s * 0.28, 6.7, 9.64], 0.6);
+    ring(-8.6, 17.6, 2.35, 3, (x, z, a, i) => cup(x, z, i ? 'paint2' : 'cloth'), Math.PI / 2);
+    cyl(-8.6, 0.24, 17.6, 0.5, 0.4, 1.5, 12, 'cloth');
+    blob(-8.6, 2.05, 17.6, 0.5, 0.42, 0.5, 'trim', 0, { fine: 2 });
+    // high striker, taller than the stalls, at the end of the gap between them
+    box(0, 0, 14.6, 1.5, 0.75, 1.3, 'paint', { b: 0.06 });
+    box(0, 0.7, 15, 0.7, 6.3, 0.26, 'trim', { b: 0.03 });
+    box(0, 1.0, 14.84, 0.12, 5.6, 0.08, 'cloth', deco);
+    cyl(0, 7.45, 14.84, 0.5, 0.5, 0.2, 18, 'accent', { ...deco, rx: Math.PI / 2 });
+    for (const s of [-1, 1]) bulbs([s * 0.28, 1.3, 14.84], [s * 0.28, 6.7, 14.84], 0.6);
 
     // ---------- lights and flags over the lanes, all of them higher than anybody can stand
     const flags = ['cloth', 'trim', 'accent', 'paint2'];
@@ -760,7 +752,7 @@ export default {
       pads,
       heavy: V(0, 0.33, 0),
       zones: [V(19, 0.05, 11), V(0, 0.32, 0), V(-19, 0.05, -11)],
-      ammo: [V(14.6, 0, -11), V(-14.6, 0, 11), V(26.3, U, 3), V(-26.3, U, -3), V(8, 0, 15), V(-8, 0, -15)],
+      ammo: [V(14.6, 0, -11), V(-14.6, 0, 11), V(26.3, U, 3), V(-26.3, U, -3), V(8, 0, 16.4), V(-8, 0, -16.4)],
       bounds: { x: 32, z: 23 },
       killY: -14,
       center: V(0, 0, 8),

@@ -244,8 +244,8 @@ export default {
     // ---------- terrace behind a stone wall, with a row of gates on it
     flat(-22, -4, -17.2, -11.4, T, T, 'stone', { b: 0.1, seg: 1.2 });
     flat(-21.8, -4.2, -17, -11.6, T + 0.04, 0.1, 'cloth', { seg: 1.2 });
-    for (const x of [-19.8, -17, -14.2]) torii(x, -14.2, 'x', T, 3.2, 3.5);
-    ramp(1.6, -14.4, 0, -4, -14.4, T, 3, 'stone', { filled: true });
+    for (const x of [-19.8, -17, -14.2]) torii(x, -14.3, 'x', T, 3.2, 3.5);
+    ramp(1.6, -14.3, 0, -4, -14.3, T, 3, 'stone', { filled: true });
     ramp(-23.1, -6.2, 0, -23.1, -11.4, T, 2.2, 'stone', { filled: true });
     flat(-24.6, -21.9, -17.2, -11.4, T, T, 'stone', { b: 0.1 });
     // rock garden on the terrace
@@ -280,26 +280,40 @@ export default {
     for (const x of [13.4, 22.6]) for (const z of [-16, -7.8]) box(x, F, z, 0.24, 2.8, 0.24, 'dark', { b: 0.03, seg: 2 });
     flat(12.4, 23.6, -17, -6.8, F + 3, 0.2, 'dark', { b: 0.03, seg: 1.4 });
     roof(18, F + 3.05, -11.9, 12.4, 11.4, 2.3);
-    box(18.4, F, -12.4, 2.2, 0.5, 1.4, 'dark', { b: 0.05, seg: 1.2 });
-    glow(18.4, F + 2.3, -12, 0.36, 0.36, 0.36);
+    // low table on a mat in the middle of the room, a cushion on every side, the lamp above it; a chest against the wall
+    box(18.3, F, -11.8, 3.9, 0.03, 3.1, 'cloth', { b: 0, seg: 1.2 });
+    box(18.3, F, -11.8, 2.2, 0.5, 1.4, 'dark', { b: 0.05, seg: 1.2 });
+    for (const [x, z] of [
+      [-1.5, 0],
+      [1.5, 0],
+      [0, -1.1],
+      [0, 1.1]
+    ])
+      box(18.3 + x, F + 0.03, -11.8 + z, 0.56, 0.12, 0.56, 'paint', { ...deco, b: 0.05, seg: 2 });
+    glow(18.3, F + 2.3, -11.8, 0.36, 0.36, 0.36);
+    box(16.1, F, -14.35, 1.6, 0.95, 0.6, 'dark', { b: 0.04, seg: 1.4 });
+    for (const x of [15.7, 16.5]) box(x, F + 0.2, -14.04, 0.68, 0.56, 0.03, 'wood', deco);
     // ---------- main gate at each end of the bridge path
     torii(20.6, 0, 'x', 0.04, 4.4, 4.6);
-    lantern(15, -2.6);
-    lantern(15, 2.6);
-    lantern(-3, -10.6);
-    lantern(9.4, -10.6);
+    // lanterns in pairs, left and right of where a way begins
+    for (const s of [-1, 1]) {
+      lantern(15, s * 2.6);
+      lantern(3.6 + s * 1.95, -11.2);
+      lantern(17.6 + s * 2.1, -5.7);
+    }
     // ---------- cherry trees and bushes
     const cherry = (x, z, h) => {
       tree(x, z, h, 0.5, 3.3, { trunk: 'facade' });
     };
     cherry(8.4, -14.6, 5.4);
-    cherry(20.6, 6.6, 5.8);
+    cherry(23.2, 4.6, 5.8);
     cherry(-15.6, -9.2, 5.2);
-    cherry(23, -4.2, 5);
+    cherry(23.2, -4.6, 5);
     for (const [x, z, r] of [
       [13.6, 5.4, 0.9],
+      [13.8, -6.2, 0.7],
       [6.2, -12.6, 0.8],
-      [24, 2.6, 0.7]
+      [24, 9.6, 0.8]
     ])
       bush(x, 0, z, r);
     // bamboo: thin enough to shoot through, thick enough to hide
@@ -340,7 +354,7 @@ export default {
     }
     // cover on the lawn: moss-grown boulders
     box(16.6, -0.3, 4.8, 2.4, 1.6, 1.5, 'stone', { b: 0.38, seg: 0.8, ry: -0.3 });
-    box(15.2, -0.3, -4.4, 1.6, 1.45, 1.2, 'stone', { b: 0.3, seg: 0.8, ry: 0.5 });
+    box(14, -0.3, -4.5, 1.6, 1.45, 1.2, 'stone', { b: 0.3, seg: 0.8, ry: 0.5 });
     box(-19, -0.3, -8.8, 1.8, 1.5, 1.3, 'stone', { b: 0.32, seg: 0.8, ry: 0.2 });
     // ---------- garden wall with a tiled cap along the edge
     const edge = (axis, at, a, b, y = 0) => {
@@ -372,7 +386,7 @@ export default {
           [20.4, 0, 9.4, Math.PI / 2, 0],
           [-21.6, T, -14.2, -Math.PI / 2, 1],
           [-12, T, -14.4, -Math.PI / 2, 1],
-          [-22.6, 0, -4.4, face(-22.6, -4.4, -10, -6), 1]
+          [-20.4, 0, -5.4, face(-20.4, -5.4, -10, -6), 1]
         ],
         true
       ),
