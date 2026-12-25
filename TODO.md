@@ -60,12 +60,14 @@ Approved by Simon, in this order. **Nothing of it is built until Simon says so.*
 - All weapons, grenades and streaks are free for everybody from the start. Only looks and proof of what somebody has done are earned.
 - Matches against bots give half the XP, the shooting range gives none.
 - After level 50 one can start again at level 1 with a prestige badge and keeps everything.
-- **Not wanted:** challenges, a friends list, leaderboards. **Left out on purpose:** shop, real money, loot boxes, attachments that change the balance.
+- Level-up, unlocks and prestige get animations with great effort: they are the reward.
+- There is a friends list, but no leaderboard.
+- **Not wanted:** challenges, leaderboards, real money. Shop, loot boxes, currency and attachments are only [loose ideas](#loose-ideas), nothing here prepares for them.
 
 **How it becomes one piece with the game**
 
 - It uses what is there: XP are the `POINTS` (`src/game/points.js`) and `MEDALS` (`src/game/medals.js`) of the match, no second system of points. Tables decide (ranks, skins, card parts), as everywhere else.
-- No menu of its own beside the others: skins are chosen on the weapon's page in the loadout, the soldier and the card where name and colour are chosen, XP appear beside the podium. The only new page is the profile. All of them with `seg()`, `sound.ui()` and the look from the guide, chapter 16.
+- No menu of its own beside the others: skins are chosen on the weapon's page in the loadout, the soldier and the card where name and colour are chosen, XP appear beside the podium. The only new pages are the profile and the friends. All of them with `seg()`, `sound.ui()` and the look from the guide, chapter 16.
 - Skins and armour follow "Models" in [CLAUDE.md](CLAUDE.md). Own side blue, other side red, and the shape of a soldier stay as easy to read as without them.
 - A match never waits for the database, and nothing is sent to it during one.
 
@@ -107,9 +109,16 @@ Approved by Simon, in this order. **Nothing of it is built until Simon says so.*
 
 - [ ] **XP** = the points of the match, plus something for playing to the end and for winning. Half without another human in the match, none on the shooting range (`practice`). Whoever leaves early keeps the points without the bonus.
 - [ ] **50 levels**, quick at first, level 50 after roughly 150 matches. Measure first what a match gives in every mode, then draw the curve, so that no mode is the best one for collecting. Curve and bonus stand in one table in the code; the database has the same numbers, and a test compares the two.
-- [ ] **Prestige:** a button on the profile at level 50, never by itself.
+- [ ] **Prestige:** a button on the profile at level 50, never by itself. Each one has a badge of its own that is richer than the last.
 - [ ] **Counting:** every machine sees the events, so each counts for its own player: kills by weapon, headshots, medals, with one more listener beside `COUNT` in `src/game/awards.js`, which only runs on the host. Shots and hits for the accuracy are not counted anywhere yet, the place is `src/game/combat.js`. It has to survive a change of host and a reload.
-- [ ] **After a match:** beside the podium (`src/ui/finish.js`) a bar fills up, with level-up and what it unlocked. It comes with the awards and never delays the next match. Nothing about XP during the match.
+- [ ] **After a match:** beside the podium (`src/ui/finish.js`) a bar fills up. It comes with the awards and never delays the next match. Nothing about XP during the match.
+- [ ] **Animations of level-up, unlock and prestige**, a piece of work of its own and not a line at the end:
+  - Three steps that grow: the bar fills and counts up by where the XP came from, a level-up strikes, prestige is the biggest moment outside a match and has the screen for itself.
+  - From the language that is there: the badge comes down like a medal with a shine over the metal (`src/ui/medals.js`, `src/ui/emblems.js`), headlines break and form out of splinters (`src/ui/shards.js`), slanted cuts, the width of the font. Movement by the rules of [docs/animation.md](docs/animation.md): getting ready, the thing itself, following through, nothing stops dead.
+  - What was unlocked is shown as it is: the real weapon turns in its new skin on the stage of the menu (`src/ui/stage.js`), with one button to put it on.
+  - Several level-ups in one match become one movement, any key skips it, and what was missed because the next match began waits on the profile.
+  - Every step has a sound that lands with the picture. First free recordings, else a line under [Sounds for ChatGPT](#sounds-for-chatgpt).
+  - Pictures of every step for Simon before the package is called done.
 - [ ] **Profile page:** level, K/D, wins, accuracy, favourite weapon, medals, best match. A guest sees it too, from the list in the browser, with the button to sign in.
 - [ ] **Level in the lobby and on the scoreboard**, small beside the name; bots have none.
 
@@ -130,6 +139,14 @@ Approved by Simon, in this order. **Nothing of it is built until Simon says so.*
 - [ ] **Soldier:** helmets, visors, patterns of the armour, poses for the podium, unlocked by levels and medals. Parts are built with `Build` and fitted in `src/avatar/body.js`; the size of head and body for hits stays the same whatever is worn. No part in the blue or red of the sides (`SIDES`).
 - [ ] **Card:** emblem, title and level, for example "Headhunter" for 100 headshots. Emblems are drawn like the medals (`src/ui/emblems.js`).
 - [ ] **Where it shows:** lobby, killcam and Play of the Game (`src/ui/frame.js`), where the name stands already. Not during the fight.
+
+#### Package 5: friends
+
+- [ ] **Friends list** on a page of its own: name, card, level, and whether somebody is in a room one can join. One click joins, instead of sending a link. The link stays for everybody else.
+- [ ] **Adding:** by a short friend code on the profile, or from the lobby and the scoreboard for people one has just played with. The other side has to accept. Removing somebody works at once and for both.
+- [ ] **No comparison:** no ranks, no order by level or K/D. Those who are there come first, then by name.
+- [ ] **What friends see** comes from one function in the database and is only name, colour, card, level and an open room, nothing else from `profiles`. The code of a room is a way in, so only accepted friends get it, and a switch in the settings turns it off.
+- [ ] **Being there** is written when a room opens, fills up or closes, and runs out by itself if a browser just disappears. Not during a fight.
 
 #### Open questions, to be asked when the package begins
 
@@ -192,6 +209,11 @@ Sounds without a good free recording. Each gets a line with purpose, length and 
 
 Collected, nothing decided.
 
+- **Far at the back, only vague ideas by Simon** for some time after [accounts, levels and skins](#accounts-levels-and-skins), never with real money:
+  - A currency that one earns by playing
+  - A shop where it buys skins and other looks
+  - Loot boxes, opened with a big animation
+  - Attachments for weapons. To think about then: they change how a weapon plays, and what changes that is free for everybody from the start ([CLAUDE.md](CLAUDE.md#what-the-game-is))
 - 🗺️ **Special gadgets on key X**, like in Call of Duty: one place in the loadout for a gadget that recharges after a while, the way the grenade does.
   - By Simon:
     - Mine: on doors or on the ground, beeps shortly before it goes off

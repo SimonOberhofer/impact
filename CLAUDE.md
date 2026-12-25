@@ -14,7 +14,7 @@ A really good arena shooter for quick matches, with more depth for those who wan
 
 - **From one piece.** A part belongs to the rest in look, sound, words and controls, and uses what is there instead of standing beside it. A feature that is unnecessary or out of place is left out, however good it is by itself.
 - **Quick stays quick.** Depth is a choice: nobody has to sign in, read or click anything more to get into the next match, and nothing of it gets in the way during one.
-- **Fair from the first match.** Everything that changes how one plays is free for everybody from the start. Only looks and proof of what somebody has done are earned. No shop, no loot boxes.
+- **Fair from the first match.** Everything that changes how one plays is free for everybody from the start. Only looks and proof of what somebody has done are earned. Never for real money.
 
 ## Working
 
