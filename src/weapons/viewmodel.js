@@ -5,7 +5,7 @@ import { MAT } from './materials.js';
 import { addReticle } from './reticles.js';
 import { HOLD, POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand } from './hands.js';
 import { GRIPS } from './grips.js';
-import { WEAPONS, FLASHCOL, THROWS } from './data.js';
+import { WEAPONS, FLASHCOL, HEAVY, THROWS } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
 import { clipOf, clipTime, heldAt, inHand, track, Z } from './clips.js';
@@ -362,7 +362,7 @@ export class ViewModel {
       p.position.copy(p.userData.rest);
       p.rotation.set(0, 0, 0);
     }
-    if (P.mag) P.mag.visible = this.id !== 'rpg' || mag > 0;
+    if (P.mag) P.mag.visible = this.id !== HEAVY || mag > 0;
     if (P.loader) P.loader.visible = false;
     if (P.shell) P.shell.visible = false;
     for (const key of ['fireC', 'main']) {

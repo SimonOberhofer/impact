@@ -67,7 +67,7 @@ export const Combat = {
     this.sound.play('on' + ground, { pos: p, vol, quiet: far, ref: 10, wet: 0.2, delay: 0.045 + d / 500, vary: 0.08 });
   },
   /** first player, gadget or wall along a ray; magnet = degrees of bullet bend, past: whom the bullet has already gone through */
-  scan(from, o, d, w, magnet = 0, max = 200, past) {
+  scan(from, o, d, magnet = 0, max = 200, past) {
     const wall = this.world.col.ray(o, d, max),
       L = wall ? wall.dist : max;
     let best = null;
@@ -126,7 +126,7 @@ export const Combat = {
       d.addScaledVector(right, Math.cos(a) * t)
         .addScaledVector(up, Math.sin(a) * t)
         .normalize();
-      let s = this.scan(p, o, d, w, count > 1 && i > 0 ? 0 : magnet);
+      let s = this.scan(p, o, d, count > 1 && i > 0 ? 0 : magnet);
       const past = new Set();
       for (let left = mult; s.hit; left *= w.pierce) {
         const q = s.hit,
@@ -139,7 +139,7 @@ export const Combat = {
         if (!w.pierce || q.p.gadget || past.size >= THROUGH) break;
         // it goes on the way it really took, which may have bent a little towards the first one
         if (past.size === 1) d.copy(q.pt).sub(o).normalize();
-        s = this.scan(p, o, d, w, 0, 200, past);
+        s = this.scan(p, o, d, 0, 200, past);
       }
       h.push([...r3(s.end), s.hit ? -1 : s.wall ? s.wall.mat : -1]);
       s.dir = d;

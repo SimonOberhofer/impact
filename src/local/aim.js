@@ -29,7 +29,7 @@ export const Aim = {
   /** target under the reticle, for the red reticle and the name plate */
   lockOn() {
     const w = this.w,
-      r = this.G.scan(this.me, this.cam.position, this.dir(), w, w.magnet * 0.7 + (w.cone || 0) * 0.5, 80);
+      r = this.G.scan(this.me, this.cam.position, this.dir(), w.magnet * 0.7 + (w.cone || 0) * 0.5, 80);
     const seen = r.hit && !this.G.hazed(this.cam.position, chestOf(r.hit.p.s)); // smoke gives nobody away
     this.aim = seen ? { p: r.hit.p, crit: r.hit.crit && !r.hit.near, inR: r.hit.t < w.r1 * 0.92 } : null;
   },

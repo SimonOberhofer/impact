@@ -164,6 +164,7 @@ export class Game {
     this.wait = 0;
     for (const p of this.projs) this.world.scene.remove(p.m);
     this.projs = [];
+    this.voided.clear();
     this.strikes = [];
     this.pings = [];
     this.toldAt = null;
@@ -270,7 +271,7 @@ export class Game {
       s = p.s;
     if (p.alive && av.debris) av.revive();
     av.action.kit = p.kit; // which grenades are in its hand
-    av.g.scale.setScalar(s.big || 1);
+    if (p.alive) av.g.scale.setScalar(s.big || 1); // what falls down stays as large as it was
     av.update(dt, s, p.alive);
     if (!p.alive) return;
     const speed = Math.hypot(s.v.x, s.v.z),

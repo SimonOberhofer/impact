@@ -2,7 +2,7 @@
 // so nothing extra goes over the wire.
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
-import { BLADE_CLIPS, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
+import { BLADE_CLIPS, HEAVY, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
 import { FEEL } from './weapons/feel.js';
 import { chestOf, headOf, raySeg, spotOf } from './game/player.js';
 import { actOf } from './game/acts.js';
@@ -653,7 +653,7 @@ export class Replay {
     E.fired = this.t;
     if (w.charge && since < BOLTS) return true;
     vm.fire();
-    if (id === 'rpg') E.full = 0;
+    if (id === HEAVY) E.full = 0;
     if (c.who.get(c.by).bot) this.kick.kick(w.kick[0] * 0.35); // the recoil of a bot is only for show
     E.row = since > 0.25 ? 0 : E.row + 1;
     if (w.steady) E.loose = lerp(1, w.steadyTo, Math.min(1, E.row / w.steady));

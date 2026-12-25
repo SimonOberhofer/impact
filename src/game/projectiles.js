@@ -188,7 +188,7 @@ export const Projectiles = {
   /** goes along with whoever it is on; whoever dies leaves it behind */
   cling(q) {
     if (q.on?.alive) q.p.copy(q.on.s.p).add(q.at);
-    else if (q.on && q.own) q.hit = null;
+    else if (q.on) q.on = q.hit = null;
     if (Math.floor(q.t * 7) !== Math.floor((q.t - 0.02) * 7)) this.fx.spawn({ p: q.p, life: 0.1, r: 8, g: 0.8, b: 0.5, s0: 0.12, s1: 0.03 });
     return false;
   },

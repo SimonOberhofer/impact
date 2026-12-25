@@ -31,8 +31,9 @@ const until = async (cond, sec = 30, js = '') => {
 const die = async () => {
   await until('G.me.alive && [...G.players.values()].some(q => q.bot && q.alive)', 9);
   await get(() => {
-    const G = NG.game,
-      me = G.me.s.p,
+    const G = NG.game;
+    for (const q of G.roster) if (q.bot) q.t1 = q.kit.t1 = 'grenade'; // there is no killcam of somebody who burns
+    const me = G.me.s.p,
       A = [...G.players.values()].find(q => q.bot && q.alive),
       V = me.clone().constructor;
     let best = [0];

@@ -7,9 +7,8 @@ import { Nav } from '../src/nav.js';
 import { Spawns } from '../src/game/spawns.js';
 import { V, dirFrom, rng } from '../src/util.js';
 const only = process.argv.slice(2),
-  dice = rng(7),
+  rounds = () => (Math.random = rng(7)), // the same for every map, whichever ones run before it
   ROUNDS = 60;
-Math.random = dice; // the same rounds every time
 let bad = 0;
 /** how much of the picture is map: the share of rays across the middle of the screen that end on something within `far` metres */
 const filled = (col, p, yaw, far = 45) => {
@@ -20,7 +19,8 @@ const filled = (col, p, yaw, far = 45) => {
   return hit / all;
 };
 for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
-  const map = buildMap(def),
+  const dice = rounds(),
+    map = buildMap(def),
     col = new Collider(map.collide, map),
     nav = new Nav(col, map),
     views = map.spawns.map(s => {

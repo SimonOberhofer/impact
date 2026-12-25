@@ -433,6 +433,8 @@ async function boot() {
     }
     return I;
   };
+  /** the weapon in front of the picture: in the own life and through the eyes of a killer */
+  const hands = () => !game.winners.on && (game.replay.clip ? !game.replay.outside : !!game.me?.alive);
   const menuView = dt => {
     R.final.u.hurt.value = R.final.u.low.value = R.final.u.flash.value = R.final.u.scope.value = R.final.u.kill.value = 0;
     sound.setLow(0);
@@ -465,7 +467,7 @@ async function boot() {
     if (!still) world.update(dt);
     const I = step(dt, true),
       play = inMatch();
-    R.vmVisible = play && !game.winners.on && (game.replay.clip ? !game.replay.outside : !!game.me?.alive);
+    R.vmVisible = play && hands();
     if (!still) hud.draw(dt);
     if (!play) menuView(dt);
     stage.rackUp(dt, menu.screen === 'loadout');
@@ -542,7 +544,7 @@ async function boot() {
         fx.update(dt);
         hud.draw(dt);
         if (inMatch()) panels(true, I.score);
-        R.vmVisible = !game.winners.on && (game.replay.clip ? !game.replay.outside : !!game.me?.alive);
+        R.vmVisible = hands();
         R.render(dt);
       }
     };

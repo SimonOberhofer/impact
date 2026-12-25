@@ -24,10 +24,11 @@ const REQUESTS = {
   ...RULE_REQUESTS,
   hit(p, m) {
     if (p.voidT > this.time && CAUSE[m.w]) return; // of a grenade that has been caught
-    if (this.phase === 'play' && num(m.d)) this.damage(this.target(m.t), p, clamp(m.d, 0, 420), !!m.c, m.w, vec(m.q) ? m.q : [0, 0, 0], m);
+    if (this.phase === 'play' && num(m.d) && (Object.hasOwn(WEAPONS, m.w) || Object.hasOwn(CAUSE, m.w)))
+      this.damage(this.target(m.t), p, clamp(m.d, 0, 420), !!m.c, m.w, vec(m.q) ? m.q : [0, 0, 0], m);
   },
   fire(p, m) {
-    if (WEAPONS[m.w] && Array.isArray(m.h) && m.h.length <= 14 && m.h.every(vec)) {
+    if (Object.hasOwn(WEAPONS, m.w) && Array.isArray(m.h) && m.h.length <= 14 && m.h.every(vec)) {
       p.spotT = this.now(); // bots hear it, also when the host fires
       p.safe = 0; // whoever attacks needs no protection any more
       this.emit({ k: 'fire', id: p.id, w: m.w, h: m.h }, p.id);
@@ -62,7 +63,7 @@ const REQUESTS = {
   },
   /** s: which swing of the knife, none for the fist */
   slap(p, m) {
-    this.emit({ k: 'slap', id: p.id, ...(BLADE_CLIPS[m.s] && { s: m.s }) }, p.id);
+    this.emit({ k: 'slap', id: p.id, ...(num(m.s) && BLADE_CLIPS[m.s] && { s: m.s }) }, p.id);
   },
   push(p, m) {
     const t = this.players.get(m.t);

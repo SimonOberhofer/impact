@@ -48,7 +48,9 @@ export const BOMB = {
     this.roundT = 0;
     this.plan = pick([0, 1]); // where the bots attack this time
     this.say({ n, atk: n % 2, ph: 'go', at: null, i: -1, by: -1, who: -1, won: null });
+    // sweep() has taken away what lay there
     this.ammoAt = this.world.map.ammo.map(() => 4);
+    this.heavyAt = this.matchT + 30;
     for (const p of this.roster) {
       p.respawnAt = 0;
       if (n) this.spawn(p);

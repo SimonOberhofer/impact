@@ -3,7 +3,7 @@ import { open } from './_page.mjs';
 // the menu shows the very map the match is played on, which once left the bots with the paths of another one
 const init = () => {
   const r = Math.random;
-  Math.random = () => 0.1;
+  Math.random = () => 0.07; // Depot, the second of the maps
   addEventListener('DOMContentLoaded', () => (window.__dice = r));
 };
 const { b, p } = await open({ w: 480, h: 270, settings: { bots: 2, map: 'depot' }, init });

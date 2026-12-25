@@ -369,7 +369,7 @@ export const EVENTS = {
     this.picks.delete(e.i);
     const b = this.players.get(e.b);
     if (e.b === this.myId) this.local.pickup(k);
-    else if (b && k.by === this.myId && this.enemy(this.me, b)) this.ui.note(`${b.name} stole your ${STREAKS.crate.name}`);
+    else if (b && k.y === 'crate' && k.by === this.myId && this.enemy(this.me, b)) this.ui.note(`${b.name} stole your ${STREAKS.crate.name}`);
     else if (b && (k.y === 'heavy' || k.y === 'crate')) this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
     if (b && k.y === 'tag') {
       b.earn('capture', POINTS.tag);

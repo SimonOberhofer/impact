@@ -222,7 +222,7 @@ export const Gadgets = {
         .addScaledVector(right, Math.cos(a) * r)
         .addScaledVector(up, Math.sin(a) * r)
         .normalize(),
-      s = this.scan(g, eye, d, null, 0, G.range * 1.4);
+      s = this.scan(g, eye, d, 0, G.range * 1.4);
     this.emit({ k: 'gf', i: g.id, h: [...r3(s.end), s.hit ? -1 : s.wall ? s.wall.mat : -1] });
     if (s.hit) this.damage(s.hit.p, g.owner, G.dmg, false, g.y, d.toArray());
   },

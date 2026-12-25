@@ -1,6 +1,6 @@
 // Streaks: kills in one life earn them, a key uses them. The host counts and hands them out, everybody knows who has what.
 import { V, dirFrom } from '../util.js';
-import { BY_STREAK, HEAVY, MERCY, STREAKS, TIERS } from '../weapons/data.js';
+import { BY_STREAK, GADGETS, HEAVY, MERCY, STREAKS, TIERS } from '../weapons/data.js';
 import { r3 } from './player.js';
 import { shieldOf } from './roles.js';
 
@@ -36,7 +36,7 @@ export const Streaks = {
   /** host: a player or a bot uses what it has earned. at: the place, for those that need one; yaw: where a sentry looks first */
   castStreak(p, u, at, yaw = 0) {
     const S = STREAKS[u],
-      placed = ['strike', 'crate', 'sentry', 'drone'].includes(u);
+      placed = S.range || GADGETS[u]; // it needs a place, further away or right in front
     if (!p.alive || !p.got.includes(u) || (placed && !at)) return;
     if (placed && at.distanceTo(p.s.p) > (S.range ? S.range + 20 : 8)) return;
     if (S.resist) {
@@ -47,7 +47,7 @@ export const Streaks = {
     if (u === 'ammo') [p.hp, p.sh] = [100, shieldOf(p)];
     this.emit({ k: 'sup', id: p.id, u, p: at && r3(at) });
     if (u === 'crate') this.addPick('crate', at, S.stay + S.fall, -1, { b: p.id, f: S.fall });
-    else if (u === 'sentry' || u === 'drone') this.addGadget(u, p, at, yaw);
+    else if (GADGETS[u]) this.addGadget(u, p, at, yaw);
   },
   /** what the radar of a player shows: 'uav' everybody, 'jam' nothing, '' whoever makes noise */
   radarOf(p) {

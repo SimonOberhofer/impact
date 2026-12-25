@@ -74,8 +74,8 @@ export const Areas = {
     return A.r * smooth(clamp(t / (A.grow || 0.01), 0, 1)) * (A.hides ? smooth(clamp((A.dur - t) / 1.6, 0, 1)) : 1);
   },
   /** does the ground burn at the feet p? */
-  burns(p) {
-    return this.areas.find(
+  burns(p, those = this.areas) {
+    return those.find(
       z => z.A.dmg && z.p.distanceTo(p) < z.A.r + 2 && z.spots.some(s => Math.hypot(s.x - p.x, s.z - p.z) < HOT.r && Math.abs(s.y - p.y) < HOT.h)
     );
   },
@@ -98,8 +98,13 @@ export const Areas = {
   scorch(z) {
     const by = this.players.get(z.by);
     if (!by) return;
+    const hurts = (q, v) => {
+      const from = this.players.get(q.by);
+      return from && (from === v || this.enemy(from, v));
+    };
     for (const v of [...this.targets()]) {
-      if (!v.alive || (v !== by && !this.enemy(by, v)) || this.burns(v.s.p) !== z) continue;
+      // two fires at one place do not burn twice, but one of a friend is no protection from another
+      if (!v.alive || !hurts(z, v) || this.burns(v.s.p, this.areas.filter(q => hurts(q, v))) !== z) continue; // prettier-ignore
       this.damage(v, by, z.A.dmg * (v === by ? 0.5 : 1), false, z.A.cause, [0, 0.4, 0]);
     }
   },
@@ -148,7 +153,7 @@ export const AREA_EVENTS = {
   blind(e) {
     const p = this.players.get(e.t);
     if (!p) return;
-    p.blindT = this.time + e.s;
+    p.blindT = Math.max(p.blindT, this.time + e.s); // a weaker one does not end a stronger one
     p.blindBy = e.b;
     if (e.t === this.myId) this.local.blinded(e.s);
     else if (e.b === this.myId) this.local.hud.mark('body', Math.min(1, e.s / 2));

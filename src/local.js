@@ -150,8 +150,6 @@ export class Local {
     this.quake = this.deaf = 0;
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
-    this.calling = null;
-    this.catch = '';
     this.useT = this.glare = 0;
     this.stock();
     this.sprintLock = this.meleeCd = 0;
@@ -162,6 +160,8 @@ export class Local {
   /** fresh weapons in both hands, and nothing left of what the old ones were doing */
   arm({ pri, spe, t1, t2 }) {
     this.vm.kit = this.kit = { t1, t2 };
+    this.calling = null;
+    this.catch = '';
     this.ads = 0;
     this.zoomLag = 1;
     this.bloom = 0;
@@ -215,6 +215,7 @@ export class Local {
       const s = this.slots[1],
         i = this.inv[s],
         w = WEAPONS[s];
+      if (!i) return; // another life since asking for it, see roles.js
       i.res = Math.min(w.reserveMax, i.res + w.brick);
       this.hud.toast('Ammo', `${w.name} +${w.brick}`);
     } else {

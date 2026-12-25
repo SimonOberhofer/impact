@@ -126,6 +126,18 @@ const r = await p.evaluate(() => {
   out.back = kills.find(e => e.v === A.id);
   out.left = L.catch;
   out.pid = G.projs.length;
+  // a weak flash after a strong one, and a sticky bomb on somebody who dies and is back before it goes off
+  place();
+  const flash = s => (G.emit({ k: 'blind', t: A.id, b: G.myId, s }), A.blindT - G.time);
+  out.dazed = [flash(3), flash(0.5)];
+  at('sticky');
+  for (let i = 0; i < 90 && !G.projs[0]?.on; i++) step(1);
+  const [stuck] = G.projs;
+  G.kill(A, G.me, 'm4', false);
+  step(1);
+  G.spawn(A);
+  step(1);
+  out.freed = !!stuck && !stuck.on;
   return out;
 });
 ok(r.g.kill && r.sticky.kill?.on, 'the frag and the one that sticks to somebody kill');
@@ -135,5 +147,7 @@ ok(!r.flash.kill && r.flash.blind > 0.5, `the flash blinds for a while (${r.flas
 ok(!r.smoke.kill && r.smoke.areas === 'smoke' && !r.smoke.sees, 'nobody sees through the smoke');
 for (const k of ['key t1', 'key t2']) ok(r[k].flew === 1 && r[k].left < 0.3, `${k}: one is thrown and used up`);
 ok(r.catchable && r.caught === 'grenade' && r.back?.bk && !r.left && !r.pid, 'a grenade of the enemy goes back to where it came from');
+ok(r.dazed[1] === r.dazed[0], 'a weaker flash does not end a stronger one');
+ok(r.freed, 'a bomb stays with the body and does not follow into the next life');
 ok(!p.errors.length, 'no errors');
 await b.close();

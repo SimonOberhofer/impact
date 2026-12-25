@@ -109,6 +109,10 @@ await p.evaluate(() => {
   ok(me.need.join() === '3,6,9' && me.str.join() === 'uav,strike,drone', 'three tiers: ' + me.str + ' at ' + me.need);
   kill('m4', 2);
   ok(me.run === 2 && !me.got.some(Boolean), 'two kills are not enough');
+  document
+    .getElementById('big')
+    .getAnimations()
+    .forEach(a => a.finish()); // the toast waits for the big words of the start
   kill();
   ok(me.got[0] === 'uav' && /UAV ready/.test(document.getElementById('toast').textContent), 'the third kill brings the first: ' + document.getElementById('toast').textContent); // prettier-ignore
   for (const w of ['strike', 'slam', 'sentry', 'drone', 'crate']) kill(w);
@@ -333,9 +337,9 @@ await p.evaluate(() => {
   const from = [2.5, 3.8, 1.2, 0, 5]
       .map(a => o.clone().addScaledVector(new V(Math.sin(T.yaw + a), 0, Math.cos(T.yaw + a)), 1.5))
       .find(f => G.world.col.los(f, o)),
-    s = G.scan(q, from, o.clone().sub(from).normalize(), null);
+    s = G.scan(q, from, o.clone().sub(from).normalize());
   ok(s.hit?.p === g, 'bullets hit it');
-  ok(G.scan(me, from, o.clone().sub(from).normalize(), null).hit?.p !== g, 'those of its owner pass');
+  ok(G.scan(me, from, o.clone().sub(from).normalize()).hit?.p !== g, 'those of its owner pass');
   const was = q.pts;
   G.handle(q.id, { k: 'hit', t: g.id, d: 200, c: 0, w: 'm4', q: [0, 0, 1] });
   G.handle(me.id, { k: 'hit', t: g.id, d: 200, c: 0, w: 'm4', q: [0, 0, 1] });

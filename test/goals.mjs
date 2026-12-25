@@ -165,6 +165,7 @@ const TESTS = {
     check(G.ms.ph === 'over' && G.ms.won.join() === `${me.team},bomb` && !G.bomb, 'it goes off, and the round is ours');
     next();
     check(G.ms.n === n + 1 && G.ms.atk !== me.team && !G.projs.length, 'the next round is the other way round');
+    check(G.heavyAt > G.matchT, 'and brings its own heavy weapon');
     G.left = 0.1;
     run(0.4);
     check(G.ms.won?.join() === `${me.team},time`, 'without a bomb the time is on the side of the defenders');
@@ -241,7 +242,12 @@ const TESTS = {
     run(1);
     check(x.hp + x.sh === had, 'and it does not heal by itself');
     G.kill(x, me, 'm4', false);
+    x.role = 'colossus'; // as the others still see it, until its next life
+    check(G.ask('marks').length === 0 && G.ask('line').includes('after you'), 'only the living one is marked');
+    x.role = '';
     run(0.3);
+    const lies = x.av.b.pelvis.getWorldPosition(V(0, 0, 0)).distanceTo(x.s.p);
+    check(lies < 3 && x.av.g.scale.x > 1.2, `its pieces fall where it stood (${lies.toFixed(1)} m), as large as it was`);
     check(me.role === 'colossus' && me.team === 1 && L.id === 'm249' && me.score === 3, 'now it is us, with the big gun');
     run(3);
     check(!x.role && x.team === 0, 'the old one is one of the others again');

@@ -3,7 +3,8 @@ import { esc, pick } from '../../util.js';
 
 /** points for bringing it down on top of the one for the kill */
 const PRIZE = 2;
-const giant = G => G.roster.find(p => p.role === 'colossus');
+/** the living one: whoever was it keeps the role on the screens of the others until the next life */
+const giant = G => G.roster.find(p => p.alive && p.role === 'colossus');
 
 export const COLOSSUS = {
   side: () => 0,
@@ -33,7 +34,7 @@ export const COLOSSUS = {
   },
   marks() {
     const g = giant(this);
-    return g?.alive && g !== this.me ? [{ p: g.s.p, icon: 'crown', col: this.colorOf(g), up: 2.9, near: true }] : [];
+    return g && g !== this.me ? [{ p: g.s.p, icon: 'crown', col: this.colorOf(g), up: 2.9, near: true }] : [];
   },
   line() {
     const g = giant(this);

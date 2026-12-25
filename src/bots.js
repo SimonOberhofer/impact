@@ -647,10 +647,10 @@ export class Bot {
     G.emit({ k: 'slap', id: p.id, s: this.side });
     G.handle(p.id, { k: 'hit', t: T.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: dirFrom(this.mv.yaw, 0).toArray(), ...G.style(p) });
   }
-  /** takes the finger off a weapon that is charging */
+  /** takes the finger off: a weapon that is charging and the rest of a burst are given up */
   letGo() {
     if (this.charge) this.hum?.stop();
-    this.charge = 0;
+    this.charge = this.burst = 0;
   }
   /** the way a shot that flies really takes: dir, but at a spot beside or short of the target */
   lob(dir, d, w) {
@@ -698,7 +698,7 @@ export class Bot {
     G.sendShot(this.p, this.w, r);
     if (w.mode === 'burst') {
       this.burst++;
-      if (this.burst < 3) this.cd = 60 / w.burstRpm;
+      if (this.burst < w.burst) this.cd = 60 / w.burstRpm;
       else {
         this.burst = 0;
         this.cd = (60 / w.rpm) * sk.fire;

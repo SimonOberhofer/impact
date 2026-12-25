@@ -4,7 +4,7 @@ import { bare, weaponModel } from './weapons/models.js';
 import { HOLD, POSES, WRIST, anchors } from './weapons/hands.js';
 import { BONES as SKELETON, bend, few, mirror } from './weapons/handshape.js';
 import { GRIPS } from './weapons/grips.js';
-import { BLADE_CLIPS, WEAPONS } from './weapons/data.js';
+import { BLADE_CLIPS, HEAVY, WEAPONS } from './weapons/data.js';
 import { prop } from './weapons/props.js';
 import { actOf } from './game/acts.js';
 import { HAND, geos, rimMat } from './avatar/body.js';
@@ -258,7 +258,7 @@ export class Avatar {
     this.fx1.kick(-z * 16);
     this.hx.kick(-z * 30);
     this.action.play(this.gid, 'fire');
-    if (this.gid === 'rpg') this.spent = 1.8;
+    if (this.gid === HEAVY) this.spent = 1.8;
   }
   /** a punch with the free hand, or a swing of the knife: `s` as in a `slap` event */
   punch(s) {
@@ -802,7 +802,7 @@ export class Avatar {
             s1: 0.005,
             gr: 3
           });
-      d.o.position.copy(d.p);
+      d.o.position.copy(d.p).divideScalar(this.g.scale.x); // somebody huge is one because of this scale, see roles.js
       d.o.quaternion.copy(d.q);
     }
     this.gunH.scale.setScalar(Math.max(1 - gone, 0.001)); // its materials are shared with all the others
