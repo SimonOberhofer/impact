@@ -14,6 +14,7 @@ export class Tracks {
     this.out = out;
     this.ready = {};
     this.name = null;
+    this.vol = 1; // of what goes on and on, see swell
   }
   async load(name) {
     if (HOME === null || this.ready[name]) return this.ready[name];
@@ -33,6 +34,12 @@ export class Tracks {
       this.start(name, true);
       begun?.();
     }
+  }
+  /** louder or softer, 0 to 1 */
+  swell(vol) {
+    if (Math.abs(vol - this.vol) < 0.03) return;
+    this.vol = vol;
+    if (this.now?.loop) this.now.g.gain.setTargetAtTime(this.now.level * vol, this.ctx.currentTime, 0.25);
   }
   /** once, if it has been loaded; returns whether it has */
   once(name, delay = 0) {
@@ -62,13 +69,13 @@ export class Tracks {
       s.loopStart = AROUND / 2;
       s.loopEnd = s.loopStart + (LOOPS[name] || 30);
       g.gain.value = 0;
-      g.gain.setTargetAtTime(level, t, 0.5);
+      g.gain.setTargetAtTime(level * this.vol, t, 0.5);
       s.start(t, AROUND);
     } else {
       g.gain.value = level;
       s.start(t);
     }
-    const now = (this.now = { s, g });
+    const now = (this.now = { s, g, loop, level });
     s.onended = () => {
       g.disconnect();
       if (this.now === now) this.now = this.name = null;

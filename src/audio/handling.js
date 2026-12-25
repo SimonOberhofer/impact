@@ -90,7 +90,7 @@ const TRIM = {
   m249: { boltback: -4 },
   aa12: { boltback: -4 },
   awm: { magin: -3, cylopen: 2 },
-  r870: { pump1: -3, pump2: 2 },
+  r870: { pump1: 0, pump2: 2 },
   lever: { shell: 3, levershut: 2 },
   python: { cylopen: 4, cylclose: 3 },
   m79: { cylopen: 2 },

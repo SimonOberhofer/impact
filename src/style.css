@@ -703,6 +703,12 @@ body.e #goal,
   left: 8vw;
   bottom: 27vh;
   text-align: left;
+  animation: drift 4s linear;
+}
+@keyframes drift {
+  to {
+    transform: translateX(1.6vw);
+  }
 }
 #cam h2 {
   margin: 0;

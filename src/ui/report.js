@@ -20,7 +20,7 @@ export function remember({ game, world, net }) {
     ['Map', world.def.name],
     ['Mode', game.mode.name],
     ['Players', `${roster.length - bots}, and ${bots} bots${bots ? ` (${SKILLS[cfg.skill]})` : ''}`],
-    ['Connection', !net.role ? 'Alone against bots' : game.isHost ? 'Room, as the host' : 'Room, as a guest']
+    ['Connection', net.alone ? 'Alone against bots' : game.isHost ? 'Room, as the host' : 'Room, as a guest']
   ];
 }
 function reportUrl({ set: S, R }) {
