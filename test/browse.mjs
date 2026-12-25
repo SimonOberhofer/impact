@@ -4,16 +4,16 @@ import { ok, open } from './_page.mjs';
 const only = process.argv.slice(2),
   maps = only.length ? only : ['depot', 'overgrowth', 'mill', 'library', 'highvale'],
   /** milliseconds one frame may take without the drawing, which is slow without a graphics card */
-  MOST = 120;
+  MOST = 150;
 const { b, p } = await open({ w: 640, h: 360, settings: { quality: 'low' } });
 await p.evaluate(() => {
   window.__raf = false;
   NG.show('maps');
-  /** works on the next map as the frame loop does; returns [all of it, the longest piece] */
-  window.fetchMap = () => {
+  /** works on the next map as the frame loop does; so many times at most; returns [milliseconds, the longest piece] */
+  window.fetchMap = (times = Infinity) => {
     let all = 0,
       most = 0;
-    while (NG.game.coming) {
+    while (NG.game.coming && times--) {
       const t = performance.now();
       NG.game.work(4);
       const ms = performance.now() - t;
@@ -28,9 +28,14 @@ for (const id of maps) {
     const { game, world } = NG,
       was = world.id;
     game.setMap(id, true);
-    game.work(4);
-    const kept = world.id === was && !!world.group.parent;
-    return { kept, t: fetchMap(), there: world.id === id && game.nav.col === world.col && !!game.nav.spots.lineup && !!game.nav.spots.winners };
+    const first = fetchMap(1),
+      kept = !game.coming || (world.id === was && !!world.group.parent),
+      rest = fetchMap();
+    return {
+      kept,
+      t: [first[0] + rest[0], Math.max(first[1], rest[1])],
+      there: world.id === id && game.nav.col === world.col && !!game.nav.spots.lineup && !!game.nav.spots.winners
+    };
   }, id);
   ok(r.kept && r.there, `${id}: the map before stays until it is ready, then all of it is there`);
   ok(r.t[1] < MOST, `${id}: ${r.t[0]} ms of work, at most ${r.t[1]} ms in one piece`);

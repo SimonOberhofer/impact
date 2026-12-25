@@ -2,6 +2,17 @@
 import * as THREE from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { V, rng } from '../util.js';
+/** a ball whose faces share their corners. Joining them takes long, and a wood has a hundred of these, so it is done once */
+const balls = [],
+  ball = fine => {
+    if (!balls[fine]) {
+      const g = new THREE.IcosahedronGeometry(1, fine);
+      g.deleteAttribute('uv');
+      g.deleteAttribute('normal');
+      balls[fine] = mergeVertices(g);
+    }
+    return balls[fine].clone();
+  };
 /** seed and facets only change the shape of rocks and leaves; slab: bevel, light grid and thickness of `flat` and `mass` on this map */
 export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
   const { box, ramp, cyl, water, add, xf } = kit,
@@ -396,11 +407,8 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
   };
   /** `fine`: how round it is; small ones look the same with 1 as with 3 and take a tenth of the light data */
   const blob = (x, y, z, sx, sy, sz, mat, amp = 0.3, { fine = 3, ...o } = {}) => {
-    let g = new THREE.IcosahedronGeometry(1, fine);
-    g.deleteAttribute('uv');
-    g.deleteAttribute('normal');
-    g = mergeVertices(g);
-    const p = g.attributes.position,
+    const g = ball(fine),
+      p = g.attributes.position,
       q = [rk() * 9, rk() * 9, rk() * 9];
     for (let i = 0; i < p.count; i++) {
       const v = V().fromBufferAttribute(p, i),

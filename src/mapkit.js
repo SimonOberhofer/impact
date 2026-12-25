@@ -242,8 +242,18 @@ export function makeKit(detail = 1, twin = {}) {
     waters = [];
   const M = new THREE.Matrix4(),
     R = new THREE.Matrix4().makeRotationY(Math.PI);
-  const add = (g, mat, { solid = true, collide = null, sym = true, only, show = true, open = false, wet = false, along } = {}) => {
-    if (mat === 'water' && !wet) throw new Error('water is no colour: use water() or fall(), or another slot for something solid');
+  /** What a map asks for is only noted at first and shaped piece by piece in assemble(), so that no menu stands still meanwhile. shape() returns [what is drawn, what is solid] */
+  const todo = [],
+    later = (mat, o, shape) => {
+      if (mat === 'water' && !o.wet) throw new Error('water is no colour: use water() or fall(), or another slot for something solid');
+      todo.push(() => put(mat, o, ...shape()));
+    };
+  /** a shape a map has made itself. It may go on using it, so this is a copy */
+  const add = (g, mat, o = {}) => {
+    const own = g.clone();
+    later(mat, o, () => [own, o.collide]);
+  };
+  const put = (mat, { solid = true, sym = true, only, show = true, open = false, along }, g, collide) => {
     for (let s = 0; s < (sym ? 2 : 1); s++) {
       if (only === 1 - s) continue;
       const slot = (s && twin[mat]) || mat;
@@ -278,24 +288,18 @@ export function makeKit(detail = 1, twin = {}) {
       .applyEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'));
   };
   /** box by centre x/z and bottom y */
-  const box = (x, y, z, w, h, d, mat, o = {}) => {
-    const b = o.b ?? 0.05,
-      g = xf(
-        (b > 0.01 && !LIGHTS[mat] ? chamferBox : plainBox)(w, h, d, b, (o.seg ?? 0.9) * detail),
-        x,
-        y + h / 2,
-        z,
-        o.ry || 0,
-        o.rx || 0,
-        o.rz || 0
-      );
-    const c = o.solid === false ? null : xf(new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0);
-    if (c) {
-      c.deleteAttribute('uv');
-      c.deleteAttribute('normal');
-    }
-    add(g, mat, { ...o, collide: c, along: lengthwise([w, h, d], o) });
-  };
+  const box = (x, y, z, w, h, d, mat, o = {}) =>
+    later(mat, { ...o, along: lengthwise([w, h, d], o) }, () => {
+      const b = o.b ?? 0.05,
+        at = [x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0],
+        g = xf((b > 0.01 && !LIGHTS[mat] ? chamferBox : plainBox)(w, h, d, b, (o.seg ?? 0.9) * detail), ...at),
+        c = o.solid === false ? null : xf(new THREE.BoxGeometry(w, h, d), ...at);
+      if (c) {
+        c.deleteAttribute('uv');
+        c.deleteAttribute('normal');
+      }
+      return [g, c];
+    });
   /** ramp: start (low) to end (high) along x or z, with carved steps on a smooth collision slab. Open underneath unless `filled`. */
   const ramp = (x0, z0, y0, x1, z1, y1, w, mat = 'stone', o = {}) => {
     const dx = x1 - x0,
@@ -327,16 +331,16 @@ export function makeKit(detail = 1, twin = {}) {
         o
       );
   };
-  const cyl = (x, y, z, r0, r1, h, n, mat, o = {}) => {
-    let g = new THREE.CylinderGeometry(r1, r0, h, n, Math.max(1, Math.round(h / 0.9)), !!o.open);
-    if (n < 12) {
-      g = g.toNonIndexed();
-      g.computeVertexNormals();
-      g = mergeVertices((g.deleteAttribute('uv'), g));
-    }
-    xf(g, x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0);
-    add(g, mat, { ...o, along: lengthwise([r0 * 2, h, r0 * 2], o) });
-  };
+  const cyl = (x, y, z, r0, r1, h, n, mat, o = {}) =>
+    later(mat, { ...o, along: lengthwise([r0 * 2, h, r0 * 2], o) }, () => {
+      let g = new THREE.CylinderGeometry(r1, r0, h, n, Math.max(1, Math.round(h / 0.9)), !!o.open);
+      if (n < 12) {
+        g = g.toNonIndexed();
+        g.computeVertexNormals();
+        g = mergeVertices((g.deleteAttribute('uv'), g));
+      }
+      return [xf(g, x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0)];
+    });
   const glow = (x, y, z, w, h, d, { mat = 'glow', ...o } = {}) => box(x, y, z, w, h, d, mat, { solid: false, b: 0.008, seg: 3, ...o });
 
   /** a sheet of water people wade through, its surface at y. What is below it has to be built as well */
@@ -352,6 +356,10 @@ export function makeKit(detail = 1, twin = {}) {
   /** launch pad from a to b; peak = height above the higher end */
   const pad = (a, b, peak = 2.5) => ({ a, b, v: launchVel(a, b, peak), r: 1.05 });
   const assemble = function* () {
+    for (const shape of todo.splice(0)) {
+      shape();
+      yield;
+    }
     const visual = {},
       lying = []; // long pieces that do not stand upright: [slot, first vertex, how many, where they point: x, z]
     for (const m of MATS) {
@@ -385,7 +393,7 @@ export function makeKit(detail = 1, twin = {}) {
       );
     return { visual, collide: solid(col), bars: bars.length ? solid(bars) : null, waters, lying };
   };
-  return { detail, add, xf, box, ramp, cyl, glow, water, fall, pad, assemble };
+  return { detail, add, xf, box, ramp, cyl, glow, water, fall, pad, assemble, finish: () => finish(assemble()) };
 }
 /** low: nothing below that height is ground to walk on, only what holds the map up; a map with a pit says how deep it is */
 export function* mapParts(def) {
