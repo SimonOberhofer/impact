@@ -27,8 +27,8 @@ Simon decides, his friends test. He writes German, so answers and `TODO.md` are 
 Everything that exists in the game looks as if one person had built it. The weapons set the standard; held next to the M4A1, nothing may look simpler, cleaner or more like a toy.
 
 1. **Shape:** real things in their real size and proportions, thin parts a little thicker so they read from afar. First the big outline, then the parts that do something (hinge, latch, screw, seam, cable). Nothing that is only decoration.
-2. **Edges:** no knife-sharp edge and no bare box. Everything is made with `Build` (`src/weapons/builder.js`), bevels of 1.5 mm and more show the worn edge. Round things have at least 20 sides.
-3. **Material:** only from `MAT` (`src/weapons/materials.js`), on maps only from `MATERIALS`. One main colour per thing (olive, black, grey, tan or wood), `dark` for metal that does something, `steel` where it rubs. Red, white and brass only for small markings and cartridges.
+2. **Edges:** no knife-sharp edge and no bare box. Everything is made with `Build` (`src/weapons/builder.js`), bevels of 1.5 mm and more show the worn edge. Round things have at least 20 sides. `node test/geometry.mjs` and `node test/floating.mjs` find flickering faces and loose pieces.
+3. **Material:** only from `MAT` (`src/weapons/materials.js`), on maps only from `MATERIALS`. One main colour per thing (olive, black, grey, tan or wood), `dark` for metal that does something, `steel` where it rubs. Red, white and brass only for small markings, cartridges and what is red in real life, like a flare.
 4. **Light:** `glow` is a lamp or a thin line and says something: whose it is, or that it is on. Never a whole face. Only the Fusion Rifle, the Beam Rifle and what lies around as a goal may shine more.
 5. **Once:** the same thing has one model everywhere, by `prop()` or `weaponModel()`. What belongs together shares parts: all fuzes, all crates, all screens.
 

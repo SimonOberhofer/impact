@@ -1,6 +1,7 @@
-// node test/floating.mjs [id]   finds pieces of a weapon that hang in the air instead of touching the rest of it
+// node test/floating.mjs [id]   finds pieces of a weapon or of anything else in props.js that hang in the air instead of touching the rest of it
 import * as THREE from 'three';
 import { MODELS } from '../src/weapons/models.js';
+import { PROPS, prop } from '../src/weapons/props.js';
 const GAP = 3e-4; // closer than this counts as touching
 const T = new THREE.Triangle(),
   q = new THREE.Vector3(),
@@ -72,9 +73,9 @@ const touch = (s, o) => {
   return A.some(a => B.some(b => near(a.box, b.box) && meet(a, b))) || within(s, o) || within(o, s);
 };
 let bad = 0;
-for (const id in MODELS) {
+for (const id of [...Object.keys(MODELS), ...PROPS]) {
   if (process.argv[2] && process.argv[2] !== id) continue;
-  const L = shells(MODELS[id]().group),
+  const L = shells(MODELS[id]?.().group ?? prop(id)),
     islands = [];
   for (const left = new Set(L); left.size;) {
     const [first] = left,
@@ -91,5 +92,5 @@ for (const id in MODELS) {
     console.log('FAIL', id, [...new Set(I.map(s => s.part))].join('+'), I.length, 'pieces hang in the air, mm from', f(b.min), 'to', f(b.max));
   }
 }
-console.log(bad ? bad + ' loose groups' : 'ok   nothing on a weapon hangs in the air');
+console.log(bad ? bad + ' loose groups' : 'ok   nothing on a model hangs in the air');
 process.exit(bad ? 1 : 0);

@@ -155,6 +155,13 @@ export class Build {
     g.translate(o.x || 0, o.y || 0, -f - l / 2);
     return this.add(mat, soften(g));
   }
+  /** an outline seen from above, [x, f] points, drawn out upwards from y to y+h */
+  plan(mat, pts, y, h, bev = 0.001, o = {}) {
+    const g = extrude(outline(pts, o.holes), h, bev, o.seg).rotateX(-Math.PI / 2);
+    if (o.r) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...o.r)));
+    g.translate(o.x || 0, y + h / 2, -(o.f || 0));
+    return this.add(mat, soften(g));
+  }
   box(mat, x, y, f, w, h, l, b = 0.002, r) {
     const a = w / 2,
       c = h / 2,

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { flameMesh } from '../blaze.js';
 import { V } from '../util.js';
 import { Build } from './builder.js';
+import { hole } from './fittings.js';
 import { glowMat } from './materials.js';
 import { fragOn } from './projectiles.js';
 
@@ -192,11 +193,8 @@ export function flashMesh() {
     .cyl('steel', 0, -0.056, 0, 0.0215, 0.09, { axis: 'y', seg: 28 })
     .cyl('dark', 0, 0.034, 0, 0.0265, 0.012, { axis: 'y', b: 0.002, seg: 6 })
     .cyl('white', 0, -0.014, 0, 0.0222, 0.008, { axis: 'y', b: 0.0006, seg: 28 });
-  for (const y of [-0.042, -0.026, 0.004, 0.02])
-    for (let i = 0; i < 6; i++) {
-      const a = ((i + 0.5) / 6) * 6.283;
-      b.box('black', Math.cos(a) * 0.0205, y, Math.sin(a) * 0.0205, 0.0085, 0.0085, 0.0085, 0.0035);
-    }
+  for (const [k, y] of [-0.044, -0.028, 0.006, 0.022].entries())
+    for (let i = 0; i < 8; i++) hole(b, 0.0215, y, ((i + (k % 2) / 2) / 8) * 6.283, 0.0039);
   return fuze(b, 0.046).done({}).group;
 }
 /** a plain can in grey with a light band */

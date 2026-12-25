@@ -4,7 +4,7 @@ import { crateMesh, droneMesh, sentryMesh } from './gadgets.js';
 import { caseMesh, flareMesh, jammerMesh, phoneMesh, pointerMesh, pouchMesh, remoteMesh, torchMesh } from './devices.js';
 import { glowMat } from './materials.js';
 import { bombMesh, tagMesh } from './objects.js';
-import { ammoMesh, grenadeMesh, rocketMesh, shellMesh } from './projectiles.js';
+import { ammoMesh, grenadeMesh, rocketMesh, shellMesh, strikeMesh } from './projectiles.js';
 import { driveMesh, jamMesh, slamMesh, uavMesh } from './streaks.js';
 import { daggerMesh, flashMesh, molotovMesh, smokeMesh, stickyMesh } from './throwables.js';
 
@@ -25,7 +25,7 @@ const MODELS = {
     uav: uavMesh,
     jam: jamMesh,
     ammo: ammoMesh,
-    strike: rocketMesh,
+    strike: strikeMesh,
     crate: crateMesh,
     slam: slamMesh,
     sentry: sentryMesh,
@@ -44,6 +44,7 @@ const MODELS = {
   FOE = [7, 0.5, 0.4],
   FRIEND = [0.5, 1.8, 7],
   made = new Map();
+export const PROPS = Object.keys(MODELS);
 /** a copy to put into a scene, all copies share their geometry. foe: with red lamps instead of blue ones, for what belongs to somebody */
 export function prop(id, foe = false) {
   const build = MODELS[id],
