@@ -27,6 +27,14 @@ const LIMIT = {
           : { swap: "vm.set('python')", stop: 'vm.stop()', melee: play('melee') };
         for (const n in then) list.push(['m4', `${c}, ${n} after ${t}`, [[0, play(c, g && 'm4')], [t, then[n]]], 1.8]); // prettier-ignore
       }
+    // from one weapon to the next, also when it changes its mind on the way
+    if (g)
+      for (const w of [...GUNS, 'r870', 'beam'])
+        for (const to of [...GUNS, 'aa12', 'ak'])
+          if (w !== to) {
+            list.push([w, `change to ${to}`, [[0, `s.weapon = '${to}'`]], 1.4]);
+            list.push([w, `change to ${to} and back`, [[0, `s.weapon = '${to}'`], [0.06, `s.weapon = '${w}'`]], 1.4]); // prettier-ignore
+          }
     return list;
   };
 const r = await esbuild.build({ entryPoints: ['test/_motion-page.js'], bundle: true, write: false, format: 'iife', define: { DEV: 'true' } }),
@@ -53,7 +61,7 @@ await Promise.all(
           const v = worst[k][what],
             at = worst[k][what + 'At'];
           // standing still counts for what is in the hand; after the clip everything may rest
-          if (what === 'still' && (['left', 'right', 'weapon', 'head', 'chest', 'hips'].includes(k) || J[i][1].includes(' after '))) continue;
+          if (what === 'still' && (['left', 'right', 'weapon', 'head', 'chest', 'hips'].includes(k) || / after |^change/.test(J[i][1]))) continue;
           if (what === 'jump') hard.push([v, `${name}: ${k} at ${at?.toFixed(2)} s`]);
           if (v > limit[what])
             bad.push(`${name}: ${k} ${{ jump: `jumps by ${v.toFixed(0)} mm`, turn: `snaps round by ${v.toFixed(0)} degrees`, still: `is frozen for ${v.toFixed(2)} s` }[what]} at ${at.toFixed(2)} s`); // prettier-ignore
