@@ -208,7 +208,7 @@ Order in `Local.update()`: pain â†’ a replay or the podium may take the camera â
 - Reload times are not in the table; they are the length of the clips. Whoever makes a reload longer changes the balance.
 - The figures on the loadout page are read from these tables (`src/game/figures.js`), nothing is typed twice.
 - `DEFAULT_LOADOUT`, `src/game/loadout.js`: `PARTS` are the tabs of the page and the content of a loadout. A loadout from the network or from an old save goes through `cleanLoadout()`.
-- How a weapon **feels** is a table of its own, `FEEL` in `src/weapons/feel.js`: push, flip, camera, flash, smoke, case, tail. Nothing in there changes a rule, so it may be tuned freely. The same file has `CAUSES` (how a soldier falls apart), `BOOMS` (look and sound of blasts) and `IMPACTS` (what a bullet does to each ground).
+- How a weapon **feels** is a table of its own, `FEEL` in `src/weapons/feel.js`: push, flip, camera, flash, smoke, case, tail. Nothing in there changes a rule, so it may be tuned freely. The same file has `FALLS` (how a soldier falls apart), `BURSTS` (what flies out of him: dust, splinters, chips of armour, hot gas; never in the colour of the player, Simon found that too much), `CAUSES` (both for what is no weapon), `BOOMS` (look and sound of blasts) and `IMPACTS` (what a bullet does to each ground).
 
 ## 8 Models
 
@@ -270,6 +270,8 @@ Whenever a hand goes by something else (another clip, the weapon again, the next
 `Avatar` has a skeleton with one skinned body. Each frame: legs (`poseLegs`, from speed and direction), trunk and head (from the aim), weapon (`HOLDS`: where it sits at the shoulder), then the arms by the same solver as above. Behind the sight the head never leaves the neck: that bends (`bow`, up to `BOW`) until the eye looks through the sight, and the weapon comes up for what is missing (`meet`). Where the wrist at the grip cannot go, the weapon gives way (`yieldTo()`). `src/avatar/action.js` plays the clip of the first person on the soldier; `ARM` is only for what moves the whole body, like a throw. Weight and transitions are the same as in the first person: `Follow` for weapon, arm and trunk, `Blend` for the free hand; `tip` lets the trunk swing when the feet start or stop, `lag` lets the weapon come later. A kill either shatters or tumbles the soldier (`FALLS`, `CAUSES`).
 
 Never write fields of your own onto an `Avatar` from outside: the menu once kept its `next` there, which is also the weapon that comes up next, and every soldier in the menu hung in a weapon change that never ended. Keep them beside it, as `src/ui/stage.js` does. `test/menu.mjs` checks both hands of the soldier in the menu with every weapon.
+
+**Outside a match** (menu, lobby, podium) nobody walks into place: `settle()` lets a new soldier stand there as if they always had, `plant()` puts one down somewhere else, feet and all, for example when teams change. Without it the feet stay where they were and take a step after the body. `test/lobby.mjs` watches the feet.
 
 **Changing weapons:** `change()` lowers the old weapon first (`stow`), swaps the model down at the hip and lets the next one come up from there, while the free hand lets go and waits in front of the belly (`LOOSE`). `setGun()` swaps at once and is only for a new life or when something must not wait, like a shot.
 
