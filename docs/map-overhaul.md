@@ -1,7 +1,7 @@
 # Giving a map its look
 
-How the 20 maps got theirs, and how to do it for a new one or redo an old one. Quarry, Citadel, Orbit and Depot came from paint-overs by ChatGPT
-(commit `e4c179c`); the others were done by Claude after the same rules without them, then steps 2 and 3 fall away. Both work.
+How the 20 maps got theirs, and how to do it for a new one or redo an old one. Quarry, Citadel, Orbit and Depot came from paint-overs by ChatGPT,
+the others were done by Claude after the same rules without them, then steps 2 and 3 fall away. Both work.
 How a map is built and what its file contains: [guide.md](guide.md).
 
 In short: a screenshot from the game, ChatGPT paints over it, the ideas are rebuilt in code, a comparison picture at the end.
@@ -26,7 +26,6 @@ The picture (1280 × 720) is then in `/tmp/w_bazaar_0.jpg`. `view` is the camera
 If it shows too little, give your own: `"x,y,z/lookx,looky,lookz"`. A view from above at a slant is good, with centre, edge and sky in it.
 
 **Write the camera down and keep the picture as "before".** The comparison needs exactly the same camera.
-For Quarry it was not written down, so paint-over and comparison show different corners there.
 
 ## 2. Ask ChatGPT
 
@@ -60,7 +59,7 @@ Look at paint-over and screenshot side by side and write down for each map:
 4. **Light and sky:** sun, colour, haze, horizon, lamps.
 5. **Leave out:** what would be new cover, what stands elsewhere in the game?
 
-What the first four maps got:
+Examples, one line per map:
 
 | Map     | Landmark                       | Accent                                | Also                                                            | Left out                |
 | ------- | ------------------------------ | ------------------------------------- | --------------------------------------------------------------- | ----------------------- |
@@ -114,7 +113,7 @@ Learned along the way:
 - Colours look much brighter in the game than their numbers. White stone is at about 0.5 to 0.6, else it burns out. Do not pick colours from the paint-over.
 - Many light strips tint the whole map when it is baked. Then lower `lamps` (Orbit: 0.12).
 - Less haze (`fog.density`), else the new background disappears.
-- A bright landmark needs sky behind it. That is why the unreachable wall behind the crane on Quarry is lower.
+- A bright landmark needs sky behind it: the unreachable wall behind the crane on Quarry is low for that reason.
 - What stands within reach on a way needs collision. Ropes, bunting and chains of lamps hang at least three metres above the highest place one can stand on.
 - The material `facade` only glows with the pattern `facade`, so it can be used for roofs or bark.
 - Build foliage from single leaves (`creeper`). Deformed spheres look like cloth from close by.
