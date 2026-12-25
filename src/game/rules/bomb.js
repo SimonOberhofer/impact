@@ -57,6 +57,11 @@ const sites = (G, atk) => {
   const home = ends(G)[atk];
   return [...G.world.map.zones].sort((a, b) => b.distanceTo(home) - a.distanceTo(home)).slice(0, 2);
 };
+/** what those who attack and those who defend read, and their sign */
+const TASKS = [
+  ['Attack', 'Plant the bomb at A or B', 'bomb'],
+  ['Defend', 'Keep them away from A and B', 'shield']
+];
 const alive = (G, t) => G.roster.filter(p => p.alive && p.team === t);
 
 export const BOMB = {
@@ -108,7 +113,10 @@ export const BOMB = {
       // everything of the last round is gone
       if (old) this.rule.sweep.call(this);
       this.setZones();
-      if (old || !this.wait) this.ui.news(mine ? 'Attack' : 'Defend', mine ? 'Plant the bomb at A or B' : 'Keep them away from A and B');
+      const [title, sub, sign] = TASKS[+!mine];
+      // whoever comes in the middle of a round, or gets a new host there, may be in a fight: only a line then
+      if (this.left < this.mode.time - 1) this.ui.news(title, sub);
+      else this.ui.begins(title, `${ms.n ? `Round ${ms.n + 1}` : this.mode.name}. ${sub}`, sign);
     }
     if (ms.ph === 'set' && old && old.ph !== 'set')
       this.ui.news('Bomb planted', mine ? `Guard it at ${LETTERS[ms.i]}` : `Defuse it at ${LETTERS[ms.i]}`);
@@ -259,8 +267,10 @@ export const BOMB = {
   under() {
     const { ms } = this;
     if (!ms) return '';
-    if (ms.ph === 'set') return `Bomb at ${LETTERS[ms.i]}`;
-    return `Round ${ms.n + 1}`;
+    // the side stays there for the whole round: it changes every time, and is easily forgotten
+    const mine = this.me?.team === ms.atk,
+      [title, , icon] = TASKS[+!mine];
+    return { icon, text: ms.ph === 'set' ? `${mine ? 'Guard' : 'Defuse'} the bomb at ${LETTERS[ms.i]}` : `${title}, round ${ms.n + 1}` };
   }
 };
 export const BOMB_REQUESTS = {

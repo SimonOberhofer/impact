@@ -153,12 +153,11 @@ const PAGES = {
     window.__raf = true;
     window.__f && requestAnimationFrame(window.__f);
   },
-  // a line below the score, two places and a toast
+  // the headline that says which side one is on, the countdown, and the line below the two places
   bomb() {
     NG.input.k.clear();
     NG.game.cfg = { ...NG.game.cfg, mode: 'bomb', anyMode: false };
     NG.game.start();
-    NG.game.wait = 0;
     NG.show(null);
     for (let i = 0; i < 20; i++) NG.frame(1 / 60);
   },

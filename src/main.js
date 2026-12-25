@@ -27,6 +27,7 @@ import { remember } from './ui/report.js';
 import { Finish } from './ui/finish.js';
 import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
+import { icon } from './ui/icons.js';
 import { breath, failed, loaded, progress } from './ui/loading.js';
 import { Pace } from './pace.js';
 import { loadSettings, saveSettings } from './settings.js';
@@ -188,10 +189,10 @@ async function boot() {
   const room = new Room({ net, game, menu, lobby, ui, me, leave, set: S, config });
 
   // ---------- what the match tells the interface
-  const big = (t, s) => {
-    $('big').innerHTML = `${esc(t)}<small>${esc(s || '')}</small>`;
+  const big = (t, s, sign) => {
+    $('big').innerHTML = `${sign ? icon(sign) : ''}${esc(t)}<small>${esc(s || '')}</small>`;
     $('toast').className = '';
-    replay($('big'));
+    replay($('big'), sign ? 'on long' : 'on');
   };
   Object.assign(ui, {
     lobby() {
@@ -303,6 +304,12 @@ async function boot() {
     /** something about the goal of the match, in a line and with a sound */
     news(title, sub) {
       hud.toast(title, sub);
+      sound.play('captured', { vol: 0.4, wet: 0.2, vary: 0 });
+    },
+    /** a round begins: which side one is on this time. It stays for the whole countdown, and in the first round takes the place of
+     *  the map's name */
+    begins(title, sub, sign) {
+      big(title, sub, sign);
       sound.play('captured', { vol: 0.4, wet: 0.2, vary: 0 });
     },
     /** a round is over; t: the team that has won it */

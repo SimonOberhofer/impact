@@ -147,6 +147,7 @@ The most important first.
   - [x] Large maps suit up to 12 or 10 players, and the maps drawn by chance follow that
   - [x] Team Deathmatch and Kill Confirmed need more kills and tags with more than eight players, so a match takes as long as before
   - [x] New test `test/mpfull.mjs`: a full room of people over the network
+- [x] Search and Destroy (25.12.2026): every round opens with a headline Attack or Defend, and the side stays under the score. The weapon no longer vanishes at the start of a round
 - [x] Every map is furnished with a system instead of at random (25 Dec 2026), the rules are in the guide under "Furnishing"
   - [x] Library, Gallery, Terminal, Suburb, Foundry, Mill, Highvale: every room has a purpose and an axis, shelves, benches and machines stand in rows
   - [x] Bazaar: two lanes of stalls lead to the pavilion. Funfair: stalls in a square around the carousel. Ferry: cars in their lanes, a proper saloon. Canals: café, boat builder and grocer in the houses

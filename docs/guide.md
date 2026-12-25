@@ -125,7 +125,7 @@ One frame, in this order:
 
 A mode is a line in `MODES` (`src/game/player.js`): numbers and texts. A text that names a number reads it from the same line, so it cannot go stale. `limits` is for a limit that depends on the head count (more kills for more people); it is fixed at the start of a match, and `Game.mode` hands out the line with the number that counts. What numbers cannot say is a set of hooks in `src/game/rules/`, called by `ask('hook', …)`; `src/game/rules.js` lists them. Gun Game and Domination are parts of their own instead of rule files (`src/game/gungame.js`, `src/game/zones.js`). Their ids are older than their names: `zones` is Domination, `hot` Hardpoint, `tags` Kill Confirmed and `bomb` Search and Destroy.
 
-The own side is always blue and the other red, on every screen (`SIDES`). So nobody has to remember which team they are in, and text must never say "blue team". Without teams players have their own colours.
+The own side is always blue and the other red, on every screen (`SIDES`). So nobody has to remember which team they are in, and text must never say "blue team". Without teams players have their own colours. In Search and Destroy the side also decides what to do, and it changes with every round. So each round opens with a headline for as long as the countdown runs (`ui.begins()`, a bomb for Attack, a shield for Defend; in the first round it takes the place of the map's name), and `under()` keeps the same sign below the letters A and B until the round is over.
 
 Special players are lines in `ROLES` (`src/game/roles.js`): speed, size, gear, toughness.
 
