@@ -38,6 +38,7 @@ A really good arena shooter for quick matches, with more depth for those who wan
 - Materials are one table, `MATERIALS` in `src/theme.js`: look, transparency, sound. `water` is never a colour, only `water()` and `fall()` make it.
 - `MATS` is stored in the baked light in this order: only append, and bake maps again whose geometry or slots change (`node bake.mjs <map> 160`).
 - Rooms and squares on a map are furnished with a system, never at random: [Furnishing](docs/guide.md#furnishing).
+- Nothing is built for the first time in the middle of a match. Models, materials and shaders are made ready at the start (`src/stock.js`), maps behind the cover before a match (`src/game/arrival.js`), in small steps with `yield`. `node test/stalls.mjs` finds what was forgotten.
 - Menus are from one piece: choices are `seg()` (`src/ui/dom.js`), sounds `sound.ui()`, and only the settings of the game change how it looks, never those of the system.
 - Comments say why, in plain words. Settings are few; a new one needs a reason.
 
