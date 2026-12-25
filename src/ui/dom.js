@@ -4,6 +4,25 @@ export const $ = id => document.getElementById(id);
 /** the colour of a player as a small slanted square */
 export const swatch = c => `<i class="sw" style="background:${esc(c)}"></i>`;
 
+/**
+ * A row of choices, the same in the lobby and in the settings. list: [value, name, more for the button].
+ * Whoever may not choose only sees what is chosen.
+ */
+export const seg = (k, now, list, may = true) =>
+  `<div class="seg">${list
+    .filter(([v]) => may || String(v) === String(now))
+    .map(([v, name, more = '']) => {
+      const on = String(v) === String(now);
+      return may
+        ? `<button data-k="${k}" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}" ${more}>${name}</button>`
+        : `<b data-k="${k}" data-v="${v}" class="on">${name}</b>`;
+    })
+    .join('')}</div>`;
+export const ON_OFF = [
+  [1, 'On'],
+  [0, 'Off']
+];
+
 /** palette of the canvas overlay; the style sheet uses the same values */
 export const WHITE = '#f5f6f7',
   RED = '#ff3d3d',

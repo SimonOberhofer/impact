@@ -28,8 +28,8 @@ function blurred(id) {
 }
 
 export class Maps {
-  constructor({ set, save, sound, game, world }) {
-    Object.assign(this, { set, save, sound, game, world });
+  constructor({ set, save, sound, game, world, tick }) {
+    Object.assign(this, { set, save, sound, game, world, tick });
     this.seen = null; // the map across the screen
     this.waiting = null; // { id, img } the map behind this cover is being worked out
     $('ways').innerHTML = OPEN.map(([v, name, text]) => `<button data-map="${v}"><b>${name}</b><span>${text}</span></button>`).join('');
@@ -117,7 +117,7 @@ export class Maps {
     this.seen = mapOf(id);
     this.panel();
     replay($('mapT'), 'go');
-    this.sound.play('ui');
+    this.tick();
     this.cover();
   }
   /**

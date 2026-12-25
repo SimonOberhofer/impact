@@ -1120,12 +1120,15 @@ body:has(#finish:not([hidden])) #chat {
 }
 #finK {
   position: absolute;
-  bottom: calc(24 * var(--u));
-  left: 0;
-  right: 0;
-  text-align: center;
+  bottom: calc(20 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: calc(5 * var(--u)) calc(20 * var(--u)) calc(6 * var(--u));
+  white-space: nowrap;
   font-size: calc(15 * var(--u));
   font-weight: 600;
+  background: var(--panel);
+  clip-path: polygon(calc(8 * var(--u)) 0, 100% 0, calc(100% - 8 * var(--u)) 100%, 0 100%);
 }
 /* a map: its picture in the usual cut, name and players below it. The own choice turns white */
 .map {
@@ -1760,7 +1763,7 @@ h2 {
   min-width: 11.6em;
   text-align: left;
 }
-input:not([type='range'], [type='checkbox']) {
+input:not([type='range']) {
   background: rgba(245, 246, 247, 0.14);
   border: 0;
   border-bottom: 3px solid var(--grey);
@@ -1770,7 +1773,7 @@ input:not([type='range'], [type='checkbox']) {
   user-select: text;
   -webkit-user-select: text;
 }
-input:not([type='range'], [type='checkbox']):focus {
+input:not([type='range']):focus {
   outline: 0;
   border-color: var(--white);
 }
@@ -1782,10 +1785,12 @@ input:not([type='range'], [type='checkbox']):focus {
 #menu #ver {
   position: fixed;
   right: 4vw;
-  bottom: 1.3vh;
+  bottom: 1vh;
+  padding: 2px 14px 3px 16px;
   font-size: 13px;
   color: var(--grey);
-  text-shadow: 0 0 4px var(--black);
+  background: var(--panel);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 #ver button {
   margin-right: 14px;
@@ -2294,6 +2299,25 @@ button.seat:hover {
 .card.on img {
   filter: invert(1);
 }
+.ones {
+  flex: 1 0 auto;
+  max-height: 26vh;
+  display: flex;
+  gap: 6px;
+}
+.ones .part {
+  flex: 1 1 0;
+}
+/* wide pictures in low cards: beside the name instead of above it */
+.ones .look span {
+  margin-top: auto;
+}
+.ones .look :is(img, .ic) {
+  position: absolute;
+  inset: 8px 8% 8px auto;
+  width: 48%;
+  height: calc(100% - 16px);
+}
 /* the short way past the close look, and the mark of what is equipped already */
 .eq {
   position: absolute;
@@ -2304,6 +2328,14 @@ button.seat:hover {
   line-height: 1.5;
   font-weight: 800;
   font-style: normal;
+}
+i.eq {
+  right: 10px;
+  bottom: 9px;
+  padding: 0;
+}
+i.eq .ic {
+  transform: none !important; /* only the picture moves under the pointer */
 }
 button.eq {
   background: var(--white);
@@ -2375,7 +2407,7 @@ body.near #shade {
   clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
 }
 .info h3 {
-  font-size: clamp(26px, 2.8vw, 46px);
+  font-size: clamp(24px, 2.6vw, 42px);
   line-height: 1.05;
   font-weight: 900;
   font-stretch: 108%;
@@ -2420,7 +2452,7 @@ body.near #shN {
   position: relative;
 }
 /* where the equipped one stands */
-#shB .vs::after,
+#shB .mark::after,
 #shC::before {
   content: '';
   position: absolute;
@@ -2660,20 +2692,23 @@ body:has(#maps:not([hidden])) #shade {
   color: var(--grey);
 }
 
-/* settings and controls */
+/* settings and controls: a strip for each, so that it can be read in front of every map */
 #menu #sett {
-  width: min(61vw, 960px);
+  width: min(66vw, 1080px);
 }
 #setl {
   columns: 2;
-  column-gap: 44px;
+  column-gap: min(2.4vw, 40px);
   padding-right: 12px;
 }
 #setl > div {
   break-inside: avoid;
   display: grid;
-  gap: 8px;
-  margin-bottom: 22px;
+  gap: 4px;
+  margin-bottom: min(22px, 2.2vh);
+}
+#menu #setl h2 {
+  margin: 0 0 min(4px, 0.5vh);
 }
 @media (max-width: 1100px) {
   #menu #sett {
@@ -2684,24 +2719,36 @@ body:has(#maps:not([hidden])) #shade {
     max-width: 620px;
   }
 }
-@media (max-height: 820px) {
-  #setl > div {
-    gap: 2px;
-    margin-bottom: 12px;
-  }
-}
-#setl label {
+.set {
+  height: clamp(28px, 4.5vh, 50px);
   display: grid;
-  grid-template-columns: 170px 1fr 48px;
+  grid-template-columns: 10.6em minmax(0, 1fr) 3.2em;
   gap: 12px;
   align-items: center;
+  padding: 0 calc(var(--cut) + 6px) 0 var(--cut);
+  font-size: clamp(14px, 1.95vh, 21px);
+  background: rgba(20, 21, 23, 0.74);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
-#setl label[hidden] {
-  display: none;
+.set:hover {
+  background: rgba(46, 48, 52, 0.86);
 }
-#setl output {
+.set > [data-c] {
+  grid-column: 2 / -1;
+}
+.set .seg {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+.set .seg > * {
+  padding: min(5px, 0.5vh) clamp(9px, 0.9vw, 17px) min(6px, 0.7vh);
+  font-size: 1em;
+  line-height: 1.25;
+}
+.set output {
   text-align: right;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 input[type='range'] {
   appearance: none;
@@ -2725,26 +2772,6 @@ input[type='range']::-moz-range-thumb {
   border: 0;
   border-radius: 0;
   background: var(--white);
-}
-input[type='checkbox'] {
-  appearance: none;
-  width: 46px;
-  height: 22px;
-  margin: 0;
-  background: linear-gradient(var(--grey), var(--grey)) 0 / 18px 100% no-repeat var(--line);
-  transform: skewX(-14deg);
-  cursor: pointer;
-  transition: 0.16s var(--slam);
-}
-input[type='checkbox']:checked {
-  background: linear-gradient(var(--black), var(--black)) 24px / 18px 14px no-repeat var(--white);
-}
-select {
-  background: #2a2c30;
-  border: 0;
-  padding: 6px 10px;
-  width: 170px;
-  font-weight: 700;
 }
 #menu #help:not([hidden]) {
   display: flex;

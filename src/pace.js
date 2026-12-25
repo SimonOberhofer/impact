@@ -3,7 +3,8 @@
 // which looks like stutter: 60 on a monitor with 144, for example.
 /** refresh rates that monitors have */
 const USUAL = [60, 72, 75, 85, 90, 100, 120, 144, 155, 160, 165, 170, 175, 180, 200, 240, 280, 300, 360, 390, 480, 500, 540],
-  NAMES = ['Monitor', 'Half', 'Third', 'Quarter'],
+  NAMES = ['Full', '1/2', '1/3', '1/4'],
+  NOTES = ['As fast as the monitor', 'Every second picture', 'Every third picture', 'Every fourth picture'],
   /** nobody gets fewer pictures per second than this from the limit alone */
   LEAST = 29;
 
@@ -48,9 +49,11 @@ export class Pace {
     this.pics++;
     return true;
   }
-  /** what the settings offer: [refreshes per picture, text] */
+  /** what the settings offer: [refreshes per picture, pictures per second, what that means] */
   choices() {
     const r = this.rate;
-    return NAMES.map((name, i) => [i + 1, r ? `${name}, ${Math.round(r / (i + 1))} FPS` : name]).filter(([n]) => n === 1 || !r || r / n >= LEAST);
+    return NAMES.map((name, i) => [i + 1, r ? Math.round(r / (i + 1)) : name, `title="${NOTES[i]}"`]).filter(
+      ([n]) => n === 1 || !r || r / n >= LEAST
+    );
   }
 }

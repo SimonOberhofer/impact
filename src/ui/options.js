@@ -1,10 +1,10 @@
 // The settings. The page for the keys lives in controls.js.
-import { $ } from './dom.js';
+import { $, ON_OFF, seg } from './dom.js';
 
 const pct = v => Math.round(v * 100) + ' %',
   two = v => (+v).toFixed(2),
   plain = String;
-// what is on the page: headings, sliders [key, label, min, max, step, format], switches [key, label] and the two lists.
+// what is on the page: headings, sliders [key, label, min, max, step, format], choices [key, label, list] and switches [key, label].
 // Whatever starts with `pad` or `rumble` only shows while a controller is plugged in
 const GROUPS = [
   [
@@ -23,8 +23,16 @@ const GROUPS = [
   [
     'Picture',
     ['fov', 'Field of view', 80, 120, 1, plain],
-    ['qual', 'Graphics', '<option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>'],
-    ['pace', 'Frame rate', ''],
+    [
+      'quality',
+      'Graphics',
+      () => [
+        ['low', 'Low'],
+        ['medium', 'Medium'],
+        ['high', 'High']
+      ]
+    ],
+    ['pace', 'Frame rate', menu => menu.pace.choices()],
     ['full', 'Full screen'],
     ['radar', 'Minimap size', 0.8, 1.8, 0.1, pct],
     ['showFps', 'Show FPS'],
@@ -32,31 +40,35 @@ const GROUPS = [
     ['killcam', 'Killcam']
   ]
 ];
-const SLIDERS = GROUPS.flat().filter(q => q.length === 6),
+const ROWS = GROUPS.flatMap(([, ...rows]) => rows),
   PAD = ['padSens', 'rumble'];
+const rowOf = k => ROWS.find(r => r[0] === k);
 
 export function buildSettings(menu) {
-  const { set: S, save, sound, R, pace } = menu;
+  const { set: S, save, sound, R } = menu;
   const minimap = () => document.documentElement.style.setProperty('--radar', S.radar); // what stands beside it makes room
   minimap();
   const fill = e => e.style.setProperty('--v', (e.value - e.min) / (e.max - e.min));
-  const field = ([k, n, a, b, step, f]) =>
-    f
-      ? `<input type="range" data-k="${k}" min="${a}" max="${b}" step="${step}" value="${S[k]}"><output>${f(S[k])}</output>`
-      : a === undefined
-        ? `<input type="checkbox" data-c="${k}" ${S[k] ? 'checked' : ''}>`
-        : `<select id="${k}">${a}</select>`;
   $('setl').innerHTML = GROUPS.map(
     ([name, ...rows]) =>
-      `<div><h2>${name}</h2>${rows.map(r => `<label${PAD.includes(r[0]) ? ' data-pad' : ''}><span>${r[1]}</span>${field(r)}</label>`).join('')}</div>`
+      `<div><h2>${name}</h2>${rows
+        .map(([k, label, a, b, step, f]) => {
+          const slider = `<input type="range" data-k="${k}" aria-label="${label}" min="${a}" max="${b}" step="${step}" value="${S[k]}"><output></output>`;
+          return `<div class="set"${PAD.includes(k) ? ' data-pad' : ''}><span>${label}</span>${f ? slider : `<div data-c="${k}" role="group" aria-label="${label}"></div>`}</div>`;
+        })
+        .join('')}</div>`
   ).join('');
-  for (const e of $('setl').querySelectorAll('[data-k]')) {
-    const [k, , , , , f] = SLIDERS.find(q => q[0] === e.dataset.k);
-    fill(e);
+  for (const e of $('setl').querySelectorAll('input')) {
+    const { k } = e.dataset,
+      f = rowOf(k)[5],
+      show = () => {
+        e.nextElementSibling.textContent = f(S[k]);
+        fill(e);
+      };
+    show();
     e.oninput = () => {
       S[k] = +e.value;
-      e.nextElementSibling.textContent = f(S[k]);
-      fill(e);
+      show();
       if (k === 'fov') {
         R.hfov = S.fov;
         R.setFov(R.zoom); // a paused match does not do it by itself
@@ -64,29 +76,27 @@ export function buildSettings(menu) {
       if (k === 'radar') minimap();
       if (k === 'vol') sound.setVol(S.vol);
       if (k === 'music') sound.setMusic(S.music);
+      menu.tick();
       save();
     };
   }
-  for (const e of $('setl').querySelectorAll('[data-c]'))
-    e.onchange = () => {
-      S[e.dataset.c] = e.checked;
-      save();
-      if (e.dataset.c !== 'full') return;
-      if (S.full) menu.capture.enter();
-      else menu.capture.leave();
-    };
-  $('qual').value = S.quality;
-  $('qual').onchange = e => {
-    S.quality = e.target.value;
-    R.scale = 1;
-    R.setQuality(S.quality);
+  $('setl').onclick = e => {
+    const b = e.target.closest('[data-v]');
+    if (!b) return;
+    const { k, v } = b.dataset,
+      was = S[k];
+    S[k] = !rowOf(k)[2] ? v === '1' : typeof was === 'number' ? +v : v;
+    if (S[k] === was) return;
     save();
+    drawChoices(menu);
+    $('setl').querySelector(`[data-k=${k}][data-v="${v}"]`).focus({ preventScroll: true });
+    if (k === 'quality') {
+      R.scale = 1;
+      R.setQuality(S.quality);
+    }
+    if (k === 'full') S.full ? menu.capture.enter() : menu.capture.leave();
   };
-  $('pace').onchange = e => {
-    S.pace = +e.target.value;
-    save();
-  };
-  drawPace({ pace });
+  drawChoices(menu);
 }
 
 /** runs whenever the settings open, too */
@@ -95,11 +105,12 @@ export function padRows() {
   for (const e of document.querySelectorAll('#setl [data-pad]')) e.hidden = !pad;
 }
 
-/** the numbers behind the choices are only known once the monitor has been measured, so this runs whenever the settings open */
-export function drawPace({ pace }) {
-  $('pace').innerHTML = pace
-    .choices()
-    .map(([n, text]) => `<option value="${n}">${text}</option>`)
-    .join('');
-  $('pace').value = pace.every;
+/** runs whenever the settings open as well: the numbers behind the frame rates are only known once the monitor has been measured */
+export function drawChoices(menu) {
+  for (const e of document.querySelectorAll('#setl [data-c]')) {
+    const k = e.dataset.c,
+      list = rowOf(k)[2]?.(menu),
+      now = k === 'pace' ? menu.pace.every : menu.set[k];
+    e.innerHTML = seg(k, list ? now : +!!now, list || ON_OFF);
+  }
 }

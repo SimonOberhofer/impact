@@ -76,7 +76,7 @@ key('Escape');
 await p.waitForTimeout(500);
 await p.evaluate(() => NG.menu.go('sett'));
 await p.waitForTimeout(500);
-await click('[data-c=full]');
+await click('[data-k=full][data-v="0"]');
 await is('the switch in the settings leaves full screen at once', { full: false, page: 'sett' });
 key('Escape');
 await is('Esc leads back to the pause menu', { page: 'pause' });

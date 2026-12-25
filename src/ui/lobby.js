@@ -4,7 +4,7 @@ import { esc } from '../util.js';
 import { SEATS } from '../game/player.js';
 import { EVEN } from '../game/vote.js';
 import { mapOf } from '../maps/index.js';
-import { $, swatch } from './dom.js';
+import { $, ON_OFF, seg as choices, swatch } from './dom.js';
 import { icon } from './icons.js';
 import { MODE_LIST, SKILLS } from './menu.js';
 import { mapCard } from './mapcard.js';
@@ -106,17 +106,7 @@ export class Lobby {
       host = game.isHost,
       bots = game.botsIn(C.mode),
       room = SEATS - game.humans;
-    /** list: [value, name, more for the button]. Guests only see what is chosen */
-    const seg = (k, now, list) =>
-        `<div class="seg">${list
-          .filter(([v]) => host || String(v) === String(now))
-          .map(([v, name, more = '']) => {
-            const on = String(v) === String(now);
-            return host
-              ? `<button data-k="${k}" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}" ${more}>${name}</button>`
-              : `<b data-k="${k}" data-v="${v}" class="on">${name}</b>`;
-          })
-          .join('')}</div>`,
+    const seg = (k, now, list) => choices(k, now, list, host),
       row = (name, what) => `<div class="row"><h2>${name}</h2>${what}</div>`,
       /** pressed once more it draws again */
       random = on => ['', on && host ? `Random${icon('again')}` : 'Random', on ? 'title="Draw again"' : ''],
@@ -129,7 +119,7 @@ export class Lobby {
       ) +
       row('Map', seg('msel', how, [random(!how), [OPEN[1][0], OPEN[1][1]], ['pick', 'Choose']])) +
       `<div class="vote">${game.vote ? voteHtml(game) : map ? `${mapCard(map, 'data-go="maps"')}<p>${esc(map.desc)}</p>` : ''}</div>` +
-      row('Streaks', seg('streaks', +(C.streaks !== false), [[1, 'On'], [0, 'Off']])) + // prettier-ignore
+      row('Streaks', seg('streaks', +(C.streaks !== false), ON_OFF)) +
       row(
         'Bots',
         seg('bots', C.bots > 0 ? bots : C.bots, [

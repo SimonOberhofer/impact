@@ -10,7 +10,7 @@ import { Controls } from './controls.js';
 import { HEADING, Loadout, picture } from './loadout.js';
 import { WEAPONS } from '../weapons/data.js';
 import { Maps } from './maps.js';
-import { buildSettings, drawPace, padRows } from './options.js';
+import { buildSettings, drawChoices, padRows } from './options.js';
 import { reportButtons } from './report.js';
 
 /** the one of the lobby is the mode that comes next, see lobby.js */
@@ -62,6 +62,13 @@ export class Menu {
       if (to) this.go(to.dataset.go);
       if (e.target.closest('button')) this.sound.play('uiok', { vol: 0.6 });
     });
+    // the same small click on everything that can be pressed
+    let under = null;
+    $('menu').addEventListener('pointerover', e => {
+      const b = e.target.closest('button:not(:disabled)');
+      if (b && b !== under) this.tick();
+      under = b;
+    });
     $('title').addEventListener('pointerdown', e => {
       this.title.hit(e.clientX, e.clientY, 1.5);
       this.sound.init();
@@ -70,6 +77,13 @@ export class Menu {
     $('title').addEventListener('pointermove', e => this.title.hit(e.clientX, e.clientY, 0.05));
     addEventListener('keydown', e => this.keys(e));
   }
+  /** the pointer or a key has moved on. One sound, also where a card and the button on it both notice */
+  tick = () => {
+    const now = performance.now();
+    if (now - (this.ticked || 0) < 45) return;
+    this.ticked = now;
+    this.sound.play('ui');
+  };
   /** settings and the like remember where they were opened from */
   go(s) {
     this.from[s] = this.screen;
@@ -111,7 +125,7 @@ export class Menu {
       if (s === 'loadout') this.loadout.enter(quick);
       if (s === 'maps') this.maps.enter();
       if (s === 'sett') {
-        drawPace(this);
+        drawChoices(this);
         padRows();
       }
     }
@@ -153,7 +167,7 @@ export class Menu {
     if (this.on === 'join' && $('code').value && document.activeElement === $('code') && k !== 'join') return;
     this.on = k;
     for (const r of document.querySelectorAll('.rw')) r.classList.toggle('on', r.dataset.r === k);
-    this.sound.play('ui');
+    this.tick();
   }
   keys(e) {
     if (e.target.tagName === 'INPUT' || e.repeat) return;

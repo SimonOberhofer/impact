@@ -19,12 +19,12 @@ for (const part of [...PARTS, ...EXTRAS]) {
   tab.parts.push(part);
 }
 export const HEADING = 'LOADOUT';
-/** cards side by side */
-const COLS = 3;
+/** cards side by side; four of them stay in one line, or the last would be alone in the next */
+const cols = n => (n === 4 ? 4 : Math.min(3, n));
 
 export class Loadout {
-  constructor({ set, save, sound, game, local, hud, stage, input, title }) {
-    Object.assign(this, { set, save, sound, game, local, hud, stage, input, title });
+  constructor({ set, save, sound, game, local, hud, stage, input, title, tick }) {
+    Object.assign(this, { set, save, sound, game, local, hud, stage, input, title, tick });
     this.quick = false; // opened with its key during a match
     this.tab = 0;
     this.seen = null; // what is on display: { part, id }
@@ -171,17 +171,22 @@ export class Loadout {
     $('tabs').innerHTML = TABS.map(
       ({ name, parts }, i) =>
         `<button data-tab="${i}" class="${i === this.tab ? 'on' : ''}" aria-pressed="${i === this.tab}"><b>${name}</b><span>${parts
-          .flatMap(p => (p.key ? [this.kit[p.key]] : p.ids).map(id => esc(p.info[id].name)))
+          .filter(p => p.key) // what is always there needs no mention
+          .map(p => esc(p.info[this.kit[p.key]].name))
           .join(', ')}</span></button>`
     ).join('');
     const focus = document.activeElement?.closest?.('#load [data-id]'),
       where = focus && `.${focus.className}[data-id="${focus.dataset.id}"]`;
-    $('load').innerHTML = this.parts
-      .map(
-        part =>
-          `<div class="part" style="--rows:${Math.ceil(part.ids.length / COLS)};--cols:${Math.min(COLS, part.ids.length)}">${this.parts.length > 1 ? `<h2>${part.name}</h2>` : ''}<div class="lg">${part.ids.map(id => this.card(part, id)).join('')}</div></div>`
-      )
-      .join('');
+    const { parts } = this,
+      // where there is nothing to choose, the parts share a line
+      single = parts.filter(p => p.ids.length === 1),
+      html = part =>
+        `<div class="part" style="--rows:${Math.ceil(part.ids.length / cols(part.ids.length))};--cols:${cols(part.ids.length)}">${parts.length > 1 ? `<h2>${part.name}</h2>` : ''}<div class="lg">${part.ids.map(id => this.card(part, id)).join('')}</div></div>`;
+    $('load').innerHTML =
+      parts
+        .filter(p => !single.includes(p))
+        .map(html)
+        .join('') + (single.length ? `<div class="ones">${single.map(html).join('')}</div>` : '');
     if (where) ($('load').querySelector(where) || $('load').querySelector(`.look[data-id="${focus.dataset.id}"]`))?.focus();
     const G = this.game,
       key = this.input.keys.name(this.input.keys.of('loadout')),
@@ -193,7 +198,7 @@ export class Loadout {
   card({ key, info }, id) {
     const on = !!key && this.kit[key] === id,
       more = on
-        ? '<i class="eq">Equipped</i>'
+        ? `<i class="eq" role="img" aria-label="Equipped">${icon('check')}</i>`
         : key
           ? `<button class="eq" data-id="${id}" aria-label="Equip ${esc(info[id].name)}">Equip</button>`
           : '';
@@ -218,7 +223,7 @@ export class Loadout {
     this.stage.show(id);
     this.panel();
     if (same) return;
-    this.sound.play('ui');
+    this.tick();
     replay($('shN'), 'go');
     if (this.near) this.title.set(this.heading);
   }
@@ -240,7 +245,7 @@ export class Loadout {
         other = rival && rival.find(l => l[0] === name);
       bar.style.setProperty('--v', v);
       bar.style.setProperty('--own', other ? other[2] : 0);
-      bar.classList.toggle('vs', !!other);
+      bar.classList.toggle('mark', !!other);
       value.textContent = text;
     });
     $('shC').hidden = !rival;

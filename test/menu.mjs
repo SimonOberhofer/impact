@@ -24,7 +24,7 @@ await p.evaluate(() => NG.sound.setVol(0.5)); // nothing may wake it up meanwhil
 sounds.push(await loud());
 await front(true);
 sounds.push(await loud());
-await p.evaluate(() => document.querySelector('[data-c=muteAway]').click());
+await p.evaluate(() => document.querySelector('[data-k=muteAway][data-v="0"]').click());
 await front(false);
 sounds.push(await loud());
 await front(true);
@@ -35,8 +35,8 @@ ok(off === 0.5, 'and not if the settings say so');
 // ---------- settings
 await p.evaluate(() => (NG.menu.go('sett'), NG.frame(0.5)));
 const rows = await p.evaluate(() => {
-  const shown = [...document.querySelectorAll('#setl label')].filter(e => e.offsetParent);
-  return { n: shown.length, pad: shown.some(e => /Controller/.test(e.textContent)), empty: shown.some(e => !e.querySelector('input, select')) };
+  const shown = [...document.querySelectorAll('#setl .set')].filter(e => e.offsetParent);
+  return { n: shown.length, pad: shown.some(e => /Controller/.test(e.textContent)), empty: shown.some(e => !e.querySelector('input, .seg .on')) };
 });
 ok(rows.n === 18 && !rows.pad && !rows.empty, `${rows.n} settings, none for a controller that is not there`);
 await picture('settings');

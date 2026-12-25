@@ -77,7 +77,7 @@ const PAGES = {
   loadout: () => (NG.menu.go('loadout'), NG.menu.loadout.open(0)),
   special: () => NG.menu.loadout.open(1),
   streaks: () => NG.menu.loadout.open(3),
-  gear: () => NG.menu.loadout.open(2),
+  gear: () => (NG.menu.loadout.open(2), NG.menu.loadout.equip(NG.menu.loadout.parts[0].ids.at(-1))),
   // up close, with the longest lists of figures and another one equipped
   nearKnife: () => NG.menu.loadout.inspect('knife'),
   nearStreak: () => (NG.menu.back(), NG.menu.loadout.open(3), NG.menu.loadout.inspect('sentry')),
