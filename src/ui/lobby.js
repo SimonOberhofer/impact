@@ -1,6 +1,7 @@
 // The room before a match. The headline is the mode that comes next, below it the rules, which only the host can change. At the bottom
 // the eight seats, at the top right the way in for friends.
 import { esc } from '../util.js';
+import { SEATS } from '../game/player.js';
 import { EVEN } from '../game/vote.js';
 import { mapOf } from '../maps/index.js';
 import { $, swatch } from './dom.js';
@@ -12,8 +13,7 @@ import { voteHtml } from './vote.js';
 import { inviteLink } from '../room.js';
 
 /** what stands there while the code is hidden, so that nobody reads it off a stream or over a shoulder */
-const HIDDEN = '••••••',
-  SEATS = 8;
+const HIDDEN = '••••••';
 
 export class Lobby {
   constructor({ game, net, set, save, menu }) {

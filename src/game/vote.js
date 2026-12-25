@@ -3,11 +3,10 @@
 // person, chance decides a tie.
 import { clamp, pick } from '../util.js';
 import { MAPS, fitting, mapOf } from '../maps/index.js';
-import { MODES } from './player.js';
+import { MODES, SEATS } from './player.js';
 
 /** cfg.bots: a number, or a bot only where the teams would be uneven without one */
 export const EVEN = -1;
-const SEATS = 8;
 
 export const Vote = {
   // ---------- who plays

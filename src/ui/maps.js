@@ -2,7 +2,7 @@
 // it, live across the whole screen. It opens from the front page, where the choice is for the match against bots, and from the lobby, where the host
 // chooses for the room and everybody else has a look.
 import { MAPS, fitting, mapOf } from '../maps/index.js';
-import { MODES } from '../game/player.js';
+import { MODES, SEATS } from '../game/player.js';
 import { $, replay } from './dom.js';
 import { mapCard, pictureOf } from './mapcard.js';
 
@@ -11,8 +11,6 @@ export const OPEN = [
   ['', 'Random', 'A different one every round.'],
   ['vote', 'Vote', 'Everybody votes, before every round.']
 ];
-/** players at most */
-const SEATS = 8;
 
 export class Maps {
   constructor({ set, save, sound, game, world }) {

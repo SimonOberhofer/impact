@@ -5,6 +5,8 @@ import { LADDER } from './gungame.js';
 import { cleanLoadout } from './loadout.js';
 
 export const COLORS = ['#e5484d', '#3e8bff', '#2fb67c', '#f2c230', '#a66bff', '#2cc4c9', '#ff7ab8', '#a3c43a', '#e8eaed', '#6c7583'];
+/** players in a match at most */
+export const SEATS = 8;
 /** Everybody sees the own team in blue and the other one in red, whichever of the two it is: [own, other], see Game.side */
 export const SIDES = [
   { name: 'Your team', color: '#3e8bff' },

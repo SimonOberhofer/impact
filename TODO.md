@@ -26,7 +26,13 @@ Gerade leer.
 
 ### Übergabe an das nächste Paket
 
-Stand nach dem Paket „Neue Modi, Ping und Granaten“ (25.12.2026). Noch offen aus dem alten Punkt „Neue Modi, Throwables und Gadgets“ sind nur die Gadgets auf Taste X, die Simon noch nicht wollte. Es gibt jetzt 9 Modi, 6 Granaten und 20 Maps.
+Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.12.2026). Alle acht Pakete aus der [Reihenfolge](#reihenfolge) sind fertig. Es gibt 9 Modi, 6 Granaten, 9 Streaks, 17 Waffen und 20 Maps. Nicht gebaut sind die Gadgets auf Taste X, der Relay-Server und die Skins, die wollte Simon noch nicht.
+
+**Was sich beim Durchgang geändert hat und was man wissen muss**
+
+- **Schatten (`src/shade.js`):** Der Schatten der Map wird einmal gezeichnet und behalten, danach nur noch dort neu, wo sich etwas bewegt. Darum gehört alles, was fest steht, in `World.group`, und alles, was sich bewegt und Schatten wirft, direkt in die Szene.
+- **Sounds in der Release:** `build.mjs` packt jede `*.bake.js` in `src/audio` von selbst ein und bricht ab, wenn eine fehlt. Vorher fehlte die mit Molotow, Feuer, Rauch und Blendgranate, sie klangen live kaputt und nur in der Testversion richtig. Nach neuen Sounds darum immer auch `npm run build` und `test/release.mjs`.
+- **Acht Plätze** stehen als `SEATS` in `src/game/player.js`, das schnelle Nachladen nach einem Kopfschuss als `QUICK` in `src/weapons/data.js`.
 
 **Einen neuen Modus bauen**
 
@@ -46,7 +52,7 @@ Stand nach dem Paket „Neue Modi, Ping und Granaten“ (25.12.2026). Noch offen
 **Mit Freunden ausprobieren (nur mit Bots und Skripten geprüft)**
 
 - **Balance der neuen Sachen:** Bei Bots gewinnen die Überlebenden in Infection etwa 2 von 7 Runden. Stellschrauben sind `speed` und `tough` in `ROLES`, beim Colossus `tough` und `prize`.
-- **Zurückwerfen:** Taste E innerhalb von knapp drei Metern (`CATCH`), nur Splitter- und Blendgranaten. Zu leicht oder zu schwer?
+- **Zurückwerfen:** Taste E innerhalb von knapp drei Metern (`CATCH`), alles mit `back: true` in `BLAST`, also Splitter-, Blend- und Rauchgranaten. Zu leicht oder zu schwer?
 - **Bomb Squad:** 3,5 s legen, 5 s entschärfen, 35 s bis zur Explosion (oben in `src/game/rules/bomb.js`).
 - **Leistung:** In Software gemessen kostet Rauch 1 %, mitten im Rauch 11 %, Feuer nichts Messbares.
 
@@ -66,13 +72,12 @@ Stand nach dem Paket „Neue Modi, Ping und Granaten“ (25.12.2026). Noch offen
 - **Ton:** `sounds: 'suburb'` leiht den Hintergrund einer anderen Map. Liegt der eigene in `sound/<map>.mp3`, fällt die Zeile weg.
 - **Podium:** Der Platz wird gesucht, `podium` legt ihn fest (Highvale).
 - **Licht zuletzt berechnen:** `node bake.mjs <map> 160`, dauert knapp zwei Minuten.
-- **Leistung:** Nur in Software gemessen, ohne echte Grafikkarte. Ein Bild dauert auf den neuen Maps 780 bis 850 ms (Mill 1090), auf Citadel 660 bis 710 und auf Overgrowth 980. Auf echten Rechnern noch zu prüfen.
+- **Leistung:** Nur in Software gemessen, ohne echte Grafikkarte. Ein Bild dauert auf Mill 828 ms, auf Overgrowth 778, auf Citadel 632 und auf Northwatch 617, das sind 20 bis 27 % weniger als vor dem Durchgang. Der größte Rest auf Mill sind Flächen und Pflanzen. Auf echten Rechnern noch zu prüfen.
 
 **Offene Randfälle**
 
 - Wer erst während des Podiums beitritt, sieht bis zum nächsten Match nur die Map.
 - Bild und Ablauf sind mit Skripten und Bildern geprüft, aber noch nicht von echten Spielern in einer Runde mit Freunden.
-- `test/rules.mjs` meldet „menu and match on the same map: depot“ als Fehler, das war schon vor diesem Paket so.
 - Die neuen Momente haben noch keine eigenen Sounds, siehe [Sounds für ChatGPT](#sounds-für-chatgpt).
 
 **Tests, die passen:** `test/finish.mjs` (Match-Ende, `pics` für Bilder), `test/lobby.mjs`, `test/layout.mjs`, `test/replay.mjs end`, `test/modes.mjs`, `test/goals.mjs` (Regeln der neuen Modi), `test/throws.mjs`, `test/pings.mjs`, `test/nav.mjs`, `test/spawns.mjs`, mit mehreren Browsern `test/mp.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpmaps.mjs` und `test/invite.mjs`.
@@ -121,7 +126,6 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 ### Code und Engine
 
-- [ ] **Allgemeine Code-Verbesserungen**
 - [ ] **Leistung im Blick behalten**, vor allem bei neuen Effekten, ohne die Qualität zu senken. Zuerst suchen, was ohne sichtbaren Unterschied schneller geht.
 
 ### Später
@@ -200,7 +204,7 @@ Das Wichtigste zuerst.
 
 - **Leistung:** automatische Grafikeinstellung beim ersten Start für schwächere Rechner, besonders für die großen Maps.
 - **Ladezeit:** Maps erst laden, wenn man sie spielt.
-- **Einstellungen für alle:** Farben für Farbenblinde, eigenes Fadenkreuz und weniger Kamerawackeln.
+- **Einstellungen für alle:** Farben für Farbenblinde, eigenes Fadenkreuz. Weniger Kamerawackeln gibt es schon in den Settings.
 
 ### Reihenfolge
 
@@ -211,12 +215,19 @@ Das Wichtigste zuerst.
 5. ~~Lobby und Match-Ende~~ (erledigt)
 6. ~~Erste große Map mit Minimap, vier mittelgroße Maps~~ (erledigt)
 7. ~~Neue Modi, Ping und Granaten~~ (erledigt)
-8. Ganz am Schluss, nach allen anderen Paketen: das komplette Spiel auf Konsistenz prüfen, Bugs beheben, Code und Logik verbessern, unnötige Redundanz entfernen (Simon, 25.12.2026)
-
-Der Map-Overhaul und die Grafik sind fertig, das große Aufräumen bleibt ganz am Schluss.
+8. ~~Ganz am Schluss: das komplette Spiel auf Konsistenz prüfen, Bugs beheben, Code und Logik verbessern, unnötige Redundanz entfernen~~ (erledigt)
 
 ## Erledigt
 
+- [x] Paket 8: das ganze Spiel geprüft und aufgeräumt (25.12.2026)
+  - [x] Sounds von Molotow, Feuer, Rauch und Blendgranate waren in der Live-Version kaputt
+  - [x] Bomb Squad: Die schwere Waffe kommt in jeder Runde, nicht nur in der ersten
+  - [x] Colossus: Nach einem Wechsel ist nur noch der lebende markiert, seine Teile fallen dort hin, wo er stand
+  - [x] Eine Sticky Bomb klebt nicht mehr am nächsten Leben von jemandem, der gerade gestorben ist
+  - [x] Eine schwache Blendgranate verkürzt keine stärkere mehr, und das Feuer eines Mitspielers schützt nicht mehr vor dem eines Gegners
+  - [x] Der Host prüft Treffer, Schüsse und Schläge strenger, bevor er sie glaubt
+  - [x] Bilder brauchen auf den schweren Maps 20 bis 27 % weniger Zeit, ohne sichtbaren Unterschied
+  - [x] Doppelter und toter Code entfernt, Tests hängen nicht mehr vom Zufall ab
 - [x] Paket 7: neue Modi, Ping und Granaten (25.12.2026)
   - [x] Zwei Plätze im Loadout: tödlich (Splittergranate, Sticky Bomb, Molotow, Wurfmesser) auf Q und taktisch (Blendgranate, Rauch) auf G
   - [x] Durch Rauch sieht niemand, auch keine Bots und keine Sentry. Namen und Fadenkreuz verraten nichts.

@@ -24,6 +24,13 @@ export function skyColor(T, sun, d) {
   });
 }
 
+const shape = (pos, nor, idx) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  return g;
+};
 /** Box with chamfered edges whose faces are subdivided for the vertex-light bake. */
 function chamferBox(w, h, d, b, seg) {
   const pos = [],
@@ -110,11 +117,7 @@ function chamferBox(w, h, d, b, seg) {
         if (x * y * z > 0) idx.push(a, c, e);
         else idx.push(a, e, c);
       }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setIndex(idx);
-  return g;
+  return shape(pos, nor, idx);
 }
 /** Without the chamfer it takes a quarter of the vertices: for lamps and trim so thin that nobody sees its edges. */
 function plainBox(w, h, d, b, seg) {
@@ -157,11 +160,7 @@ function wedge(w, h, d, seg) {
   pos.push(-w / 2, 0, -d / 2, w / 2, 0, -d / 2, w / 2, h, -d / 2, -w / 2, h, -d / 2);
   for (let i = 0; i < 4; i++) nor.push(0, 0, -1);
   idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setIndex(idx);
-  return g;
+  return shape(pos, nor, idx);
 }
 
 /** Side piece of a flight of stairs: upright at both ends, and it stands on the floor instead of cutting through it. */

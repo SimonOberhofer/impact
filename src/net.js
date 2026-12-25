@@ -1,4 +1,6 @@
 // Peer-to-peer transport. Public relays are used only to swap the WebRTC handshake (encrypted on MQTT, plain PeerJS format on the PeerJS broker); all game traffic is direct.
+import { SEATS } from './game/player.js';
+
 const VERSION = BUILD, // a fingerprint of the source, see build.mjs: only equal versions play together
   ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
 const BROKERS = [
@@ -340,7 +342,6 @@ export class Net {
   constructor() {
     this.links = new Map();
     this.role = null;
-    this.max = 8;
   }
   /** opens a room, or carries on with an existing one: gen counts how often it has changed hands */
   async host(code = rid(6), gen = 1, nextId = 1) {
@@ -374,7 +375,7 @@ export class Net {
         if (e.ans) this.sig.send('c' + m.c, { t: 'answer', d: e.ans });
         return;
       }
-      if (this.count >= this.max) return this.sig.send('c' + m.c, { t: 'no', r: 'full' });
+      if (this.count >= SEATS) return this.sig.send('c' + m.c, { t: 'no', r: 'full' });
       const l = new Link(this, this.freshId());
       byC.set(m.c, l);
       l.c = m.c;

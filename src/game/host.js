@@ -10,7 +10,7 @@ import { CATCH } from './projectiles.js';
 import { ranking } from './points.js';
 import { roleOf, shieldOf } from './roles.js';
 import { RULE_REQUESTS } from './rules.js';
-import { COLORS, MODES, Player, limitFor, onBody, r2, r3 } from './player.js';
+import { COLORS, MODES, Player, SEATS, limitFor, onBody, r2, r3 } from './player.js';
 
 /** seconds the best three stand there after a match and its films */
 const PODIUM_TIME = 12,
@@ -253,7 +253,7 @@ export const Host = {
         .trim()
         .slice(0, 16) || 'Guest';
     const seat = this.seatOf(m, name);
-    if (this.players.size >= 8 && !this.players.has(seat?.id)) this.evictBot();
+    if (this.players.size >= SEATS && !this.players.has(seat?.id)) this.evictBot();
     if (seat) {
       Object.assign(seat, cleanLoadout(m));
       this.resume(seat, id, m);
