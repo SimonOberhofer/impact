@@ -1,6 +1,6 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { clamp, damp, esc } from '../util.js';
-import { CAUSE, STREAKS, WEAPONS } from '../weapons/data.js';
+import { CAUSE, QUICK, STREAKS, WEAPONS } from '../weapons/data.js';
 import { medals } from '../game/medals.js';
 import { ranking, worth } from '../game/points.js';
 import { CASTS, SLOTS } from '../keys.js';
@@ -308,7 +308,7 @@ export class Hud {
     this.txt('res', blade || it.res === Infinity ? '' : String(it.res));
     this.txt('wn', w.name);
     const drive = L.driveT > L.t,
-      over = drive ? (L.driveT - L.t) / STREAKS.drive.dur : clamp((L.quickT - L.t) / 5, 0, 1);
+      over = drive ? (L.driveT - L.t) / STREAKS.drive.dur : clamp((L.quickT - L.t) / QUICK.dur, 0, 1);
     this.txt('ovrT', drive ? STREAKS.drive.name : 'Fast reload');
     this.cls('ammo', 'over', over > 0);
     this.sty('ovr', '--g', over.toFixed(2));

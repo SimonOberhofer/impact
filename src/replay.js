@@ -684,7 +684,7 @@ export class Replay {
     let i = c.times.findIndex(t => t > this.t + c.late);
     while (i >= 0 && i < c.times.length && this.at(c, c.by, c.times[i], (this.probe ||= state())) && this.probe.act === act) i++;
     const took = c.times[i] - c.late - this.t;
-    this.vm.play(name, Math.abs(took - dur * QUICK) < 0.07 ? QUICK : 1);
+    this.vm.play(name, Math.abs(took - dur * QUICK.pace) < 0.07 ? QUICK.pace : 1);
   }
   /** Is the killer going to aim? The film only knows when the sights were halfway up, so it looks as far ahead as that takes */
   aims(s, w) {

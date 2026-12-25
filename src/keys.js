@@ -2,6 +2,7 @@
 // Keys go by their place on the keyboard (KeyboardEvent.code). M0 to M4 are mouse buttons, WU and WD the wheel,
 // P0 to P15 controller buttons, P4+P5 two of them together.
 import { esc } from './util.js';
+import { TIERS } from './weapons/data.js';
 
 /** action: [name, key, second key, controller button] */
 export const ACTIONS = {
@@ -23,9 +24,9 @@ export const ACTIONS = {
   primary: ['Primary weapon', 'Digit1', '', ''],
   special: ['Special weapon', 'Digit2', '', ''],
   heavy: ['Heavy weapon', 'Digit3', '', 'P15'],
-  streak1: ['Streak for 3 kills', 'Digit4', '', ''],
-  streak2: ['Streak for 6 kills', 'Digit5', '', ''],
-  streak3: ['Streak for 9 kills', 'Digit6', '', ''],
+  streak1: [`Streak for ${TIERS[0]} kills`, 'Digit4', '', ''],
+  streak2: [`Streak for ${TIERS[1]} kills`, 'Digit5', '', ''],
+  streak3: [`Streak for ${TIERS[2]} kills`, 'Digit6', '', ''],
   super: ['Use streak', '', '', 'P4+P5'],
   streak: ['Choose streak', '', '', 'P11'],
   knife: ['Knife', 'KeyF', '', 'P14'],

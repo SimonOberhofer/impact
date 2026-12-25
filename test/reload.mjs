@@ -48,7 +48,7 @@ for (const id of guns) {
   ok(near(r.shot, T) && (shell || near(r.full, T)), `${id}: ${T.toFixed(2)} s to look at, shoots after ${r.shot.toFixed(2)} s`);
   if (shell) continue;
   const fast = await measure(id, 0, { tap, quick: true });
-  ok(near(fast.shot, T * QUICK), `${id}: ${fast.shot.toFixed(2)} s in a hurry`);
+  ok(near(fast.shot, T * QUICK.pace), `${id}: ${fast.shot.toFixed(2)} s in a hurry`);
 }
 const T = reloadTime('m4', 5),
   early = await measure('m4', 5, { cut: T * 0.4 }),

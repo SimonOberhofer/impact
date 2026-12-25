@@ -1,6 +1,6 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd } from '../util.js';
-import { AREAS, CAUSE, THROWS, WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, UNMANNED, hipSpread } from '../weapons/data.js';
+import { AREAS, CAUSE, THROWS, WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, QUICK, UNMANNED, hipSpread } from '../weapons/data.js';
 import { FEEL, ringing } from '../weapons/feel.js';
 import { chestOf } from '../game/player.js';
 const D = Math.PI / 180,
@@ -459,6 +459,6 @@ export const Gunplay = {
     this.hud.kill(e, v);
     for (const k in this.bag) this.bag[k] = Math.min(1, this.bag[k] + 0.12);
     if (e.w === 'melee') this.mel = Math.min(1, this.mel + 0.5);
-    if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + 5;
+    if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + QUICK.dur;
   }
 };

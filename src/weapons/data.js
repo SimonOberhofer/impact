@@ -241,8 +241,8 @@ export const BLAST = {
 };
 /** what fires a projectile, by its type; the others come out of a hand or the sky */
 export const LAUNCHER = { r: HEAVY, n: 'm79' };
-/** reloads after a headshot kill take that much of their time */
-export const QUICK = 0.68;
+/** after a headshot kill: for how many seconds reloads are faster, and how much of their time they take then */
+export const QUICK = { dur: 5, pace: 0.68 };
 /** how much of the view a kick of the weapon takes: about two percent for a headshot kill */
 export const PUNCH = 0.15;
 /** causes that still count after their owner died */

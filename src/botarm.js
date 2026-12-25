@@ -13,7 +13,7 @@ import { callTime, clipOf } from './weapons/clips.js';
  */
 const MISS = { guess: [1, 0.75, 0.4], loose: [1.15, 0.9, 0.55] };
 /** how many of them send a grenade back that lies in reach, and how many look away from a flash, by skill */
-const QUICK = { back: [0.12, 0.4, 0.7], shy: [0.15, 0.5, 0.85] };
+const ALERT = { back: [0.12, 0.4, 0.7], shy: [0.15, 0.5, 0.85] };
 /** seconds between two throws of one kind, on top of the time until there is a new one */
 const AGAIN = [8, 26];
 /** seconds for which a spot where somebody disappeared is still worth a grenade */
@@ -116,7 +116,7 @@ export const BotArm = {
     const q = this.toss <= 0 && this.G.catchable(this.p);
     if (!q || this.tried === q) return;
     this.tried = q;
-    if (Math.random() < QUICK.back[this.G.cfg.skill]) this.G.handle(this.p.id, { k: 'grab', o: q.id, n: q.n });
+    if (Math.random() < ALERT.back[this.G.cfg.skill]) this.G.handle(this.p.id, { k: 'grab', o: q.id, n: q.n });
   },
   /** it has it, see `grab` in events.js: back to where it came from */
   caught(ty, from) {
@@ -140,7 +140,7 @@ export const BotArm = {
     if (!q) return null;
     if (this.glint !== q) {
       this.glint = q;
-      this.shy = q.id === p.id || Math.random() < QUICK.shy[G.cfg.skill];
+      this.shy = q.id === p.id || Math.random() < ALERT.shy[G.cfg.skill];
     }
     return this.shy ? { yaw: Math.atan2(q.p.x - eye.x, q.p.z - eye.z), pitch: 0 } : null;
   }

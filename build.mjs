@@ -31,14 +31,16 @@ const add = (path, data) => {
   blobs.push(data);
   packed.set(path, [size, (size += data.length)]);
 };
+const bakes = dir =>
+  fs
+    .readdirSync(dir)
+    .filter(f => f.endsWith('.bake.js'))
+    .sort();
 /** baked light as binary: colour channels apart and as differences, which compresses to about half */
 const packData = {
   name: 'pack-data',
   async setup(b) {
-    for (const f of fs
-      .readdirSync('src/maps')
-      .filter(f => f.endsWith('.bake.js'))
-      .sort()) {
+    for (const f of bakes('src/maps')) {
       const path = `${import.meta.dirname}/src/maps/${f}`,
         s = (await import(path)).default,
         a = Buffer.from(s, 'base64'),
@@ -53,12 +55,15 @@ const packData = {
       add(path, out);
     }
     // recordings are bytes already
-    for (const f of ['recordings', 'shots', 'movement', 'designed']) {
-      const path = `${import.meta.dirname}/src/audio/${f}.bake.js`;
+    for (const f of bakes('src/audio')) {
+      const path = `${import.meta.dirname}/src/audio/${f}`;
       add(path, Buffer.from((await import(path)).default, 'base64'));
     }
     for (const f of Object.values(files)) add(f, fs.readFileSync(f));
-    b.onLoad({ filter: /\.(bake\.js|webp)$/ }, ({ path }) => ({ contents: `export default globalThis.IMPACT_DATA.subarray(${packed.get(path)})` }));
+    b.onLoad({ filter: /\.(bake\.js|webp)$/ }, ({ path }) => {
+      if (!packed.has(path)) throw new Error(`${path} is not in the packed data`); // or the game would read all of it as this one
+      return { contents: `export default globalThis.IMPACT_DATA.subarray(${packed.get(path)})` };
+    });
   }
 };
 // players can only meet when their games follow the same rules: a fingerprint of all code decides that

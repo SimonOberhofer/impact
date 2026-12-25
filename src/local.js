@@ -230,7 +230,7 @@ export class Local {
   }
   /** a headshot kill gives five seconds of faster reloads */
   get quick() {
-    return Math.max(this.quickT, this.driveT) > this.t ? QUICK : 1;
+    return Math.max(this.quickT, this.driveT) > this.t ? QUICK.pace : 1;
   }
   dir() {
     return dirFrom(this.yaw + this.rec[1], clamp(this.pitch + this.rec[0], -1.55, 1.55));
