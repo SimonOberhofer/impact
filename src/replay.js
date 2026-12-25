@@ -224,7 +224,7 @@ export class Replay {
       v = state(),
       L = [];
     for (const { at, e } of by) {
-      if (e.k !== 'dmg' || !e.p || !this.at(c, c.by, at + c.late, s)) continue;
+      if (e.k !== 'dmg' || !e.p || !this.steady(c, c.by, at + c.late, s, at)) continue; // measured on the smoothed view, that is the one on screen
       if (!this.at(c, e.t, at - 0.001 - (e.t === this.game.myId ? c.lag : 0), v)) continue;
       const way = spotOf(v, e.p).sub(s.p);
       way.y -= eyeHeight(s.crouch);
@@ -451,14 +451,14 @@ export class Replay {
   }
   /** the same, averaged over a few pictures around t: no jitter, and as the film knows the future, no lag either.
    *  Around kills and single shots it narrows down to what really was, or a quick flick would seem to miss */
-  steady(c, id, t, s) {
+  steady(c, id, t, s, film = this.t) {
     if (!this.at(c, id, t, s)) return false;
     const q = (this.probe ||= state()),
       p = s.p.clone();
     let n = 1,
       yaw = 0,
       { pitch, crouch } = s;
-    const wide = 0.025 * clamp(Math.min(...c.exact.map(x => Math.abs(this.t - x)), 9) / 0.25, 0, 1);
+    const wide = 0.025 * clamp(Math.min(...c.exact.map(x => Math.abs(film - x)), 9) / 0.25, 0, 1);
     for (const d of [-3, -2, -1, 1, 2, 3]) {
       if (!this.at(c, id, t + d * wide, q) || q.p.distanceTo(s.p) > 2) continue;
       n++;
