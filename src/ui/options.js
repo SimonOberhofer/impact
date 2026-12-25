@@ -76,9 +76,9 @@ export function buildSettings(menu) {
       if (k === 'radar') minimap();
       if (k === 'vol') sound.setVol(S.vol);
       if (k === 'music') sound.setMusic(S.music);
-      sound.ui('move');
       save();
     };
+    e.onchange = () => sound.ui('move'); // once it is let go, that also tells how loud it is now
   }
   $('setl').onclick = e => {
     const b = e.target.closest('[data-v]');

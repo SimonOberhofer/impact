@@ -117,7 +117,6 @@ export class Maps {
     this.seen = mapOf(id);
     this.panel();
     replay($('mapT'), 'go');
-    this.sound.ui('move');
     this.cover();
   }
   /**
@@ -175,6 +174,8 @@ export class Maps {
       to = $('grid').children[MAPS.indexOf(this.seen) + by];
     if (!by) return;
     e.preventDefault();
-    to?.focus();
+    if (!to) return;
+    to.focus();
+    this.sound.ui('move');
   }
 }
