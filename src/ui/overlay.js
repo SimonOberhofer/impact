@@ -105,13 +105,14 @@ export class Overlay {
     if (G.phase !== 'play' && G.phase !== 'end') return;
     const eye = G.replay.eye;
     if (G.replay.clip) {
-      if (eye.w) this.reticle.draw(this.x, this.view, eye, this.cam, dt, show);
+      const own = eye.w && !G.replay.ride; // not while the camera is out with a grenade
+      if (own) this.reticle.draw(this.x, this.view, eye, this.cam, dt, show);
       // so that you find yourself in the eyes of the other one
       const me = G.replay.ghosts.get(G.myId);
       if (G.replay.clip.e.v === G.myId && me?.av.g.visible && !me.av.debris)
         this.label(headOf(me.s).add(V(0, 0.42, 0)), 'You', font(700, 16 * this.view.u));
-      this.hitMarks(dt);
-      if (eye.w) this.theirs.draw(this.x, this.view, eye, dt, this.view.H * (1 - BOTTOM) - 16 * this.view.u);
+      if (own) this.hitMarks(dt);
+      if (own) this.theirs.draw(this.x, this.view, eye, dt, this.view.H * (1 - BOTTOM) - 16 * this.view.u);
       return this.frame.draw(this.x, this.view);
     }
     if (me) {

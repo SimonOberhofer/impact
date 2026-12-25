@@ -428,7 +428,7 @@ async function boot() {
     if (!still) world.update(dt);
     const I = step(dt, true),
       play = inMatch();
-    R.vmVisible = play && (!!game.replay.clip || !!game.me?.alive);
+    R.vmVisible = play && (game.replay.clip ? !game.replay.ride : !!game.me?.alive);
     if (!still) hud.draw(dt);
     if (!play) menuView(dt);
     stage.rackUp(dt, menu.screen === 'loadout');
@@ -511,7 +511,7 @@ async function boot() {
         step(dt, true);
         fx.update(dt);
         hud.draw(dt);
-        R.vmVisible = !!game.replay.clip || !!game.me?.alive;
+        R.vmVisible = game.replay.clip ? !game.replay.ride : !!game.me?.alive;
         R.render(dt);
       }
     };
