@@ -14,7 +14,7 @@ export const SIDES = [
 ];
 /** team: two even teams. sides: two that are not even, see roles.js; solo: and everybody still plays for themselves.
  *  kills: every kill is a point for the team, point: match point is worth a word, rounds: `time` is that of a round.
- *  unit is what the score counts, time the length of a match in seconds. Chance only picks a mode for at least `from` players, and
+ *  desc reads its numbers from here. unit is what the score counts, time the length of a match in seconds. Chance only picks a mode for at least `from` players, and
  *  a map for it that is made for up to `room` of them or more */
 export const MODES = {
   ffa: { name: 'Free for All', from: 2, limit: 20, team: false, time: 360, unit: 'Kills', desc: '' },
@@ -37,7 +37,9 @@ export const MODES = {
     point: true,
     time: 480,
     unit: 'Kills',
-    desc: 'First team to 40 kills wins.'
+    get desc() {
+      return `First team to ${this.limit} kills wins.`;
+    }
   },
   zones: {
     name: 'Zones',
@@ -47,7 +49,9 @@ export const MODES = {
     team: true,
     time: 480,
     unit: 'Points',
-    desc: 'Hold the zones A, B and C. First team to 250 points wins.'
+    get desc() {
+      return `Hold the zones A, B and C. First team to ${this.limit} points wins.`;
+    }
   },
   hot: {
     name: 'Hot Zone',
@@ -57,7 +61,10 @@ export const MODES = {
     team: true,
     time: 480,
     unit: 'Points',
-    desc: 'One zone that moves every 45 seconds. First team to 150 points wins.'
+    every: 45, // seconds in one place
+    get desc() {
+      return `One zone that moves every ${this.every} seconds. First team to ${this.limit} points wins.`;
+    }
   },
   tags: {
     name: 'Tag Rush',
@@ -68,7 +75,9 @@ export const MODES = {
     point: true,
     time: 480,
     unit: 'Tags',
-    desc: 'Pick up the tags of the enemy, save those of your team. First team to 35 wins.'
+    get desc() {
+      return `Pick up the tags of the enemy, save those of your team. First team to ${this.limit} wins.`;
+    }
   },
   bomb: {
     name: 'Bomb Squad',
@@ -81,7 +90,9 @@ export const MODES = {
     rounds: true,
     time: 100,
     unit: 'Rounds',
-    desc: 'Plant the bomb or stop it, one life a round. First team to 4 rounds wins.'
+    get desc() {
+      return `Plant the bomb or stop it, one life a round. First team to ${this.limit} rounds wins.`;
+    }
   },
   infection: {
     name: 'Infection',
@@ -91,7 +102,9 @@ export const MODES = {
     names: ['Survivors', 'Infected'],
     time: 180,
     unit: 'Players',
-    desc: 'Whoever goes down turns. Survive for three minutes.'
+    get desc() {
+      return `Whoever goes down turns. Survive for ${this.time / 60} minutes.`;
+    }
   },
   colossus: {
     name: 'Colossus',
@@ -101,7 +114,9 @@ export const MODES = {
     solo: true,
     time: 420,
     unit: 'Points',
-    desc: 'All against the Colossus. Bring it down and be the next one. First to 15 points wins.'
+    get desc() {
+      return `All against the Colossus. Bring it down and be the next one. First to ${this.limit} points wins.`;
+    }
   }
 };
 /** kills needed in a free-for-all, by head count */

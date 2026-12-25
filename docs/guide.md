@@ -123,7 +123,7 @@ One frame, in this order:
 
 ### Modes
 
-A mode is a line in `MODES` (`src/game/player.js`): numbers and texts. What numbers cannot say is a set of hooks in `src/game/rules/`, called by `ask('hook', …)`; `src/game/rules.js` lists them. `role(p)` (on the host at every spawn) and `deed(p)` (here: may the use key do something at this spot) are used as well. Gun Game and Zones are parts of their own instead of rule files (`src/game/gungame.js`, `src/game/zones.js`).
+A mode is a line in `MODES` (`src/game/player.js`): numbers and texts. A text that names a number reads it from the same line, so it cannot go stale. What numbers cannot say is a set of hooks in `src/game/rules/`, called by `ask('hook', …)`; `src/game/rules.js` lists them. Gun Game and Zones are parts of their own instead of rule files (`src/game/gungame.js`, `src/game/zones.js`).
 
 The own side is always blue and the other red, on every screen (`SIDES`). So nobody has to remember which team they are in, and text must never say "blue team". Without teams players have their own colours.
 

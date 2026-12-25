@@ -44,14 +44,6 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 - Picture and flow are checked with scripts and pictures, not yet by real players in a round with friends.
 - Gold and epic medals, the intro of the Play of the Game and five maps have no sounds of their own yet, see [Sounds for ChatGPT](#sounds-for-chatgpt).
 
-### For the final polish pass
-
-Found while the guide was written (25 Dec 2026), to be fixed once the packages that run now are done:
-
-- **Numbers in texts:** `desc` in `MODES` repeats limits that also stand in numbers (`limit` there, `HOT` in `src/game/rules/hotzone.js`). Free for All builds its text from the number already (`src/game.js`), the others would go stale.
-- **Hooks of modes:** `role(p)` and `deed(p)` are used but missing in the list at the top of `src/game/rules.js`.
-- **Old comments:** `knife` in `src/weapons/data.js` says "on the third key", it is on F. In `src/avatar/action.js` the comment "the arm stretched out, thumb on top" stands before `CALM`, to which it does not belong.
-
 ### Larger maps
 
 - [ ] **More large maps like Highvale.** The first one is there. Before a second one Simon and his friends should have played on Highvale: are the ways too long, is cover missing somewhere?

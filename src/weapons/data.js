@@ -132,7 +132,7 @@ export const WEAPONS = {
     kick: [5.5, 1.2], kickRet: 5, vm: { z: 0.17, up: 9, roll: 6, y: 0.02 }, move: 0.92, shake: 2.1, equip: 0.8,
     tracer: '', flash: 1.9, loud: true, reticle: 'corners', bot: [16, 0.4], force: 9
   },
-  // always with you, on the third key. body: quick slash, crit: the same from behind; the reach is r0
+  // always with you, on a key of its own. body: quick slash, crit: the same from behind; the reach is r0
   knife: {
     name: 'Combat Knife', type: 'Blade', slot: 3, desc: 'Light on your feet. One stab in the back is enough.',
     mode: 'blade', rpm: 143, mag: 1, stab: { dmg: 130, back: 250, reach: 2.6, every: 0.95 },
