@@ -186,15 +186,16 @@ export default {
     wall('z', 8.4, -16.5, -12.8, P, 3.5, 0.4, [[-16, -13.8, 2.6]]);
     mass(-8.4, 19.4, -16.6, -12.2, U - 0.4, U, 'copper');
     for (const x of [-1, 12]) glow(x, U - 0.46, -14.6, 6, 0.08, 0.14);
-    cover(-1, -14, 3, 0.9, 1.1, P, { mat: 'wood' });
-    cover(16.6, -14.2, 0.9, 2, 1.1, P, { mat: 'wood' });
-    for (const x of [-0.8, 8.6, 16.6]) {
-      box(x, P + 2.6, -12.3, 2.6, 0.6, 0.12, 'dark', { ...deco, b: 0.02, seg: 3 });
-      glow(x, P + 2.8, -12.22, 1.8, 0.16, 0.05);
+    // one counter between the two doors of the large shop, one on either side of the door of the small one; a sign over every door
+    cover(-0.75, -14.4, 3.4, 0.9, 1.1, P, { mat: 'wood' });
+    for (const s of [-1, 1]) cover(13.3 + s * 2.7, -14.6, 0.9, 2, 1.1, P, { mat: 'wood' });
+    for (const x of [-5.2, 3.7, 13.3]) {
+      box(x, P + 2.84, -12.3, 2.6, 0.56, 0.12, 'dark', { ...deco, b: 0.02, seg: 3 });
+      glow(x, P + 3.04, -12.22, 1.8, 0.16, 0.05);
     }
-    cover(2, -12.5, 5, 0.45, 0.95, U);
-    cover(14, -12.5, 5, 0.45, 0.95, U);
-    cover(8.4, -14.8, 1.2, 1.8, 1.9, U);
+    // on their roof: parapets to both sides of the ventilation
+    for (const s of [-1, 1]) cover(8 + s * 6, -12.5, 5, 0.45, 0.95, U);
+    cover(8, -14.8, 1.8, 1.2, 1.9, U);
     ramp(25.6, -14.6, P, 25.6, -9.4, U - 1.2, 2, 'floor', { filled: true });
     mass(24.6, 27.4, -9.4, -7.6, P, U - 1.2, 'stone');
     // ---------- platform furniture on the column axis
@@ -204,12 +205,12 @@ export default {
       for (const s of [-1, 1]) glow(x + s * 0.09, P + 3.15, 0, 0.03, 0.2, 2.2);
       box(x, P, 0, x < 10 ? 3.2 : 2, 0.5, 1.6, 'wood', { b: 0.04, seg: 1.2 });
     }
-    cover(12, 1.4, 2.6, 0.9, 1.1, P);
     cover(21.6, 0, 0.9, 2.6, 1.1, P);
-    for (const x of [-20, 1, 9, 21.6]) cover(x, -9.6, 2.4, 0.9, 1.1, P);
-    box(-20.8, P, -14.6, 3, 2.8, 2.4, 'paint', { b: 0.05 });
-    box(-20.8, P + 2.8, -14.6, 3.4, 0.18, 2.8, 'dark', { b: 0.03, seg: 2 });
-    glow(-20.8, P + 2.2, -13.36, 2.2, 0.3, 0.05);
+    // on the outer platforms one in front of the middle of each carriage, and one in front of the kiosk
+    for (const x of [-20, 0.9, 11.1, 21.3]) cover(x, -9.6, 2.4, 0.9, 1.1, P);
+    box(-20, P, -14.6, 3, 2.8, 2.4, 'paint', { b: 0.05 });
+    box(-20, P + 2.8, -14.6, 3.4, 0.18, 2.8, 'dark', { b: 0.03, seg: 2 });
+    glow(-20, P + 2.2, -13.36, 2.2, 0.3, 0.05);
     // ---------- hall: brick walls with blind arches, steel ribs overhead
     const H = 13.4;
     mass(-28.4, 28.4, -17.8, -16.5, -1, H, 'stone', { seg: 1.7 });
@@ -320,7 +321,7 @@ export default {
       pads,
       heavy: V(0, P + 0.02, 0),
       zones: [V(16, P, 14), V(0, P, 0), V(-16, P, -14)],
-      ammo: [V(-2, P, -15.4), V(2, P, 15.4), V(11, P, -5.5), V(-11, P, 5.5)],
+      ammo: [V(-0.75, P, -15.6), V(0.75, P, 15.6), V(11, P, -5.5), V(-11, P, 5.5)],
       bounds: { x: 27, z: 16 },
       killY: -14,
       center: V(3, P, 1.6),

@@ -152,6 +152,13 @@ The most important first.
 
 ## Done
 
+- [x] Final polish pass over the whole game (25 Dec 2026)
+  - [x] Soldiers change weapons with both hands: the old one goes down, the next one comes up. Before, the model was swapped at once and the left hand snapped round
+  - [x] Feet no longer jump when somebody turns back, jumps twice or lands, and the head follows the sight smoothly
+  - [x] Lobby: in a small window Difficulty is no longer cut off
+  - [x] Changing weapons plays its sound once, not twice
+  - [x] Texts of the modes read their numbers from the mode
+  - [x] New test `test/live.mjs`: how everything moves in running matches
 - [x] Nothing is see-through from one side any more (25 Dec 2026), `test/solid.mjs` looks for it on every map, weapon, thing and soldier
   - [x] Vases and globe in Library, satellite dish on Orbit, awnings in Funfair, bridge in Canals, windows in Terminal, wheels of all cars
   - [x] Weapons and devices: walls of holes (AA-12, Fusion Rifle, Vector), ends of tubes, grip of the Python, knife, rag of the molotov

@@ -259,24 +259,46 @@ export default {
     // light strips under the low ceilings
     for (const x of [-5, 5, 12.6, 20.4]) glow(x, 3.32, -11.5, 0.14, 0.08, 7);
     // ---------- exhibits
-    // atrium: long benches either side of the bridge
-    cover(5, 0.6, 1, 3.4, 0.95, 0, { cap: 'wood' });
-    cover(4.6, -3.6, 2.6, 1, 0.95, 0, { cap: 'wood' });
-    // red and blue room: hanging partition in the middle, plinths on its axis
+    /** what stands on a plinth: 0 a ball in a dish, 1 slices around a rod, 2 a ring, 3 a bent column */
+    const exhibit = (x, z, y, kind, m) => {
+      cover(x, z, 1.3, 1.3, 1.1, y);
+      const at = y + 1.1,
+        turned = (h, ry = 0, rx = 0) => {
+          const own = g => (g.deleteAttribute('uv'), add(xf(g, x, at + h, z, ry, rx), m));
+          return own;
+        };
+      cyl(x, at, z, 0.34, 0.3, 0.1, 24, 'dark');
+      if (kind === 0) turned(0.48)(new THREE.SphereGeometry(0.4, 24, 16));
+      if (kind === 1) cyl(x, at, z, 0.06, 0.06, 0.95, 10, 'dark');
+      if (kind === 1)
+        for (let i = 0; i < 5; i++)
+          cyl(x, at + 0.1 + i * 0.18, z, 0.4 - Math.abs(i - 2) * 0.09, 0.4 - Math.abs(i - 2) * 0.09, 0.11, 24, i % 2 ? 'dark' : m);
+      if (kind === 2) turned(0.54, 0.6)(new THREE.TorusGeometry(0.35, 0.1, 10, 32));
+      if (kind === 3) for (let i = 0; i < 4; i++) box(x, at + 0.1 + i * 0.22, z, 0.42 - i * 0.05, 0.22, 0.42 - i * 0.05, m, { b: 0.02, ry: i * 0.4 });
+    };
+    /** bench to look at a picture from, `axis` is the one it runs along */
+    const bench = (axis, x, z, len = 3.2, y = 0) =>
+      axis === 'x' ? cover(x, z, len, 1, 0.95, y, { cap: 'wood' }) : cover(x, z, 1, len, 0.95, y, { cap: 'wood' });
+    // Every room has one thing in its middle, the rest stands on the two lines through it: a bench in front of each large picture,
+    // plinths in pairs. Atrium: benches either side of the bridge, a sculpture in the corners without stairs
+    bench('z', 4.6, 0, 3.8);
+    exhibit(7.5, -4.6, 0, 1, 'trim');
+    // red and blue room: hanging partition in the middle, plinths on its axis under the strips of light
     const partition = (x, z, w, y, m, h = 2.5) => {
       box(x, y, z, w, h, 0.4, m, { b: 0.02, seg: 1 });
       box(x, y, z, w + 0.1, 0.12, 0.5, 'copper', { ...deco, b: 0.02, seg: 3 });
     };
-    partition(0, -11.4, 6, 0, 'stone');
+    partition(0, -11.5, 6, 0, 'stone');
     partition(0, -12.4, 6, UP, 'stone');
     for (const s of [-1, 1]) {
-      picture('x', -11.4, s, 0, 0.75, 3.4, 1.4, s > 0 ? ['stone', 'paint', 'dark'] : ['dark', 'leaf', 'paint']);
+      picture('x', -11.5, s, 0, 0.75, 3.4, 1.4, s > 0 ? ['stone', 'paint', 'dark'] : ['dark', 'leaf', 'paint']);
       picture('x', -12.4, s, 0, UP + 0.75, 3.4, 1.4, s > 0 ? ['paint2', 'stone', 'leaf'] : ['stone', 'paint3', 'dark']);
     }
-    cover(-5.6, -14, 1.3, 1.3, 1.1);
-    cover(5.6, -9.4, 1.3, 1.3, 1.1);
-    cover(-5, -9, 1.3, 1.3, 1.1, UP);
-    cover(5, -9, 1.3, 1.3, 1.1, UP);
+    bench('x', 0, -14.4);
+    exhibit(-5, -11.5, 0, 0, 'trim');
+    exhibit(5, -11.5, 0, 3, 'leaf');
+    exhibit(-5, -9, UP, 2, 'trim');
+    exhibit(5, -9, UP, 1, 'paint3');
     // purple and teal corner: cabinet row, upstairs a round bench with a ring sculpture
     partition(16.6, -9.4, 4.6, 0, 'stone');
     partition(16.6, -13.6, 4.6, 0, 'stone');
@@ -297,17 +319,16 @@ export default {
     box(-16.5, 0.5, -11.5, 2.3, 2.3, 2.3, 'paint', { b: 0.03, ry: 0.3 });
     box(-16.5, 2.8, -11.5, 1.7, 1.7, 1.7, 'paint2', { b: 0.03, ry: 0.9 });
     box(-16.5, 4.5, -11.5, 1.1, 1.1, 1.1, 'stone', { b: 0.03, ry: 0.2 });
-    cover(-21.6, -8.6, 1.2, 2.8, 1.1);
-    cover(-12, -15, 2.8, 1.2, 1.1);
-    // white side rooms: a tall sphere sculpture and a bench
+    bench('x', -16.5, -14.9);
+    bench('z', -21.7, -11.5);
+    // white side rooms: a tall sphere sculpture between two benches
     cyl(16.4, 0, 0, 1.5, 1.5, 0.8, 28, 'dark');
     {
       const g = new THREE.SphereGeometry(1.45, 28, 18);
       g.deleteAttribute('uv');
       add(xf(g, 16.4, 2.1, 0), 'trim');
     }
-    cover(12.4, 4, 3, 1, 0.95, 0, { cap: 'wood' });
-    cover(19.4, -4, 1, 2.6, 0.95, 0, { cap: 'wood' });
+    for (const s of [-1, 1]) bench('x', 16.4, s * 3.6);
     // ---------- pictures on the long walls
     picture('x', -17, 1, 0, 1, 4.4, 1.9, ['stone', 'dark', 'leaf']);
     picture('x', -17, 1, -4.6, UP + 1, 2.4, 2, ['leaf', 'stone', 'paint2']);
@@ -356,7 +377,7 @@ export default {
           [22, UP, -11.6, Math.PI / 2, 0],
           [10.6, UP, -15.8, -Math.PI / 2, 0],
           [-22, 0, -15.4, -Math.PI / 2, 1],
-          [-22.4, 0, -11.4, Math.PI, 1],
+          [-22.4, 0, -8.2, Math.PI, 1],
           [-7, 0, -16, -Math.PI / 2, 1],
           [22.6, 0, 4.6, Math.PI / 2, 0],
           [10.6, 0, -5, -Math.PI / 2, 0]

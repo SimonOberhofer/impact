@@ -293,7 +293,7 @@ export default {
       axis === 'x'
         ? box((a + b) / 2, U - 0.26, at, b - a, 0.2, 0.08, 'copper', { ...deco, seg: 2 })
         : box(at, U - 0.26, (a + b) / 2, 0.08, 0.2, b - a, 'copper', { ...deco, seg: 2 });
-    const R = { cap: 'dark' };
+    const R = { cap: 'dark', b: 0 }; // thin: without the chamfer, like everything thin here
     for (const [axis, at, a, b] of [
       ['z', G + 0.1, -6.6, -2.4],
       ['z', G + 0.1, 0.2, 6.6],
@@ -448,11 +448,9 @@ export default {
       [3.1, 'accent'],
       [1.5, 'copper']
     ].forEach(([r, m], i) => cyl(0, 0, 0, r, r, 0.008 + i * 0.007, 40, m, { ...N, ...deco }));
-    for (let i = 0; i < 8; i++) {
-      if (i % 4 === 1 || i % 4 === 3) continue;
-      if (i > 3) continue;
-      const a = (i * Math.PI) / 4 + 0.2,
-        [x, z] = [Math.cos(a) * 2.7, Math.sin(a) * 2.7];
+    // a desk on each of the four sides; the ways to the middle lead between them, from the corners
+    for (const a of [0, Math.PI / 2]) {
+      const [x, z] = [Math.cos(a) * 2.7, Math.sin(a) * 2.7];
       box(x, 0, z, 2.3, 1.02, 0.6, 'dark', { ry: Math.PI / 2 - a, b: 0.04, seg: 0.9 });
       box(x, 1.02, z, 2.4, 0.09, 0.76, 'rock', { ry: Math.PI / 2 - a, b: 0.02, seg: 1.2 });
       reading(x, 1.11, z, Math.abs(x) > Math.abs(z) ? 'z' : 'x', deco);
@@ -489,74 +487,54 @@ export default {
       add(xf(g, 0, GY, 0, 0, rx, rz), 'copper', { ...N, ...deco });
     }
     cyl(0, GY + 1.3, 0, 0.05, 0.05, 13.36 - GY - 1.3, 8, 'copper', { ...N, ...deco });
-    table('x', -3.8, 5.0, 3);
-    table('z', 5.0, 4.6, 2.6);
-    for (const s of [-1, 1]) carpet(-6.2 + (s > 0 ? 8 : 0), -1.6 + (s > 0 ? 8 : 0), 7.7, 9.3);
+    // a table in every corner, a runner behind the pillars
+    for (const s of [-1, 1]) table('x', s * 4.4, 5, 3);
+    carpet(-6.2, 6.2, 7.8, 9.3);
 
-    // ---------- shelves on the ground floor: three rows with gaps that never line up
-    for (const [x, a, b] of [
-      [11.1, -10.6, -7.4],
-      [11.1, -4.6, 0.2],
-      [11.1, 3.6, 8.2],
-      [14.3, -9, -4.2],
-      [14.3, -1.4, 2.2],
-      [14.3, 5, 9.6],
-      [17.5, -11.6, -8],
-      [17.5, -5.6, -0.8],
-      [17.5, 2, 6.6]
-    ])
-      shelf('z', x, (a + b) / 2, b - a);
-    shelf('x', 20.2, -9.6, 2.9);
-    shelf('x', 19.2, -2.6, 2.6, { rows: 2 });
-    for (const [z, h] of [
-      [-10.4, 5],
-      [-3.4, 5]
-    ])
-      shelf('z', 21.4, z, 3, { deep: 0.5, rows: h });
+    // ---------- shelves on the ground floor: three rows of equal shelves around the well. The middle row is shifted by half a shelf,
+    // like bricks, so that nobody looks through all three
+    for (const x of [11.1, 17.5]) for (const z of [-6.4, 0, 6.4]) shelf('z', x, z, 4.4);
+    for (const s of [-1, 1]) {
+      shelf('z', 14.3, s * 3.2, 4.4);
+      shelf('z', 14.3, s * 8.7, 2.6);
+    }
+    // on the wall: a shelf on either side of the door, a table in front of the one by the stairs
+    for (const s of [-1, 1]) shelf('z', 21.4, -6.7 + s * 3.1, 3, { deep: 0.5 });
+    table('z', 19.4, -3.6, 2.8);
+    // lamps over the aisles
+    for (const x of [9, 12.7, 15.9, 18.7]) for (const z of [-6.4, 6.4]) light(x, U - 0.3, z);
+    light(9, U - 0.3, 0);
+    // ladders lean on the middle of the outer rows
     for (const [x, z] of [
-      [12.7, -6],
-      [12.7, 3],
-      [15.9, -2.8],
-      [15.9, 7.4],
-      [19, 7.4],
-      [19.4, -6.8],
-      [9, -9.4],
-      [9, 0],
-      [9, 9.4]
-    ])
-      light(x, U - 0.3, z);
-    // ladders lean on the shelves
-    for (const [x, z] of [
-      [10.55, -2.6],
-      [16.95, 4.4]
+      [10.55, 0],
+      [16.95, 0]
     ]) {
       for (const s of [-1, 1]) box(x - 0.1, 0, z + s * 0.24, 0.05, 2.75, 0.06, 'wood', { ...deco, rz: -0.11 });
       for (let i = 1; i < 8; i++) box(x - 0.24 + i * 0.036, i * 0.33, z, 0.05, 0.05, 0.46, 'wood', deco);
     }
 
     // ---------- rooms along the south wall, the same turned round along the north wall
-    // print shop with the zone: press, cases of type
-    shelf('x', 12.9, 18.7, 3, { deep: 0.5, rows: 6 });
-    shelf('x', 19.1, 18.7, 3.6, { deep: 0.5, rows: 6 });
-    box(12, 0, 15.6, 1.6, 1.15, 2.6, 'dark', { b: 0.05, seg: 1 });
-    for (const s of [-1, 1]) box(12, 1.15, 15.6 + s * 1.0, 0.3, 1.3, 0.3, 'accent', { b: 0.03 });
-    box(12, 2.35, 15.6, 0.44, 0.34, 2.5, 'accent', { b: 0.04 });
-    cyl(12, 1.24, 15.6, 0.09, 0.09, 1.31, 10, 'copper', deco);
-    box(12, 1.13, 15.6, 1, 0.14, 1.2, 'accent', deco);
-    box(18.6, 0, 14.2, 2.8, 1.1, 0.9, 'wood', { b: 0.05, seg: 1 });
-    box(18.6, 1.1, 14.2, 2.7, 0.1, 0.95, 'trim', { rx: 0.1 });
-    box(19.6, 0, 16.6, 0.9, 1.1, 1.5, 'wood', { b: 0.05, seg: 1 });
-    box(15.6, 0, 12.9, 1.6, 1.25, 0.8, 'dark', { b: 0.05, seg: 1 });
-    carpet(13.6, 17.8, 14.9, 17.9);
-    for (const x of [13.4, 18.4]) light(x, U - 0.3, 15.5, 0.5);
-    // reading room: long tables, books up to the ceiling
-    table('x', -1.6, 14.6, 5);
-    table('x', 4.4, 16.8, 5);
-    shelf('x', -2.8, 18.7, 2.8, { deep: 0.5, rows: 6 });
-    shelf('x', 2.8, 18.7, 2.8, { deep: 0.5, rows: 6 });
-    shelf('x', 3.6, 12.5, 5, { deep: 0.5, rows: 6 });
-    shelf('z', -5.4, 17.2, 2.4, { rows: 3 });
-    for (const x of [-4.4, 0.8, 6.6]) light(x, U - 0.3, 15.4, 0.5);
+    // Every one of them is laid out from its windows: books on the piers between them, what the room is for on their axis.
+    // print shop with the zone: the press at the head, a bench with cases of type on either side, the carpet between them
+    for (const s of [-1, 1]) shelf('x', 15.6 + s * 3.1, 18.7, 3, { deep: 0.5, rows: 6 });
+    box(15.6, 0, 13.5, 2.6, 1.15, 1.6, 'dark', { b: 0.05, seg: 1 });
+    for (const s of [-1, 1]) box(15.6 + s, 1.15, 13.5, 0.3, 1.3, 0.3, 'accent', { b: 0.03 });
+    box(15.6, 2.35, 13.5, 2.5, 0.34, 0.44, 'accent', { b: 0.04 });
+    cyl(15.6, 1.24, 13.5, 0.09, 0.09, 1.31, 10, 'copper', deco);
+    box(15.6, 1.13, 13.5, 1.2, 0.14, 1, 'accent', deco);
+    for (const s of [-1, 1]) {
+      box(15.6 + s * 2.7, 0, 16.2, 0.9, 1.1, 2.6, 'wood', { b: 0.05, seg: 1 });
+      box(15.6 + s * 2.7, 1.1, 16.2, 0.95, 0.1, 2.5, 'trim', { rz: -s * 0.1 });
+      light(15.6 + s * 2.7, U - 0.3, 16.2, 0.5);
+    }
+    carpet(13.8, 17.4, 14.8, 17.6);
+    // reading room: a long table at each of the three windows, books between them and all along the wall behind
+    for (const x of [-5.6, 0, 5.6]) {
+      table('z', x, 16, 3.2);
+      light(x, U - 0.3, 16, 0.5);
+    }
+    for (const x of [-2.8, 2.8]) shelf('x', x, 18.7, 2.8, { deep: 0.5, rows: 6 });
+    for (const x of [-1.4, 1.8, 5]) shelf('x', x, 12.5, 3.1, { deep: 0.5, rows: 6 });
     // catalogue: cabinets full of drawers
     const knob = mergeVertices(new THREE.OctahedronGeometry(0.05).deleteAttribute('uv').deleteAttribute('normal'));
     knob.computeVertexNormals();
@@ -572,54 +550,56 @@ export default {
             add(xf(knob.clone(), x + (axis === 'x' ? u : d), y + h, z + (axis === 'x' ? d : u)), 'copper', deco);
           }
     };
-    drawers('x', -12.6, 15.2, 3);
-    drawers('z', -16.6, 16.6, 2.6);
-    drawers('z', -19.4, 14.4, 2.4);
-    shelf('x', -12.2, 18.7, 3.4, { deep: 0.5, rows: 6 });
-    shelf('x', -19.2, 18.7, 3.6, { deep: 0.5, rows: 6 });
-    for (const x of [-12, -18.6]) light(x, U - 0.3, 15.4, 0.5);
+    // three in a row, the middle one at the window
+    for (const x of [-18.6, -15.6, -12.6]) drawers('z', x, 15.8, 2.6);
+    for (const s of [-1, 1]) {
+      shelf('x', -15.6 + s * 3.1, 18.7, 3.2, { deep: 0.5, rows: 6 });
+      light(-15.6 + s * 1.5, U - 0.3, 15.8, 0.5);
+    }
 
-    // ---------- upper floor: shelves in the galleries, rooms with maps and globes
-    for (const [axis, x, z, len, rows] of [
-      ['z', 9.9, -8.6, 4.4, 5],
-      ['z', 9.9, 0, 3.4, 3],
-      ['z', 9.9, 6.8, 3.8, 5],
-      ['x', 14.8, -6.2, 3.6, 5],
-      ['x', 15, 7.6, 3.4, 5],
-      ['z', 18.4, -7, 3.6, 5],
-      ['x', 14.4, -9.4, 2.8, 3],
-      ['z', 21.4, -2.6, 3.2, 5]
-    ])
-      shelf(axis, x, z, len, { y: U, rows });
-    table('z', 8.2, -4.4, 2.8, { y: U });
-    drawers('x', 3.6, 8.4, 2.6, U);
-    table('x', -1.6, 15.4, 4, { y: U });
-    shelf('x', -8.6, 13.4, 2.8, { y: U, rows: 3 });
-    shelf('z', 2.6, 16.8, 3.4, { y: U });
-    drawers('z', 10.4, 15.6, 2.8, U);
-    shelf('z', 14.6, 15, 4, { y: U });
-    table('x', 18.2, 15.6, 3.4, { y: U });
-    shelf('z', -14.8, 16.8, 3.6, { y: U });
-    drawers('x', -18.4, 15, 2.6, U);
+    // ---------- upper floor: shelves in two rows on either side of the well, a table between two shelves along the hall
+    for (const s of [-1, 1]) {
+      shelf('x', 14.9, s * 6.2, 4, { y: U });
+      shelf('x', 14.9, s * 9.2, 4, { y: U, rows: 3 });
+      shelf('z', 9.9, s * 6.6, 4, { y: U });
+      drawers('x', s * 4.2, 8.4, 2.6, U);
+    }
+    table('z', 9.9, 0, 3.4, { y: U });
+    for (const s of [-1, 1]) shelf('z', 21.4, -5.9 + s * 3.4, 3, { y: U, deep: 0.5 });
+    // rooms, again from their windows: a study, a map room and the archive
+    table('x', 15.6, 15.6, 4, { y: U });
+    for (const s of [-1, 1]) shelf('z', 15.6 + s * 3.3, 15.4, 3.4, { y: U });
+    table('x', -2.8, 15.6, 4, { y: U });
+    for (const s of [-1, 1]) drawers('z', -2.8 + s * 4, 15.6, 2.6, U);
+    drawers('z', -15.6, 15.8, 2.6, U);
+    for (const s of [-1, 1]) shelf('z', -15.6 + s * 2.2, 15.8, 3.4, { y: U });
     for (const [x, z] of [
-      [9.9, -4],
-      [9.9, 3.4],
-      [15, -8],
-      [19.6, 6],
-      [15, 9.8],
-      [19.6, -4.4],
-      [-3, 15.4],
-      [10.4, 13.8],
-      [18, 15.4],
-      [-16, 14.8],
-      [0, 8.6]
+      [9.9, 0],
+      [9, -9.9],
+      [9, 9.9],
+      [14.9, -7.7],
+      [14.9, 7.7],
+      [18.4, -6.2],
+      [18.4, 6.2],
+      [0, 8.3],
+      [15.6, 15.6],
+      [-2.8, 15.6],
+      [-15.6, 15.8]
     ]) {
       cyl(x, TOP - 1.9, z, 0.025, 0.025, 1.9, 5, 'copper', deco);
       light(x, TOP - 1.8, z, 0.5);
     }
-    for (const x of [10.4, 20.4, -9.4, -18]) shelf('x', x, 18.7, 3.2, { y: U, deep: 0.5, rows: 6 });
+    for (const [x, len] of [
+      [18.8, 3],
+      [12.4, 3],
+      [2.8, 2.6],
+      [-2.8, 2.6],
+      [-12.5, 2.9],
+      [-18.7, 2.9]
+    ])
+      shelf('x', x, 18.7, len, { y: U, deep: 0.5, rows: 6 });
 
-    // ---------- entrance halls: marble heads on plinths, benches, palms in pots
+    // ---------- entrance halls
     /** tall vase on a plinth */
     const vase = (x, z) => {
       box(x, 0, z, 0.95, 1.1, 0.95, 'rock', { b: 0.05, seg: 0.9 });
@@ -640,29 +620,41 @@ export default {
         add(g.translate(x, 1.2, z), m);
       }
     };
-    vase(24.4, -11.4);
-    vase(24.4, 6.6);
-    vase(25.4, 13);
-    for (const [x, z, w, d] of [
-      [25, -2.6, 0.8, 3.4],
-      [24.6, 2.2, 0.8, 2.6],
-      [25.6, -16.6, 2.4, 0.8]
-    ]) {
-      box(x, 0, z, w, 1.05, d, 'dark', { b: 0.05, seg: 1 });
-      box(x, 1.05, z, w + 0.1, 0.08, d + 0.1, 'rock');
+    /** bench to sit on from both sides, with cushions and one back in the middle */
+    const bench = (x, z, len) => {
+      box(x, 0, z, 0.16, 1.06, len, 'dark', { seg: 1.4 });
+      box(x, 0.24, z, 1.16, 0.12, len - 0.1, 'dark', { seg: 2 });
+      for (const s of [-1, 1]) {
+        box(x + s * 0.34, 0.36, z, 0.5, 0.13, len - 0.24, 'cloth', { b: 0.04, seg: 2 });
+        box(x + s * 0.13, 0.49, z, 0.1, 0.46, len - 0.24, 'cloth', { ...deco, seg: 2 });
+        box(x, 0, z + s * (len / 2 - 0.06), 1.24, 0.72, 0.13, 'dark', { seg: 2 });
+      }
+      box(x, 1.05, z, 0.22, 0.05, len + 0.06, 'copper', { ...deco, seg: 3 });
+    };
+    // The hall is laid out along its middle, x 25, the same to both sides of the entrance: the porter's desk faces the door, then a bench
+    // on a carpet under a chandelier at each window, with a vase between them. Palms stand on the piers between the windows.
+    mass(23.95, 24.85, -1.7, 1.7, 0, 1.02, 'dark', { seg: 1 });
+    mass(23.87, 24.93, -1.8, 1.8, 1.02, 1.1, 'rock', { b: 0.02, seg: 1.4 });
+    for (const z of [-0.95, 0, 0.95]) box(24.87, 0.2, z, 0.05, 0.64, 0.78, 'wood', deco);
+    for (const s of [-1, 1]) reading(24.4, 1.1, s * 1.3, 'z', deco);
+    carpet(25.3, 27.3, -1.5, 1.5);
+    for (const s of [-1, 1]) {
+      vase(25, s * 9.7);
+      for (const z of [6.4, 13]) {
+        carpet(23.4, 26.6, s * z - 2.4, s * z + 2.4);
+        bench(25, s * z, 3.2);
+      }
+      for (const [x, z] of [
+        [27.3, 2.7],
+        [27.3, 9.7],
+        [27.3, 16.4],
+        [22.8, 18.2]
+      ]) {
+        cyl(x, 0, s * z, 0.36, 0.46, 0.8, 14, 'accent');
+        for (let i = 0; i < 3; i++) bush(x + Math.cos(i * 2.1) * 0.16, 0.95 + i * 0.3, s * z + Math.sin(i * 2.1) * 0.16, 0.5 - i * 0.07, { fine: 1 });
+      }
     }
-    for (const [x, z] of [
-      [23, -18.2],
-      [23, 18.2],
-      [27.2, 2.7],
-      [27.2, -2.7]
-    ]) {
-      cyl(x, 0, z, 0.36, 0.46, 0.8, 14, 'accent');
-      for (let i = 0; i < 3; i++) bush(x + Math.cos(i * 2.1) * 0.16, 0.95 + i * 0.3, z + Math.sin(i * 2.1) * 0.16, 0.5 - i * 0.07, { fine: 1 });
-    }
-    carpet(23.4, 26.6, -10, -4.6);
-    carpet(23.4, 26.6, 8, 12);
-    for (const z of [-12, -4, 4, 12]) {
+    for (const z of [-13, -6.4, 0, 6.4, 13]) {
       cyl(25, 5.4, z, 0.03, 0.03, TOP - 5.4, 5, 'copper', deco);
       const g = new THREE.TorusGeometry(0.75, 0.05, 6, 20);
       g.deleteAttribute('uv');
@@ -675,22 +667,22 @@ export default {
         [
           [26.6, 0, -17.8],
           [26.4, 0, -13.8],
-          [26.6, 0, -8.6],
-          [23.6, 0, -3.4],
-          [26.6, 0, 4.6],
-          [23.6, 0, 8.6],
-          [26.6, 0, 10],
-          [26.4, 0, 15.6],
-          [23.8, 0, 16],
+          [26.6, 0, -8.2],
+          [23.4, 0, -3.4],
+          [26.6, 0, 4.4],
+          [23.4, 0, 8.2],
+          [26.6, 0, 11.4],
+          [26.4, 0, 15],
+          [23.6, 0, 16],
           [20.4, U, 14],
           [20.2, 0, -14.6]
         ].map(([x, y, z]) => [x, y, z, x > 22 ? face(x, z, 25, z > 0 ? -3 : 3) : face(x, z, 12, z), 0]),
         true
       ),
-      pads: [kit.pad(V(-1, 0, -5.2), V(0, U, -8.5), 2.4), kit.pad(V(1, 0, 5.2), V(0, U, 8.5), 2.4)],
+      pads: [kit.pad(V(0, 0, -5.4), V(0, U, -8.5), 2.4), kit.pad(V(0, 0, 5.4), V(0, U, 8.5), 2.4)],
       heavy: V(0, 0.03, 0),
-      zones: [V(15.6, 0.02, 16.4), V(0, 0.02, 0), V(-15.6, 0.02, -16.4)],
-      ammo: [V(12.7, 0, -2), V(-12.7, 0, 2), V(3, U, 13.6), V(-3, U, -13.6), V(19.4, U, -9.6), V(-19.4, U, 9.6)],
+      zones: [V(15.6, 0.02, 16.2), V(0, 0.02, 0), V(-15.6, 0.02, -16.2)],
+      ammo: [V(12.7, 0, 0), V(-12.7, 0, 0), V(3, U, 13.6), V(-3, U, -13.6), V(19.4, U, -9.6), V(-19.4, U, 9.6)],
       bounds: { x: 28, z: 19 },
       killY: -14,
       center: V(0, 0, 4.4),

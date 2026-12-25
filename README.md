@@ -111,6 +111,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/botaim.mjs             # bots aim and use sights by the numbers of a weapon, also of ones that do not exist yet
     node test/menu.mjs               # silence in the background, the link to report a bug, the settings, the glow of players
     node test/motion.mjs             # nothing jumps, freezes or pops up, in every clip and when it is broken off, first person and soldier
+    node test/live.mjs tdm bazaar    # how everything moves in a running match: jumps, torn off hands, impossible places; mode, map, seconds, seed
     node test/carry.mjs              # the hand has got hold of everything it can hold; `out.jpg [thing ...]` draws a sheet from all sides
     node test/avatar.mjs             # weapons in both hands and no joint too far in every pose and clip; `out.jpg aim ak` draws a sheet of pictures, `out.jpg calls m4` one of all streaks and throws
     node test/scope.mjs              # shooting through a scope, also from behind low cover
@@ -125,6 +126,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/goals.mjs bomb         # the rules of Tag Rush, Hot Zone, Bomb Squad, Infection and Colossus; without a name all of them
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
+    node test/plan.mjs library 2.3 6.3 # floor plans from above, cut at each height: shows at a glance whether a room has an order
     node test/world.mjs depot view   # screenshots of a map; `compare.mjs` puts pictures side by side
     node test/flights.mjs            # walks up and down every flight of stairs on every map
     node test/stairs.mjs             # walks under and over a flight of stairs
