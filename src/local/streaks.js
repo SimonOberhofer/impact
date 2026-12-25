@@ -99,11 +99,18 @@ export const LocalStreaks = {
     this.cancelReload();
     this.charge = this.burst = 0;
     if (CAST[u]) return CAST[u].call(this);
+    if (this.skyFull(u)) return;
     const at = PLACE[u]?.call(this);
     // the pointer can still look for its target
     if (PLACE[u] && !at && u !== 'strike') return this.hud.toast(...NOWHERE[u]);
     this.calling = { u, at };
     this.vm.play(u);
+  },
+  /** one of a kind for each side: says so if the sky is taken, and the streak is kept */
+  skyFull(u) {
+    const left = this.G.airspace(this.me, u);
+    if (left) this.hud.toast('Airspace occupied', `${STREAKS[u].name} still up for ${Math.ceil(left)} s`);
+    return left > 0;
   },
   /** the laser pointer is out: the trigger picks the place, the key of any streak puts it away again */
   point(charge, I) {
@@ -136,6 +143,7 @@ export const LocalStreaks = {
       at = PLACE[u] ? (u !== 'strike' && PLACE[u].call(this)) || first : undefined; // the ring is already drawn
     this.calling = null;
     if (this.G.phase !== 'play') return;
+    if (this.skyFull(u)) return; // somebody else of the team was faster
     if (PLACE[u] && !at) return this.hud.toast(...NOWHERE[u]);
     OUT[u]?.call(this, at);
     this.use(u, at);

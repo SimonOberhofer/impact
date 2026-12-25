@@ -343,8 +343,7 @@ export const EVENTS = {
       p.resist = S.resist;
       p.resistT = until;
     }
-    if (e.u === 'uav') p.uavT = until;
-    if (e.u === 'jam') p.jamT = until;
+    if (S.air) p[S.air] = until;
     if (p.id === this.myId) return;
     if (e.u === 'strike') this.mark(V(...e.p));
     if (e.u === 'crate') {

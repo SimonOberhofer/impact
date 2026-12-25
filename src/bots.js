@@ -506,6 +506,7 @@ export class Bot {
     }, u);
   }
   wants(u, T, d) {
+    if (this.G.airspace(this.p, u)) return false;
     if (u === 'uav' || u === 'jam') return !T; // nobody looks at a phone in a fight
     if (u === 'ammo') return this.res < 3 && (!T || d > 12);
     if (u === 'drive') return T && d < 26;

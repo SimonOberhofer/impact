@@ -174,10 +174,11 @@ export const punch = (d, life) => d * (1 - (1 - ABILITIES.melee.fresh) * Math.mi
 export const TIERS = [3, 6, 9];
 /** kills for the first one after so many lives without any */
 export const MERCY = { lives: 3, kills: 2 };
-// Streaks. dur: how long they last in seconds, `resist` scales damage taken meanwhile, call: what everybody else reads
+// Streaks. dur: how long they last in seconds, `resist` scales damage taken meanwhile, call: what everybody else reads,
+// air: it takes a place in the sky, one of its kind for each side, and this field of a player says until when, see airspace()
 export const STREAKS = {
-  uav: { tier: 0, name: 'UAV', dur: 20, call: 'UAV overhead', desc: 'Shows every enemy on the radar of your team for twenty seconds.' },
-  jam: { tier: 0, name: 'Counter-UAV', dur: 20, call: 'Counter-UAV overhead', desc: 'Scrambles the radar of every enemy for twenty seconds.' },
+  uav: { tier: 0, name: 'UAV', dur: 20, air: 'uavT', call: 'UAV overhead', desc: 'Shows every enemy on the radar of your team for twenty seconds.' },
+  jam: { tier: 0, name: 'Counter-UAV', dur: 20, air: 'jamT', call: 'Counter-UAV overhead', desc: 'Scrambles the radar of every enemy for twenty seconds.' },
   ammo: { tier: 0, name: 'Resupply', dur: 0, desc: 'Fills up everything: weapons, grenades, health and shield.' },
   strike: {
     tier: 1, name: 'Airstrike', dur: 0, call: 'airstrike incoming', range: 70, delay: 1.1, shells: 8, spread: 4.8,
