@@ -80,8 +80,8 @@ const /** the space a soldier takes up, and how far a piece reaches from its joi
   LIMB = 0.6,
   BOX = new THREE.Box3(),
   BALL = new THREE.Sphere();
-/** how bright the edges of a soldier shine */
-const GLOW = 0.5,
+/** how bright the edges of a soldier shine from 14 m on, half of it up close (see rimMat): only a hint, the clothes keep their colour */
+const GLOW = 0.4,
   WHITE = new THREE.Color(1, 1, 1);
 
 /** size of the soft shadow under the feet, see Space.stand */
