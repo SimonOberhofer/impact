@@ -221,7 +221,7 @@ export const BY_STREAK = ['slam', 'strike', ...MACHINES];
 /**
  * Everything that flies: blast radius, damage, bonus for a direct hit, gravity and size of the hit test. Most of it goes off at the first
  * touch. What is thrown may have more to it:
- * bounce    off the walls; `fuse` seconds after the first touch it goes off, `last` seconds after the throw in any case
+ * bounce    off walls and bodies; `fuse` seconds after the first touch it goes off, `last` seconds after the throw in any case
  * stick     stays where it touches, on somebody as well, and goes off `fuse` seconds later
  * leaves    one of AREAS; dazzle: how far it blinds, and the seconds right in front of it
  * lies      seconds for which it can be picked up again, back: can be thrown back

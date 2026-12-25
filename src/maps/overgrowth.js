@@ -91,10 +91,11 @@ export default {
       { flat, cover, wall, rock, pool, tree, bush, arch, creeper, paint } = parts(kit, { slab: { b: 0.08, seg: 1 } }),
       C = { sym: false },
       deco = { solid: false };
-    const column = (x, z, h, y = 0) => {
+    /** whole: with a capital on top, the others are broken off */
+    const column = (x, z, h, y = 0, whole = h > 3) => {
       cyl(x, y, z, 0.55, 0.48, h, 10, 'stone');
       box(x, y - 0.02, z, 1.4, 0.3, 1.4, 'copper', { b: 0.06, seg: 2, ...deco });
-      if (h > 3) box(x, y + h, z, 1.4, 0.35, 1.4, 'copper', { b: 0.06, seg: 2 });
+      if (whole) box(x, y + h, z, 1.4, 0.35, 1.4, 'copper', { b: 0.06, seg: 2 });
     };
     // ---------- ground, with a stream cut into each long side
     flat(-24, 24, -11, 11, 0, 2, 'floor', { ...C, seg: 1.1 });
@@ -148,7 +149,7 @@ export default {
       box(1.72, 0, s * 7.5, 0.7, 2.6, 0.7, 'copper', { b: 0.06, seg: 1 });
     }
     // shrine on top: four columns, roof, stele in the middle
-    for (const z of [-2.4, 2.4]) column(3.3, z, 2.9, 4.8);
+    for (const z of [-2.4, 2.4]) column(3.3, z, 2.9, 4.8, true);
     flat(-4.1, 4.1, -3.1, 3.1, 8.4, 0.4, 'stone', { ...C, seg: 1.4 });
     box(0, 8.4, 0, 4.2, 0.7, 3.2, 'copper', { ...C, b: 0.1, seg: 1.4 });
     box(0, 4.8, 0, 1.5, 2.6, 0.7, 'dark', { ...C, b: 0.08, seg: 0.8 });
