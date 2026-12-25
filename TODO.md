@@ -26,18 +26,32 @@ Ein Punkt auf dieser Liste ist noch kein Auftrag. Gebaut wird er erst, wenn Simo
 
 ### Übergabe an das nächste Paket
 
-Stand nach Paket 3 (25.12.2026), als Nächstes kommt Paket 4 (Streak-Animationen). Der Auftrag steht unter [Animationen](#animationen), Ideen für die übrigen Streaks unter „Vorschläge von Claude“.
+Stand nach Paket 4 (25.12.2026), als Nächstes kommt Paket 5 (Lobby und Match-Ende). Der Auftrag steht unter [Lobby](#lobby) und [Match-Ende](#match-ende), Claudes Ideen dazu unter „Lobby und große Maps“ bei den Vorschlägen.
 
-- **So läuft es heute:** `src/local/streaks.js`, Tabelle `CAST`. UAV, Counter-UAV und Resupply wirken sofort und ohne Bewegung (`use`). Airstrike, Supply Drop, Sentry und Drone gehen über `throwTo`: Clip `prime`, dann `throw`, und bei dessen Ereignis `release` meldet `callIn` es dem Host. Wer vorher stirbt, behält die Streak, das soll so bleiben.
-- **Hände und Gegenstände:** Clips in `src/weapons/clips.js` (`COMMON`, Aufbau wie `prime` und `boost`). `hold` nennt den Gegenstand in der freien Hand, bisher Granate, Shockwave und Overdrive. Gebaut werden sie in `src/weapons/props.js`.
-- **Achtung, Platz:** `src/game/acts.js` schickt in vier Bits, was die Hände tun, also höchstens 16 Einträge mit dem leeren. 12 sind belegt. Für mehr als vier neue Bewegungen muss die Übertragung breiter werden, oder ein Eintrag „Streak“ reicht und die Art kommt extra.
-- **Überall zeigen:** Dieselbe Bewegung brauchen auch die Figuren von außen (`src/avatar/action.js`), die Bots (`castStreak` und `throws` in `src/bots.js`) und die Killcam (`hands` in `src/replay.js`, nimmt die Clips von selbst, wenn sie in `ACTS` stehen).
-- **Killcam:** Die Kamera folgt allem, was in `BLAST` (`src/weapons/data.js`) steht und eine Reichweite hat, auch den Granaten des Airstrikes und später neuen Throwables (`src/flightcam.js`).
-- **Medaillen:** Eine neue ist eine Zeile in `MEDALS` (`src/game/medals.js`) und eine in `LOOK` (`src/ui/emblems.js`). Bewegung und Ton stehen in `src/ui/medals.js`.
-- **Durchschlag:** `pierce` in `src/weapons/data.js` sagt, welcher Anteil des Schadens hinter jedem Körper übrig bleibt. Ohne die Zahl endet der Schuss am ersten Gegner.
-- **Tests, die passen:** `test/streaks.mjs`, `test/mpstreaks.mjs`, `test/hands.mjs`, `test/avatar.mjs`, für den Film `test/replay.mjs` und `test/botcam.mjs`, für die Anzeigen `test/medals.mjs`.
+**Match-Ende**
+
+- **Ablauf heute:** `checkEnd` in `src/game/host.js` setzt `phase = 'end'` und rechnet aus, wann es weitergeht: Länge des Films (`replay.finaleTime`) plus `BOARD_TIME` plus `VOTE_TIME` bei Abstimmung. Alle anderen sehen das Ereignis `end` (`src/game/events.js`), es ruft `replay.finale()` und `ui.onEnd`. `tickHost` startet danach die nächste Runde. Wer den Final Kill davorsetzt, muss die Zeit dort mitzählen.
+- **Film:** `src/replay.js`. `finale` spielt den besten Kill, jeder Rechner filmt für sich selbst. Der Final Kill kann ein weiterer Clip über `cut` und `play` sein. Die Geräte in der Hand laufen im Film schon mit.
+- **Anzeige:** `src/main.js` (um Zeile 436) zeigt Scoreboard und Abstimmung erst, wenn der Film vorbei ist. Scoreboard: `src/ui/board.js`, Abstimmung: `src/ui/vote.js` und `src/game/vote.js`.
+- **Podium:** Reihenfolge der Spieler aus `ranking` in `src/game/points.js`. Der Kamerablick aufs Wahrzeichen ist `view` in jeder Map, dieselbe Stelle wie beim Kartenbild. Figuren kommen aus `src/avatar.js`.
+- **Awards:** Gezählt werden bisher Kills, Tode, Assists, Schaden und woher die Punkte kommen (`p.from`). Kopfschüsse, weitester Kill und Stürze stecken nur in den einzelnen `kill`-Ereignissen und müssen noch mitgezählt werden.
+
+**Lobby**
+
+- **Seite:** `src/ui/lobby.js`, Texte und Knöpfe entstehen in `rules`. Geändert wird `game.cfg`, dann `emit({ k: 'cfg' })` und `fillBots`.
+- **Bots:** `cfg.bots` ist eine feste Zahl, `fillBots` füllt immer darauf auf. „Aus“ und „Teams auffüllen“ gibt es noch nicht.
+- **Zufall:** Der Modus wird in `start` (`src/game/host.js`, bei `anyMode`) ohne Blick auf die Spielerzahl gezogen, danach die Map über `fitting` (`src/game/vote.js`), ohne Blick auf den Modus. `balance` gleicht Teams auf höchstens einen Spieler Unterschied aus.
+
+**Tests, die passen:** `test/layout.mjs`, `test/screens.mjs`, `test/still.mjs`, `test/replay.mjs end`, `test/modes.mjs`, `test/rules.mjs`, mit zwei Browsern `test/mp.mjs` und `test/mpmodes.mjs`.
+
+**Aus Paket 4 für später**
+
+- **Neue Streak:** Ein Clip in `COMMON` (`src/weapons/clips.js`) mit dem Namen der Streak und derselbe Name in `ACTS` (`src/game/acts.js`, 20 von 32 Plätzen belegt, nur anhängen). Bei `release` geht sie raus. Was sie vor Ort tut, steht in `PLACE`, `NOWHERE` und `OUT` (`src/local/streaks.js`), Geräte in `src/weapons/devices.js`, die Haltung der Figur in `ARM` (`src/avatar/action.js`).
+- **Minimap:** `planOf` in `src/weapons/screens.js` zeichnet schon jede Map von oben, aus den Wegen der Bots. Das Handy des UAV benutzt es.
+- **Zweites Bild im Bild:** `R.inset` (`src/render.js`) rendert die Sicht einer anderen Kamera, bisher für die Drone. Dabei wird etwa halb so viel gezeichnet wie im normalen Bild, darum nur 15-mal pro Sekunde und nur kurz.
+- **Granaten zurückwerfen:** Der Clip `throw` und die Wurffigur sind da, es fehlt nur das Aufheben.
 - **Schießstand** zum Ausprobieren: Map `range`, Regeln in `src/game/range.js`.
-- **Molotow später:** `fx.decals.burn` legt eine Brandspur auf jeden Boden, auch an Kanten.
+- **Molotow:** `fx.decals.burn` legt eine Brandspur auf jeden Boden, auch an Kanten.
 
 ### Zuerst: größere Maps
 
@@ -134,15 +148,6 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
   - Jeder Spieler bekommt genau einen, und zwar den, bei dem er am meisten heraussticht. Bots nur, wenn Plätze frei sind.
 - [ ] **Play of the Game epischer machen**, aber nicht kitschig oder überladen
 
-### Animationen
-
-- [ ] **Animationen verbessern**
-- [ ] **Eigene Animation für jeden Streak-Einsatz**, inspiriert von Call of Duty. Jede Streak soll sich gut anfühlen. Shockwave und Overdrive hält man schon in der Hand.
-  - [ ] UAV: ein Handy, mit dem man es ruft
-  - [ ] Attack Drone: ein kleines Handy, mit dem man sie ruft
-  - [ ] Airstrike: ein Laserpointer
-  - [ ] Supply Drop: eine Rauchfackel
-
 ### Code und Engine
 
 - [ ] **Allgemeine Code-Verbesserungen**
@@ -157,13 +162,16 @@ Gehört zusammen und wird am besten in einem Zug gebaut.
 
 Sounds, für die es keine gute freie Aufnahme gibt. Jeder bekommt eine Zeile mit Zweck, Länge und fertigem englischen Prompt. Simon erzeugt sie, Claude baut sie ein.
 
-| Wofür | Länge | Prompt |
-| ----- | ----- | ------ |
-| Teile eines zerfallenen Soldaten fallen auf den Boden. Bisher klirrt nur seine Waffe. | 0,7 s | Several pieces of hard plastic and ceramic body armour dropping onto a concrete floor one after another within half a second, dull heavy knocks with short plastic clatter, close microphone, dry, no reverb, no voice, no music |
-| Schrothülse fällt auf den Boden. Bisher eine tiefer gestellte Messinghülse. | 0,5 s | A single empty plastic shotgun shell with a brass base dropping onto concrete, bouncing two or three times, hollow light plastic taps with a faint brass click, close microphone, dry, no reverb, no music |
-| Trümmer prasseln nach einer Explosion herunter. Bisher einzelne Einschläge von Kugeln. | 1,5 s | Small rocks, gravel and dirt raining down on concrete after an explosion, dense at first and then thinning out to a few last pebbles, no explosion itself, no rumble, close microphone, dry, no music |
-| Seltene Medaille (Gold) rastet ein, zum Beispiel Triple Kill. Bisher der normale Medaillenton, höher gestellt. | 0,6 s | A heavy polished metal badge snapping into place with a crisp solid click, followed at once by a short bright golden shimmer with two rising bell-like notes, confident and rewarding, game interface sound, clean, very short tail, no voice, no music |
-| Epische Medaille rastet ein, zum Beispiel Collateral oder Penta Kill. Bisher der normale Medaillenton, noch höher gestellt. | 1,0 s | A massive metal emblem slamming into place with a deep punchy impact, then a bright metallic ring and a rising sparkling shimmer of three notes, powerful and triumphant, game interface sound, clean, short tail, no voice, no music |
+| Wofür                                                                                                                       | Länge             | Prompt                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Teile eines zerfallenen Soldaten fallen auf den Boden. Bisher klirrt nur seine Waffe.                                       | 0,7 s             | Several pieces of hard plastic and ceramic body armour dropping onto a concrete floor one after another within half a second, dull heavy knocks with short plastic clatter, close microphone, dry, no reverb, no voice, no music                        |
+| Schrothülse fällt auf den Boden. Bisher eine tiefer gestellte Messinghülse.                                                 | 0,5 s             | A single empty plastic shotgun shell with a brass base dropping onto concrete, bouncing two or three times, hollow light plastic taps with a faint brass click, close microphone, dry, no reverb, no music                                              |
+| Trümmer prasseln nach einer Explosion herunter. Bisher einzelne Einschläge von Kugeln.                                      | 1,5 s             | Small rocks, gravel and dirt raining down on concrete after an explosion, dense at first and then thinning out to a few last pebbles, no explosion itself, no rumble, close microphone, dry, no music                                                   |
+| Seltene Medaille (Gold) rastet ein, zum Beispiel Triple Kill. Bisher der normale Medaillenton, höher gestellt.              | 0,6 s             | A heavy polished metal badge snapping into place with a crisp solid click, followed at once by a short bright golden shimmer with two rising bell-like notes, confident and rewarding, game interface sound, clean, very short tail, no voice, no music |
+| Epische Medaille rastet ein, zum Beispiel Collateral oder Penta Kill. Bisher der normale Medaillenton, noch höher gestellt. | 1,0 s             | A massive metal emblem slamming into place with a deep punchy impact, then a bright metallic ring and a rising sparkling shimmer of three notes, powerful and triumphant, game interface sound, clean, short tail, no voice, no music                   |
+| Rauchfackel brennt am Boden, bis die Kiste landet. Bisher hört man nur das Anzünden.                                        | 3 s, als Schleife | A burning red signal flare lying on concrete, steady strong hissing with fine crackling sparks, constant volume from start to end so that it loops without a seam, close microphone, dry, no ignition, no wind, no music                                |
+| UAV-Handy: Verbindung steht, die Karte leuchtet auf. Bisher der normale Menüklick.                                          | 0,5 s             | A rugged military handheld device confirming a connection, one short soft key click followed by two quick clean rising electronic beeps and a faint radio chirp, small speaker, dry, no voice, no music                                                 |
+| Störsender des Counter-UAV springt an. Bisher ein Klick.                                                                    | 0,7 s             | A handheld signal jammer switching on, a firm switch click, then a rising electrical buzz that breaks into short digital static, slightly menacing, small device, dry, no voice, no music                                                               |
 
 Der Sturz ins Wasser klingt jetzt wie das Gehen im Wasser.
 
@@ -185,8 +193,6 @@ Spontan gesammelt, noch nichts davon ist entschieden.
     - Tragbares Jumppad: hinstellen, und das ganze Team kann springen
 
 ## Vorschläge von Claude
-
-- **Animationen für die übrigen Streaks:** ein Tablet für das Counter-UAV, die Sentry Gun als Koffer, den man hinstellt und aufklappt, Resupply als Munitionstasche.
 
 ### Plan für die Grafik
 
@@ -227,7 +233,7 @@ Das Wichtigste zuerst.
 1. ~~Reparaturen: durchsichtige Wände mit Materialregeln, Spawns, stumm im Hintergrund, „Bug melden“~~ (erledigt)
 2. ~~Schießstand, Gunplay, Explosionen und Spuren, Zerfallen, Schritte~~ (erledigt)
 3. ~~Medaillen und Kill-Anzeige, Collaterals, Granaten-Killcam~~ (erledigt)
-4. Streak-Animationen
+4. ~~Streak-Animationen~~ (erledigt)
 5. Lobby und Match-Ende
 6. Erste große Map mit Minimap, dann neue Modi, Throwables und Gadgets
 7. Ganz am Schluss, nach allen anderen Paketen: das komplette Spiel auf Konsistenz prüfen, Bugs beheben, Code und Logik verbessern, unnötige Redundanz entfernen (Simon, 25.12.2026)
@@ -236,6 +242,18 @@ Der Map-Overhaul läuft in kleinen Runden nebenher.
 
 ## Erledigt
 
+- [x] Paket 4 (25.12.2026)
+  - [x] Jede Streak hat eine eigene Bewegung von etwa einer Sekunde. Ein Waffenwechsel bricht sie ab, dann behält man die Streak.
+    - [x] UAV: Handy raus, tippen, die Karte leuchtet auf und zeigt die Gegner
+    - [x] Counter-UAV: Störsender mit zwei Antennen, Finger drauf, er zittert
+    - [x] Attack Drone: Fernbedienung mit dem echten Kamerabild der Drone
+    - [x] Airstrike: Laserpointer mit rotem Punkt, solange die Taste gedrückt ist. Beim Loslassen geht der Ruf raus.
+    - [x] Supply Drop: Fackel anzünden und werfen, sie brennt mit rotem Rauch, bis die Kiste kommt
+    - [x] Sentry Gun: Koffer hinstellen, er klappt auf und die Sentry fährt aus
+    - [x] Resupply: Munitionstasche über der Waffe ausschütten. Leben und Munition kommen erst am Ende der Bewegung, nach etwa 0,6 Sekunden.
+    - [x] Shockwave zittert und schlägt schwerer ein, Overdrive sitzt spürbar im Bein
+  - [x] Andere sehen Gerät, Laserpunkt und Fackel auch, ebenso die Killcam. Bots rufen genauso, UAV und Counter-UAV nur, wenn kein Gegner in Sicht ist.
+  - [x] Der Körper der Figur geht bei Würfen und Streaks mit
 - [x] Paket 3 (25.12.2026)
   - [x] Medaillen: 30 selbst gezeichnete Abzeichen oben in der Mitte, mehrere pro Kill nacheinander, in drei Stufen, mit Einrasten und Glanz (`src/ui/emblems.js`, `src/ui/medals.js`)
   - [x] Unter dem Fadenkreuz stehen nur noch Gegnername und Punkte. Die Totenköpfe dort sind weg, sie stecken jetzt in den Abzeichen.
