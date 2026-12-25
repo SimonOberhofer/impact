@@ -11,7 +11,7 @@ const LIMIT = {
   },
   CLIPS = ['melee', 'prime', 'super', 'boost', 'uav', 'jam', 'ammo', 'strike', 'crate', 'sentry', 'drone', 'inspect', 'reloadE'],
   NEXT = { prime: [1, 'throw'], strike: [1.2, 'mark'] },
-  GUNS = ['m4', 'awm', 'python', 'knife', 'rpg'],
+  GUNS = ['m4', 'vector', 'awm', 'python', 'knife', 'rpg'],
   play = (n, g) => (g ? `a.action.play('${g}','${n}')` : `vm.play('${n}')`),
   jobs = who => {
     const g = who === 'soldier',
@@ -19,6 +19,28 @@ const LIMIT = {
         w =>
         CLIPS.filter(c => w !== 'knife' || c !== 'reloadE').map(c => [w, c, [[0, play(c, g && w)], ...(NEXT[c] ? [[NEXT[c][0], play(NEXT[c][1], g && w)]] : [])], 3.6]) // prettier-ignore
       );
+    for (const c of ['slash', 'slash2', 'stab']) {
+      list.push(['knife', c, [[0, play(c, g && 'knife')]], 1.4]);
+      if (g)
+        list.push([
+          'knife',
+          c + ' downwards',
+          [
+            [0, 's.pitch = -0.8'],
+            [0.6, play(c, 'knife')]
+          ],
+          2
+        ]);
+    }
+    list.push([
+      'knife',
+      'slash and slash2',
+      [
+        [0, play('slash', g && 'knife')],
+        [0.42, play('slash2', g && 'knife')]
+      ],
+      1.8
+    ]);
     // the ground slam cannot be broken off
     for (const c of CLIPS.filter(c => c !== 'super'))
       for (const t of [0.15, 0.45, 0.9]) {

@@ -114,7 +114,10 @@ export function elbowOf(s, root, goal, q, pole, a, b, body, last, grip = 0, res 
     if (body) {
       upper.copy(joint).sub(root).applyQuaternion(qb0).divideScalar(a); // prettier-ignore
       sum += past(Math.asin(clamp(upper.z, -1, 1)) / D, -90, shoulder.back) * 0.15;
-      sum += past(Math.asin(clamp(-s * upper.x, -1, 1)) / D, -90, shoulder.across) * 0.15;
+      const across = Math.asin(clamp(-s * upper.x, -1, 1)) / D;
+      sum += past(across, -90, shoulder.across) * 0.15;
+      // long before that limit it looks twisted: an elbow stays on its own side
+      sum += (past(across, -90, 6) / 16) ** 2 * 0.8;
       // elbow and forearm stay out of the body
       for (const k of [0, 0.35]) {
         v.copy(joint).lerp(goal, k).sub(body.p).applyQuaternion(qb0);

@@ -247,20 +247,26 @@ await p.evaluate(() => {
   ok(L.calling && NG.vm.waiting && G.shines(me) && me.got[1], 'the key only gets out the laser pointer, and it stays');
   L.pitch = -0.3;
   run(0.5);
-  ok(!G.beacons.length && !me.ring, 'looking around calls nothing');
+  ok(!G.beacons.length && !me.lock, 'looking around calls nothing');
   const { mag } = L.it,
     at = L.aimPoint(70);
   edge.add('M0');
   run(0.1);
-  const picked = me.ring?.at.clone();
+  const picked = me.lock?.at.clone();
   L.yaw += 1; // the place does not move any more
-  let wide = 0;
-  for (let i = 0; i < 60; i++) {
-    run(1 / 60);
-    if (me.ring?.last) wide = Math.max(wide, me.ring.last.distanceTo(picked));
-  }
+  let off = 0,
+    shone = 0;
+  const { laser } = G;
+  G.laser = function (eye, d, from) {
+    const hit = G.world.col.ray(eye, d, 70)?.point;
+    shone++;
+    off = Math.max(off, hit ? hit.distanceTo(picked) : 99);
+    return laser.call(this, eye, d, from);
+  };
+  run(0.25);
+  delete G.laser;
   L.yaw -= 1;
-  ok(picked && Math.abs(wide - 4.8) < 1, 'the trigger picks the place, and the dot circles around it: ' + wide.toFixed(1) + ' m');
+  ok(picked && shone > 3 && off < 0.6, `the trigger picks the place, and the dot stays on it: ${off.toFixed(2)} m`);
   T.out();
   ok(!me.got[1] && G.beacons[0].at.distanceTo(picked) < 0.01 && picked.distanceTo(G.skySpot(at) || at) < 1.5, 'then the shells come down there');
   ok(L.it.mag === mag, 'and the weapon has not fired');

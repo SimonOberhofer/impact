@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { bare, weaponModel } from './weapons/models.js';
 import { POSES, anchors, wristAt } from './weapons/hands.js';
-import { carry, putIn, thumbOn } from './weapons/carry.js';
+import { carry, putIn, tapping } from './weapons/carry.js';
 import { BONES as SKELETON, bend, few, mirror } from './weapons/handshape.js';
 import { BLADE_CLIPS, HEAVY, WEAPONS } from './weapons/data.js';
 import { prop } from './weapons/props.js';
@@ -21,6 +21,7 @@ const /** ankle above the ground with the sole flat */
   X = V(1, 0, 0),
   Y = V(0, 1, 0),
   DOWN = V(0, -1, 0),
+  way = V(),
   q1 = new THREE.Quaternion(),
   q2 = new THREE.Quaternion(),
   q3 = new THREE.Quaternion(),
@@ -73,6 +74,8 @@ function pump(w, a) {
 }
 /** the most a shoulder comes out towards a hand that is too far away */
 const SHRUG = 0.03;
+/** how far the neck bends down to a sight, in radians */
+const BOW = 0.8;
 /** the bones of a hand on their way to the fingers, see bend() */
 const bent = Array.from({ length: SKELETON }, () => new THREE.Matrix4());
 
@@ -176,7 +179,9 @@ export class Avatar {
     this.flash = 0;
     this.debris = null;
     this.t = this.phase * 3;
-    this.eye = V(); // from the eye to the line through the sight
+    this.bent = new THREE.Quaternion(); // how far the weapon gives way to the wrist, see yieldTo()
+    this.bow = V(); // how the neck is bent down to the sight: an axis as long as the angle
+    this.meet = V(); // and how far the weapon comes up to the eye
     this.hot = 0;
     this.shotAt = -1;
     this.feet = null; // the way the feet point in the world while standing
@@ -406,7 +411,9 @@ export class Avatar {
     for (const s of this.springs) s.reset();
     for (const f of [this.tip, this.lag]) f.set([0, 0]);
     for (const b of [this.goL, this.goG]) b.reset();
-    this.eye.set(0, 0, 0);
+    this.bent.identity();
+    this.bow.set(0, 0, 0);
+    this.meet.set(0, 0, 0);
     this.u.gone.value = 0;
     for (const [k] of this.meshes) k.castShadow = true;
     this.gunH.scale.setScalar(1);
@@ -714,22 +721,41 @@ export class Avatar {
     // the neck bends half as far, and the head turns on top of it
     N.quaternion.copy(this.trunk).slerp(H.quaternion, 0.5);
     N.position.set(0, 0.41, 0).applyQuaternion(this.trunk).add(C.position);
-    H.position
-      .set(0, 0.085, 0.005)
-      .applyQuaternion(N.quaternion)
-      .add(N.position)
-      .add(V(0, 0.065, -0.02).applyQuaternion(H.quaternion));
-    if (near < 0.01) return void this.eye.multiplyScalar(Math.exp(-18 * dt));
-    // from the eye to the line through the sight
-    const m = this.gun,
-      to = V(m.sight.x, m.sight.y, 0).applyMatrix4(this.gunH.matrix),
-      along = V(0, 0, -1).applyQuaternion(this.gunH.quaternion);
-    to.sub(V(0.034, -0.008, -0.1).applyQuaternion(H.quaternion).add(H.position));
-    to.addScaledVector(along, -to.dot(along)).clampLength(0, 0.075);
+    const neck = V(0, 0.085, 0.005).applyQuaternion(N.quaternion),
+      skull = V(0, 0.065, -0.02).applyQuaternion(H.quaternion),
+      bow = V(),
+      come = V();
+    if (near > 0.01) {
+      // from the eye to the line through the sight
+      const m = this.gun,
+        G = this.gunH,
+        along = V(0, 0, -1).applyQuaternion(G.quaternion),
+        across = v => v.addScaledVector(along, -v.dot(along)),
+        eye = V(0.034, -0.008, -0.1).applyQuaternion(H.quaternion).add(skull).add(neck).add(N.position),
+        to = across(V(m.sight.x, m.sight.y, 0).applyMatrix4(G.matrix).sub(eye)).clampLength(0, 0.12),
+        // the head stays on the neck: that bends to the side and forwards until the eye is there, as far as it goes
+        long = neck.length(),
+        end = across(neck.clone())
+          .add(to)
+          .clampLength(0, long * 0.98);
+      end.addScaledVector(along, Math.sqrt(long * long - end.lengthSq()));
+      bow.copy(neck).cross(end).normalize().multiplyScalar(Math.min(neck.angleTo(end), BOW * (1 - 0.6 * clamp(-s.pitch, 0, 1)))); // prettier-ignore
+      // the weapon comes to meet it for the rest
+      come.copy(neck).applyAxisAngle(way.copy(bow).normalize(), bow.length()).sub(neck).sub(to); // prettier-ignore
+      across(come).clampLength(0, 0.05);
+      G.position.add(this.meet);
+      G.updateMatrix();
+    }
     // a lever or a bolt swings the sight about faster than a head goes after it
-    this.eye.lerp(to.multiplyScalar(near), 1 - Math.exp(-18 * dt));
-    H.position.add(this.eye);
-    N.position.addScaledVector(this.eye, 0.4);
+    const k = 1 - Math.exp(-18 * dt),
+      angle = this.bow.lerp(bow.multiplyScalar(near), k).length();
+    this.meet.lerp(come.multiplyScalar(near), k);
+    if (angle > 1e-4) {
+      q1.setFromAxisAngle(way.copy(this.bow).divideScalar(angle), angle);
+      N.quaternion.premultiply(q1);
+      neck.applyQuaternion(q1);
+    }
+    H.position.copy(N.position).add(neck).add(skull);
   }
   /** the shoulder of a side: 1 right, -1 left */
   shoulder(w) {
@@ -747,20 +773,28 @@ export class Avatar {
       hand = this.hands.R,
       G = this.gunH;
     this.give = free * 25; // what the wrist does not have to do on its own
-    if (free < 0.01 || !hand.live || this.action.moved & 2) return;
+    const bent = this.bent;
+    if (free < 0.01 || !hand.live || this.action.moved & 2) return void bent.identity();
     const sh = this.shoulder(1),
       C = this.b.chest;
+    q3.copy(G.quaternion);
+    q4.identity();
+    G.updateMatrix();
+    const p = hand.p.clone().applyMatrix4(G.matrix);
     for (let i = 0; i < 2; i++) {
-      G.updateMatrix();
-      const p = hand.p.clone().applyMatrix4(G.matrix),
-        q = G.quaternion.clone().multiply(hand.q),
+      const q = q3.clone().multiply(hand.q),
         goal = wristAt(1, p, q, HAND),
         e = hand.e || elbowOf(1, sh, goal, q, V(0.62, -1, 0.12), UPPER, FORE, C.as, null, SLACK + this.give);
-      if (!settle(1, goal.clone().sub(jointOf(sh, goal, e, UPPER, FORE)).normalize(), hingeOf(e, sh, goal), q, undefined, q2)) return; // prettier-ignore
+      if (!settle(1, goal.clone().sub(jointOf(sh, goal, e, UPPER, FORE)).normalize(), hingeOf(e, sh, goal), q, undefined, q2)) break; // prettier-ignore
       q1.identity().slerp(q2, free);
-      G.position.sub(p).applyQuaternion(q1).add(p);
-      G.quaternion.premultiply(q1);
+      q3.premultiply(q1);
+      q4.premultiply(q1);
     }
+    // bit by bit: past the end of a joint the way out can be on the other side from one moment to the next
+    const far = bent.angleTo(q4);
+    if (far > 1e-4) bent.slerp(q4, Math.min(1 - Math.exp(-28 * dt), (14 * dt) / far));
+    G.position.sub(p).applyQuaternion(bent).add(p);
+    G.quaternion.premultiply(bent);
     G.updateMatrix();
   }
   poseArms(dt, s) {
@@ -802,6 +836,19 @@ export class Avatar {
       const p = hand.p.clone().applyMatrix4(G.matrix),
         q = G.quaternion.clone().multiply(hand.q),
         elbow = V(w * (right ? 0.62 : 0.5), -1, right ? 0.12 : 0.05);
+      // standing around, the supporting hand lies around the weapon in another way than behind the sight
+      const { lay, steep } = this.gun.hold,
+        hold = (1 - A.work) * (1 - Math.min(1, A.arm.k)) * (1 - S.sprint),
+        idle = S.calm * hold,
+        low = (1 - S.calm) * hold * clamp(-s.pitch / 1.2, 0, 1);
+      if (!right && idle + low > 0.004) {
+        const mid = V(0.03, 0, 0).applyQuaternion(q).add(p), // the middle of what it holds
+          about = q1
+            .setFromAxisAngle(V(0, 0, 1).applyQuaternion(G.quaternion), lay[0] * idle + steep[0] * low)
+            .multiply(q2.setFromAxisAngle(V(1, 0, 0).applyQuaternion(q), lay[1] * idle + steep[1] * low));
+        p.sub(mid).applyQuaternion(about).add(mid);
+        q.premultiply(about);
+      }
       // where the elbow hangs: below the hand, and out to the side when that is above the shoulder
       const hang = to => elbow.lerp(V(w * 0.55, -1, 0.12).lerp(V(w, -0.35, 0.35), smooth((to.y - sh.y) / 0.2)), A.arm.k),
         // away from the weapon: punching and throwing. Without `dir` the hand continues the forearm
@@ -890,7 +937,7 @@ export class Avatar {
         const it = A.arm.held && carry(A.arm.held);
         if (free > 0.5) P = POSES.fist;
         if (A.arm.k > 0.3) P = it?.pose || (A.arm.fist ? POSES.fist : POSES.open);
-        if (it?.above && P === it.pose) ((P = [...P]), P.splice(16, 5, ...thumbOn(it, A.arm.tap, A.arm.spot)));
+        if (it?.above && P === it.pose) P = tapping(it, A.arm.thumb, this.t);
       }
       this.bend(n, P, hand, k);
     }

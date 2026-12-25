@@ -2,7 +2,7 @@
 // magazines leave it and come back, pumps and bolts move.
 import * as THREE from 'three';
 import { drawClip } from '../weapons/moves.js';
-import { POCKET, PUT, THROW, clipOf, clipTime, gripAt, heldAt, inHand, reached, track, Z } from '../weapons/clips.js';
+import { POCKET, PUT, THROW, clipOf, clipTime, gripAt, heldAt, inHand, reached, thumbAt, track, Z } from '../weapons/clips.js';
 import { carry } from '../weapons/carry.js';
 import { cues } from '../weapons/cues.js';
 import { trackFingers, trackHand } from '../weapons/hands.js';
@@ -320,8 +320,7 @@ export class Action {
       fist: false,
       bend: 0,
       look: 0,
-      tap: 0,
-      spot: 0,
+      thumb: thumbAt(),
       one: 0
     };
     this.work = 0;
@@ -502,7 +501,7 @@ export class Action {
     if (a.cut) this.reach.set(to); // the way there is up to the blend of the avatar
     a.on = on;
     a.p.fromArray(this.reach.step(to, dt));
-    [a.tap, a.spot] = f.c?.tap ? track(f.c.tap, t, o) : [0, 0];
+    a.thumb = thumbAt(f.c, t, f.dur);
     swing(track(wide(f.turn), t, o)[0], f.bend ? track(wide(f.bend), t, o)[0] : 0, f.look && t < 0.75 ? f.look : 0);
     a.held = on && (f.on || t * f.dur > 0.16) ? inHand(heldAt(f.held, t), this.kit) : '';
     a.way = f.way;
