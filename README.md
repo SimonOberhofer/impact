@@ -39,7 +39,7 @@ The place for the podium is found by itself; `podium` in a map sets it by hand.
 After changing a map, bake its light again: `node bake.mjs <map id> 160`.
 How a map gets its look, from the screenshot to the finished map: [docs/map-overhaul.md](docs/map-overhaul.md).
 After changing a weapon, one of its hand anchors or the shape of the hand, work out the grips again: `node grips.mjs [weapon ...]`. It closes the fingers around the model and writes `src/weapons/grips.js`. The same goes for everything the free hand holds: one line in `src/weapons/carry.js`, then `node grips.mjs <name>`; elbow and wrist follow by themselves (`src/rig.js`).
-After changing a cut in `src/audio/handling.js` or a finished sound in `src/audio/guns.js`, `src/audio/movement.js` or `src/audio/designed.js`, pack the sounds again: `node recordings.mjs <folder>`.
+After changing a cut in `src/audio/handling.js` or a finished sound in `src/audio/guns.js`, `src/audio/movement.js`, `src/audio/designed.js` or `src/audio/found.js`, pack the sounds again: `node recordings.mjs <folder>`.
 It also makes the MP3 files in `sound/`: the background of every map and the music, which the website loads while you play. Without a connection the file falls back on its wind and chords.
 
 ## Where things are
@@ -126,6 +126,8 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
     node test/world.mjs depot view   # screenshots of a map; `compare.mjs` puts pictures side by side
     node test/flights.mjs            # walks up and down every flight of stairs on every map
+    node test/stairs.mjs             # walks under and over a flight of stairs
+    node test/sight.mjs depot        # how long the lines of sight on a map are
     node test/hanging.mjs            # columns, posts and rods that end just short of what they carry or stand on
     node test/overlap.mjs            # blocks that lie inside each other, things in the way on stairs
     node test/water.mjs              # wading, splashes, airstrikes and supply drops through an open roof
