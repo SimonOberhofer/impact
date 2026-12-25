@@ -243,7 +243,7 @@ Das Wichtigste zuerst.
   - [x] Pings auf Orte und Gegner, Marken in Tag Rush, Infizierte und Colossus, Sticky Bomb
   - [x] Bombe: eigenes Piepen, Legen und Entschärfen hört man auch bei anderen
 - [x] Molotow und alle Flammen neu (25.12.2026)
-  - [x] Molotow als schlichte Flasche aus klarem Glas mit Benzin und einem Lappen, der in der Hand und im Flug brennt
+  - [x] Molotow als schlichte grüne Flasche mit langem Hals, aus der ein brennender Lappen hängt
   - [x] Beim Aufprall spritzen Benzin und Scherben, das Feuer läuft von der Mitte nach außen, flackert, wirft Licht und hinterlässt Ruß und Glut
   - [x] Wer im Feuer steht, brennt sichtbar und noch einen Moment weiter (nur Aussehen, der Schaden ist gleich)
   - [x] Explosionen, Raketen und die Signalfackel haben dasselbe neue Feuer, Feuerbälle werden zu Rauch

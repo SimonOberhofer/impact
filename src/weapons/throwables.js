@@ -61,87 +61,69 @@ const turned = (pts, seg = 40, from = 0, arc = 6.2832) =>
     from,
     arc
   );
-/** a rag stuffed into a neck of radius r that ends at the height y: a tuft on top, and one side of it hangs down for `long` metres */
-function ragMesh(r, y, long) {
-  const N = 22,
-    M = 36,
+/** a twisted strip of cloth along the points: [half its width, half its thickness] at both ends, torn at the last one */
+function ragMesh(pts, from, to) {
+  const N = 34,
+    M = 28,
     P = [],
-    I = [];
-  // a sack of cloth from the rim up to the tuft; on the side of x it falls over the rim instead
-  for (let i = 0; i <= N; i++)
+    I = [],
+    path = new THREE.CatmullRomCurve3(pts.map(p => V(...p))),
+    side = V();
+  for (let i = 0; i <= N; i++) {
+    const t = i / N,
+      c = path.getPoint(t),
+      d = path.getTangent(t),
+      wide = from[0] + (to[0] - from[0]) * t,
+      thick = from[1] + (to[1] - from[1]) * t,
+      twist = 0.5 * Math.sin(t * 4);
+    side.set(0, 0, 1).addScaledVector(d, -d.z).normalize().applyAxisAngle(d, twist);
+    const up = d.clone().cross(side);
     for (let j = 0; j < M; j++) {
-      const t = i / N,
-        a = (j / M) * 6.2832,
-        fold = Math.sin(a * 5 + t * 2) * 0.5 + Math.sin(a * 8 + 1 - t * 3) * 0.3;
-      const wide = r * (1.12 - 0.15 * t) * Math.sqrt(1 - t ** 3) * (1 + 0.16 * fold * (0.3 + t));
-      P.push(Math.cos(a) * wide + 0.004 * t * t, y - 0.004 + 0.024 * t + 0.0015 * fold * t, Math.sin(a) * wide);
+      const a = (j / M) * 6.2832,
+        fold = 1 + 0.3 * Math.sin(a * 4 + t * 3) + 0.14 * Math.sin(a * 7 - t * 5),
+        q = c
+          .clone()
+          .addScaledVector(side, Math.cos(a) * wide * (0.9 + 0.1 * fold))
+          .addScaledVector(up, Math.sin(a) * thick * fold);
+      if (i === N) q.addScaledVector(d, 0.0025 * Math.sin(a * 5));
+      P.push(q.x, q.y, q.z);
     }
+  }
   for (let i = 0; i < N; i++)
     for (let j = 0; j < M; j++) {
       const a = i * M + j,
         b = i * M + ((j + 1) % M);
-      I.push(a, a + M, b, b, a + M, b + M);
+      I.push(a, b, a + M, b, b + M, a + M);
     }
-  // the piece that hangs down: out of the mouth, over the rim and close to the neck, a front and a back
-  const at = P.length / 3,
-    path = new THREE.CatmullRomCurve3([
-      V(0.002, y + 0.013),
-      V(r + 0.002, y + 0.011),
-      V(r + 0.0065, y),
-      V(r + 0.0062, y - long * 0.5),
-      V(r + 0.009, y - long)
-    ]),
-    K = 14;
-  for (const back of [0, 1])
-    for (let i = 0; i <= N; i++) {
-      const t = i / N,
-        c = path.getPoint(t),
-        d = path.getTangent(t);
-      for (let j = 0; j <= K; j++) {
-        const q = (j / K) * 2 - 1,
-          turn = q * (0.75 + 0.2 * t), // it lies around the neck
-          out = c.x + Math.sin(q * 5 + t * 2) * 0.0009 * (0.3 + t) - back * 0.0012,
-          end = i === N ? 0.0025 * Math.sin(q * 6) : 0;
-        P.push(Math.cos(turn) * out - back * d.y * 0.0002, c.y - back * 0.0012 * Math.max(0, d.x) + end, Math.sin(turn) * Math.max(out, r));
-      }
-    }
-  const W = K + 1,
-    S = (N + 1) * W,
-    quad = (a, b, c, d) => I.push(a, b, c, b, d, c);
-  for (let i = 0; i < N; i++) {
-    for (let j = 0; j < K; j++) {
-      const a = at + i * W + j;
-      quad(a, a + 1, a + W, a + W + 1);
-      quad(a + S + 1, a + S, a + S + W + 1, a + S + W);
-    }
-    const l = at + i * W,
-      e = l + K;
-    quad(l + S, l, l + S + W, l + W);
-    quad(e, e + S, e + W, e + S + W);
-  }
+  for (let j = 1; j < M - 1; j++) I.push(N * M, N * M + j, N * M + j + 1);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setIndex(I);
   g.computeVertexNormals();
   return g;
 }
-/** a plain bottle of clear glass, nearly full of petrol, with a burning rag in its neck */
+/** a plain green bottle with a long neck and petrol in it; a rag hangs out of its mouth and burns */
 export function molotovMesh() {
   const b = new Build(glowMat(1, 1, 1)),
-    fuel = [[0, -0.073], [0.027, -0.073], [0.0308, -0.069], [0.031, 0.013], [0.0296, 0.02], [0.0262, 0.0275], [0.0215, 0.034], [0, 0.034]], // prettier-ignore
+    fuel = [[0, -0.073], [0.027, -0.073], [0.0308, -0.069], [0.031, 0.026], [0.0295, 0.0335], [0, 0.0335]], // prettier-ignore
     glass = [
-      [0, -0.0755], [0.027, -0.078], [0.0318, -0.0765], [0.0335, -0.0725], [0.0335, 0.013], [0.0324, 0.021], [0.029, 0.0295], [0.0235, 0.0375],
-      [0.0175, 0.045], [0.0145, 0.053], [0.0132, 0.063], [0.0126, 0.092], [0.0127, 0.0925], [0.0148, 0.0935], [0.0152, 0.096], [0.0152, 0.101],
-      [0.0144, 0.103], [0.0112, 0.103], [0.0108, 0.099]
-    ]; // prettier-ignore
+      [0, -0.0755], [0.027, -0.078], [0.0318, -0.0765], [0.0335, -0.0725], [0.0335, 0.027], [0.0326, 0.0345], [0.0298, 0.041], [0.0252, 0.0465],
+      [0.0205, 0.0515], [0.0178, 0.0575], [0.0165, 0.066], [0.0136, 0.114], [0.0137, 0.1145], [0.0156, 0.1155], [0.0159, 0.1175], [0.0156, 0.1245],
+      [0.0148, 0.1255], [0.0147, 0.129], [0.0138, 0.1305], [0.0112, 0.1305], [0.0108, 0.1265]
+    ], // prettier-ignore
+    rag = [[0, 0.1, 0], [0.0005, 0.125, 0], [0.004, 0.143, 0.001], [0.0165, 0.149, 0.003], [0.0275, 0.138, 0.005], [0.03, 0.115, 0.006], [0.0275, 0.092, 0.008], [0.0305, 0.07, 0.009]]; // prettier-ignore
   b.add('fuel', turned(fuel))
     .add('bottle', turned(glass, 48))
-    .cyl('rag', 0, 0.076, 0, 0.0102, 0.03, { axis: 'y', b: 0.003 })
-    .add('rag', ragMesh(0.0112, 0.103, 0.036));
-  const { group } = b.done({}),
-    flame = flameMesh(0.095);
-  flame.position.y = 0.117;
-  group.add(flame);
+    .add('rag', ragMesh(rag, [0.0085, 0.0075], [0.0125, 0.0032]));
+  const { group } = b.done({});
+  for (const [h, x, y, z] of [
+    [0.085, 0.018, 0.143, 0.003],
+    [0.06, 0.029, 0.082, 0.009]
+  ]) {
+    const flame = flameMesh(h);
+    flame.position.set(x, y, z);
+    group.add(flame);
+  }
   return group;
 }
 /** one piece of steel, both edges ground, with cord around the grip */

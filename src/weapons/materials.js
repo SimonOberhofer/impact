@@ -151,10 +151,10 @@ export const MAT = {
   glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 }),
   // glue out of a bucket, still wet
   paste: wearMat({ color: 0xd6bd8a, metalness: 0, roughness: 0.2 }, 0.35, 1.5),
-  // a bottle: clear glass, petrol that light shines through, and a rag
-  bottle: glassMat({ color: 0x43524a, metalness: 0, roughness: 0.06 }),
-  fuel: glassMat({ color: 0x7d4a00, metalness: 0, roughness: 0.1, emissive: 0x5c3000, emissiveIntensity: 0.35 }, 0.68),
-  rag: wearMat({ color: 0x5b574f, metalness: 0, roughness: 0.95 }, 0.9, 4),
+  // a green bottle, petrol that light shines through, and a rag
+  bottle: glassMat({ color: 0x26450f, metalness: 0, roughness: 0.08 }, 0.5),
+  fuel: glassMat({ color: 0x3a3a06, metalness: 0, roughness: 0.1 }, 0.7),
+  rag: wearMat({ color: 0x7d776a, metalness: 0, roughness: 0.95 }, 0.9, 4),
   // coated window of a sight you look through
   lens: new THREE.MeshStandardMaterial({ color: 0x5f8fa8, metalness: 1, roughness: 0.08, transparent: true, opacity: 0.13, depthWrite: false })
 };
