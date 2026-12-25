@@ -10,7 +10,7 @@ const CLOSE = 12,
   DUEL = 17,
   /** on a large map the way may be longer: this share of the distance from its middle to its corner */
   WIDE = 0.65,
-  /** Zones: whoever starts a life has to walk to the points. Metres around one that count against a place, how much each of them does,
+  /** Domination and Hardpoint: whoever starts a life has to walk to the points. Metres around one that count against a place, how much each of them does,
    *  and how much less around a zone of the own team, which may have somebody close by to defend it */
   ZONE = { near: 24, cost: 2.4, own: 0.45 },
   /** when every marked place is in danger, so many others are looked at, until some of them are fine */

@@ -1,24 +1,24 @@
 # Animation: how things move, and why
 
-For whoever adds or changes a movement. How the parts of the system are built is in [guide.md](guide.md), chapter 9; this is what makes a movement look good, what the system does by itself, and the plan.
+For whoever adds or changes a movement. How the parts of the system are built is in [guide.md](guide.md), chapter 9; this is what makes a movement look good and what the system does by itself.
 
-## What was wrong
+## What makes it look alive
 
-Every clip was well drawn, but the pictures were shown exactly as drawn, and that is stiff:
+A picture shown exactly as it was drawn is stiff. Each of these is taken care of once, for every clip:
 
-| What one saw                                                       | Why                                                                                      | What does it now                                                             |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Everything stops at the same moment, like a machine                | weapon, hand and thing went exactly to their keys, and the keys share their times        | `Follow`: everything has weight, runs over a little, settles                 |
-| A clip that breaks into another one jerks                          | a mix of the old and the new picture over a tenth of a second forgets how fast it moved  | `Blend`: starts from where it is **and how fast it moves**                   |
-| Hands jump by half a metre when a weapon is changed in the middle  | the hand changed what it goes by, and nothing took care of the difference                | the same `Blend` for every hand, whatever it goes by                         |
-| A phone appears on the weapon and vanishes there                   | the thing was there from the first to the last moment of the clip                        | it is fetched from below the picture and put away there                      |
-| What is broken off is gone at once                                 | nobody put it away                                                                       | `putBy()`: down with it first, then the hand is free                         |
-| Phone and grenade are glued to the picture while one looks around  | only the weapon swayed                                                                   | the free hand hangs on the same body as the weapon                           |
-| Statues: soldiers and hands that hold something do not move at all | no breath, no weight on one leg                                                          | `sway()`, breath, weight that goes from one leg to the other                 |
-| Soldiers start, stop and turn as if on rails                       | the lean followed the speed directly                                                     | the trunk tips over and comes back, the weapon comes later                   |
-| Arms twisted across the belly while a weapon hangs in front of it  | the supporting hand kept the turn it has behind the sight, and the elbow had to serve it | the hand moves around the barrel (`lay`, `steep`), elbows stay on their side |
-| The head slides off the neck behind the sight                      | it was moved to the sight by up to 7 cm                                                  | the neck bends down to it, the weapon comes to meet the eye                  |
-| A thumb that twists from button to button, fingers like plaster    | every button had its own turn of the thumb, only the thumb moved                         | one turn for all buttons, a bow in between, all fingers work                 |
+| What one should see                                         | What does it                                                                            |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Nothing stops dead or all at the same moment                | `Follow`: everything has weight, runs over a little and settles                         |
+| One clip turns into another without a jerk                  | `Blend`: starts from where something is **and how fast it moves**                       |
+| Hands never jump, also when a weapon is changed in between  | the same `Blend` for every hand, whatever it goes by                                    |
+| A phone comes from somewhere and goes somewhere             | it is fetched from below the picture and put away there                                 |
+| What is broken off is put away first                        | `putBy()`: down with it, then the hand is free                                          |
+| What is held moves along while one looks around             | the free hand hangs on the same body as the weapon                                      |
+| Nobody who stands still is a statue                         | `sway()`, breath, weight that goes from one leg to the other                            |
+| Soldiers push off, brake and turn with their weight         | the trunk tips over and comes back, the weapon comes later                              |
+| Arms are never twisted across the belly                     | the supporting hand moves around the barrel (`lay`, `steep`), elbows stay on their side |
+| The head stays on its neck behind the sight                 | the neck bends down to the sight, the weapon comes to meet the eye                      |
+| A thumb goes from button to button and the hand works along | one turn of the thumb for all buttons, a bow in between, all fingers press against it   |
 
 ## The layers
 
@@ -62,15 +62,3 @@ Contacts are safe: a hand on the weapon is worked out from where the weapon is a
 4. `node test/motion.mjs` (jumps, frozen things, things that pop up), `node test/hands.mjs`, `node test/avatar.mjs`, then one look: `node test/hands.mjs out.jpg <clip> m4`.
 
 Weight, transitions, breath, putting away and the soldier come by themselves.
-
-## Plan
-
-- [x] One description of how a thing is held, joints that hold for everybody (`CARRY`, `src/rig.js`)
-- [x] Weight, transitions and life for first person and soldiers (`src/motion.js`)
-- [x] Things are fetched and put away, also when they are broken off
-- [x] Throwing: ready, whip, follow through; the soldier throws with hips and chest
-- [x] A test for everything that jumps, freezes or pops up (`test/motion.mjs`)
-- [x] Ground slam with the stick grenade: up over the head, down with the whole body
-- [x] Reloads: the weapon gives way under the hand that works on it, whatever the clip says (`weigh()`)
-- [x] No twisted arms in any pose that is held, a head that stays on its neck, fingers that work a phone (`EASY` in `test/_avatar-page.js`)
-- [x] Soldiers push off with the feet behind the body, brake with the feet in front of it and give at the knees (`tip` in `src/avatar.js`)

@@ -6,15 +6,16 @@
 //             role(p)          who somebody is in the life that begins, see roles.js
 //   everybody spots()          the zones on the ground, changed(old) the state has changed, step(dt), clear(),
 //             deed(p)          may the use key do something here: whoever holds it kneels down with both hands on it,
-//             marks()          [{ p, icon, col, text, up }] in the world, line() what stands below the score, task() the bar in the middle
+//             marks()          [{ p, icon, col, text, up }] in the world, line() what stands below the score,
+//             under() a text below the letters of the zones, or { icon, text }, task() the bar in the middle
 // `this.ms` is the state of the mode: plain data that the host sends with say(), also to whoever comes late or takes over.
 import { TAGS } from './rules/tags.js';
 import { HOT } from './rules/hotzone.js';
 import { BOMB, BOMB_REQUESTS } from './rules/bomb.js';
 import { INFECTION } from './rules/infection.js';
-import { COLOSSUS } from './rules/colossus.js';
+import { JUGGERNAUT } from './rules/juggernaut.js';
 
-const RULES = { tags: TAGS, hot: HOT, bomb: BOMB, infection: INFECTION, colossus: COLOSSUS },
+const RULES = { tags: TAGS, hot: HOT, bomb: BOMB, infection: INFECTION, juggernaut: JUGGERNAUT },
   PLAIN = {};
 
 export const Rules = {

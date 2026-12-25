@@ -1,10 +1,11 @@
 # TRIGGER//IMPACT
 
-Fast arena shooter in the browser, up to eight players, bots, no game server. Plain JavaScript (ES modules) with three.js, bundled by esbuild into one HTML file.
+Fast arena shooter in the browser, up to twelve players, bots, no game server. Plain JavaScript (ES modules) with three.js, bundled by esbuild into one HTML file.
 Simon decides, his friends test. Everything in the project is English: answers, documents, code, comments, commits and the game, also when he writes German.
 
 - What is where, how to build, every test: [README.md](README.md). Open work, ideas and the handover between packages: [TODO.md](TODO.md) and nowhere else.
-- How everything is built and why, and recipes for adding to it: [docs/guide.md](docs/guide.md). Read the chapter of a part before changing it, and correct it in the same commit.
+- How everything is built and why, and recipes for adding to it: [docs/guide.md](docs/guide.md). Read the chapter of a part before changing it.
+- What makes a movement look good: [docs/animation.md](docs/animation.md).
 - How a map gets its look: [docs/map-overhaul.md](docs/map-overhaul.md).
 
 ## Working
@@ -12,7 +13,14 @@ Simon decides, his friends test. Everything in the project is English: answers, 
 - Commit straight to `main`, no pull requests, in small steps that run. Every push goes live, that is fine while people play.
 - `npm run dev` builds `dist/dev.html` for the tests, `window.NG` is the way into the running game. `npx prettier --check src test *.mjs` has to pass.
 - Test features with scripts in `test/`, only the ones that fit. By hand and with pictures once after a large package. No test twice.
-- When a package is done: tick it off in `TODO.md` and update the handover there.
+- When a package is done: take it out of `TODO.md` and update the handover there.
+
+## Documents
+
+- **Whoever changes the game changes the documents in the same commit.** A change without its document is not done: the chapter in the guide, the list of files and tests in the README, a rule here if it holds everywhere.
+- **Only the current state.** Replace what is no longer true, never add beside it. No history, no dates, no "new", "now" or "before": that is what git is for. A reason stays, because it says why something must not be changed back.
+- Each fact stands in one place, the others link to it. Balance numbers stay in the code, the document names their constant.
+- Written for Claude: precise, short sentences, real names of files and functions. Every path and name has to exist.
 
 ## Conventions
 
@@ -21,6 +29,8 @@ Simon decides, his friends test. Everything in the project is English: answers, 
 - Only the host decides (`src/game/host.js`); everybody else sees events (`src/game/events.js`). Whatever comes from the network is checked.
 - Materials are one table, `MATERIALS` in `src/theme.js`: look, transparency, sound. `water` is never a colour, only `water()` and `fall()` make it.
 - `MATS` is stored in the baked light in this order: only append, and bake maps again whose geometry or slots change (`node bake.mjs <map> 160`).
+- Rooms and squares on a map are furnished with a system, never at random: [Furnishing](docs/guide.md#furnishing).
+- Menus are from one piece: choices are `seg()` (`src/ui/dom.js`), sounds `sound.ui()`, and only the settings of the game change how it looks, never those of the system.
 - Comments say why, in plain words. Settings are few; a new one needs a reason.
 
 ## Models
@@ -42,7 +52,7 @@ Everything that exists in the game looks as if one person had built it. The weap
 
 ## No-gos
 
-- Nothing copied from Call of Duty or other games: no graphics, sounds or names. Inspiration is fine.
+- Nothing copied from Call of Duty or other games: no graphics, sounds or names. Inspiration is fine. The names of the game modes are the exception: Simon wants the ones players know.
 - No work on controllers, no tutorials or hints for beginners.
 - No names, room codes or addresses in logs or reports.
 - No effect without a look at the frame rate, and no loss of quality for speed without asking.

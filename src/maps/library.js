@@ -1,4 +1,4 @@
-// Library: an old house full of books, for 4 to 8 players. Two floors around a reading hall with a glass roof, rows of shelves on either side
+// Library: an old house full of books, for 4 to 12 players. Two floors around a reading hall with a glass roof, rows of shelves on either side
 // of it, small rooms behind them. People start in the entrance halls at both ends and see nothing of the rest from there.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -11,12 +11,11 @@ export default {
   id: 'library',
   name: 'Library',
   desc: 'Two floors of shelves around a sunlit reading hall.',
-  players: [4, 8],
+  players: [4, 12],
   view: [
     [9.2, 6.9, 5],
     [-3, 5.7, -2.6]
   ],
-  sounds: 'gallery', // the background of that map, until this one has its own in sound/
   detail: 1.7,
   twin: { paint: 'paint2', cloth: 'paint3' },
   theme: {

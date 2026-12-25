@@ -9,7 +9,7 @@ export default {
   id: 'terminal',
   name: 'Terminal',
   desc: 'Railway hall with long platforms. Fight through the trains or over them.',
-  players: [4, 8],
+  players: [4, 10],
   view: [
     [-25.6, 9, -15.2],
     [0, 1.5, 0]

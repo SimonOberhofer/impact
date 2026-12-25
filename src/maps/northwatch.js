@@ -6,7 +6,7 @@ export default {
   id: 'northwatch',
   name: 'Northwatch',
   desc: 'Frozen fort with a hollow keep, crevasses and long ramparts.',
-  players: [4, 8],
+  players: [4, 12],
   view: [
     [0, 8, -26.5],
     [0, 1.5, 0]

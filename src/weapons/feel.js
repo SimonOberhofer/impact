@@ -160,6 +160,25 @@ const FALLS = {
   energy: { near: 0.4, blow: 0.6, rest: 0.18, lift: 1.3, scatter: 0.8, spin: 0.5, weight: 0.16, burn: true },
   crush: { near: 9, blow: 0.2, rest: 0.2, lift: 1.6, scatter: 2.6, spin: 1.2, weight: 1.2 }
 };
+/**
+ * What bursts out of a soldier who goes down, by the same names as FALLS. The colours are those of dust, metal and fire, only
+ * energy has the colour of its weapon.
+ * jet      clouds of dust that leave on the far side, streaks: glowing splinters on the same way, chips: solid pieces of armour that lie there afterwards
+ * wide     how far all of it fans out around the shot, 0 is a line and 1 goes everywhere, speed: metres a second
+ * heat     short flames of hot gas in the middle of it
+ * trail    seconds in which fast pieces draw dust behind them, embers: they smoulder on the way, arcs: sparks jump across them
+ */
+const BURSTS = {
+  light: { jet: 4, streaks: 7, chips: 2, wide: 0.35, speed: 7, trail: 0 },
+  bullet: { jet: 6, streaks: 11, chips: 4, wide: 0.28, speed: 10, trail: 0.25 },
+  heavy: { jet: 8, heat: 1, streaks: 16, chips: 6, wide: 0.16, speed: 16, trail: 0.4 },
+  pellets: { jet: 8, heat: 2, streaks: 18, chips: 8, wide: 0.6, speed: 11, trail: 0.4 },
+  blast: { jet: 5, heat: 4, streaks: 8, chips: 7, wide: 1, speed: 8, trail: 0.7, embers: true },
+  blade: { jet: 1, streaks: 5, chips: 1, wide: 0.2, speed: 5, trail: 0 },
+  fist: { jet: 6, streaks: 3, chips: 4, wide: 0.5, speed: 6, trail: 0.25 },
+  energy: { jet: 2, streaks: 20, chips: 2, wide: 0.7, speed: 5, trail: 0, arcs: true },
+  crush: { jet: 6, streaks: 0, chips: 5, wide: 0.9, speed: 4, trail: 0 }
+};
 /** what is not a weapon, by the cause in a `kill` event: how hard it throws, and how the body falls */
 const CAUSES = {
   melee: [13, 'fist'],
@@ -177,7 +196,7 @@ const CAUSES = {
 };
 export const fallOf = w => {
   const [force, how] = WEAPONS[w] ? [WEAPONS[w].force, FEEL[w].fall] : CAUSES[w] || [4, 'bullet'];
-  return { force, ...FALLS[how], burn: FALLS[how].burn && FLASHCOL[WEAPONS[w].tracer].map(c => c * 0.4) };
+  return { force, ...FALLS[how], burst: BURSTS[how], burn: FALLS[how].burn && FLASHCOL[WEAPONS[w].tracer].map(c => c * 0.4) };
 };
 
 /**

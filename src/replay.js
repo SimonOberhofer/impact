@@ -4,7 +4,7 @@ import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.j
 import { Avatar } from './avatar.js';
 import { AREAS, BLADE_CLIPS, BLAST, HEAVY, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
 import { FEEL } from './weapons/feel.js';
-import { chestOf, headOf, raySeg, spotOf } from './game/player.js';
+import { SEATS, chestOf, headOf, raySeg, spotOf } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf, clipTime } from './weapons/clips.js';
 import { FlightCam, along, flies, flightOf, plan } from './flightcam.js';
@@ -17,7 +17,6 @@ import { show } from './game/points.js';
 
 const EVERY = 1 / 40, // seconds between two pictures
   LEN = 520, // pictures kept, thirteen seconds
-  SEATS = 8,
   F = 15, // numbers per player: id + 1, position, velocity, yaw, pitch, crouch, flags, weapon, what the hands do, health, shield
   ROW = SEATS * F,
   FLAGS = ['grounded', 'sliding', 'sprint', 'ads'];

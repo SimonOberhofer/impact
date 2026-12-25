@@ -1,4 +1,4 @@
-// Hot Zone: one zone at a time, and it moves on. A team that has it for itself gets a point every second.
+// Hardpoint: one zone at a time, and it moves on. A team that has it for itself gets a point every second.
 import { pick } from '../../util.js';
 import { LETTERS, crewOf } from '../zones.js';
 
@@ -19,7 +19,7 @@ const rules = {
   },
   changed(old) {
     if (!old || old.i !== this.ms.i) this.setZones();
-    if (old?.i !== undefined && old.i !== this.ms.i) this.ui.news('New zone', `The hot zone is at ${LETTERS[this.ms.i]}`);
+    if (old?.i !== undefined && old.i !== this.ms.i) this.ui.news('New hardpoint', `It is at ${LETTERS[this.ms.i]} now`);
   },
   step(dt) {
     if (this.ms && !this.wait) this.ms.t = Math.max(0, this.ms.t - dt);

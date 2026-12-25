@@ -4,9 +4,23 @@ import { DEFAULT_LOADOUT } from '../weapons/data.js';
 import { LADDER } from './gungame.js';
 import { cleanLoadout } from './loadout.js';
 
-export const COLORS = ['#e5484d', '#3e8bff', '#2fb67c', '#f2c230', '#a66bff', '#2cc4c9', '#ff7ab8', '#a3c43a', '#e8eaed', '#6c7583'];
-/** players in a match at most */
-export const SEATS = 8;
+export const COLORS = [
+  '#e5484d',
+  '#3e8bff',
+  '#2fb67c',
+  '#f2c230',
+  '#a66bff',
+  '#2cc4c9',
+  '#ff7ab8',
+  '#a3c43a',
+  '#e8eaed',
+  '#6c7583',
+  '#ff8a3d',
+  '#99623a'
+];
+/** Players in a match at most. The host sends everybody's place to everybody and thinks for all bots, so both grow faster than this
+ *  number, and with sixteen every second life on Terminal and Citadel started in sight of an enemy. There are as many COLORS as seats */
+export const SEATS = 12;
 /** Everybody sees the own team in blue and the other one in red, whichever of the two it is: [own, other], see Game.side */
 export const SIDES = [
   { name: 'Your team', color: '#3e8bff' },
@@ -15,9 +29,10 @@ export const SIDES = [
 /** team: two even teams. sides: two that are not even, see roles.js; solo: and everybody still plays for themselves.
  *  kills: every kill is a point for the team, point: match point is worth a word, rounds: `time` is that of a round.
  *  desc reads its numbers from here. unit is what the score counts, time the length of a match in seconds. Chance only picks a mode for at least `from` players, and
- *  a map for it that is made for up to `room` of them or more */
+ *  a map for it that is made for up to `room` of them or more. limits: where the limit depends on the head count, so that a match takes
+ *  as long with many as with a few */
 export const MODES = {
-  ffa: { name: 'Free for All', from: 2, limit: 20, team: false, time: 360, unit: 'Kills', desc: '' },
+  ffa: { name: 'Free for All', from: 2, limit: 20, limits: n => (n <= 2 ? 10 : n <= 4 ? 15 : 20), team: false, time: 360, unit: 'Kills', desc: '' },
   gun: {
     name: 'Gun Game',
     from: 2,
@@ -32,6 +47,7 @@ export const MODES = {
     short: 'Team',
     from: 4,
     limit: 40,
+    limits: n => 5 * Math.max(8, n),
     team: true,
     kills: true,
     point: true,
@@ -42,7 +58,7 @@ export const MODES = {
     }
   },
   zones: {
-    name: 'Zones',
+    name: 'Domination',
     from: 4,
     room: 8, // on the small maps everything is right beside a zone
     limit: 250,
@@ -54,7 +70,7 @@ export const MODES = {
     }
   },
   hot: {
-    name: 'Hot Zone',
+    name: 'Hardpoint',
     from: 4,
     room: 8,
     limit: 150,
@@ -63,25 +79,25 @@ export const MODES = {
     unit: 'Points',
     every: 45, // seconds in one place
     get desc() {
-      return `One zone that moves every ${this.every} seconds. First team to ${this.limit} points wins.`;
+      return `Hold the one zone, it moves every ${this.every} seconds. First team to ${this.limit} points wins.`;
     }
   },
   tags: {
-    name: 'Tag Rush',
-    short: 'Tags',
+    name: 'Kill Confirmed',
     from: 4,
     limit: 35,
+    limits: n => 35 + 5 * Math.max(0, n - 8),
     team: true,
     point: true,
     time: 480,
     unit: 'Tags',
     get desc() {
-      return `Pick up the tags of the enemy, save those of your team. First team to ${this.limit} wins.`;
+      return `Pick up the tags of the enemy to confirm a kill, save those of your team. First team to ${this.limit} wins.`;
     }
   },
   bomb: {
-    name: 'Bomb Squad',
-    short: 'Bomb',
+    name: 'Search and Destroy',
+    short: 'S&amp;D',
     from: 4,
     room: 6,
     limit: 4,
@@ -98,6 +114,7 @@ export const MODES = {
     name: 'Infection',
     from: 4,
     limit: 8,
+    limits: n => n, // only for the bars at the top: everybody is still there
     sides: true,
     names: ['Survivors', 'Infected'],
     time: 180,
@@ -106,8 +123,8 @@ export const MODES = {
       return `Whoever goes down turns. Survive for ${this.time / 60} minutes.`;
     }
   },
-  colossus: {
-    name: 'Colossus',
+  juggernaut: {
+    name: 'Juggernaut',
     from: 4,
     limit: 15,
     sides: true,
@@ -115,12 +132,20 @@ export const MODES = {
     time: 420,
     unit: 'Points',
     get desc() {
-      return `All against the Colossus. Bring it down and be the next one. First to ${this.limit} points wins.`;
+      return `All against the Juggernaut. Bring it down and be the next one. First to ${this.limit} points wins.`;
     }
   }
 };
-/** kills needed in a free-for-all, by head count */
-export const limitFor = n => (n <= 2 ? 10 : n <= 4 ? 15 : 20);
+/** a colour that nobody has yet, looking from the given one on */
+export const freeColor = (roster, from) => {
+  const at = i => COLORS[(from + i) % COLORS.length];
+  return at(
+    Math.max(
+      0,
+      COLORS.findIndex((_, i) => !roster.some(p => p.color === at(i)))
+    )
+  );
+};
 /** what only the host knows about a player. Whoever takes over the room gets it; nothing but plain data, times in game.time */
 export const CARRY = [
   'streak',
@@ -166,7 +191,7 @@ export class Player {
       this,
       {
         name: 'Player',
-        color: COLORS[id % 10],
+        color: COLORS[id % COLORS.length],
         team: 0,
         bot: false,
         alive: false,

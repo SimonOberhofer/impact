@@ -1,6 +1,6 @@
 # Guide to the game
 
-How everything in TRIGGER//IMPACT is built and why. Written for Claude: read chapter 1 once, then only the chapter of the part you are about to change, and correct it in the same commit.
+How everything in TRIGGER//IMPACT is built and why. Written for Claude: read chapter 1 once, then only the chapter of the part you are about to change, and correct it in the same commit. It describes only how things are now: what was before is in the git history.
 
 What stands elsewhere is not repeated here: paths, commands and every test are in [README.md](../README.md), working rules and the style of models and sounds in [CLAUDE.md](../CLAUDE.md), the look of a map in [map-overhaul.md](map-overhaul.md), open work in [TODO.md](../TODO.md). Balance numbers live in the code and are named here only by their constant, because they change.
 
@@ -29,7 +29,7 @@ What stands elsewhere is not repeated here: paths, commands and every test are i
 
 ## 1 The whole in one page
 
-One HTML file runs everything. There is no server: one of the players is the **host**, and a match against bots is the same thing with no links attached. So there is one code path for alone and together, and every rule has to be written as if somebody else were asking for it.
+One HTML file runs everything. There is no server: one of the players is the **host**, and a match against bots is the same thing with nobody else in the room. So there is one code path for alone and together, and every rule has to be written as if somebody else were asking for it.
 
 ```
 input ─► Local (this player) ─► Mover, ViewModel, Combat.shoot
@@ -91,10 +91,10 @@ One frame, in this order:
 4. `hud.draw()`, the camera of the menu and `stage`, `fx.update()`, panels, then `R.render()`.
 
 - **A hidden tab goes on.** Browsers stop drawing there, so a worker sends a message every 33 ms and the match runs on by `step(dt, false)`. The host may look at another tab without freezing everybody.
-- **Pausing:** a menu stops a match only when nobody else is in the room, and not behind the quick loadout key (`paused()`).
+- **Pausing:** a menu stops a match only when nobody else is connected (`net.alone`), and not behind the quick loadout key (`paused()`).
 - **Too slow a machine:** `watch()` measures spans of three seconds. After two slow ones the resolution goes down to 0.65 step by step, then the quality. It never touches the setting the player has saved.
 - **Limit of the frame rate:** `Pace` leaves out whole refreshes. Any other number would show some pictures longer than others.
-- **Room:** six-character codes, `#code` in the address as an invitation. The seat is kept in `sessionStorage`, so a reload leads back to the same score.
+- **Room:** six-character codes, `#code` in the address as an invitation. The seat is kept in `sessionStorage`, so a reload leads back to the same score. A match against bots opens a room too (`room.announce()`), so friends can come in at any time; nothing waits for it, without internet the match simply goes on alone. The shooting range stays private.
 - **Mouse and full screen:** always the mouse first; full screen uses up the click the browser demands for both (`src/capture.js`).
 
 `window.NG` holds all these objects, only in the dev build. The tests live on it.
@@ -123,15 +123,26 @@ One frame, in this order:
 
 ### Modes
 
-A mode is a line in `MODES` (`src/game/player.js`): numbers and texts. A text that names a number reads it from the same line, so it cannot go stale. What numbers cannot say is a set of hooks in `src/game/rules/`, called by `ask('hook', …)`; `src/game/rules.js` lists them. Gun Game and Zones are parts of their own instead of rule files (`src/game/gungame.js`, `src/game/zones.js`).
+A mode is a line in `MODES` (`src/game/player.js`): numbers and texts. A text that names a number reads it from the same line, so it cannot go stale. `limits` is for a limit that depends on the head count (more kills for more people); it is fixed at the start of a match, and `Game.mode` hands out the line with the number that counts. What numbers cannot say is a set of hooks, called by `ask('hook', …)`; `src/game/rules.js` lists them. The ids are not the names players read:
 
-The own side is always blue and the other red, on every screen (`SIDES`). So nobody has to remember which team they are in, and text must never say "blue team". Without teams players have their own colours.
+| Id           | Name                          | Where its rules are            |
+| ------------ | ----------------------------- | ------------------------------ |
+| `ffa`, `tdm` | Free for All, Team Deathmatch | `MODES` alone                  |
+| `gun`        | Gun Game                      | `src/game/gungame.js`          |
+| `zones`      | Domination                    | `src/game/zones.js`            |
+| `hot`        | Hardpoint                     | `src/game/rules/hotzone.js`    |
+| `tags`       | Kill Confirmed                | `src/game/rules/tags.js`       |
+| `bomb`       | Search and Destroy            | `src/game/rules/bomb.js`       |
+| `infection`  | Infection                     | `src/game/rules/infection.js`  |
+| `juggernaut` | Juggernaut                    | `src/game/rules/juggernaut.js` |
+
+The own side is always blue and the other red, on every screen (`SIDES`). So nobody has to remember which team they are in, and text must never say "blue team". Without teams players have their own colours. In Search and Destroy the side also decides what to do, and it changes with every round. So each round opens with a headline for as long as the countdown runs (`ui.begins()`, a bomb for Attack, a shield for Defend; in the first round it takes the place of the map's name), and `under()` keeps the same sign below the letters A and B until the round is over.
 
 Special players are lines in `ROLES` (`src/game/roles.js`): speed, size, gear, toughness.
 
 ### Spawns
 
-`src/game/spawns.js` scores every spawn of the map: away from enemies, out of their sight, not beside the last death, in Zones and Hot Zone not beside a point. A duel needs shorter distances than eight players (`WAY`). If an enemy sees or is close to the best of them, random places of the walkable grid are tried as well. `Nav.outlook()` turns the player to where most of the ground is.
+`src/game/spawns.js` scores every spawn of the map: away from enemies, out of their sight, not beside the last death, in Domination and Hardpoint not beside a point. A duel needs shorter distances than a full room (`WAY`). If an enemy sees or is close to the best of them, random places of the walkable grid are tried as well. `Nav.outlook()` turns the player to where most of the ground is.
 
 ### Everything that flies, lies or stands
 
@@ -153,9 +164,10 @@ Special players are lines in `ROLES` (`src/game/roles.js`): speed, size, gear, t
 
 **Files:** `src/net.js` (transport), `src/room.js` (joining, coming back), `src/game/replication.js` (positions), `src/game/handover.js` (a new host).
 
-- **Finding each other:** both sides connect to several public brokers at once (`BROKERS`: MQTT and the PeerJS cloud) under a topic made from a hash of the room code. The handshake is encrypted with a key from the same code. After that all traffic is a direct WebRTC connection between host and guest; guests are not connected to each other. No broker of the list has to work, one is enough.
+- **Finding each other:** both sides connect to several public brokers at once (`BROKERS`: MQTT and the PeerJS cloud) under a topic made from a hash of the room code. The handshake is encrypted with a key from the same code. After that all traffic is a direct WebRTC connection between host and guest; guests are not connected to each other. No broker of the list has to work, one is enough. The dev build uses none of them, only what `?broker=` in the address names, so tests never reach the public ones.
 - **Version:** `BUILD` is a fingerprint of all source files. Different versions refuse each other, so messages need no compatibility and formats may change freely.
 - **Two channels per link:** `r` is reliable and ordered, for JSON messages with a field `k`; `u` may lose packets, for positions. A lost position is out of date anyway.
+- **How many:** `SEATS` (`src/game/player.js`) is the only place that says how many players fit; lobby, bots, map screen, replays and network read it. `COLORS` has to have at least as many entries, and the seats in the lobby stand in two rows of six (`#roster`). Twelve is a compromise: with sixteen, bots in Free for All started more than half of their lives in sight of an enemy on Terminal and Citadel (Highvale was fine), and the host has more to work out and to send. With twelve the simulation of a bot match took about 30 % longer than with eight, without drawing. The host sent 1.5 Mbit/s to a full room at 31 states a second (`test/mpfull.mjs`), so expect about 2 at the full 40. Which maps have room for how many is `players` in each map; `test/spawns.mjs` checks every map with that number.
 - **Positions:** 25 bytes per player, about 60 times a second, fewer times with many links. Guests send themselves, the host sends everybody. Arrivals are drawn a little late, with a delay that follows the jitter of the line, and interpolated between two known states. `act` packs which clip somebody plays with a small counter, so that the same clip twice in a row is seen as two (`src/game/acts.js`, 5 bits: only append, 32 places).
 - **Waiting for the host would feel bad**, so the shooter shows hit marks and numbers at once (`predict`) and corrects itself when the event arrives.
 - **The host leaves:** once a second it sends `keep` to everybody: who is next (best ping first), clocks, and the fields in `CARRY` (`src/game/player.js`) that only a host knows. If it says goodbye, the next one takes over at once; if it vanishes, `follow()` in `src/room.js` tries the old host briefly and then each heir in turn. Meanwhile the match is on `hold`. **A new field only the host knows belongs in `CARRY`.** A mode gets `resume()` for the same reason.
@@ -187,7 +199,7 @@ Order in `Local.update()`: pain → a replay or the podium may take the camera �
 - **Hits:** `Combat.scan()` follows the ray, `Combat.shoot()` spreads it, bends it a little towards a target close to the line (`magnet`) and lets it go through bodies up to `THROUGH`. From the hip `hipSpread()` opens with movement and jumping.
 - **Recoil** rises fast and comes back by itself; its pattern is the same every time so that it can be learned.
 - **Feel of a kill:** `killFeel()`. A kill by a hit in the head makes the next reloads faster for a few seconds (`QUICK`).
-- **Calling a streak:** `CAST` for those that act on the own body, `PLACE` for those that need a spot, `NOWHERE` for the rest, `OUT` for what happens at the moment it goes out. The Airstrike has two steps: first the laser pointer comes out, then the trigger picks the spot: the dot stays on it, the ground lights up once, and the call goes out. A streak is only spent when it goes out, so a call can be broken off; the two in `CAST` go out at once.
+- **Calling a streak:** `CAST` for those that act on the own body, `PLACE` for those that need a spot, `NOWHERE` for what the player reads when there is none, `OUT` for what happens at the moment it goes out. The Airstrike has two steps: first the laser pointer comes out, then the trigger picks the spot: the dot stays on it, the ground lights up once, and the call goes out. A streak is only spent when it goes out, so a call can be broken off; the two in `CAST` go out at once.
 - **After a death:** killcam, then a request `go`; in modes with rounds one watches the own side.
 
 ## 7 Weapons as data
@@ -208,7 +220,7 @@ Order in `Local.update()`: pain → a replay or the podium may take the camera �
 - Reload times are not in the table; they are the length of the clips. Whoever makes a reload longer changes the balance.
 - The figures on the loadout page are read from these tables (`src/game/figures.js`), nothing is typed twice.
 - `DEFAULT_LOADOUT`, `src/game/loadout.js`: `PARTS` are the tabs of the page and the content of a loadout. A loadout from the network or from an old save goes through `cleanLoadout()`.
-- How a weapon **feels** is a table of its own, `FEEL` in `src/weapons/feel.js`: push, flip, camera, flash, smoke, case, tail. Nothing in there changes a rule, so it may be tuned freely. The same file has `CAUSES` (how a soldier falls apart), `BOOMS` (look and sound of blasts) and `IMPACTS` (what a bullet does to each ground).
+- How a weapon **feels** is a table of its own, `FEEL` in `src/weapons/feel.js`: push, flip, camera, flash, smoke, case, tail. Nothing in there changes a rule, so it may be tuned freely. The same file has `FALLS` (how a soldier falls apart), `BURSTS` (what flies out of him: dust, splinters, chips of armour, hot gas; never in the colour of the player, Simon found that too much), `CAUSES` (both for what is no weapon), `BOOMS` (look and sound of blasts) and `IMPACTS` (what a bullet does to each ground).
 
 ## 8 Models
 
@@ -231,7 +243,7 @@ Order in `Local.update()`: pain → a replay or the podium may take the camera �
 
 **Files:** `src/weapons/clips.js`, `moves.js` (clips), `viewmodel.js` (first person), `src/motion.js` (weight and transitions), `hands.js`, `handshape.js`, `grips.js`, `carry.js` (hands), `src/rig.js` (arms), `src/avatar.js`, `src/avatar/` (soldier).
 
-What makes a movement look good, the rules for clips and what is still planned: [animation.md](animation.md).
+What makes a movement look good, the rules for clips and their usual lengths: [animation.md](animation.md).
 
 ### Clips
 
@@ -269,7 +281,11 @@ Whenever a hand goes by something else (another clip, the weapon again, the next
 
 `Avatar` has a skeleton with one skinned body. Each frame: legs (`poseLegs`, from speed and direction), trunk and head (from the aim), weapon (`HOLDS`: where it sits at the shoulder), then the arms by the same solver as above. Behind the sight the head never leaves the neck: that bends (`bow`, up to `BOW`) until the eye looks through the sight, and the weapon comes up for what is missing (`meet`). Where the wrist at the grip cannot go, the weapon gives way (`yieldTo()`). `src/avatar/action.js` plays the clip of the first person on the soldier; `ARM` is only for what moves the whole body, like a throw. Weight and transitions are the same as in the first person: `Follow` for weapon, arm and trunk, `Blend` for the free hand; `tip` lets the trunk swing when the feet start or stop, `lag` lets the weapon come later. A kill either shatters or tumbles the soldier (`FALLS`, `CAUSES`).
 
-Never write fields of your own onto an `Avatar` from outside: the menu once kept its `next` there, which is also the weapon that comes up next, and every soldier in the menu hung in a weapon change that never ended. Keep them beside it, as `src/ui/stage.js` does. `test/menu.mjs` checks both hands of the soldier in the menu with every weapon.
+Never write fields of your own onto an `Avatar` from outside: names like `next` (the weapon that comes up next) are taken, and one written over leaves the soldier in a weapon change that never ends. Keep them beside it, as `src/ui/stage.js` does. `test/menu.mjs` checks both hands of the soldier in the menu with every weapon.
+
+**The soldier's files** (`src/avatar/`): `skeleton.js` bones and fitting pose, `shape.js` sleeves and plates, `body.js` everything fitted onto the bones, `occlude.js` soft shadows where pieces touch, `holds.js` how each weapon is carried, `action.js` the clips seen from outside.
+
+**Outside a match** (menu, lobby, podium) nobody walks into place: `settle()` lets a new soldier stand there as if they always had, `plant()` puts one down somewhere else, feet and all, for example when teams change. Without it the feet stay where they were and take a step after the body. `test/lobby.mjs` watches the feet.
 
 **Changing weapons:** `change()` lowers the old weapon first (`stow`), swaps the model down at the hip and lets the next one come up from there, while the free hand lets go and waits in front of the belly (`LOOSE`). `setGun()` swaps at once and is only for a new life or when something must not wait, like a shot.
 
@@ -305,6 +321,7 @@ A map is an object: `id`, `name`, `desc`, `players: [from, to]`, `view` (camera 
 - **Backs are not drawn.** Open shapes (lathes, parts of balls, cloth) go through `shell(g, t, back)` from `parts.js`: a second side, and with `t` a thickness and a rim. A `wedge` or `ramp` that is seen from below takes `under`.
 - **Textures lie on by the side a surface faces** (`boxUv` in `src/world.js`), one side for each triangle. Corners between two sides are doubled there, after the light has been handed out, so the bake does not know about them.
 - **Crates and vehicles come from `parts.js`:** `crate`, `car`, `container`, and `hull` and `wheel` for buses and vans. What is solid is one plain box (`show: false`), all the rest is only drawn, so the look can change without touching the cover. A drawn face may lie up to 8 cm inside the solid box, `bake.mjs` looks for the way out that far; deeper ones take the light of their neighbours.
+- **Nothing stands at random.** Rooms and squares follow the rules under [Furnishing](#furnishing).
 - **What happens on loading** (`World.parts()`): geometry → tree for collisions → `Space` (distance to the next wall and height of the roofs) → meshes → grass and leaves → textures. `enter()` swaps it all in at once.
 
 Tests after changing a map: `test/solid.mjs`, `test/nav.mjs`, `test/spawns.mjs`, `test/climb.mjs`, `test/fit.mjs`, `test/hanging.mjs`, `test/overlap.mjs`, `test/flights.mjs`, `test/zfight.mjs`, `test/spot.mjs`, each with the id of the map where it takes one, then pictures with `test/world.mjs`.
@@ -360,15 +377,19 @@ Before and after any effect look at the frame rate; the software renderer of the
 | `designed.js`              | blasts, streaks, knife, body, menu                                    | made with ChatGPT           |
 | `found.js`                 | everything else that is free                                          | CC0 recordings              |
 | `effects.js`, `synth.js`   | hit signals, chords, wind                                             | synthesised at start-up     |
-| `tracks.js`, `sound/*.mp3` | background of each map and music                                      | loaded from the website     |
+| `tracks.js`, `sound/*.mp3` | background of each map (recordings) and music (ChatGPT)               | loaded from the website     |
 
 - All tables are merged into `BANK` and one name exists once. **A later table wins**, that is how a recording replaces a synthesised sound.
 - `play(name, {pos, vol, rate, delay, wet, front})`: with `pos` it is in the world (HRTF, quieter and duller with distance, `dull` through walls), without it belongs to the own head. `handle(weapon, name)` takes the own sound of a weapon or the common one, `step(ground)` the ground, `hold(who, name)` one that goes on as long as it is asked for again and again (beam, drone, fire).
 - **When:** a sound of a movement is an event `ev` in the clip, never a timer (see 9). Code that starts a clip does not play a sound of its own for it, or it is heard twice. The same events are heard from other soldiers within `HANDS` metres (`listenTo()` in `src/game.js`), live and in replays, so a new clip is heard by everybody without a line of its own. `TOLD` names what has its own event or is too soft. A sound of the world is played in the handler of the event, so that everybody hears it.
+- **Footsteps** follow one rule for everybody, bots too (`src/steps.js`): `loudness()` from speed, crouching and ground, `reach()` turns it into metres. A sprint is heard about four times as far as sneaking. Behind walls it gets dull, from above heavy, from below thin with an echo, and the own team is quieter.
 - Chain: voices → `dry` (goes down for a moment under `duck()`) → `muffle` (low health) → compressor. `front` goes past both: hit marks and the interface are always heard. More than 54 voices at once are not started.
 - **Interface:** only `ui('move' | 'press' | 'equip' | 'page')`, table `UI` in `src/audio.js`. All of them are about equally loud and one click makes one sound: what it did, or else the plain click.
 - Footsteps: `loudness()` from speed, crouching and ground, `otherStep()` for others with walls and floors in between, `ownStep()` quieter than those of others, because hearing somebody else is the information.
 - Each value in the tables is seconds and peak: levels are set when packing, not at the place that plays it. `test/sounds.mjs` finds dull, clipped and clicking ones.
+- **Backgrounds:** 30 s loops from real recordings, mixed by `/mnt/project-files/sounds/backgrounds/mix.py` (table `MAPS`; sources in the README beside it), then `recordings.mjs`. They stay calm: no single event in them, or it is taken for a step. Too much hiss gets a soft fixed high cut and never a noise reduction, because that leaves holes and warbling that are heard as soon as it is quiet.
+- **Music at the end:** `setEnding()` brings the music of the menu back with the Play of the Game, softer during the film (`BACKING` in `src/replay.js`), and lets it run without a gap to the next match. It plays alone: `hush()` takes the background and the wind away under it.
+- **Medals make no sound.** The hit and the kill have theirs, and Simon wants those to stay alone.
 - The MP3 files are missing in the single HTML file without a connection; then there is wind and a few chords.
 
 ## 15 Replays and the end of a match
@@ -378,6 +399,8 @@ Before and after any effect look at the frame rate; the software renderer of the
 - Every machine films what it sees itself: positions 40 times a second into a ring, and events (`FILMED` in `src/game.js`). Nothing extra goes over the wire, therefore two people may see slightly different films.
 - **Three films from one mechanism:** the killcam after a death, the Final Kill if a kill ended the match, and the Play of the Game (`rate()` scores kills in quick succession with their medals).
 - The camera sits in the eyes of the killer with the real `ViewModel` in front, plays the same clips (`hand()`), slows down towards the last shot (`SLOW`) and corrects the aim a little towards the hit (`drawn()`), because shots bend towards their target. For something that flies, `FlightCam` leaves the head and follows it.
+- **Play of the Game** begins with the player from outside (`HERO`, `perform()`): turns to the camera, raises the weapon, then time almost stands still while the camera drifts on. A kill that is both the last and the best is shown once, as the Play of the Game. Under the last shot of a match a bass sinks as fast as the time does and is gone when the shot falls (`SINK`).
+- **Podium:** the best three, in team modes of the winning side, each with the weapon they killed most with. After a moment the awards stand on the left and the next match with the vote on the right; the scoreboard is on Tab.
 - A new event that changes what a hand does or what is seen in the world has to be handled in `happen()` or `hand()` too, else the film lacks it. Look at a killcam once after such a change: `test/botcam.mjs` compares films with what happened.
 - While a film runs the live match goes on, silent and without effects (`mute`).
 - `findSpot()` looks for level ground with a free view for the soldiers in the menu and on the podium; `podium` in a map fixes it by hand.
@@ -392,6 +415,10 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Size:** `--u` is the unit of the HUD, `--t` the text size of the menus. Both follow the window; pixels elsewhere are a mistake. `test/layout.mjs` looks at every page in nine sizes.
 - **Pages:** `Menu.show(name)` switches between the sections in `index.html`; `from` remembers where a page was opened, `null` is the running match. A page has a class of its own (`Loadout`, `Lobby`, `Maps`, `Controls`), the settings are a list in `src/ui/options.js`.
 - **One look:** whatever offers a choice is `seg()` from `src/ui/dom.js`, in the lobby as in the settings, `ON_OFF` for a switch; no native lists and checkboxes. White means chosen or the main action, grey the rest. Text in front of the running map needs a dark ground (`--panel` or a strip like `.set`), because some maps are almost white. Everything is cut at the same slant.
+- **The same for everybody:** nothing asks for a preference of the system or the browser (reduced motion, high contrast, dark mode); only the settings of the game change how it looks. `:root` turns off colours forced from outside.
+- **Buttons:** `.btn` is one gradient from `--over` to `--base`, moved by `--wipe`. Another colour means setting these two, never `background`: a second layer above the first leaves a thin outline at the cut edges. `test/looks.mjs` checks both.
+- **Lobby:** the headline is the mode that comes next, below it the rules, at the bottom the seats, at the top right the code and the link. Chance draws the mode first and then a map that suits it and the head count, and team modes only when the teams come out even (`src/game/vote.js`). Bots are a fixed number, none, or as many as even teams need (`EVEN`). Only the host has buttons, guests see what is chosen.
+- **Medals** (`src/ui/medals.js`) come one after the other at the top of the screen, half a second after the kill, the best one last. `MOST` may wait, further ones go straight into the row of small ones.
 - **Sounds:** `sound.ui()` with `move`, `press`, `equip` or `page`. `Menu` plays `move` and `press` for every button by itself, a page only adds what is special.
 - **Behind the menu** is the game itself: `Stage` puts soldiers and the weapon on display into the real map.
 - **Pictures are made, not drawn twice:** icons are paths in `src/ui/icons.js`, medals in `emblems.js`, weapons are rendered at start-up (`silhouettes.js`), maps by the build (`pictures.mjs`).
@@ -454,19 +481,37 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Size:** 130000 points at most, checked by `test/nav.mjs`. `detail` above 1 saves points, thin parts need no bevel (see `box` at the start of `build` in Mill).
 - **Roofs:** a double jump reaches 3 m, so from a railing on the first floor almost every roof. The edge of the map has to be higher, `test/climb.mjs` must say "falls 0".
 - **Below the ground:** a pit needs `low` in the map, else bots do not find into it (Foundry).
-- **Sound:** `sounds: 'suburb'` borrows the background of another map. Once its own lies in `sound/<map>.mp3`, that line goes.
+- **Sound:** `sounds: 'suburb'` borrows the background of another map. Its own is a line in `mix.py` (see 14) and lies in `sound/<map>.mp3`, then that line is not needed.
 - **Menu and podium:** `src/spot.js` finds the place for the soldiers, `podium` fixes the one for the podium (Highvale). `test/spot.mjs` checks that nothing hangs in front of the camera.
 - **Grass:** nothing grows under what visibly lies on the meadow (`lids` in `src/flora.js`), also if it is not solid, like a path. Checked by `test/grass.mjs`.
 - **Bark and straw:** `bark` runs lengthwise on lying trunks by itself (`grain` in `MATERIALS`), for bales and sacks there is `straw`.
 - **Loading:** `World.parts()`, `Nav.parts()` and `spots()` work a map out in small pieces (generators with `yield`), only `enter()` swaps them in. In menus `game.work()` does one piece per frame, `setMap(id, true)`. A match still loads in one go. New work at loading time therefore needs a `yield` too.
-- **Spawns in Zones:** nobody starts beside a point, the rule is `ZONE` in `src/game/spawns.js`. A mode with a moving zone gets this by itself if its points are in `zones`.
+- **Spawns in Domination and Hardpoint:** nobody starts beside a point, the rule is `ZONE` in `src/game/spawns.js`. A mode with a moving zone gets this by itself if its points are in `zones`.
 - **Bake the light last:** `node bake.mjs <map> 160`, just under two minutes.
+
+### Furnishing
+
+Simon's test for every room: is there a system in it, or does it look procedural? These rules make the system. They hold for new maps and for every piece that is added to an old one.
+
+1. **A purpose first.** Every room is something: reading room, print shop, café, ticket hall. Only what belongs to it stands in it, and that is also the cover. A lone block that is only cover is the last resort.
+2. **One axis.** It comes from what is fixed: a door, the middle of a window front, a flight of stairs, a bridge. One thing stands in the middle of the axis (desk, well, tree, sculpture), and what belongs together shares one centre: carpet, table, chairs and the lamp above them.
+3. **Rows** have one length, one distance and ends in line: shelves, cars, containers, crates, pillars. To break a long view every second row moves by half a distance, like bricks. Never by a different amount for every piece.
+4. **Pairs** stand left and right of doors, windows, stairs and gates: lanterns, planters, plinths, stalls.
+5. **The rest stands at a wall,** its back to it and square to it: crates beside the door they go through, benches below the window. Nothing loose in the middle of a way.
+6. **Things look at something.** A stall faces the lane of its customers, a bench its picture or the sea, a bar the door. What moves shows its order as well: bumper cars drive in one circle, boats lie between their two posts.
+7. **Right angles.** Turned pieces only around a centre (corners of a square, carousel), in nature (rocks, ice, roots) or where something has fallen.
+8. **Ways stay free:** 1.2 m at doors, 1.4 m between rows, nothing in front of the foot of a flight of stairs or where a jump pad lands (1 m around it).
+9. **As much cover as before,** when an old map is changed. The first line of `test/sight.mjs` says how much of the map is in view and how far, it should stay within about two points and 3 m.
+
+A piece is repeated turned by 180 degrees. A room in the middle of the map therefore gets a mirror image only if a piece is placed at `(x, z)` and at `(x, -z)`.
+
+`node test/plan.mjs <map> 2.3 6` draws a floor plan cut at each height. A room without an order is seen there at a glance, sooner than in the game. Then `sight`, `nav`, `spawns`, `spot`, `climb`, `overlap`, `hanging`, `flights` and `solid` from `test/`, one match with `test/bots.mjs zones 1 1 <map>`, and bake last.
 
 ### New sounds
 
 - **How loud** (loudest 50 ms as the ear weighs it, what `test/sounds.mjs` measures is close to it): shots -14 to -9 dB by the weight of the weapon, the shotgun at the top; hits -15; what the hands do on the weapon -20 to -14, by movement in `LOUD`; steps and cloth below -23; interface about -25 with its volume. A new sound goes where its neighbours are.
 - **Shotguns:** `mix.py` in the project folder under `sounds/schuesse/shotgun` lays three things on one instant: a short crack, the body and bass of a second 12 gauge, and the tail that all weapons of the game have. Fewer mids and a sharper top is what makes a shot heavy, not more volume.
-- `build.mjs` packs every `*.bake.js` in `src/audio` by itself and stops if one is missing. After new sounds always run `npm run build` and `test/release.mjs` too: once a missing pack sounded right in the test version only.
+- `build.mjs` packs every `*.bake.js` in `src/audio` by itself and stops if one is missing. After new sounds always run `npm run build` and `test/release.mjs` too: a missing pack still sounds right in the test version.
 - Free recordings (`src/audio/found.js`): the recordings, their origin and `mix.py`, which makes the finished sounds, are in the project folder under `sounds/aufnahmen-cc0/found`. Then `node recordings.mjs <…/aufnahmen-cc0> found`. Claude loads nothing from OpenGameArt and BigSoundBank, both do not want that. Free sounds come from npm and Ubuntu packages with a licence per file.
 
 ### Fire, shadows, keys

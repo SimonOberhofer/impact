@@ -1,5 +1,5 @@
 // Menu screens and the way between them: home, loadout, maps, pause, settings, controls.
-import { COLORS, MODES } from '../game/player.js';
+import { COLORS, MODES, SEATS } from '../game/player.js';
 import { mapOf } from '../maps/index.js';
 import { PARTS, kitOf } from '../game/loadout.js';
 import { $, replay } from './dom.js';
@@ -17,6 +17,8 @@ import { reportButtons } from './report.js';
 const TITLES = { home: NAME, lobby: '', loadout: HEADING, maps: 'MAPS', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
 /** [id, name] of every mode, for the pickers */
 export const MODE_LIST = Object.entries(MODES).map(([k, m]) => [k, m.short || m.name]);
+/** how many bots one can ask for */
+export const BOTS = Array.from({ length: SEATS - 1 }, (_, i) => i + 1);
 export const SKILLS = ['Easy', 'Normal', 'Hard'];
 
 /** home rows: [key, label, icon, details]. The first button in the details is the action of the row */
@@ -189,7 +191,7 @@ export class Menu {
       );
       return `<div class="cy" data-k="${k}"><span>${label}</span><button data-d="-1" aria-label="${label}: previous">${icon('back')}</button><b>${list[i][1]}</b><button data-d="1" aria-label="${label}: next">${icon('arrow')}</button></div>`;
     };
-    const lists = { mode: [['', 'Random'], ...MODE_LIST], bots: [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)]), skill: SKILLS.map((n, i) => [i, n]) };
+    const lists = { mode: [['', 'Random'], ...MODE_LIST], bots: BOTS.map(n => [n, String(n)]), skill: SKILLS.map((n, i) => [i, n]) };
     $('quick').innerHTML =
       cycle('mode', 'Mode', lists.mode) +
       cycle('bots', 'Bots', lists.bots) +

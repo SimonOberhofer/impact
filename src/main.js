@@ -26,6 +26,7 @@ import { remember } from './ui/report.js';
 import { Finish } from './ui/finish.js';
 import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
+import { icon } from './ui/icons.js';
 import { breath, failed, loaded, progress } from './ui/loading.js';
 import { Pace } from './pace.js';
 import { Stock } from './stock.js';
@@ -188,10 +189,10 @@ async function boot() {
   const room = new Room({ net, game, menu, lobby, ui, me, leave, set: S, config });
 
   // ---------- what the match tells the interface
-  const big = (t, s) => {
-    $('big').innerHTML = `${esc(t)}<small>${esc(s || '')}</small>`;
+  const big = (t, s, sign) => {
+    $('big').innerHTML = `${sign ? icon(sign) : ''}${esc(t)}<small>${esc(s || '')}</small>`;
     $('toast').className = '';
-    replay($('big'));
+    replay($('big'), sign ? 'on long' : 'on');
   };
   Object.assign(ui, {
     lobby() {
@@ -305,6 +306,12 @@ async function boot() {
       hud.toast(title, sub);
       sound.play('captured', { vol: 0.4, wet: 0.2, vary: 0 });
     },
+    /** a round begins: which side one is on this time. It stays for the whole countdown, and in the first round takes the place of
+     *  the map's name */
+    begins(title, sub, sign) {
+      big(title, sub, sign);
+      sound.play('captured', { vol: 0.4, wet: 0.2, vary: 0 });
+    },
     /** a round is over; t: the team that has won it */
     round(t, how) {
       const ours = t === game.me?.team;
@@ -316,9 +323,9 @@ async function boot() {
       if (what === 'infected')
         big(me ? 'You are infected' : 'Infected', me ? 'Get them all with your knife' : `${p.name} has turned. Stay away and stay together`);
       if (what === 'last') big(me ? 'You are the last one' : 'One left', me ? 'Hold out until the time is up' : `Only ${p.name} is still standing`);
-      if (what === 'colossus') {
-        if (me) big('You are the Colossus', 'Every kill is a point');
-        else hud.toast(`${p.name} is the Colossus`, 'Bring it down');
+      if (what === 'juggernaut') {
+        if (me) big('Juggernaut', 'They are all after you. Every kill is a point');
+        else hud.toast(`${p.name} is the Juggernaut`, 'Bring it down');
       }
       sound.play(what === 'last' ? 'heavy' : 'turned', { vol: 0.6 });
     },

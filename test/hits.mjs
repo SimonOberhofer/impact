@@ -107,9 +107,10 @@ const r = await p.evaluate(draw => {
     const o = foe.s.p.clone();
     hit(500, c, at, w);
     foe.respawnAt = G.time + 9;
-    step(11);
+    step(6);
     pic(w);
-    step(5);
+    const bits = fx.p.filter(q => q.on).length;
+    step(10);
     const D = foe.av.debris,
       chest = D.L.find(d => d.n === 'chest').p.distanceTo(o);
     step(56);
@@ -119,7 +120,7 @@ const r = await p.evaluate(draw => {
       way = D.L.reduce((s, d) => s + d.p.distanceTo(o), 0) / D.L.length;
     step(22);
     if (w === 'ak') pic('ak, burning away');
-    out.falls[w] = { chest, low, rest, way };
+    out.falls[w] = { chest, low, rest, way, bits };
     step(40);
     out.falls[w].gone = !foe.av.g.visible;
   }
@@ -142,6 +143,8 @@ for (const w in r.falls) {
     `${w}: thrown ${f.way.toFixed(1)} m, ${Math.round(f.rest * 100)} % at rest, lowest ${f.low.toFixed(2)}, ${f.gone ? 'gone at the end' : 'still there'}`
   );
 }
+const bits = Object.values(r.falls).map(f => f.bits);
+ok(Math.min(...bits) > 5 && Math.max(...bits) < 200, `every death throws something out, none of them too much: ${bits} particles`);
 ok(r.falls.mp5.way < r.falls.python.way && r.falls.r870.way > r.falls.ak.way, 'heavy weapons throw further');
 if (out) {
   await p.setViewportSize({ width: 1600, height: 1200 });

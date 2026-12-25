@@ -1,4 +1,4 @@
-// Funfair: a fairground in the evening sun, for 4 to 8 players. Carousel in the middle, bumper cars and a haunted house on either side,
+// Funfair: a fairground in the evening sun, for 4 to 12 players. Carousel in the middle, bumper cars and a haunted house on either side,
 // stalls and wagons between them. Ferris wheel and circus tent stand behind the fence and tell north from south.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -10,12 +10,11 @@ export default {
   id: 'funfair',
   name: 'Funfair',
   desc: 'Fairground in the evening sun. Stalls, wagons, a haunted house and a carousel.',
-  players: [4, 8],
+  players: [4, 12],
   view: [
     [19.5, 9.5, 21],
     [-4, 4.5, -8]
   ],
-  sounds: 'bazaar', // the background of that map, until this one has its own in sound/
   detail: 1.7,
   twin: { paint: 'paint2' },
   theme: {

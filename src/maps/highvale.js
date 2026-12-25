@@ -11,7 +11,7 @@ export default {
   id: 'highvale',
   name: 'Highvale',
   desc: 'Large mountain village. Long ways, two brooks and a clock tower in the middle.',
-  players: [6, 8],
+  players: [6, 12],
   view: [
     [-25, 12.5, 24],
     [4, 5, -5]
@@ -20,7 +20,6 @@ export default {
     [-40, 2.3, 14],
     [-31.2, 3, 9.3]
   ],
-  sounds: 'suburb', // the background of that map, until this one has its own in sound/
   detail: 2,
   twin: { paint: 'paint2' },
   theme: {

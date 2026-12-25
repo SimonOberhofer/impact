@@ -87,7 +87,7 @@ const PAGES = {
   help: () => NG.menu.go('help'),
   lobby() {
     const G = NG.game;
-    G.cfg = { mode: 'ffa', anyMode: true, bots: 7, skill: 1, map: NG.world.def.id, rot: 1 };
+    G.cfg = { mode: 'ffa', anyMode: true, bots: 11, skill: 1, map: NG.world.def.id, rot: 1 };
     NG.net.role = 'host';
     NG.net.code = 'K7PQ2M';
     G.openLobby({ name: 'WWWWWWWWWWWWWWWW', color: NG.S.color, pri: 'ak', spe: 'awm' });
@@ -101,7 +101,7 @@ const PAGES = {
   mapsRoom: () => NG.menu.go('maps'),
   vote() {
     NG.menu.back();
-    NG.game.emit({ k: 'cfg', cfg: { ...NG.game.cfg, mode: 'zones', rot: 2 } });
+    NG.game.emit({ k: 'cfg', cfg: { ...NG.game.cfg, mode: 'bomb', rot: 2 } });
     NG.game.vote.m = ['overgrowth', 'northwatch', 'terminal']; // the longest names
     NG.game.balance();
     NG.ui.lobby();
@@ -153,17 +153,16 @@ const PAGES = {
     window.__raf = true;
     window.__f && requestAnimationFrame(window.__f);
   },
-  // a line below the score, two places and a toast
+  // the headline that says which side one is on, the countdown, and the line below the two places
   bomb() {
     NG.input.k.clear();
     NG.game.cfg = { ...NG.game.cfg, mode: 'bomb', anyMode: false };
     NG.game.start();
-    NG.game.wait = 0;
     NG.show(null);
     for (let i = 0; i < 20; i++) NG.frame(1 / 60);
   },
-  colossus() {
-    NG.game.cfg = { ...NG.game.cfg, mode: 'colossus', anyMode: false };
+  juggernaut() {
+    NG.game.cfg = { ...NG.game.cfg, mode: 'juggernaut', anyMode: false };
     NG.game.start();
     NG.game.wait = 0;
     NG.show(null);
@@ -178,13 +177,21 @@ const PAGES = {
     Object.defineProperty(NG.game.winners, 't', { get: () => 9, set() {} }); // the panels are in at once
     // as many awards as there can be
     const G = NG.game;
-    G.awards = () => ['spree', 'back', 'still', 'nades', 'damage', 'falls'].map((id, i) => [G.roster[i].id, id, 12345]);
+    const ids = ['spree', 'back', 'still', 'nades', 'damage', 'falls'];
+    G.awards = () => G.roster.map((p, i) => [p.id, ids[i % ids.length], 12345]);
   },
-  endBoard: () => NG.input.k.add('Tab')
+  endBoard: () => NG.input.k.add('Tab'),
+  // two teams have headlines of their own
+  endTeams: () => (NG.game.cfg = { ...NG.game.cfg, mode: 'tdm', limit: 0 })
 };
 const run = async size => {
   const [w, h] = size.split('x').map(Number),
-    { b, p } = await open({ w, h, settings: { map: 'depot', bots: 7, name: 'WWWWWWWWWWWWWWWW' }, init: () => (navigator.keyboard.lock = undefined) }),
+    { b, p } = await open({
+      w,
+      h,
+      settings: { map: 'depot', bots: 11, name: 'WWWWWWWWWWWWWWWW' },
+      init: () => (navigator.keyboard.lock = undefined)
+    }),
     all = [];
   // drawing in software takes most of the time, so only the pictures get a drawn world
   await p.evaluate(() => {

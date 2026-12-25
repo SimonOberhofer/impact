@@ -1,6 +1,14 @@
 /* TRIGGER//IMPACT: black, white, grey. Colour belongs to the maps and to the players.
    Everything is cut at the same slant (--cut), type is one variable face that gets squeezed and stretched. */
+@property --wipe {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
 :root {
+  /* the page brings all its colours itself: no high contrast theme and no forced dark mode of the browser changes them */
+  color-scheme: only light;
+  forced-color-adjust: none;
   --black: #0b0b0c;
   --panel: rgba(11, 11, 12, 0.84);
   --white: #f5f6f7;
@@ -924,6 +932,26 @@ body:has(#finish:not([hidden])) #chat {
 #big.on {
   animation: big 2.8s both;
 }
+/* the side in Search and Destroy: a sign on top and a plate below, all of it above the numbers of the countdown */
+#big.long {
+  top: 15.5%;
+  animation-duration: 3.9s;
+}
+#big .ic {
+  display: block;
+  width: 0.6em;
+  height: 0.6em;
+  margin: 0 auto 0.06em;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+}
+#big.long small {
+  width: max-content;
+  max-width: 90vw;
+  margin: 0 auto;
+  padding: 0 1.4em;
+  background: var(--panel);
+  clip-path: polygon(0.5em 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%);
+}
 @keyframes big {
   0% {
     opacity: 0;
@@ -1066,6 +1094,19 @@ body:has(#finish:not([hidden])) #chat {
 #finish.in #awards li {
   animation: feed 0.35s var(--slam) backwards;
   animation-delay: calc(0.12s + var(--i) * 70ms);
+}
+/* a room full of people, each of them with a title */
+#awards:has(li:nth-child(9)) {
+  gap: calc(3 * var(--u));
+}
+#awards:has(li:nth-child(9)) li {
+  padding-block: calc(3 * var(--u));
+}
+#awards:has(li:nth-child(9)) b {
+  font-size: calc(15 * var(--u));
+}
+#awards:has(li:nth-child(9)) :is(span, small) {
+  font-size: calc(12 * var(--u));
 }
 #awards .me {
   background: var(--white);
@@ -1582,7 +1623,7 @@ h2 {
 .rd > .btn,
 .rd .pair .btn,
 .rd form .btn {
-  background: var(--black);
+  --base: var(--black);
   color: var(--white);
 }
 /* two actions of one row, one above the other: next to each other they leave no room for the options */
@@ -1685,9 +1726,12 @@ h2 {
   line-height: 1.2;
 }
 
+/* the colour that wipes over a button (--over) and the one below it (--base) are one gradient. As two layers the lower one
+   shines through at the cut edges and draws a thin outline */
 .btn {
+  --base: rgba(245, 246, 247, 0.17);
+  --over: var(--white);
   position: relative;
-  isolation: isolate;
   overflow: hidden;
   padding: 11px 26px 12px;
   font-size: 18px;
@@ -1695,48 +1739,33 @@ h2 {
   font-weight: 800;
   font-stretch: 92%;
   white-space: nowrap;
-  background: rgba(245, 246, 247, 0.17);
+  background: linear-gradient(104deg, var(--over) calc(var(--wipe) - 1px), var(--base) var(--wipe));
   clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
   transition:
+    --wipe 0.2s var(--slam),
     font-stretch 0.2s var(--slam),
     color 0.08s;
 }
-.btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--white);
-  transform: translateX(-102%) skewX(-14deg);
-  transform-origin: left;
-  transition: transform 0.2s var(--slam);
-}
 .btn:hover:not(:disabled),
 .btn:focus-visible {
+  --wipe: 100%;
   color: var(--black);
   font-stretch: 106%;
-}
-.btn:hover:not(:disabled)::before,
-.btn:focus-visible::before {
-  transform: scaleX(1.2) skewX(-14deg);
 }
 .btn:active:not(:disabled) {
   transform: translateY(2px) scale(0.98);
 }
 .btn.pri {
-  background: var(--white);
+  --base: var(--white);
+  --over: var(--black);
   color: var(--black);
-}
-.btn.pri::before {
-  background: var(--black);
 }
 .btn.pri:hover:not(:disabled),
 .btn.pri:focus-visible {
   color: var(--white);
 }
-.rd .btn:hover:not(:disabled)::before,
-.rd .btn:focus-visible::before {
-  background: #5a6068;
+.rd .btn {
+  --over: #5a6068;
 }
 .rd .btn:hover:not(:disabled),
 .rd .btn:focus-visible {
@@ -1853,7 +1882,7 @@ input:not([type='range']):focus {
 /* the seats have to be readable on every map */
 body:has(#lobby:not([hidden])) #shade {
   background:
-    linear-gradient(0deg, rgba(8, 8, 9, 0.88) 0, rgba(8, 8, 9, 0.6) 11%, rgba(8, 8, 9, 0) 22%),
+    linear-gradient(0deg, rgba(8, 8, 9, 0.88) 0, rgba(8, 8, 9, 0.6) 15%, rgba(8, 8, 9, 0) 27%),
     linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.72) 40%, rgba(8, 8, 9, 0) 62%),
     linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.4) 14%, rgba(8, 8, 9, 0) 28%);
 }
@@ -1904,7 +1933,7 @@ body:has(#lobby:not([hidden])) #shade {
   padding: 0;
   font-size: 17px;
   text-align: center;
-  background-color: var(--panel);
+  --base: var(--panel);
 }
 #rules {
   display: flex;
@@ -1969,22 +1998,26 @@ body:has(#lobby:not([hidden])) #shade {
   margin-top: min(12px, 1.2vh);
   font-size: clamp(13px, 1.6vh, 16px);
 }
-/* eight seats, in a team four on each side */
+/* all seats in two rows, in a team half of them on each side */
 #roster {
   grid-column: 1 / -1;
   width: 93.2vw;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: end;
   gap: 4px;
 }
+#roster:has(.half) {
+  display: flex;
+}
 .half {
   flex: 1;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
 }
 .half h2 {
-  width: 100%;
+  grid-column: 1 / -1;
   margin: 0;
 }
 .vs {
@@ -2004,8 +2037,7 @@ body:has(#lobby:not([hidden])) #shade {
   font-size: 16px;
 }
 .seat {
-  flex: 1 1 0;
-  height: clamp(38px, 5.6vh, 62px);
+  height: clamp(32px, 4.6vh, 52px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2065,6 +2097,10 @@ button.seat:hover {
   font-weight: 700;
   font-size: clamp(12px, 2.05vh, 23px);
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+/* so many numbers fit into one line */
+#cfg [data-k='bots'] {
+  padding-inline: clamp(8px, 0.62vw, 13px);
 }
 .seg button:hover:not(:disabled) {
   background: rgba(245, 246, 247, 0.32);
@@ -2378,8 +2414,8 @@ button.eq:hover {
 body.near #shade {
   display: none;
 }
-#view .btn.pri::before {
-  background: #5a6068;
+#view .btn.pri {
+  --over: #5a6068;
 }
 #view {
   position: fixed;
@@ -3012,21 +3048,5 @@ input[type='range']::-moz-range-thumb {
     bottom: calc(5vh + 58px);
     width: 93vw;
     padding-block: 12px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #wipe,
-  #loadS div::after {
-    display: none;
-  }
-  #menu section,
-  .rw,
-  #tag {
-    animation: none;
-  }
-  .rw,
-  .rh,
-  .btn {
-    transition: none;
   }
 }

@@ -1,12 +1,12 @@
 // The room before a match. The headline is the mode that comes next, below it the rules, which only the host can change. At the bottom
-// the eight seats, at the top right the way in for friends.
+// all seats, at the top right the way in for friends.
 import { esc } from '../util.js';
 import { SEATS } from '../game/player.js';
 import { EVEN } from '../game/vote.js';
 import { mapOf } from '../maps/index.js';
 import { $, ON_OFF, seg as choices, swatch } from './dom.js';
 import { icon } from './icons.js';
-import { MODE_LIST, SKILLS } from './menu.js';
+import { BOTS, MODE_LIST, SKILLS } from './menu.js';
 import { mapCard } from './mapcard.js';
 import { OPEN } from './maps.js';
 import { voteHtml } from './vote.js';
@@ -125,7 +125,7 @@ export class Lobby {
         seg('bots', C.bots > 0 ? bots : C.bots, [
           [0, 'Off'],
           [EVEN, 'Even teams', 'title="A bot joins only while the teams would be uneven"'],
-          ...[1, 2, 3, 4, 5, 6, 7].map(n => [n, n, n > room ? 'disabled' : ''])
+          ...BOTS.map(n => [n, n, n > room ? 'disabled' : ''])
         ])
       ) +
       (C.bots ? row('Difficulty', seg('skill', C.skill, SKILLS.map((n, i) => [i, n]))) : ''); // prettier-ignore

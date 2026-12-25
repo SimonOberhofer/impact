@@ -125,3 +125,10 @@ for (const w in WEAPONS)
     }
 const missing = [...asked].filter(n => !BANK[n]);
 ok(asked.size > 40 && !missing.length, `all ${asked.size} sounds the game asks for exist${missing.length ? ', but not ' + missing : ''}`);
+const maps = fs.readdirSync(new URL('../src/maps/', import.meta.url)).flatMap(f => {
+    const text = fs.readFileSync(new URL(`../src/maps/${f}`, import.meta.url), 'utf8'),
+      [, id] = text.match(/^ {2}id: '(\w+)'/m) || [];
+    return id ? [[id, text.match(/^ {2}sounds: '(\w+)'/m)?.[1] || id]] : [];
+  }),
+  still = maps.filter(([, file]) => !fs.existsSync(new URL(`../sound/${file}.mp3`, import.meta.url)));
+ok(maps.length > 20 && !still.length, `every one of ${maps.length} maps has a background${still.length ? ', but not ' + still.map(m => m[0]) : ''}`);
