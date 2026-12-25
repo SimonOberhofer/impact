@@ -1,7 +1,7 @@
 // Orbit: a space station above the cloud tops of a giant planet. A round hub, two laboratories, two landing decks, and gaps between them.
 import * as THREE from 'three';
 import { V } from '../util.js';
-import { parts, spawns, face } from './parts.js';
+import { parts, spawns, face, shell } from './parts.js';
 /** roof level */
 const R = 3.8;
 export default {
@@ -315,9 +315,8 @@ export default {
     }
     cyl(24.4, R, -13, 0.14, 0.1, 4.4, 8, 'trim', deco);
     {
-      const g = new THREE.SphereGeometry(1.7, 20, 6, 0, Math.PI * 2, 0, 0.95);
-      g.deleteAttribute('uv');
-      add(xf(g.clone(), 24.4, R + 3.2, -13, 0.6, Math.PI - 0.7), 'trim', deco);
+      const g = shell(new THREE.SphereGeometry(1.7, 28, 6, 0, Math.PI * 2, 0, 0.95), 0.05);
+      add(xf(g, 24.4, R + 3.2, -13, 0.6, Math.PI - 0.7), 'trim', deco);
     }
     for (const x of [-7, -4.6]) {
       cyl(x, -3.6, -20.1, 1, 1, 4, 20, 'cloth', deco);

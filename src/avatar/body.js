@@ -322,7 +322,8 @@ function head(add, cloth) {
   ];
   add('head', 'gear', plate(rows(0, 62), { t: 0.019, bevel: 0.007, n: 20, m: 10, sq: 2.25 }));
   add('head', 'teamLens', plate(rows(0.0085, 53), { t: 0.0245, bevel: 0.009, n: 20, m: 10, sq: 2.25, crease: 1 }));
-  const belt = [0.056, 0.07, 0.084].map(y => [y, 0.1165, 0.14, 0, 0.01, 66, 294]);
+  // it follows the helmet, which already curves in here
+  const belt = [[0.056, 0.1155, 0.1385], [0.07, 0.1155, 0.139], [0.084, 0.1135, 0.1365]].map(q => [...q, 0, 0.01, 66, 294]); // prettier-ignore
   add('head', 'team', plate(belt, { t: 0.005, bevel: 0.002, n: 26, m: 2, sq: 2.15 }));
   for (const s of [-1, 1]) add('head', 'team', strap([[0.094, 0.004, -0.068, 1, 0.1, -0.6], [0.105, 0.035, -0.058, 1, 0, -0.6], [0.113, 0.07, -0.044, 1, 0, -0.5]], 0.026, 0.006, { side: s, n: 8 })); // prettier-ignore
 }

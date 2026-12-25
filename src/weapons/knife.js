@@ -53,6 +53,7 @@ function blade(b) {
       q(grind, [point(u0, m0, s * a.thick), point(u0, a.edge, s * 0.0002), point(u1, c.edge, s * 0.0002), point(u1, m1, s * c.thick)]);
     }
     quad(flat, point(u0, a.spine, a.thick), point(u1, c.spine, c.thick), point(u1, c.spine, -c.thick), point(u0, a.spine, -a.thick));
+    quad(grind, point(u0, a.edge, -0.0002), point(u1, c.edge, -0.0002), point(u1, c.edge, 0.0002), point(u0, a.edge, 0.0002));
   }
   for (const [mat, p] of [
     ['dark', flat],
@@ -116,7 +117,7 @@ export function knifeModel() {
       [-0.05, -0.0165, -0.075, -0.0165]
     ]),
     0.0225,
-    0.0055
+    0.004
   );
   for (const s of [-1, 1]) {
     for (const u of [-0.012, -0.086]) {

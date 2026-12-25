@@ -225,6 +225,11 @@ export default {
       for (const u of [-w / 2, -w / 6, w / 6, w / 2]) f(u, y, 0.14, h, 0.07, 'copper');
       for (const v of [0, h * 0.36, h * 0.72]) f(0, y + v, w, 0.14, 0.09, 'copper');
       const g = new THREE.TorusGeometry(w / 2, 0.16, 6, 20, Math.PI);
+      // the arch stands on two blocks, which close its ends
+      for (const s of [-1, 1])
+        axis === 'x'
+          ? box(c + (s * w) / 2, y + h - 0.2, at + 0.06, 0.4, 0.22, 0.4, 'copper', { ...deco, b: 0.03, seg: 3 })
+          : box(at - 0.06, y + h - 0.2, c + (s * w) / 2, 0.4, 0.22, 0.4, 'copper', { ...deco, b: 0.03, seg: 3 });
       add(axis === 'x' ? xf(g, c, y + h, at + 0.06) : xf(g, at - 0.06, y + h, c, Math.PI / 2), 'copper', deco);
       const d = new THREE.CircleGeometry(w / 2, 20, 0, Math.PI);
       d.deleteAttribute('uv');
