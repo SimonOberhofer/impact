@@ -42,7 +42,7 @@ export const MODES = {
     }
   },
   zones: {
-    name: 'Zones',
+    name: 'Domination',
     from: 4,
     room: 8, // on the small maps everything is right beside a zone
     limit: 250,
@@ -54,7 +54,7 @@ export const MODES = {
     }
   },
   hot: {
-    name: 'Hot Zone',
+    name: 'Hardpoint',
     from: 4,
     room: 8,
     limit: 150,
@@ -63,12 +63,11 @@ export const MODES = {
     unit: 'Points',
     every: 45, // seconds in one place
     get desc() {
-      return `One zone that moves every ${this.every} seconds. First team to ${this.limit} points wins.`;
+      return `Hold the one zone, it moves every ${this.every} seconds. First team to ${this.limit} points wins.`;
     }
   },
   tags: {
-    name: 'Tag Rush',
-    short: 'Tags',
+    name: 'Kill Confirmed',
     from: 4,
     limit: 35,
     team: true,
@@ -76,12 +75,12 @@ export const MODES = {
     time: 480,
     unit: 'Tags',
     get desc() {
-      return `Pick up the tags of the enemy, save those of your team. First team to ${this.limit} wins.`;
+      return `Pick up the tags of the enemy to confirm a kill, save those of your team. First team to ${this.limit} wins.`;
     }
   },
   bomb: {
-    name: 'Bomb Squad',
-    short: 'Bomb',
+    name: 'Search and Destroy',
+    short: 'S&amp;D',
     from: 4,
     room: 6,
     limit: 4,
@@ -106,8 +105,8 @@ export const MODES = {
       return `Whoever goes down turns. Survive for ${this.time / 60} minutes.`;
     }
   },
-  colossus: {
-    name: 'Colossus',
+  juggernaut: {
+    name: 'Juggernaut',
     from: 4,
     limit: 15,
     sides: true,
@@ -115,7 +114,7 @@ export const MODES = {
     time: 420,
     unit: 'Points',
     get desc() {
-      return `All against the Colossus. Bring it down and be the next one. First to ${this.limit} points wins.`;
+      return `All against the Juggernaut. Bring it down and be the next one. First to ${this.limit} points wins.`;
     }
   }
 };

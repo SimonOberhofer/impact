@@ -144,10 +144,10 @@ export default {
           deco
         );
     };
-    hatch(13.6, 18.4, -14.7, -13.09);
+    hatch(14.8, 18.4, -14.7, -13.09);
     hatch(-20.6, -13.4, -14.7, -13.09);
-    hatch(16, 18.3, 1.6, 4.4);
-    hatch(4.6, 6.3, 2.6, 5.4);
+    hatch(16, 18.3, 2.2, 5);
+    hatch(4.3, 6.1, 2.6, 5.4);
     // centre: container tunnel with the heavy weapon, another container on the crane hook above it
     container(0, 0, 'x', { open: true, len: 8, mat: 'paint2', ...C });
     container(0, 0, 'z', { y: 7.65, ...C });
@@ -161,19 +161,20 @@ export default {
       box(5.2, 10.6, z, 1.2, 0.9, 1, 'trim', { b: 0.06, seg: 3, ...deco });
     }
     // container grid (east half, the west half is rotated)
-    container(8, -3.5, 'z');
-    container(0, -9, 'x', { mat: 'paint' });
-    container(0, -9, 'x', { y: 2.9, mat: 'paint2' });
-    container(12, -11.2, 'x', { open: true });
+    // a row of three along each long side with the same gap between them, square to it the ones that lead to the middle
+    container(8, -3, 'z');
+    container(0, -9.5, 'x', { mat: 'paint' });
+    container(0, -9.5, 'x', { y: 2.9, mat: 'paint2' });
+    container(10.5, -9.5, 'x', { open: true });
     container(14, 0, 'z', { mat: 'paint2' });
-    container(10, 9.5, 'x');
+    container(10.5, 9.5, 'x');
     // way up: stacked pallets at the container ends, planks between the roofs
     const pallet = (x, z, h) => {
       crate(x, 0, z, 1.5, h, 1.5);
     };
-    pallet(8, 0.8, 1.45);
+    pallet(8, 1.3, 1.45);
     pallet(14, 4.35, 1.45);
-    pallet(5.7, 9.5, 1.45);
+    pallet(6.2, 9.5, 1.45);
     box(11, 2.78, -2, 3.6, 0.2, 1.8, 'wood', { b: 0.03, seg: 0.8 });
     box(5.2, 2.78, -0.55, 3, 0.2, 1.8, 'wood', { b: 0.03, seg: 0.8 });
     // loading dock on the short side with a canopy
@@ -189,21 +190,21 @@ export default {
       sconce('z', 22.2, z, 4.55, -1, 2.4);
     }
     box(20.9, 1.2, 0.2, 2.4, 2.4, 0.5, 'stone', { b: 0.05, seg: 1 });
-    // barriers line up with the lane edges
-    barrier(16.9, -5.4, 'z');
-    barrier(4.6, -5.4, 'x');
-    barrier(16.9, 8, 'z');
-    barrier(3.6, -12.6, 'z', 2.2);
+    // barriers: two in front of the dock, the same distance from its middle pillar, one in the middle of each lane between the rows
+    barrier(16.9, -5.6, 'z');
+    barrier(16.9, 6, 'z');
+    barrier(0, -4.75, 'z');
+    barrier(3.5, -12.6, 'z', 2.2);
     rock(0, -9, -6, 26, 22, 14);
     rock(0, -9, 6, 26, 22, 14);
-    const pads = [kit.pad(V(17, 0, -8.6), V(2, 5.8, -9), 1.6), kit.pad(V(-17, 0, 8.6), V(-2, 5.8, 9), 1.6)];
+    const pads = [kit.pad(V(17, 0, -8.6), V(2, 5.8, -9.5), 1.6), kit.pad(V(-17, 0, 8.6), V(-2, 5.8, 9.5), 1.6)];
     return {
       spawns: spawns(
         [
           [20.3, 1.2, -4.2, Math.PI / 2, 0],
           [20.3, 1.2, 4.4, Math.PI / 2, 0],
           [20.3, 1.2, 13, Math.PI / 2, 0],
-          [12, 0, -11, Math.PI / 2, 0],
+          [12, 0, -9.5, Math.PI / 2, 0],
           [8.4, 0, -13.9, Math.PI / 2, 0],
           [10, 0, 13, Math.PI / 2, 0],
           [16.8, 0, 1, 0, 0],

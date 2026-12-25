@@ -1,4 +1,4 @@
-// node test/mpgoals.mjs [bomb|infection|colossus]   the modes with a goal of their own between two real browser pages, with a guest who comes late (servers as in mp.mjs)
+// node test/mpgoals.mjs [bomb|infection|juggernaut]   the modes with a goal of their own between two real browser pages, with a guest who comes late (servers as in mp.mjs)
 import { ok } from './_page.mjs';
 import { chooseMap, closeAll, enter, host, join } from './_room.mjs';
 const [H, C, D] = await Promise.all([join('Host'), join('Guest'), join('Late')]);
@@ -70,17 +70,17 @@ if (part('infection')) {
   const hands = await until(C, () => NG.game.me.alive && NG.local.id === 'knife');
   ok(turned.every(Boolean) && hands, `the guest is infected and has nothing but the knife: ${turned} ${await C.evaluate(() => NG.local.id)}`);
 }
-if (part('colossus')) {
-  // the guest is the Colossus: big and tough for everybody
-  await start('colossus');
+if (part('juggernaut')) {
+  // the guest is the Juggernaut: big and tough for everybody
+  await start('juggernaut');
   await H.evaluate(i => {
     const G = NG.game,
       p = G.players.get(i),
-      by = G.roster.find(q => q.role === 'colossus');
-    if (by !== p) (by && G.kill(by, p, 'm4', false), by || G.become(p, 'colossus'));
+      by = G.roster.find(q => q.role === 'juggernaut');
+    if (by !== p) (by && G.kill(by, p, 'm4', false), by || G.become(p, 'juggernaut'));
   }, id);
   const big = await Promise.all(
-    [H, C, D].map(p => until(p, i => NG.game.players.get(i)?.role === 'colossus' && NG.game.players.get(i).s.big > 1, id))
+    [H, C, D].map(p => until(p, i => NG.game.players.get(i)?.role === 'juggernaut' && NG.game.players.get(i).s.big > 1, id))
   );
   const gun = await until(C, () => NG.local.id === 'm249');
   // a rocket's worth of damage is little to it, and the guest sees the same as the host
@@ -100,7 +100,7 @@ if (part('colossus')) {
   const left = await Promise.all([H, C].map(p => p.evaluate(i => (p => Math.round(p.hp + p.sh))(NG.game.players.get(i)), id)));
   ok(
     big.every(Boolean) && gun && left[0] > 160 && left[0] < 200 && left[0] === left[1],
-    `the guest is the Colossus on every screen: ${big} ${gun} ${left}`
+    `the guest is the Juggernaut on every screen: ${big} ${gun} ${left}`
   );
 }
 // the host goes: whoever takes over knows the state of the mode, and the match goes on to its end

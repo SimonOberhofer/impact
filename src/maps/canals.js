@@ -137,7 +137,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, water, add, xf } = kit,
-      { mass, cover, wall, railing, bush, creeper, rope } = parts(kit, { slab: { b: 0.05, seg: 1.1 } }),
+      { mass, cover, crate, wall, railing, bush, creeper, rope } = parts(kit, { slab: { b: 0.05, seg: 1.1 } }),
       C = { sym: false },
       deco = { solid: false };
     // ---------- canal bed and water: a main canal along x, a side canal on each bank
@@ -194,22 +194,48 @@ export default {
     house(-7, 5, -12.4, -6.8, 'paint', { s: [[-1.3, 1.3, 2.5]], n: [[1.6, 4, 2.5]], e: [[-10.6, -8.4, 2.5]] });
     house(-25, -13, -16, -9, 'paint2', { s: [[-20.6, -18, 2.5]], e: [[-13.4, -11, 2.5]] });
     house(17.4, 25, -16, -9.4, 'leaf', { w: [[-13.8, -11.4, 2.5]], s: [[19.4, 21.8, 2.5]] });
-    // indoor cover: a counter in each house
-    cover(-3.6, -9.6, 1, 3, 1.1, Q, { mat: 'wood' });
-    cover(-19.4, -13, 3, 1, 1.1, Q, { mat: 'wood' });
-    cover(21.4, -13, 1, 2.6, 1.1, Q, { mat: 'wood' });
+    // café by the bridge: the bar along the wall, round tables in a row in front of it
+    box(-5.4, Q, -9.6, 0.8, 1.04, 3.6, 'wood', { b: 0.04, seg: 1.2 });
+    box(-5.4, Q + 1.04, -9.6, 1, 0.08, 3.8, 'copper', { b: 0.02, seg: 1.6 });
+    box(-6.7, Q, -9.6, 0.36, 2.2, 3.2, 'wood', { b: 0.03, seg: 1.4 });
+    /** round table with two stools */
+    const table = (x, z) => {
+      cyl(x, Q, z, 0.3, 0.26, 0.05, 16, 'dark', deco);
+      cyl(x, Q + 0.05, z, 0.05, 0.05, 0.74, 8, 'dark');
+      cyl(x, Q + 0.78, z, 0.56, 0.56, 0.06, 20, 'wood');
+      for (const s of [-1, 1]) {
+        cyl(x, Q, z + s * 0.85, 0.18, 0.16, 0.04, 14, 'dark', deco);
+        cyl(x, Q + 0.04, z + s * 0.85, 0.04, 0.04, 0.42, 8, 'dark');
+        cyl(x, Q + 0.46, z + s * 0.85, 0.21, 0.2, 0.07, 16, 'cloth');
+      }
+    };
+    for (const z of [-8.1, -11.1]) table(-2.6, z);
+    // boat builder: a hull on trestles in the middle of the workshop, the bench with its drawers against the wall
+    for (const x of [-20.5, -17.5]) for (const s of [-1, 1]) box(x, Q, -12.4 + s * 0.45, 0.12, 0.5, 0.12, 'wood', { b: 0.02, seg: 2 });
+    for (const x of [-20.5, -17.5]) box(x, Q + 0.44, -12.4, 0.16, 0.12, 1.3, 'wood', { b: 0.02, seg: 2 });
+    box(-19, Q + 0.55, -12.4, 4, 0.62, 1.3, 'paint', { b: 0.1, seg: 1.2 });
+    for (const s of [-1, 1]) box(-19 + s * 2.2, Q + 0.66, -12.4, 0.8, 0.5, 0.95, 'paint', { b: 0.1, seg: 2, rz: s * 0.5 });
+    box(-19, Q + 1.14, -12.4, 3.7, 0.06, 1.1, 'wood', { b: 0.02, seg: 1.6 });
+    box(-19, Q, -15.4, 4, 0.82, 0.7, 'wood', { b: 0.03, seg: 1.4 });
+    box(-19, Q + 0.82, -15.4, 4.2, 0.08, 0.85, 'dark', { b: 0.02, seg: 1.8 });
+    // grocer: the counter opposite the door, shelves behind it
+    cover(22.4, -12.6, 0.9, 3, 1.1, Q, { mat: 'wood' });
+    for (const z of [-14.1, -11.1]) box(24.55, Q, z, 0.5, 2.1, 0.08, 'wood', { b: 0.02, seg: 2 });
+    for (const y of [0.1, 0.7, 1.3, 1.9]) box(24.55, Q + y, -12.6, 0.48, 0.06, 2.92, 'wood', { b: 0.01, seg: 2 });
+    for (const y of [0.16, 0.76, 1.36])
+      for (const z of [-13.6, -12.6, -11.6])
+        box(24.55, Q + y, z, 0.36, 0.3, 0.62, y > 0.5 && y < 1 ? 'copper' : 'cloth', { ...deco, b: 0.03, seg: 2 });
     // stairs up to the roofs, planks from roof to roof
     ramp(-8.55, -14, Q, -8.55, -8.2, R, 2, 'stone');
     mass(-9.6, -7.3, -8.2, -6, R - 0.4, R, 'stone');
     mass(-13, -9.8, -11.6, -10, R - 0.12, R + 0.06, 'wood', { b: 0.03 });
     // roof parapets and chimneys
     cover(-1, -6.8, 6, 0.4, 0.95, R, { mat: 'paint' });
-    cover(3, -10.6, 1.3, 1.3, 1.9, R, { mat: 'rock', cap: 'dark' });
-    cover(-4.4, -10.4, 1.3, 1.3, 1.9, R, { mat: 'rock', cap: 'dark' });
-    cover(-17, -9, 5, 0.4, 0.95, R, { mat: 'paint2' });
-    cover(-20.6, -12.6, 1.3, 1.3, 1.9, R, { mat: 'rock', cap: 'dark' });
-    cover(17.4, -13, 0.4, 4, 0.95, R, { mat: 'leaf' });
-    cover(21.6, -13.4, 1.3, 1.3, 1.9, R, { mat: 'rock', cap: 'dark' });
+    for (const x of [-4.4, 2.4]) cover(x, -9.6, 1.3, 1.3, 1.9, R, { mat: 'rock', cap: 'dark' });
+    cover(-19, -9, 5, 0.4, 0.95, R, { mat: 'paint2' });
+    for (const x of [-22, -16]) cover(x, -12.6, 1.3, 1.3, 1.9, R, { mat: 'rock', cap: 'dark' });
+    cover(17.4, -12.7, 0.4, 4, 0.95, R, { mat: 'leaf' });
+    cover(21.2, -14.6, 1.3, 1.3, 1.9, R, { mat: 'rock', cap: 'dark' });
     // striped awnings above the front doors
     for (const [x, z, w] of [
       [0, -6, 3.4],
@@ -219,31 +245,37 @@ export default {
       for (let i = 0; i < 6; i++)
         box(x - w / 2 + (w / 6) * (i + 0.5), Q + 2.72, z, w / 6, 0.06, 1.5, i % 2 ? 'copper' : 'cloth', { ...deco, b: 0.01, seg: 3, rx: 0.32 });
     // ---------- quay furniture
-    cover(-11, -5.2, 2.6, 1, 1.1, Q);
-    cover(7.4, -5.4, 1, 2, 1.1, Q);
-    cover(15.6, -6, 1, 2.6, 1.1, Q);
-    cover(21.4, -4.8, 1, 1.8, 1.1, Q);
-    cover(7.6, -12.4, 1, 2.6, 1.1, Q);
-    for (const x of [-22, -15, -5.4, 5.4, 22.4]) {
+    // goods that came by boat: rows of crates, square to the kerb, in the middle between the houses and the side canal
+    const load = (x, z) => {
+      for (const s of [-1, 1]) crate(x, Q, z + s * 0.58, 1.12, 1.12, 1.12);
+    };
+    for (const x of [-10.2, 7.5, 15.7, 21.4]) load(x, -5.1);
+    // the well in the middle of the little square
+    cyl(7.5, Q, -12.6, 1.25, 1.25, 0.14, 20, 'rock');
+    cyl(7.5, Q + 0.14, -12.6, 0.82, 0.92, 0.84, 20, 'stone', { b: 0.04 });
+    cyl(7.5, Q + 0.96, -12.6, 1, 1, 0.12, 20, 'rock');
+    cyl(7.5, Q + 1.06, -12.6, 0.74, 0.74, 0.06, 20, 'dark', deco);
+    // lamps along the kerb, the same on both banks
+    for (const x of [-22.5, -15, -5.4, 5.4, 15, 22.5]) {
       cyl(x, Q, -4.1, 0.09, 0.06, 3.1, 8, 'dark', deco);
       cyl(x, Q + 3.1, -4.1, 0.12, 0.2, 0.42, 6, 'glow', deco);
       cyl(x, Q + 3.5, -4.1, 0.26, 0.05, 0.2, 6, 'dark', deco);
     }
-    // boats: solid cover in the canal
+    // boats: solid cover in the canal, each one on the line between its two posts
     const boat = (x, z, L, m) => {
       box(x, 0.02, z, L, W + 0.5, 1.5, m, { b: 0.12, seg: 1.2 });
       for (const s of [-1, 1]) box(x + s * (L / 2 + 0.25), W + 0.02, z, 0.9, 0.7, 1.1, m, { b: 0.12, seg: 2, rz: s * 0.5 });
       box(x, W + 0.52, z, L - 0.4, 0.06, 1.2, 'wood', { b: 0.02, seg: 1.4 });
       box(x - L * 0.12, W + 0.55, z, L * 0.42, 1, 1.2, 'copper', { b: 0.08, seg: 1.2 });
     };
-    boat(-8.4, 0.65, 5, 'cloth');
-    boat(-18.6, -1.6, 4.4, 'paint');
+    boat(-8.5, 0, 5, 'cloth');
+    boat(-18.7, -2.3, 4.4, 'paint');
     // striped mooring posts
     for (const [x, z] of [
-      [-12, -2.9],
-      [-5, -2.9],
-      [15.2, -2.9],
-      [22.6, -2.9]
+      [-12.1, 0],
+      [-4.9, 0],
+      [-22, -2.3],
+      [-15.4, -2.3]
     ])
       for (let i = 0; i < 6; i++) cyl(x, i * 0.6, z, 0.12, 0.12, 0.6, 8, i % 2 ? 'copper' : 'paint2', i < 5 ? {} : deco);
     // ---------- town front around the map, far too high to climb

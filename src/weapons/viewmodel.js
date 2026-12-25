@@ -191,7 +191,8 @@ export class ViewModel {
   }
   set(id, quiet) {
     this.stowed();
-    if (this.m && !quiet && this.root.visible) {
+    // the same one again, as at the start of a round: there is nothing to put away, and the one in hand must not be hidden with it
+    if (this.m && !quiet && this.root.visible && this.m !== this.model(id)) {
       this.old.position.copy(this.gun.position);
       this.old.quaternion.copy(this.gun.quaternion);
       this.old.add(this.m.group);

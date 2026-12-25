@@ -37,11 +37,13 @@ const seen = ({ visual }) =>
     ).toNonIndexed(),
     {}
   );
-/** inside of something: on the way out there are more faces seen from behind than from the front */
+/** inside of something: the next face is seen from behind, or on the way out more faces are than from the front */
 const within = (all, q, y) => {
   ray.origin.copy(q);
   ray.direction.set(0.003, y, 0.002).normalize();
-  return all.bvh.raycast(ray, THREE.DoubleSide).reduce((n, h) => n + Math.sign(h.face.normal.dot(ray.direction)), 0) > 0;
+  const out = all.bvh.raycast(ray, THREE.DoubleSide).sort((a, b) => a.distance - b.distance);
+  const signs = out.map(h => Math.sign(h.face.normal.dot(ray.direction)));
+  return signs[0] > 0 || signs.reduce((n, s) => n + s, 0) > 0;
 };
 for (const id of ids) {
   const def = await loadMap(id),

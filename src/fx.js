@@ -7,6 +7,9 @@ import { Decals } from './decals.js';
 import { RUBBLE } from './litter.js';
 import { CLOCK, GLOW, NOISE } from './blaze.js';
 const MAX = 2600,
+  /** what breaks off a soldier: painted armour, and the bare metal under it */
+  PLATE = [0.06, 0.063, 0.07],
+  BARE = [0.34, 0.34, 0.35],
   UP = V(0, 1, 0);
 export class FX {
   constructor(scene, world, cam) {
@@ -583,16 +586,100 @@ export class FX {
     }
   }
   /**
-   * Somebody goes down: a short bright blow where the last shot hit and dust that flies on with it. No colour of the player,
-   * the pieces are what there is to see. at: where the last shot hit, dir: where it was going
+   * Somebody goes down: a bright blow where the last shot hit, and on the far side dust, glowing splinters and pieces of armour.
+   * Nothing in it has the colour of the player. at: where the last shot hit, dir: where it was going, how: from fallOf()
    */
-  death(at, crit, dir) {
-    const k = this.near(at);
-    this.spawn({ p: at, life: 0.13, r: 6, g: 5.6, b: 5, s0: (crit ? 0.6 : 0.45) * k, s1: 0.08 });
-    this.sparks(at, dir.clone().multiplyScalar(1.6), crit ? 16 : 10, [5, 4.6, 4], 8, 0.06, k);
-    this.light(at, 1, 0.94, 0.85, crit ? 20 : 13, 14, 6);
-    this.smoke(at, dir, 3, 0.3 * k, 0.6, [0.46, 0.44, 0.42], 0.4);
-    if (crit) this.spawn({ p: at, life: 0.2, r: 2, g: 1.95, b: 1.85, s0: 0.12 * k, s1: 0.6 * k, k: 3 });
+  death(at, crit, dir, { burst, burn }) {
+    const k = this.near(at),
+      { jet, streaks, chips, wide, speed, heat = 0 } = burst,
+      hot = burn ? burn.map(c => c * 2.2) : [7, 3, 0.9],
+      /** a way along the shot, fanned out as wide as this death is */
+      way = v =>
+        V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1))
+          .normalize()
+          .multiplyScalar(wide)
+          .addScaledVector(dir, 1 - 0.6 * wide)
+          .multiplyScalar(v),
+      out = at.clone().addScaledVector(dir, 0.2);
+    this.spawn({ p: at, life: 0.12, r: 6, g: 5.6, b: 5, s0: (crit ? 0.6 : 0.45) * k, s1: 0.08 });
+    this.light(at, ...(burn ? hot.map(c => c / Math.max(...hot)) : [1, 0.9, 0.76]), crit ? 22 : 15, 13, 6);
+    if (burn) {
+      // energy: it lights up from inside and a wave of it runs out
+      const [r, g, b] = burn.map(c => c * 1.6);
+      this.spawn({ p: at, life: 0.3, r, g, b, a: 0.5, s0: 0.75 * k, s1: 0.2 * k });
+      this.spawn({ p: at, life: 0.32, r, g, b, a: 0.5, s0: 0.15 * k, s1: 0.75 * k, k: 3 });
+    }
+    // the first clouds are fast and thin, the last ones stay where he stood
+    for (let i = 0; i < jet; i++) {
+      const slow = i / jet,
+        g = rnd(0.13, 0.24) * 0.8;
+      this.spawn({
+        p: out,
+        v: way(speed * (1 - 0.75 * slow)),
+        life: rnd(0.5, 0.75) + 0.3 * slow,
+        r: g,
+        g: g * 0.96,
+        b: g * 0.91,
+        a: 0.95,
+        s0: 0.2 * k,
+        s1: rnd(0.5, 0.8) * (1 + 0.4 * wide) * k,
+        k: 2,
+        drag: 4.5,
+        gr: -0.3
+      });
+    }
+    for (let i = 0; i < heat; i++) this.fire(out, way(speed * rnd(0.3, 0.9)), rnd(0.2, 0.34), 0.12 * k, rnd(0.4, 0.62) * k, 0.04, 5);
+    for (let i = 0; i < streaks; i++) {
+      const c = rnd(0.5, 1);
+      this.spawn({
+        p: at,
+        v: way(speed * rnd(0.5, 1.3)).add(V(0, rnd(0, 2), 0)),
+        life: rnd(0.2, 0.6),
+        r: hot[0] * c,
+        g: hot[1] * c * c,
+        b: hot[2] * c * c,
+        a: 0.8, // solid, or a bright wall behind them swallows them
+        s0: rnd(0.01, 0.018) * k,
+        s1: 0.005 * k,
+        len: rnd(0.07, 0.14),
+        k: 1,
+        gr: 11,
+        drag: 1.6,
+        col: 1
+      });
+    }
+    if (!this.mute)
+      for (let i = 0; i < chips; i++)
+        this.litter?.drop(['chunk', rnd(0.3, 0.75)], out, way(speed * rnd(0.25, 0.6)).add(V(0, rnd(1, 3), 0)), null, i % 4 ? PLATE : BARE);
+    if (crit) this.visor(at, dir, k);
+  }
+  /** a shot through the head: a thin line where it went, the glass of the visor and a small ring */
+  visor(p, dir, k) {
+    this.spawn({ p: p.clone().addScaledVector(dir, 0.35), v: dir, life: 0.11, r: 6, g: 6, b: 6, s0: 0.016 * k, s1: 0.003, len: 1.1, k: 1 });
+    this.spawn({ p, life: 0.2, r: 2, g: 1.95, b: 1.85, s0: 0.12 * k, s1: 0.6 * k, k: 3 });
+    for (let i = 0; i < 16; i++) {
+      const c = i % 4 ? rnd(0.5, 0.9) : 3.2; // every fourth one catches the light
+      this.spawn({
+        p,
+        v: V(rnd(-1, 1), rnd(-0.2, 1), rnd(-1, 1)).multiplyScalar(2.6).addScaledVector(dir, rnd(-1.5, 4.5)),
+        life: rnd(0.4, 0.85),
+        r: 0.86 * c,
+        g: 0.95 * c,
+        b: c,
+        a: i % 4 ? 0.7 : 0,
+        s0: rnd(0.012, 0.022) * k,
+        s1: 0.008 * k,
+        len: 0.05,
+        k: 1,
+        gr: 12,
+        col: 1
+      });
+    }
+  }
+  /** a piece of a soldier comes down there, h: where the ray met the ground */
+  thud(h, heavy) {
+    const { tint } = IMPACTS[surfaceOf(this.world.theme, h.mat)] || IMPACTS.stone;
+    this.smoke(h.point, h.normal, heavy ? 2 : 1, heavy ? 0.42 : 0.24, 0.7, tint, 0.55);
   }
   spawnIn(p, c) {
     for (let i = 0; i < 26; i++) {

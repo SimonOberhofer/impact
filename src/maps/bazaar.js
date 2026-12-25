@@ -268,7 +268,8 @@ export default {
     flat(-17.1, -7.9, -13.1, -4.9, 3.6, 0.42);
     box(-7.86, 3.1, -9, 0.2, 0.34, 8.4, 'trim', { b: 0.04, ...deco });
     box(-12.5, 3.1, -4.86, 9.4, 0.34, 0.2, 'trim', { b: 0.04, ...deco });
-    box(-12.6, 0, -9.4, 2.6, 1.0, 1.2, 'dark', { b: 0.06 });
+    // the counter stands in the middle of the room
+    box(-12.5, 0, -9, 2.6, 1.0, 1.2, 'dark', { b: 0.06 });
     glow(-16.45, 2.2, -9, 0.06, 0.09, 5);
     glow(-10, 2.5, -5.55, 2.4, 0.08, 0.06);
     rim('z', -8.15, 3.6, [
@@ -276,8 +277,8 @@ export default {
       [-7.4, -5.2]
     ]);
     rim('x', -5.15, 3.6, [[-12.6, -9.4]]);
-    cover(-12.2, -10.6, 1.5, 1.5, 1.25, 3.6);
-    box(-15.4, 3.6, -8.4, 0.5, 2.3, 3, 'stone', { b: 0.06 });
+    cover(-12.5, -9, 1.5, 1.5, 1.25, 3.6);
+    box(-15.4, 3.6, -9, 0.5, 2.3, 3, 'stone', { b: 0.06 });
     ramp(-18.2, -3.6, 0, -18.2, -11.4, 3.6, 1.9);
     flat(-19.3, -17, -13.1, -11.3, 3.6, 0.45);
     // ---------- block with the minaret (north east)
@@ -325,22 +326,23 @@ export default {
     box(-11.6, 3.12, 5.97, 9.4, 0.3, 0.2, 'trim', { b: 0.04, ...deco });
     box(-6.97, 3.12, 9.5, 0.2, 0.3, 7.2, 'trim', { b: 0.04, ...deco });
     for (const x of [-15.6, -11.6, -7.6]) for (const z of [6.6, 12.4]) pillar(x, z, 0, 3.15, 0.8);
-    wall('x', 9.6, -13.8, -9.6, 0, 3.25, 0.5);
+    // one vat at either end of the wall, both in line with it and with the middle pillars
+    wall('x', 9.6, -13.7, -9.5, 0, 3.25, 0.5);
     for (const [x, z] of [
       [-14.9, 9.6],
-      [-8.6, 10.2]
+      [-8.3, 9.6]
     ]) {
       cyl(x, 0, z, 0.75, 0.85, 0.95, 16, 'copper');
       cyl(x, 0.93, z, 0.68, 0.68, 0.05, 16, 'cloth', deco);
     }
-    rim('x', 6.2, 3.6, [[-12.4, -9.6]]);
+    rim('x', 6.2, 3.6, [[-13, -10.2]]);
     rim('z', -7.2, 3.6, [[7.4, 9.8]]);
-    box(-11, 3.6, 10.2, 3.6, 2.3, 0.16, 'cloth', { b: 0.03, seg: 0.7 });
-    for (const x of [-12.9, -9.1]) box(x, 3.6, 10.2, 0.16, 2.7, 0.16, 'dark', { b: 0.03, seg: 2 });
+    box(-11.6, 3.6, 9.6, 3.6, 2.3, 0.16, 'cloth', { b: 0.03, seg: 0.7 });
+    for (const x of [-13.5, -9.7]) box(x, 3.6, 9.6, 0.16, 2.7, 0.16, 'dark', { b: 0.03, seg: 2 });
     ramp(0.6, 11.7, 0, -7.05, 11.7, 3.6, 2.2);
     flat(-15.6, -13.4, -5, 6.05, 3.6, 0.3, 'wood', { b: 0.04 });
     for (const x of [-15.6, -13.4]) box(x, 3.5, 0.5, 0.14, 0.16, 10.9, 'trim', { b: 0.03, seg: 2, ...deco });
-    arch(-14.5, 0.5, 1.5, 0, 0, 1.35, 0.3); // roof bridge
+    arch(-14.5, 1.1, 1.5, Math.PI / 2, 0, 1.35, 0.3); // holds the roof bridge, the lane of the market goes through it
     // ---------- warehouse (south east): hollow, three doors, roof deck
     wall('z', 7.25, 4, 12, 0, 3.9, 0.5, [[7.2, 9.8, 2.6]]);
     wall('z', 16.75, 4, 12, 0, 3.9, 0.5, [[5.4, 7.8, 2.6]]);
@@ -349,10 +351,11 @@ export default {
     flat(6.9, 17.1, 3.9, 12.1, 4.2, 0.42);
     box(12, 3.7, 3.86, 10.4, 0.32, 0.2, 'trim', { b: 0.04, ...deco });
     box(6.86, 3.7, 8, 0.2, 0.32, 8.4, 'trim', { b: 0.04, ...deco });
-    crate(11.6, 0, 8.4, 1.4);
-    crate(13.05, 0, 8.4, 1.4);
-    crate(11.6, 1.4, 8.4, 1.1);
-    crate(15.7, 0, 10.6, 1.2);
+    // goods in the middle of the hall, more of them in a row along the wall beside the doors
+    crate(11.28, 0, 8, 1.4);
+    crate(12.72, 0, 8, 1.4);
+    crate(12, 1.4, 8, 1.1);
+    for (const z of [9.55, 10.85]) crate(15.9, 0, z, 1.2);
     glow(12, 2.9, 11.46, 6, 0.09, 0.06);
     glow(7.55, 2.9, 5.6, 0.06, 0.09, 2.2);
     rim('x', 4.15, 4.2, [
@@ -360,16 +363,16 @@ export default {
       [14, 16.4]
     ]);
     rim('z', 7.15, 4.2, [[8.6, 11]]);
-    cover(12.4, 8.8, 1.7, 1.4, 1.3, 4.2);
-    box(15.2, 4.2, 9.6, 0.5, 2.2, 3.4, 'stone', { b: 0.06 });
+    cover(12, 8, 1.7, 1.4, 1.3, 4.2);
+    box(15.2, 4.2, 8, 0.5, 2.2, 3.4, 'stone', { b: 0.06 });
     ramp(7.2, 13.35, 0, 15, 13.35, 4.2, 1.9);
     flat(14.9, 17.1, 12, 14.4, 4.2, 0.45);
     pillar(16.5, 13.8, 0, 3.8, 0.8);
     // ---------- cloth roofs across the eastern street: stepping stones between the two roofs
     for (const [x, y, z] of [
-      [10.4, 3.5, -4.6],
-      [12.4, 3.0, -1.4],
-      [10.6, 3.5, 1.7]
+      [11.6, 3.5, -4.55],
+      [11.6, 3.0, -1.5],
+      [11.6, 3.5, 1.55]
     ]) {
       box(x, y - 0.12, z, 3, 0.12, 2.5, 'cloth', { b: 0.03, seg: 0.5 });
       for (const a of [-1.4, 1.4]) for (const b of [-1.15, 1.15]) box(x + a, 0, z + b, 0.13, y - 0.1, 0.13, 'wood', { b: 0.02, seg: 2 });
@@ -388,36 +391,48 @@ export default {
     gate('x', 4.0, 17.1, 22.1, [19.2, 21.6]);
     gate('z', 3.6, 7.6, 18, [14.4, 16.8]);
     gate('z', -7.4, 13, 18, [14.2, 16.6]);
-    // market rows: three stalls face the plaza, two stand against the house walls
-    stall(-10.4, 1.4);
-    stall(-10.4, -2.4);
-    stall(9.8, -4.4, 0, 2.6);
-    stall(-20.4, 0.8, Math.PI / 2);
-    stall(-14, 16, 0);
-    stall(-1.6, 9.3, 0, 2.6);
-    // deliveries: crates stacked at the warehouse doors, the mill yard and the stairs
-    crate(18.6, 0, 9.6, 1.3);
-    crate(18.6, 0, 10.95, 1.3);
-    crate(18.6, 1.3, 10.95, 1.0);
-    crate(20.9, 0, -16.9, 1.3);
-    crate(20.9, 0, -15.5, 1.3);
-    crate(4.6, 0, -8.4, 1.3);
-    crate(4.6, 0, -9.75, 1.3);
-    crate(4.6, 1.3, -9.75, 1.0);
-    crate(-21.2, 0, 10.4, 1.3);
-    crate(-21.2, 0, 9, 1.0);
-    cover(12, 16.4, 3, 0.9, 1.2);
+    // market: the lane between two rows of stalls leads to the ramps of the pavilion, one stall closes it in the west. In the east
+    // the stalls stand below the cloth roofs. Every counter faces the lane its customers walk on
+    stall(-10.4, -1.6);
+    stall(-10.4, 3.8, Math.PI);
+    stall(-20.4, 1.1, Math.PI / 2, 2.6);
+    stall(11.6, -4.55, 0, 2);
+    stall(11.6, 1.55, Math.PI, 2);
+    stall(6.7, -10.5, -Math.PI / 2);
+    stall(-2.4, 9.35, Math.PI, 2.6);
+    stall(-11.6, 14.3);
+    // a palm in a round bed is the middle of the two small squares
+    for (const [x, z] of [
+      [2.2, -11.6],
+      [-1.9, 15.2]
+    ]) {
+      cyl(x, 0, z, 1.25, 1.15, 0.85, 20, 'stone', { b: 0.05 });
+      cyl(x, 0.82, z, 1.22, 1.22, 0.12, 20, 'trim');
+      cyl(x, 0.9, z, 1, 1, 0.06, 20, 'dark', deco);
+      palm(x, 0.9, z, 5.4);
+    }
+    // deliveries: crates in rows against the walls, beside the doors they go through
+    for (const [x, a, b] of [
+      [17.72, 9.6, 10.95],
+      [21.3, -17.2, -15.85],
+      [-21.3, 8.9, 10.25]
+    ]) {
+      crate(x, 0, a, 1.3);
+      crate(x, 0, b, 1.3);
+      crate(x, 1.3, b, 1.0);
+    }
+    cover(12.8, 16.3, 3, 0.9, 1.2);
     // south terrace: low balustrade with gaps above the clouds
+    // each stretch between two gates has its opening in the middle, with a lamp at either side
     for (const [a, b] of [
-      [-22, -14.5],
-      [-11.5, -4],
-      [-1, 7],
-      [10, 16],
-      [18.5, 22]
+      [-22, -16.2],
+      [-13.2, -3.4],
+      [-0.4, 11.3],
+      [14.3, 22]
     ]) {
       cover((a + b) / 2, 18.1, b - a, 0.45, 1.0);
     }
-    for (const x of [-14.3, -11.7, 9.8, 16.2]) {
+    for (const x of [-16, -13.4, -3.2, -0.6, 11.5, 14.1]) {
       box(x, 0, 18.1, 0.6, 1.5, 0.6, 'stone', { b: 0.06 });
       glow(x, 1.5, 18.1, 0.3, 0.3, 0.3);
     }
@@ -441,13 +456,13 @@ export default {
       [-20.4, 0, -16.2],
       [-12.6, 0, -15.8],
       [-10.4, 0, -11.2],
-      [3.2, 0, -13.6],
+      [4.6, 0, -14.4],
       [19.8, 0, -16.2],
       [20.4, 0, -2.6],
       [20.2, 0, 15.8],
       [14.2, 0, 6.2],
       [8, 0, 16],
-      [-2.4, 0, 14.6],
+      [-5.6, 0, 15],
       [-19.8, 0, 16],
       [-11.6, 0, 11.2],
       [-20.4, 0, 7],
@@ -459,7 +474,7 @@ export default {
       spawns: spawns(S.map(([x, y, z]) => [x, y, z, face(x, z), x > 0 ? 0 : 1])),
       pads: [kit.pad(V(19.6, 0, -11.2), V(10.4, 4.2, 7), 2.4), kit.pad(V(-19.2, 0, 3.7), V(-13.4, 3.6, -7), 2.4)],
       heavy: V(0, 1.12, 0),
-      zones: [V(12, 0, -2), V(0, 1.1, 0), V(-12, 0, 4)],
+      zones: [V(11.6, 0, -1.5), V(0, 1.1, 0), V(-10.4, 0, 1.1)],
       ammo: [V(-14.4, 0, -7), V(9.2, 0, 10.4), V(3.6, 0, -16), V(-17.8, 0, 14.6)],
       bounds: { x: 22, z: 18 },
       killY: -14,
