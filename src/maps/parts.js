@@ -151,23 +151,23 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     for (let i = 1; i < n; i++) f(u - w / 2 + (i * w) / n, y, 0.09, h, 0.12, { open: true, seg: 9 });
     for (let k = 1; k < 4; k++) f(u, y + (k * h) / 4, w, 0.09, 0.1, { ...deco, seg: 9 });
   };
-  /** wooden crate on its underside at y: boards in a frame that stands proud of them, with a brace across every side. Solid as one plain block */
-  const crate = (x, y, z, w, h = w, d = w, { ry = 0, mat = 'wood', ...o } = {}) => {
+  /** wooden crate on its underside at y: boards in a frame that stands proud of them, with a brace across every side. Solid as one plain block. `plain`: posts without a bevel, for a map that is short of points */
+  const crate = (x, y, z, w, h = w, d = w, { ry = 0, mat = 'wood', plain = false, ...o } = {}) => {
     const POST = 0.13,
       OUT = 0.045, // how far the frame stands out, not more than bake.mjs looks for the way out of the solid block
       f = (u, v, y0, l, hh, t, e) =>
         box(x + u * Math.cos(ry) + v * Math.sin(ry), y + y0, z - u * Math.sin(ry) + v * Math.cos(ry), l, hh, t, mat, {
-          b: 0.015,
-          seg: 3,
+          b: 0,
+          seg: 9,
           ...o,
           ...deco,
           ry,
           ...e
         });
     box(x, y, z, w, h, d, mat, { ...o, ry, b: 0, seg: 9, show: false });
-    f(0, 0, 0.02, w - OUT * 2, h - 0.035, d - OUT * 2, { seg: 0.8 });
+    f(0, 0, 0.02, w - OUT * 2, h - 0.035, d - OUT * 2, { seg: 1 });
     for (const s of [-1, 1]) {
-      for (const e of [-1, 1]) f((s * (w - POST)) / 2, (e * (d - POST)) / 2, 0, POST, h, POST);
+      for (const e of [-1, 1]) f((s * (w - POST)) / 2, (e * (d - POST)) / 2, 0, POST, h, POST, { b: plain ? 0 : 0.015 });
       for (const y0 of [0.006, h - POST - 0.006]) {
         f(0, s * (d / 2 - 0.036), y0, w - POST * 2 + 0.02, POST, 0.06);
         f(s * (w / 2 - 0.036), 0, y0, 0.06, POST, d - POST * 2 + 0.02);
@@ -177,8 +177,8 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
         brace = L => ({ l: Math.hypot(L - POST * 2, H) - 0.1, a: Math.atan2(H, L - POST * 2) }),
         p = brace(w),
         q = brace(d);
-      f(0, s * (d / 2 - 0.034), h / 2 - 0.055, p.l, 0.11, 0.03, { rz: s * p.a, b: 0 });
-      f(s * (w / 2 - 0.034), 0, h / 2 - 0.055, 0.03, 0.11, q.l, { rx: s * q.a, b: 0 });
+      f(0, s * (d / 2 - 0.034), h / 2 - 0.055, p.l, 0.11, 0.03, { rz: s * p.a });
+      f(s * (w / 2 - 0.034), 0, h / 2 - 0.055, 0.03, 0.11, q.l, { rx: s * q.a });
     }
   };
   /** wheel of a car, bus or cart, its hub at y. `axis`: where the vehicle points, `out`: the side the rim is seen from, 1 or -1 */

@@ -160,6 +160,12 @@ The most important first.
 
 ## Done
 
+- [x] All models from one mould (25 Dec 2026)
+  - [x] Style rules for every model in CLAUDE.md under "Models": shape, edges, material, light, and each thing only once
+  - [x] Built again next to the weapons: supply crate, ammo can, bomb, tag, Sentry Gun, drone, both planes, shells, launch pads, and everything a hand calls a streak with
+  - [x] The Shockwave is a heavy stick grenade that stands in the fist, an Airstrike drops bombs instead of rockets of the RPG
+  - [x] Frag grenade, flashbang and throwing knife got the details of the others
+  - [x] Wooden crates, cars, school buses and the van on seven maps, cover unchanged
 - [x] Streaks after Simon's test (25 Dec 2026)
   - [x] Airstrike: the streak key only takes out the laser pointer, it stays up and one looks around freely. The trigger picks the place, the dot draws a ring as wide as the impact, then the call goes out. Streak key or weapon change puts it away.
   - [x] Loadout: every streak stands next to the device that calls it, with a running screen

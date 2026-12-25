@@ -487,7 +487,7 @@ export default {
     );
     box(18.4, U, -12.6, 0.3, 2.4, 3.4, 'stone', { b: 0.05 });
     box(21.6, U, -11.2, 2.6, 1.1, 1.0, 'wood', { b: 0.06 });
-    crate(14.4, U, -13.2, 1.1, 1.2, 1.1, { ry: 0.3 });
+    crate(14.4, U, -13.2, 1.1, 1.2, 1.1, { ry: 0.3, plain: true });
     flat(hx0 + 0.02, hx1 - 0.02, hz0 + 0.02, hz1 - 0.02, U + E + 0.2, 0.2, 'wood');
     parts({ ...kit, box }).gable(hx0, hx1, hz0, hz1, U + E + 0.18, 7.4, { over: 0.55, end: 'paint3', cap: 'accent' });
     // round window in both gables, chimney, a lamp in every room
@@ -571,7 +571,7 @@ export default {
       [21.4, 21.6, 1.3, 0.3],
       [22.8, 21.4, 1.1, 0.8]
     ])
-      crate(x, 0, z, s, s, s, { ry: r });
+      crate(x, 0, z, s, s, s, { ry: r, plain: true });
 
     // ---------- the lane between bumper cars and haunted house: a small round tent to go through, stalls
     ring(19.4, -0.6, 2.9, 8, (x, z, a, i) => {
