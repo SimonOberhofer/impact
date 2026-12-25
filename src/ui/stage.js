@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { V, clamp, damp, rnd, smooth } from '../util.js';
 import { Avatar } from '../avatar.js';
-import { findSpot, LINEUP } from '../spot.js';
+import { LINEUP } from '../spot.js';
 import { WEAPONS } from '../weapons/data.js';
 import { bare, weaponModel } from '../weapons/models.js';
 import { prop } from '../weapons/props.js';
@@ -62,6 +62,10 @@ export class Stage {
     this.zoom = 1;
     this.spin.yaw = this.spin.pitch = 0;
   }
+  /** where the soldiers stand on this map */
+  get spot() {
+    return this.game.nav.spots.lineup;
+  }
   clear() {
     for (const a of this.soldiers.values()) a.dispose();
     this.soldiers.clear();
@@ -104,10 +108,6 @@ export class Stage {
   /** camera and soldiers while no match is running */
   scene(dt, screen, overlay) {
     this.t += dt;
-    if (this.mapId !== this.world.def.id) {
-      this.mapId = this.world.def.id;
-      this.spot = findSpot(this.world, this.game.nav, { places: PLACES, far: EYES.lobby, near: EYES.home });
-    }
     if (!this.spot) return;
     const { feet, f, r } = this.spot,
       cam = this.cam,

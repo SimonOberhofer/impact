@@ -117,7 +117,7 @@ export const Host = {
     if (this.cfg.rot === 1) this.cfg.map = this.fitting().includes(this.world.id) ? this.world.id : pick(this.fitting());
     this.fillBots();
     if (this.cfg.rot === 2) this.openVote();
-    else this.setMap(this.cfg.map);
+    else this.setMap(this.cfg.map, true);
   },
   addPlayer(id, o) {
     const p = new Player(id, o);

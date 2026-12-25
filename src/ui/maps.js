@@ -12,10 +12,26 @@ export const OPEN = [
   ['vote', 'Vote', 'Everybody votes, before every round.']
 ];
 
+/** The picture of a map out of focus, as a small canvas. A filter in the style sheet would blur the whole screen anew for every frame of the sweep. */
+function blurred(id) {
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d'),
+    img = new Image();
+  c.width = 320;
+  c.height = 180;
+  img.onload = () => {
+    x.filter = 'blur(2.7px)';
+    x.drawImage(img, -4, -2, 328, 184); // beyond the edges, where the blur would turn dark
+  };
+  img.src = pictureOf(id);
+  return c;
+}
+
 export class Maps {
   constructor({ set, save, sound, game, world }) {
     Object.assign(this, { set, save, sound, game, world });
     this.seen = null; // the map across the screen
+    this.waiting = null; // { id, img } the map behind this cover is being worked out
     $('ways').innerHTML = OPEN.map(([v, name, text]) => `<button data-map="${v}"><b>${name}</b><span>${text}</span></button>`).join('');
     $('grid').innerHTML = MAPS.map((m, i) => mapCard(m, `data-map="${m.id}" style="--i:${i}"`)).join('');
     $('mapP').innerHTML = Array.from({ length: SEATS - 1 }, (_, i) => `<i>${i + 2}</i>`).join('');
@@ -73,7 +89,9 @@ export class Maps {
   leave() {
     this.seen = null;
     $('mapB').replaceChildren();
-    if (this.room) this.game.setMap(this.game.cfg.map); // the lobby stands on the map that will be played
+    this.waiting = null;
+    // the lobby stands on the map that will be played, the front page on the one that is there
+    this.game.setMap(this.room ? this.game.cfg.map : this.world.id, true);
   }
   /** the cards stay where they are and only change their looks, so all of it moves */
   draw() {
@@ -102,24 +120,38 @@ export class Maps {
     this.sound.play('ui');
     this.cover();
   }
-  /** Its picture, out of focus, sweeps over the one before. Behind it the world changes, then it clears. Whoever moves on quickly loads nothing. */
+  /**
+   * Its picture, out of focus, sweeps over the one before. Behind it the world changes bit by bit, so nothing on this page stutters, then it clears.
+   * Whoever moves on quickly loads nothing.
+   */
   cover() {
     const { id } = this.seen,
       B = $('mapB'),
       last = B.lastChild;
     if (last ? last.id === `cover-${id}` && !last.classList.contains('off') : this.world.id === id) return;
-    const img = new Image();
+    const img = blurred(id);
     img.id = `cover-${id}`;
-    img.src = pictureOf(id);
+    this.waiting = null;
     img.onanimationend = () => {
       if (B.lastChild !== img) return;
       while (img.previousSibling) img.previousSibling.remove();
-      this.game.setMap(id);
-      // the first picture of a new map takes longer than the others, so it is drawn before the cover goes
-      requestAnimationFrame(() => requestAnimationFrame(() => img.classList.add('off')));
+      this.waiting = { id, img };
     };
     img.ontransitionend = () => img.remove();
     B.append(img);
+  }
+  /** the cover hides everything behind it, and the map is not ready yet */
+  get covered() {
+    return !!this.waiting && this.world.id !== this.waiting.id;
+  }
+  frame() {
+    if (!this.waiting) return;
+    const { id, img } = this.waiting;
+    this.game.setMap(id, true); // again and again: the host may have asked for another one meanwhile
+    if (this.covered) return;
+    this.waiting = null;
+    // the first picture of a new map takes longer than the others, so it is drawn before the cover goes
+    requestAnimationFrame(() => requestAnimationFrame(() => img.classList.add('off')));
   }
   panel() {
     if (!this.seen) return;

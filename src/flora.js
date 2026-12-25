@@ -71,15 +71,27 @@ function leaf() {
 const SHAPES = { blades: tuft, leaves: sprig, fallen: leaf };
 
 export class Flora {
-  constructor(world, map) {
+  constructor() {
     this.plots = [];
+  }
+  /** bit by bit; world: { theme, map, col } */
+  static *parts(world) {
+    const flora = new Flora();
     for (const slot of MATS) {
       const grows = MATERIALS[world.theme.tex[slot]]?.grows;
-      if (grows && map.visual[slot]) this.sow(world, map, slot, grows);
+      if (grows && world.map.visual[slot]) yield* flora.sow(world, world.map, slot, grows);
+    }
+    return flora;
+  }
+  /** puts all of it into the scene */
+  root({ surf, group }) {
+    for (const { mesh, slot, sort } of this.plots) {
+      mesh.material = surf.plant(slot, sort);
+      group.add(mesh);
     }
   }
   /** plants all over the surface of one material */
-  sow(world, { visual, pads }, slot, grows) {
+  *sow(world, { visual, pads }, slot, grows) {
     const { col, theme } = world,
       { horizon, mid } = theme.sky,
       // about what the bake gives a floor under a tree, in the way it is stored
@@ -97,6 +109,7 @@ export class Flora {
       [p, n, u, v] = [V(), V(), V(), V()];
     let left = 0; // small triangles save up until there is enough for a plant
     for (let t = 0; t < I.length; t += 3) {
+      if (!(t % 96)) yield;
       const [i, j, k] = [I[t], I[t + 1], I[t + 2]];
       if ((N.getY(i) + N.getY(j) + N.getY(k)) / 3 < least) continue;
       a.fromBufferAttribute(P, i);
@@ -127,16 +140,14 @@ export class Flora {
         fallen.push({ p: hit.point.toArray(), n: hit.normal.toArray(), luck: [r(), r(), r(), r()], light: shade, order: r() });
       }
     }
-    this.plant(world, slot, grows, plants);
-    this.plant(world, slot, 'fallen', fallen);
+    yield* this.plant(slot, grows, plants);
+    yield* this.plant(slot, 'fallen', fallen);
   }
-  /** puts them into the scene, sorted into plots */
-  plant({ surf, group }, slot, sort, list) {
+  /** sorts them into plots, a mesh each */
+  *plant(slot, sort, list) {
     const plots = new Map(),
       [pos, uv, idx] = SHAPES[sort](),
-      { size, far } = SORTS[sort],
-      mat = surf.plant(slot, sort),
-      pack = (Type, k, n, scale) => new THREE.InstancedBufferAttribute(new Type(k.flat().map(x => (scale ? Math.round(x * scale) : x))), n, !!scale);
+      { size, far } = SORTS[sort];
     for (const q of list) {
       const id = `${Math.floor(q.p[0] / PLOT)},${Math.floor(q.p[2] / PLOT)}`;
       if (!plots.has(id)) plots.set(id, []);
@@ -145,22 +156,29 @@ export class Flora {
     for (const some of plots.values()) {
       some.sort((q, w) => q.order - w.order); // mixed, so that any share of them is spread evenly
       const G = new THREE.InstancedBufferGeometry(),
-        all = k => some.map(q => q[k]);
+        box = new THREE.Box3(),
+        pack = (Type, k, n, scale) => {
+          const a = new Type(some.length * n);
+          some.forEach((q, i) => {
+            for (let j = 0; j < n; j++) a[i * n + j] = scale ? Math.round(q[k][j] * scale) : q[k][j];
+          });
+          return new THREE.InstancedBufferAttribute(a, n, !!scale);
+        };
       G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       G.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
       G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       if (idx) G.setIndex(idx);
-      G.setAttribute('root', pack(Float32Array, all('p'), 3));
-      G.setAttribute('up', pack(Int8Array, all('n'), 3, 127));
-      G.setAttribute('luck', pack(Uint8Array, all('luck'), 4, 255));
-      G.setAttribute('gi', pack(Uint8Array, all('light'), 3, 255));
-      G.boundingSphere = new THREE.Box3().setFromArray(all('p').flat()).expandByScalar(size).getBoundingSphere(new THREE.Sphere());
-      const mesh = new THREE.Mesh(G, mat);
+      G.setAttribute('root', pack(Float32Array, 'p', 3));
+      G.setAttribute('up', pack(Int8Array, 'n', 3, 127));
+      G.setAttribute('luck', pack(Uint8Array, 'luck', 4, 255));
+      G.setAttribute('gi', pack(Uint8Array, 'light', 3, 255));
+      G.boundingSphere = box.setFromBufferAttribute(G.attributes.root).expandByScalar(size).getBoundingSphere(new THREE.Sphere());
+      const mesh = new THREE.Mesh(G);
       mesh.renderOrder = -5; // before the ground and the crowns, much of which they hide
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
-      group.add(mesh);
-      this.plots.push({ mesh, m: some.length, far });
+      this.plots.push({ mesh, slot, sort, m: some.length, far });
+      yield;
     }
   }
   /** only plots close enough to see, and fewer plants far away, where the shader makes them larger, and on slower machines */

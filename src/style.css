@@ -2591,13 +2591,12 @@ body:has(#maps:not([hidden])) #shade {
   overflow: hidden;
   pointer-events: none;
 }
-#mapB img {
+#mapB canvas {
   position: absolute;
   inset: -4vh -4vw;
   width: 108vw;
   height: 108vh;
   object-fit: cover;
-  filter: blur(1.6vh);
   animation: cover 0.36s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
   transition: opacity 0.4s;
 }

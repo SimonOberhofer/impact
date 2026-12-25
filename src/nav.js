@@ -1,7 +1,16 @@
-import { V, angDiff, dirFrom } from './util.js';
+import { V, angDiff, dirFrom, finish } from './util.js';
 /** Walkable grid sampled from the level, with jump, drop and launch-pad links. */
 export class Nav {
   constructor(col, map) {
+    finish(this.explore(col, map));
+  }
+  /** the same bit by bit */
+  static *parts(col, map) {
+    const nav = Object.create(Nav.prototype);
+    yield* nav.explore(col, map);
+    return nav;
+  }
+  *explore(col, map) {
     this.col = col;
     const X = map.bounds.x,
       Z = map.bounds.z,
@@ -13,6 +22,7 @@ export class Nav {
     const key = (this.key = (i, j) => i * 1000 + j);
     for (let i = -X; i <= X; i++)
       for (let j = -Z; j <= Z; j++) {
+        if (!(j % 8)) yield;
         let y = 9;
         const L = [];
         for (let k = 0; k < 10; k++) {
@@ -43,6 +53,7 @@ export class Nav {
         if (L.length) this.cells.set(key(i, j), L);
       }
     for (const n of this.N) {
+      if (!(n.id % 8)) yield;
       let miss = 0;
       for (let a = -1; a <= 1; a++)
         for (let b = -1; b <= 1; b++) {
@@ -71,7 +82,8 @@ export class Nav {
       if (a && b) a.e.push([b, 6, 3]);
     }
     // one-metre gaps next to walls can hide low covers: allow hops over them
-    for (const n of this.N)
+    for (const n of this.N) {
+      if (!(n.id % 64)) yield;
       for (const [a, b] of [
         [2, 0],
         [-2, 0],
@@ -86,6 +98,7 @@ export class Nav {
         for (const m of this.cells.get(key(n.x + a, n.z + b)) || [])
           if (Math.abs(m.y - n.y) < 0.8 && this.clear(n, m, 1.7)) n.e.push([m, 5 + Math.abs(a + b), 2]);
       }
+    }
     // keep the largest connected region only
     const seen = new Uint8Array(this.N.length),
       root = this.near(map.center);

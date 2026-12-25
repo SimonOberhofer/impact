@@ -1,10 +1,10 @@
 // Match state, rules and networking roles. Offline play is simply a host without links.
 import * as THREE from 'three';
-import { V, clamp, rnd, times } from './util.js';
+import { V, clamp, finish, rnd, times } from './util.js';
 import { loudness, otherStep, reach } from './steps.js';
 import { Avatar } from './avatar.js';
 import { Nav } from './nav.js';
-import { MAPS } from './maps/index.js';
+import { MAPS, mapOf } from './maps/index.js';
 import { MODES, SIDES, chestOf, limitFor } from './game/player.js';
 import { EVENTS } from './game/events.js';
 import { Host } from './game/host.js';
@@ -29,6 +29,7 @@ import { Range, RANGE_MODE } from './game/range.js';
 import { Replication } from './game/replication.js';
 import { Replay } from './replay.js';
 import { Podium } from './podium.js';
+import { spots } from './spot.js';
 
 /** events a replay needs besides the positions; blasts and the own shots are noted where they happen */
 const FILMED = new Set(['fire', 'proj', 'kill', 'dmg', 'slap']);
@@ -70,10 +71,11 @@ export class Game {
     this.pkid = 1;
     this.voided = new Map(); // grenades that have been caught, by owner and number: their blast does not count
     this.nav = new Nav(this.world.col, this.world.map);
+    this.nav.spots = finish(spots(this.world, this.nav));
+    this.coming = null; // the map that is being worked out, see setMap()
     this.snapT = this.pingT = 0;
     this.replay = new Replay({ ...ctx, game: this });
     this.winners = new Podium({ ...ctx, game: this }); // the best three after a match
-    this.winners.scout();
   }
   get me() {
     return this.players.get(this.myId);
@@ -127,11 +129,36 @@ export class Game {
     return new THREE.Color(this.colorOf(p)).toArray();
   }
   // ---------- maps
-  setMap(id) {
-    if (!this.world.load(id)) return;
+  /**
+   * Goes to another map. A large one takes a second or two of work. A match needs it at once; `soon` is for the menus: work() does a bit of it in
+   * every picture, and until it is done the map before stays.
+   */
+  setMap(id, soon = false) {
+    const def = mapOf(id) || MAPS[0];
+    if (this.coming?.id !== def.id) this.coming = this.world.id === def.id ? null : { id: def.id, job: this.travel(def) };
+    if (this.coming && !soon) this.arrive(finish(this.coming.job));
+  }
+  /** goes on with the next map for so many milliseconds */
+  work(ms) {
+    const till = performance.now() + ms;
+    while (this.coming) {
+      const { done, value } = this.coming.job.next();
+      if (done) this.arrive(value);
+      else if (value === true || performance.now() >= till) return;
+    }
+  }
+  *travel(def) {
+    const next = yield* this.world.parts(def),
+      nav = yield* Nav.parts(next.col, next.map);
+    nav.spots = yield* spots(next, nav);
+    return [next, nav];
+  }
+  arrive([next, nav]) {
+    this.coming = null;
+    this.world.enter(next);
     this.fx.clear();
-    this.nav = new Nav(this.world.col, this.world.map);
-    this.winners.scout();
+    this.nav = nav;
+    nav.col = this.world.col;
     this.R.vmScene.environment = this.world.env;
     for (const p of this.players.values()) if (p.brain) p.brain.path = null;
   }

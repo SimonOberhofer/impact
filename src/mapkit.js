@@ -1,7 +1,7 @@
 // Shared toolkit for map modules: pure geometry, no DOM, so the light bake can run in Node.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { V } from './util.js';
+import { V, finish } from './util.js';
 import { launchVel } from './physics.js';
 
 import { MATS, LIGHTS } from './theme.js';
@@ -351,7 +351,7 @@ export function makeKit(detail = 1, twin = {}) {
 
   /** launch pad from a to b; peak = height above the higher end */
   const pad = (a, b, peak = 2.5) => ({ a, b, v: launchVel(a, b, peak), r: 1.05 });
-  const finish = () => {
+  const assemble = function* () {
     const visual = {},
       lying = []; // long pieces that do not stand upright: [slot, first vertex, how many, where they point: x, z]
     for (const m of MATS) {
@@ -364,7 +364,8 @@ export function makeKit(detail = 1, twin = {}) {
       }
     }
     for (const m of MATS)
-      if (vis[m].length)
+      if (vis[m].length) {
+        yield;
         visual[m] = mergeGeometries(
           vis[m].map(g => {
             if (!g.index) {
@@ -375,6 +376,8 @@ export function makeKit(detail = 1, twin = {}) {
           }),
           false
         );
+      }
+    yield;
     const solid = list =>
       mergeGeometries(
         list.map(g => (g.index ? g.toNonIndexed() : g)),
@@ -382,11 +385,13 @@ export function makeKit(detail = 1, twin = {}) {
       );
     return { visual, collide: solid(col), bars: bars.length ? solid(bars) : null, waters, lying };
   };
-  return { detail, add, xf, box, ramp, cyl, glow, water, fall, pad, finish };
+  return { detail, add, xf, box, ramp, cyl, glow, water, fall, pad, assemble };
 }
 /** low: nothing below that height is ground to walk on, only what holds the map up; a map with a pit says how deep it is */
-export function buildMap(def) {
+export function* mapParts(def) {
   const kit = makeKit(def.detail, def.twin),
     info = def.build(kit);
-  return { center: V(), banners: [], heavy: null, ammo: [], pads: [], killY: -14, low: -0.9, ...info, ...kit.finish() };
+  yield;
+  return { center: V(), banners: [], heavy: null, ammo: [], pads: [], killY: -14, low: -0.9, ...info, ...(yield* kit.assemble()) };
 }
+export const buildMap = def => finish(mapParts(def));

@@ -2,7 +2,7 @@
 // camera goes round them slowly. What stands beside them on the screen is in ui/finish.js.
 import * as THREE from 'three';
 import { Avatar } from './avatar.js';
-import { findSpot, WINNERS } from './spot.js';
+import { WINNERS } from './spot.js';
 import { V, clamp, rnd, smooth, times } from './util.js';
 
 const { places: PLACES, far: FAR, arc: ARC } = WINNERS,
@@ -32,15 +32,9 @@ export class Podium {
     this.cast = (top || []).map(([id, weapon]) => ({ ...who(id), weapon })).filter(c => c.name);
     this.awards = (awards || []).map(([id, title, n]) => ({ ...who(id), title, n })).filter(a => a.name);
   }
-  /** looks for the place while the map is loading anyway: at the end of the match it would be a hitch */
-  scout() {
-    const { def, col } = this.world,
-      [at, behind] = (def.podium || []).map(p => V(...p)), // where the map says so itself: on this spot, with that in the back
-      g = at && col.ray(at, V(0, -1, 0), 4);
-    if (g) {
-      const f = at.sub(behind).setY(0).normalize();
-      this.spot = { feet: g.point, f, r: V(0, 1, 0).cross(f) };
-    } else this.spot = findSpot(this.world, this.game.nav, WINNERS);
+  /** where they stand on this map */
+  get spot() {
+    return this.game.nav.spots.winners;
   }
   build() {
     this.on = true;

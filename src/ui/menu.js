@@ -221,7 +221,12 @@ export class Menu {
     draw();
   }
 
+  /** nothing of the world can be seen right now, so nobody has to draw it */
+  get covered() {
+    return this.screen === 'maps' && this.maps.covered;
+  }
   frame(dt) {
+    if (this.screen === 'maps') this.maps.frame();
     if (this.screen || this.banner) this.title.draw(dt);
   }
   /** a word in splinters over the running game, for the end of a match */

@@ -30,7 +30,7 @@ export const EVENTS = {
     if (same) for (const p of this.roster) e.pl.some(q => q.id === p.id) || EVENTS.leave.call(this, { id: p.id });
     else this.clear();
     this.cfg = e.cfg;
-    this.setMap(e.cfg.map);
+    this.setMap(e.cfg.map, e.ph === 'lobby');
     this.phase = e.ph;
     this.left = e.left;
     this.wait = e.wait;
@@ -90,7 +90,7 @@ export const EVENTS = {
   },
   cfg(e) {
     this.cfg = e.cfg;
-    if (e.cfg.rot !== 2) this.setMap(e.cfg.map); // the lobby stands on the map that will be played
+    if (e.cfg.rot !== 2) this.setMap(e.cfg.map, this.phase === 'lobby'); // the lobby stands on the map that will be played
     if (e.cfg.rot !== 2) this.vote = null;
     else if (this.isHost && !this.vote) this.openVote();
     this.ui.lobby();
