@@ -309,16 +309,16 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     g.computeVertexNormals();
     add(xf(g, x, y, z), mat, { ...deco, ...o });
   };
-  /** jungle tree: solid trunk with root flare, crown stays above head height and lets shots through */
-  const tree = (x, z, h = 10, r = 1.1, crown = 4.6, o = {}) => {
-    cyl(x, -0.3, z, r * 1.15, r * 0.75, h, 9, o.trunk || 'wood', o);
-    cyl(x, -0.3, z, r * 1.75, r * 0.95, 1.5, 9, o.trunk || 'wood', o);
+  /** tree with a solid trunk and root flare, its crown stays above head height and lets shots through. mat: of the crown, y: of the ground */
+  const tree = (x, z, h = 10, r = 1.1, crown = 4.6, { mat = 'leaf', y = 0, ...o } = {}) => {
+    cyl(x, y - 0.3, z, r * 1.15, r * 0.75, h, 9, o.trunk || 'wood', o);
+    cyl(x, y - 0.3, z, r * 1.75, r * 0.95, 1.5, 9, o.trunk || 'wood', o);
     for (let i = 0; i < 4; i++) {
       const a = i * 1.57 + x,
         d = crown * 0.55;
-      blob(x + Math.cos(a) * d, h + (i % 2) * 1.3, z + Math.sin(a) * d, crown * 0.72, crown * 0.42, crown * 0.72, 'leaf', 0.3, o);
+      blob(x + Math.cos(a) * d, y + h + (i % 2) * 1.3, z + Math.sin(a) * d, crown * 0.72, crown * 0.42, crown * 0.72, mat, 0.3, o);
     }
-    blob(x, h + 2.4, z, crown * 0.8, crown * 0.5, crown * 0.8, 'leaf', 0.3, o);
+    blob(x, y + h + 2.4, z, crown * 0.8, crown * 0.5, crown * 0.8, mat, 0.3, o);
   };
   /** `mat` for maps where `leaf` is something else */
   const bush = (x, y, z, r, { mat = 'leaf', ...o } = {}) => blob(x, y + r * 0.35, z, r, r * 0.75, r, mat, 0.35, o);
