@@ -60,6 +60,7 @@ for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
           roster,
           mode: { team },
           gadgets: new Map(),
+          zones: [],
           enemy: (a, b) => a !== b && (!team || a.team !== b.team)
         },
         { p } = G.spawnPoint(roster[0]),
@@ -73,6 +74,28 @@ for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
     if (close > 1) problems.push(`next to an enemy ${close} times`);
     report.push(`${team ? 'teams' : 'alone'} of ${n}: seen ${seen}/${ROUNDS}, ${way.toFixed(0)} m to the next enemy`);
   }
+  // Zones: from the start of a life to the next point that somebody else holds or nobody does
+  const walks = [];
+  for (let i = 0; i < ROUNDS; i++) {
+    const roster = Array.from({ length: def.players[1] }, (_, id) => {
+        const q = nav.good[Math.floor(dice() * nav.good.length)];
+        return { id, alive: id > 0, team: id % 2, s: { p: V(q.x, q.y, q.z), crouch: 0 } };
+      }),
+      zones = map.zones.map(p => ({ p, x: 0, o: Math.floor(dice() * 3) - 1 })),
+      G = { ...Spawns, world: { map, col }, nav, roster, zones, mode: { team: true }, gadgets: new Map(), enemy: (a, b) => a.team !== b.team },
+      { p } = G.spawnPoint(roster[0]);
+    walks.push(
+      Math.min(
+        ...zones
+          .filter(z => z.o)
+          .map(z => (nav.path(p, z.p) || []).reduce((s, n, k, L) => s + (k ? Math.hypot(n.x - L[k - 1].x, n.z - L[k - 1].z) : 0), 0)),
+        99
+      )
+    );
+  }
+  walks.sort((a, b) => a - b);
+  const [near, mid] = [walks[Math.floor(ROUNDS * 0.1)], walks[ROUNDS >> 1]];
+  report.push(`Zones: ${mid.toFixed(0)} m to a point, one in ten less than ${near.toFixed(0)}`);
   console.log(
     problems.length ? 'FAIL' : 'ok  ',
     def.name.padEnd(11),

@@ -126,14 +126,19 @@ export class World {
     const L = this.light,
       mx = Math.max(...S),
       c = L.shadow.camera,
-      e = Math.hypot(bounds.x, bounds.z) * 0.5 + 17;
+      e = Math.hypot(bounds.x, bounds.z) * 0.5 + 17,
+      // on a large map that is too little: the corners of its box as the light sees them
+      side = V(0, 1, 0).cross(this.sun).normalize(),
+      over = V().crossVectors(this.sun, side),
+      reach = v => bounds.x * Math.abs(v.x) + bounds.z * Math.abs(v.z) + 10 * Math.abs(v.y) + 1,
+      [w, h] = [Math.max(e, reach(side)), Math.max(e * 0.87, reach(over))];
     L.color.setRGB(S[0] / mx, S[1] / mx, S[2] / mx);
     L.intensity = mx * SUN * Math.PI;
     L.position.copy(this.sun).multiplyScalar(75);
-    c.left = -e;
-    c.right = e;
-    c.top = e * 0.87;
-    c.bottom = -e * 0.87;
+    c.left = -w;
+    c.right = w;
+    c.top = h;
+    c.bottom = -h;
     c.updateProjectionMatrix();
   }
   /** one mesh per material, with texture coordinates and the baked light */

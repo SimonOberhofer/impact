@@ -21,6 +21,7 @@ const DEFAULTS = {
   muteAway: true, // silent while another window or tab is in front
   quality: 'high',
   pace: 1, // a new picture on every, every second, third or fourth refresh of the monitor
+  radar: 1.2, // size of the minimap
   showFps: false,
   adsToggle: false,
   crouchToggle: false,

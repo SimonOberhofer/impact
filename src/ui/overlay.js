@@ -1,14 +1,14 @@
-// Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers, medals, radar.
+// Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers, medals. The radar has a file of its own.
 import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
 import { BLAST } from '../weapons/data.js';
-import { zoneView } from '../game/zones.js';
 import { AMBER, BLUE, RED, SHIELD, WHITE, font } from './dom.js';
 import { iconPath } from './icons.js';
 import { MedalShow } from './medals.js';
 import { Reticle } from './reticle.js';
 import { BOTTOM, TOP } from './frame.js';
 import { Vitals, angleTo } from './vitals.js';
+import { Radar } from './radar.js';
 
 const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
@@ -24,6 +24,7 @@ export class Overlay {
     this.medals = new MedalShow(sound);
     this.reticle = new Reticle();
     this.vitals = new Vitals(sound);
+    this.radar = new Radar({ cam, game, local });
     this.theirs = new Vitals(sound); // of whoever a replay is about
   }
   resize(W, H, u) {
@@ -124,7 +125,7 @@ export class Overlay {
     this.direction(dt);
     if (me?.alive && G.phase === 'play') this.grenades(me);
     if (me?.alive && G.phase === 'play') this.vitals.draw(this.x, this.view, me, dt);
-    if (me && !this.frame.bars && G.phase === 'play') this.radar(me);
+    if (me && !this.frame.bars && G.phase === 'play') this.radar.draw(this.x, this.view, me);
     this.frame.draw(this.x, this.view);
     // below the score, the zones or the next weapon, and below the black bar once dead
     const { H, u } = this.view;
@@ -403,129 +404,5 @@ export class Overlay {
     }
     this.dirs = this.dirs.filter(d => d.t < 1.3);
     x.globalAlpha = 1;
-  }
-  /** the beam of a UAV going round on the radar */
-  sweep(cx, cy, r) {
-    const x = this.x,
-      a = this.t * 3;
-    x.fillStyle = WHITE;
-    for (let i = 0; i < 6; i++) {
-      x.globalAlpha = 0.16 - i * 0.025;
-      x.beginPath();
-      x.moveTo(cx, cy);
-      x.arc(cx, cy, r, a - (i + 1) * 0.16, a - i * 0.16);
-      x.fill();
-    }
-    x.globalAlpha = 1;
-  }
-  /** nothing but noise: an enemy Counter-UAV */
-  static(cx, cy, r) {
-    const x = this.x;
-    x.save();
-    x.beginPath();
-    x.arc(cx, cy, r, 0, 7);
-    x.clip();
-    x.fillStyle = WHITE;
-    for (let i = 0; i < 46; i++) {
-      x.globalAlpha = 0.1 + Math.random() * 0.35;
-      x.fillRect(cx + (Math.random() * 2 - 1) * r, cy + (Math.random() * 2 - 1) * r, (4 + Math.random() * 20) * this.view.u, 1.6 * this.view.u);
-    }
-    x.restore();
-  }
-  radar(me) {
-    const x = this.x,
-      u = this.view.u,
-      G = this.game,
-      r = 66 * u,
-      cx = 40 * u + r,
-      cy = this.view.H - 40 * u - r,
-      yaw = this.local.yaw,
-      R = 26;
-    x.globalAlpha = 1;
-    x.fillStyle = 'rgba(8,8,9,.5)';
-    x.beginPath();
-    x.arc(cx, cy, r, 0, 7);
-    x.fill();
-    x.strokeStyle = 'rgba(255,255,255,.24)';
-    x.lineWidth = 1.2 * u;
-    x.beginPath();
-    x.arc(cx, cy, r, 0, 7);
-    x.moveTo(cx + r * 0.5, cy);
-    x.arc(cx, cy, r * 0.5, 0, 7);
-    x.stroke();
-    const f = this.cam.aspect > 1.2 ? 0.82 : 0.6;
-    x.fillStyle = 'rgba(255,255,255,.07)';
-    x.beginPath();
-    x.moveTo(cx, cy);
-    x.arc(cx, cy, r, -Math.PI / 2 - f, -Math.PI / 2 + f);
-    x.fill();
-    const pt = (p, c, s, dy) => {
-      const dx = p.x - me.s.p.x,
-        dz = p.z - me.s.p.z,
-        L = Math.hypot(dx, dz),
-        k = Math.min(1, L / R) * r * 0.93,
-        a = Math.atan2(dx, -dz) + yaw;
-      const px = cx + Math.sin(a) * k,
-        py = cy - Math.cos(a) * k;
-      pt.x = px;
-      pt.y = py;
-      x.fillStyle = c;
-      x.beginPath();
-      if (dy > 2) {
-        x.moveTo(px, py - s * 1.3);
-        x.lineTo(px + s * 1.1, py + s);
-        x.lineTo(px - s * 1.1, py + s);
-      } else if (dy < -2) {
-        x.moveTo(px, py + s * 1.3);
-        x.lineTo(px + s * 1.1, py - s);
-        x.lineTo(px - s * 1.1, py - s);
-      } else x.arc(px, py, s, 0, 7);
-      x.fill();
-    };
-    for (const k of G.picks.values()) if (k.y !== 'brick' && k.p.distanceTo(me.s.p) < R * 1.6) pt(k.p, WHITE, 3 * u, 0);
-    for (const q of zoneView(G)) {
-      pt(q.z.p, q.own, 7.5 * u, 0);
-      const { x: zx, y: zy } = pt;
-      x.font = font(900, 11 * u);
-      x.textAlign = 'center';
-      x.fillStyle = '#0b0b0c';
-      x.fillText(q.l, zx, zy + 4 * u);
-    }
-    const n = performance.now(),
-      seen = me.alive ? G.radarOf(me) : '';
-    if (seen === 'uav') this.sweep(cx, cy, r);
-    for (const g of G.gadgets.values())
-      if (!G.enemy(me, g) && g.s.p.distanceTo(me.s.p) < R) {
-        x.globalAlpha = 0.6;
-        pt(g.s.p, BLUE, 2.6 * u, 0);
-        x.globalAlpha = 1;
-      }
-    if (me.alive)
-      for (const p of G.players.values()) {
-        if (p === me || !p.alive) continue;
-        const en = G.enemy(me, p),
-          d = p.s.p.distanceTo(me.s.p);
-        if (!en) {
-          pt(p.s.p, BLUE, 3.6 * u, p.s.p.y - me.s.p.y);
-          continue;
-        }
-        if (seen === 'jam') continue;
-        // walking stays off the radar, sprinting, sliding, jumping and shooting do not
-        const loud = seen || Math.hypot(p.s.v.x, p.s.v.z) > 6.8 || Math.abs(p.s.v.y) > 3 || n - p.spotT < 900;
-        if (loud) p.rad = n;
-        const a = 1 - (n - (p.rad || 0)) / 900;
-        if (a > 0 && (seen || d < R)) {
-          x.globalAlpha = a;
-          pt(p.s.p, RED, 4 * u, p.s.p.y - me.s.p.y);
-          x.globalAlpha = 1;
-        }
-      }
-    if (seen === 'jam') this.static(cx, cy, r);
-    x.fillStyle = WHITE;
-    x.beginPath();
-    x.moveTo(cx, cy - 5 * u);
-    x.lineTo(cx + 4 * u, cy + 4 * u);
-    x.lineTo(cx - 4 * u, cy + 4 * u);
-    x.fill();
   }
 }

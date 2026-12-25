@@ -38,7 +38,7 @@ const rows = await p.evaluate(() => {
   const shown = [...document.querySelectorAll('#setl label')].filter(e => e.offsetParent);
   return { n: shown.length, pad: shown.some(e => /Controller/.test(e.textContent)), empty: shown.some(e => !e.querySelector('input, select')) };
 });
-ok(rows.n === 17 && !rows.pad && !rows.empty, `${rows.n} settings, none for a controller that is not there`);
+ok(rows.n === 18 && !rows.pad && !rows.empty, `${rows.n} settings, none for a controller that is not there`);
 await picture('settings');
 
 // ---------- report a bug

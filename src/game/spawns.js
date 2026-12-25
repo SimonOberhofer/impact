@@ -8,6 +8,11 @@ const CLOSE = 12,
   /** the best way to the next enemy, and in a duel. Farther is a long walk, nearer has no time to look around */
   WAY = 26,
   DUEL = 17,
+  /** on a large map the way may be longer: this share of the distance from its middle to its corner */
+  WIDE = 0.65,
+  /** Zones: whoever starts a life has to walk to the points. Metres around one that count against a place, how much each of them does,
+   *  and how much less around a zone of the own team, which may have somebody close by to defend it */
+  ZONE = { near: 24, cost: 2.4, own: 0.45 },
   /** when every marked place is in danger, so many others are looked at, until some of them are fine */
   SPARE = 400,
   ENOUGH = 8;
@@ -30,7 +35,8 @@ export const Spawns = {
       mates = this.mode.team ? others.filter(q => q.team === p.team) : [],
       eyes = foes.map(({ s }) => ({ at: s.p, head: V(s.p.x, s.p.y + 1.6 - 0.6 * (s.crouch || 0), s.p.z) }));
     for (const g of this.gadgets.values()) if (g.y === 'sentry' && this.enemy(p, g)) eyes.push({ at: g.s.p, head: V(g.s.p.x, g.s.p.y + 1, g.s.p.z) });
-    const way = this.mode.duel ? DUEL : WAY;
+    const { x, z } = this.world.map.bounds,
+      way = this.mode.duel ? DUEL : Math.max(WAY, Math.hypot(x, z) * WIDE);
     const rate = s => {
       const { near, seen, bad } = this.danger(s.p, eyes);
       let c = rnd(4) + Math.min(near, way) - 0.5 * Math.max(0, Math.min(near, 90) - way);
@@ -38,6 +44,10 @@ export const Spawns = {
       if (near < CLOSE) c -= 7 * (CLOSE - near);
       if (this.mode.team && s.team === p.team) c += 14;
       if (others.some(q => q.s.p.distanceTo(s.p) < 1.5)) c -= 200;
+      for (const z of this.zones) {
+        const by = ZONE.near - Math.hypot(z.p.x - s.p.x, z.p.z - s.p.z);
+        if (by > 0) c -= by * ZONE.cost * (z.o === p.team && !z.x ? ZONE.own : 1);
+      }
       if (this.recent === s) c -= 5;
       if (p.d && p.s.p.distanceTo(s.p) < 14) c -= 10; // not back to where it just ended
       if (mates.some(q => q.s.p.distanceTo(s.p) < 14)) c += 6;

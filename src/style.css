@@ -128,9 +128,10 @@ body.m #notes {
   right: 4vw;
   justify-items: end;
 }
+/* both beside the minimap, whose size is a setting */
 #abil {
   position: absolute;
-  left: calc(196 * var(--u));
+  left: calc((64 + 132 * var(--radar, 1)) * var(--u));
   bottom: calc(42 * var(--u));
   display: flex;
   gap: calc(8 * var(--u));
@@ -822,7 +823,7 @@ body.e #goal,
 #chat {
   position: fixed;
   left: calc(40 * var(--u));
-  bottom: calc(215 * var(--u));
+  bottom: calc((83 + 132 * var(--radar, 1)) * var(--u));
   width: calc(270 * var(--u)); /* ends beside the scoreboard */
   font-size: calc(16 * var(--u));
   text-shadow: 0 1px 4px #000;

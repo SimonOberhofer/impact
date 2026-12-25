@@ -147,7 +147,7 @@ await p.evaluate(() => {
     e.spotT = -1e9;
     e.rad = 0;
     if (!uav) me.uavT = 0;
-    NG.hud.overlay.radar(me);
+    NG.hud.overlay.radar.draw(NG.hud.overlay.x, NG.hud.overlay.view, me);
     e.s.p.copy(was[0]);
     e.s.v.copy(was[1]);
     [, , e.spotT, me.uavT, e.alive] = was;

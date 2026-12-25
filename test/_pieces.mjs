@@ -31,6 +31,7 @@ export function piecesOf(id, def) {
   const note = (c, h, q, mat, o = {}, round = false, rough = false) => {
     const from = caller(id);
     for (let twin = 0; twin < (o.sym === false ? 1 : 2); twin++) {
+      if (o.only === 1 - twin) continue;
       const turn = new THREE.Quaternion().setFromAxisAngle(Y, twin * Math.PI),
         ax = [V(1), V(0, 1), V(0, 0, 1)].map(a => a.applyQuaternion(q).applyQuaternion(turn)),
         m = c.clone().applyQuaternion(turn),
@@ -39,7 +40,7 @@ export function piecesOf(id, def) {
       pieces.push({
         ...from,
         n: n++,
-        mat,
+        mat: (twin && def.twin?.[mat]) || mat,
         solid: o.solid !== false,
         twin,
         c: m,
@@ -66,7 +67,7 @@ export function piecesOf(id, def) {
     glow: (x, y, z, w, h, d, { mat = 'glow', ...o } = {}) => box(x, y, z, w, h, d, mat, { solid: false, ...o }),
     cyl: (x, y, z, r0, r1, h, _, mat, o = {}) => note(V(x, y + h / 2, z), [Math.max(r0, r1), h / 2, Math.max(r0, r1)], turned(o), mat, o, true),
     ramp: (x0, z0, y0, x1, z1, y1, w, mat, o = {}) => {
-      for (const s of o.sym === false ? [1] : [1, -1])
+      for (const s of o.sym === false || o.only === 0 ? [1] : o.only ? [-1] : [1, -1])
         flights.push({ ...caller(id), from: V(s * x0, y0, s * z0), to: V(s * x1, y1, s * z1), w, o, twin: s < 0 });
     }
   });

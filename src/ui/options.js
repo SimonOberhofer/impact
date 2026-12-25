@@ -26,6 +26,7 @@ const GROUPS = [
     ['qual', 'Graphics', '<option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>'],
     ['pace', 'Frame rate', ''],
     ['full', 'Full screen'],
+    ['radar', 'Minimap size', 0.8, 1.8, 0.1, pct],
     ['showFps', 'Show FPS'],
     ['shake', 'Camera shake', 0, 1, 0.1, pct],
     ['killcam', 'Killcam']
@@ -36,6 +37,8 @@ const SLIDERS = GROUPS.flat().filter(q => q.length === 6),
 
 export function buildSettings(menu) {
   const { set: S, save, sound, R, pace } = menu;
+  const minimap = () => document.documentElement.style.setProperty('--radar', S.radar); // what stands beside it makes room
+  minimap();
   const fill = e => e.style.setProperty('--v', (e.value - e.min) / (e.max - e.min));
   const field = ([k, n, a, b, step, f]) =>
     f
@@ -58,6 +61,7 @@ export function buildSettings(menu) {
         R.hfov = S.fov;
         R.setFov(R.zoom); // a paused match does not do it by itself
       }
+      if (k === 'radar') minimap();
       if (k === 'vol') sound.setVol(S.vol);
       if (k === 'music') sound.setMusic(S.music);
       save();

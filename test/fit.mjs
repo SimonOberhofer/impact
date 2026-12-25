@@ -7,8 +7,8 @@ const id = process.argv[2],
 /** every piece with its bounds, twice when the kit repeats it across the middle */
 const note = (x0, x1, y0, y1, z0, z1, mat, o = {}, straight = true) => {
   const p = { lo: [x0, y0, z0], hi: [x1, y1, z1], mat, solid: o.solid !== false, straight };
-  all.push(p);
-  if (o.sym !== false) all.push({ ...p, lo: [-x1, y0, -z1], hi: [-x0, y1, -z0], twin: 1 });
+  if (o.only !== 1) all.push(p);
+  if (o.sym !== false && o.only !== 0) all.push({ ...p, lo: [-x1, y0, -z1], hi: [-x0, y1, -z0], twin: 1 });
 };
 const bounds = (g, mat, o) => {
   g.computeBoundingBox();

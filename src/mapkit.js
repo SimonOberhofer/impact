@@ -231,19 +231,23 @@ function slab(w, h, d, thick) {
 
 /**
  * Building kit handed to every map module: solids go into the collider, the rest is only drawn. `sym` (default) repeats a piece rotated by 180 degrees.
+ * So that both halves of a map can be told apart, `twin` names the materials that are others in the repeated half, { paint: 'paint2' }, and
+ * `only` keeps one half of a piece: 0 where it was put, 1 the repeated one.
  * Pieces with `open`, such as the bars of a skylight, stop nothing but people: light, shots and whatever falls from the sky go through.
  * detail scales the size of the light-bake grid: above 1 means fewer vertices.
  */
-export function makeKit(detail = 1) {
+export function makeKit(detail = 1, twin = {}) {
   const vis = Object.fromEntries(MATS.map(m => [m, []])),
     col = [],
     bars = [],
     waters = [];
   const M = new THREE.Matrix4(),
     R = new THREE.Matrix4().makeRotationY(Math.PI);
-  const add = (g, mat, { solid = true, collide = null, sym = true, show = true, open = false, wet = false } = {}) => {
+  const add = (g, mat, { solid = true, collide = null, sym = true, only, show = true, open = false, wet = false } = {}) => {
     if (mat === 'water' && !wet) throw new Error('water is no colour: use water() or fall(), or another slot for something solid');
     for (let s = 0; s < (sym ? 2 : 1); s++) {
+      if (only === 1 - s) continue;
+      const slot = (s && twin[mat]) || mat;
       const f = x => {
         const c = x.clone();
         if (s) c.applyMatrix4(R);
@@ -252,13 +256,13 @@ export function makeKit(detail = 1) {
       if (show) {
         const c = f(g);
         for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'normal') c.deleteAttribute(k);
-        vis[mat].push(c);
+        vis[slot].push(c);
       }
       if (solid) {
         const c = f(collide || g);
         for (const k of Object.keys(c.attributes)) if (k !== 'position') c.deleteAttribute(k);
         const n = c.attributes.position.count;
-        c.setAttribute('mat', new THREE.Float32BufferAttribute(new Float32Array(n).fill(MATS.indexOf(mat)), 1));
+        c.setAttribute('mat', new THREE.Float32BufferAttribute(new Float32Array(n).fill(MATS.indexOf(slot)), 1));
         (open ? bars : col).push(c);
       }
     }
@@ -363,7 +367,7 @@ export function makeKit(detail = 1) {
   return { detail, add, xf, box, ramp, cyl, glow, water, fall, pad, finish };
 }
 export function buildMap(def) {
-  const kit = makeKit(def.detail),
+  const kit = makeKit(def.detail, def.twin),
     info = def.build(kit);
   return { center: V(), banners: [], heavy: null, ammo: [], pads: [], killY: -14, ...info, ...kit.finish() };
 }
