@@ -23,13 +23,14 @@ await run(p, 0.2, '', false);
 await press('Digit7');
 await press('KeyE');
 await js(() => document.querySelector('.look[data-id=r870]').click());
-ok(
-  (await js(() => NG.S.kits[1].spe)) === spe && (await js(() => !document.getElementById('view').hidden)),
-  'a click on a weapon only shows it up close'
-);
+const now = () => js(() => NG.S.kits[1].spe + (document.getElementById('view').hidden ? '' : ' up close'));
+ok((await now()) === 'r870', 'a click on a weapon equips it');
+await js(() => document.querySelector('.insp[data-id=awm]').click());
+ok((await now()) === 'r870 up close', 'Inspect only shows it up close');
 await press('Enter');
-ok((await js(() => NG.S.kits[1].spe)) === 'r870' && (await js(() => document.getElementById('view').hidden)), 'Enter equips it and leads back');
-await js(() => document.querySelector('.look[data-id=awm]').click());
+ok((await now()) === 'awm', 'Enter equips it there and leads back');
+await js(() => document.querySelector('.look[data-id=r870]').click());
+await js(() => document.querySelector('.insp[data-id=awm]').click());
 await press('Digit7');
 await p.waitForFunction(() => document.getElementById('toast').textContent, null, { timeout: 8000, polling: 100 }).catch(() => {}); // it waits for a headline to go
 ok(

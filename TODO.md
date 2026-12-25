@@ -47,6 +47,8 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 
 - Who joins during the podium sees only the map until the next match.
 - Picture and flow are checked with scripts and pictures, not yet by real players in a round with friends.
+- `test/climb.mjs mill` finds ways over the edge of Mill, `test/spawns.mjs` fails for Blossom and Terminal.
+- `test/zfight.mjs` still reports small places where two materials lie in one plane: Gallery (a picture frame and three wall ends), Bazaar (flags), Terminal (upper window frames).
 - The intro of the Play of the Game has no sound of its own yet, see [Sounds for ChatGPT](#sounds-for-chatgpt).
 
 ### Accounts, levels and skins

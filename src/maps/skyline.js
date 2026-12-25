@@ -44,7 +44,7 @@ export default {
     ],
     windowCol: [2.6, 1.7, 0.85],
     land: null,
-    tex: { stone: 'concrete', floor: 'asphalt', copper: 'plate', dark: 'cast', trim: 'smooth' },
+    tex: { stone: 'concrete', floor: 'asphalt', copper: 'plate', dark: 'cast', trim: 'enamel' },
     metal: { copper: 0.5 },
     pal: {
       stone: [

@@ -6,7 +6,7 @@ import { buildMap } from '../src/mapkit.js';
 import { Collider } from '../src/physics.js';
 import { MAPS } from '../src/maps/index.js';
 import { MATERIALS, MATS, themeOf } from '../src/theme.js';
-import { V } from '../src/util.js';
+import { V, finish } from '../src/util.js';
 const only = process.argv.slice(2),
   DOWN = V(0, -1, 0);
 let bad = 0;
@@ -15,7 +15,7 @@ for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
     grows = slot => MATERIALS[theme.tex[slot]]?.grows;
   if (!MATS.some(m => grows(m) === 'blades')) continue;
   const map = buildMap(def),
-    col = new Collider(map.collide, map),
+    col = finish(new Collider(map.collide, map).dress(map.visual)),
     // everything drawn that is neither grass nor a crown
     above = Object.entries(map.visual)
       .filter(([slot]) => !grows(slot) && slot !== 'water')

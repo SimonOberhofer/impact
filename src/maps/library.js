@@ -45,21 +45,20 @@ export default {
     far: [0.4, 0.4, 0.4],
     drift: [['dust', [1.9, 1.5, 0.95], 2.4]],
     tex: {
-      stone: 'smooth',
+      stone: 'render',
       floor: 'marble',
-      copper: 'smooth',
+      copper: 'enamel',
       dark: 'planks',
       rock: 'marble',
-      cloth: 'smooth',
-      trim: 'matte',
+      cloth: 'fabric',
+      trim: 'gypsum',
       paint: 'books',
       paint2: 'books',
-      paint3: 'smooth',
+      paint3: 'fabric',
       facade: 'grass',
-      accent: 'smooth',
+      accent: 'enamel',
       wood: 'planks'
     },
-    sound: { trim: 'stone', copper: 'metal', cloth: 'soft', paint3: 'soft', accent: 'metal' },
     metal: { copper: 0.7, dark: 0, trim: 0, paint: 0, paint2: 0, paint3: 0, facade: 0, accent: 0.2 },
     pal: {
       stone: [
@@ -308,7 +307,10 @@ export default {
     ])
       railing(axis, at, a, b, U, R);
     // grand stairs beside the hall, narrow ones among the shelves
-    ramp(6.2, 10.85, 0, -2.25, 10.85, U, 2, 'wood', { cheek: 'dark' });
+    // the cheek stands in front of the wall: inside it the two would flicker
+    ramp(6.2, 10.75, 0, -2.25, 10.75, U, 1.78, 'wood', { cheek: 'dark' });
+    // where no floor meets the wall over the stairs, the gap between the walls of the two storeys
+    mass(-2.3, G, 11.85, 12, U - 0.3, U, 'stone', { b: 0, seg: 1.5 });
     ramp(20.55, 8.9, 0, 20.55, -0.05, U, 1.7, 'wood', { cheek: 'dark' });
 
     // ---------- walls inside: entrance halls at both ends, a row of rooms along the long sides

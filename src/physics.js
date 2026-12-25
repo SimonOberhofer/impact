@@ -1,28 +1,81 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { V, clamp } from './util.js';
+import { MATS, LIGHTS } from './theme.js';
 
 const ray = new THREE.Ray(),
   box = new THREE.Box3(),
   seg = new THREE.Line3(),
   tp = V(),
   cp = V(),
-  d = V();
+  d = V(),
+  over = V(),
+  DOWN = V(0, -1, 0);
+/** how far above and below solid ground a drawn floor may lie and still be what one stands on */
+const SKIN = { up: 0.13, down: 0.1 };
+
+/**
+ * Where a ray ends. `mat` is what one sees there: a path, a carpet or a heap of leaves is only drawn, and the solid ground below it would sound
+ * and splinter like something else. It is looked up when somebody asks, most rays only want to know how far.
+ */
+class Hit {
+  constructor(col, dist, point, normal, back, own) {
+    Object.assign(this, { dist, point, normal, back });
+    this.col = col;
+    this.own = own;
+  }
+  get mat() {
+    const { skin } = this.col;
+    if (!skin || this.normal.y < 0.7) return this.own;
+    const h = skin.ray(over.copy(this.point).setY(this.point.y + SKIN.up), DOWN, SKIN.up + SKIN.down);
+    return h ? h.own : this.own;
+  }
+}
+/** the upper sides of everything that is drawn, or null. Water and lamps are no ground */
+function* skinOf(visual) {
+  const pos = [],
+    mat = [];
+  for (const [i, slot] of MATS.entries()) {
+    const g = visual[slot];
+    if (!g || slot === 'water' || LIGHTS[slot]) continue;
+    const { position: P, normal: N } = g.attributes,
+      I = g.index.array;
+    for (let t = 0; t < I.length; t += 3)
+      if (N.getY(I[t]) + N.getY(I[t + 1]) + N.getY(I[t + 2]) > 0.9)
+        for (let k = t; k < t + 3; k++) {
+          pos.push(P.getX(I[k]), P.getY(I[k]), P.getZ(I[k]));
+          mat.push(i);
+        }
+    yield;
+  }
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('mat', new THREE.Float32BufferAttribute(mat, 1));
+  return new Collider(g);
+}
+
 export class Collider {
   constructor(geometry, map) {
     this.set(geometry, map);
   }
-  /** bars: a second geometry that stops only bodies, not rays. waters: see `water` in mapkit.js */
+  /** What makeKit() returns. bars: a second geometry that stops only bodies, not rays. waters: see `water` in mapkit.js. */
   set(geometry, { bars, waters = [] } = {}) {
     this.geo = geometry;
     this.bvh = new MeshBVH(geometry, { maxLeafSize: 6 });
     this.solids = [this.bvh];
     if (bars) this.solids.push(new MeshBVH(bars, { maxLeafSize: 6 }));
     this.waters = waters;
+    this.skin = null;
+  }
+  /** From now on hits know what is drawn on the ground. Bit by bit */
+  *dress(visual) {
+    this.skin = yield* skinOf(visual);
+    return this;
   }
   /** becomes another one: whoever holds this one has the new map with it */
-  take({ geo, bvh, solids, waters }) {
-    Object.assign(this, { geo, bvh, solids, waters });
+  take({ geo, bvh, solids, waters, skin }) {
+    Object.assign(this, { geo, bvh, solids, waters, skin });
   }
   /** how deep under water this point is, 0 outside of it */
   depth(p) {
@@ -47,7 +100,7 @@ export class Collider {
     const back = n.dot(dir) > 0;
     if (back) n.negate();
     const m = this.geo.attributes.mat;
-    return { dist: h.distance, point: h.point, normal: n, back, mat: m ? m.getX(h.face.a) : 0 };
+    return new Hit(this, h.distance, h.point, n, back, m ? m.getX(h.face.a) : 0);
   }
   los(a, b) {
     d.subVectors(b, a);
