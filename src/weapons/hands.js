@@ -105,6 +105,11 @@ export const POSES = {
  */
 export const HOLD = {
   grenade: { at: [-0.01, 0.0, -0.012], turn: [0, 0, 0], k: 0.72, how: { still: true } },
+  sticky: { at: [-0.008, 0, -0.014], turn: [0, 0, 0], k: 0.72, how: { still: true } },
+  fire: { at: [-0.01, 0.012, -0.012], turn: [0, 0, 0], k: 0.92, how: { still: true }, light: [1, 0.55, 0.2, 0.7] },
+  dagger: { at: [0, 0.035, 0], turn: [90, 0, 0], k: 1, how: { still: true } },
+  flash: { at: [0, 0, 0], turn: [0, 0, 0], k: 0.92, how: { still: true } },
+  smoke: { at: [-0.002, 0.004, -0.004], turn: [0, 0, 0], k: 0.86, how: { still: true } },
   slam: { at: [0.006, 0, -0.106], turn: [90, 90, 0], k: 0.62, how: { still: true }, light: [1, 0.35, 0.13, 1] },
   drive: { at: [0, 0, 0], turn: [-90, 0, 0], k: 0.9, how: { still: true }, light: [1, 0.6, 0.15, 0.14] },
   phone: {

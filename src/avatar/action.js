@@ -1,7 +1,7 @@
 // Weapon animations seen from outside. They are the same clips as in the first person: the hands follow the weapon,
 // magazines leave it and come back, pumps and bolts move.
 import * as THREE from 'three';
-import { THROW, clipOf, clipTime, heldAt, track, Z } from '../weapons/clips.js';
+import { THROW, clipOf, clipTime, heldAt, inHand, track, Z } from '../weapons/clips.js';
 import { trackFingers, trackHand } from '../weapons/hands.js';
 import { V, damp, ease } from '../util.js';
 
@@ -225,7 +225,7 @@ const ARM = {
       [0.55, 0.05],
       [1, 0.5]
     ],
-    held: ['grenade', 0.2, 2]
+    held: ['t1', 0.2, 2]
   },
   throw: {
     bend: [
@@ -250,7 +250,7 @@ const ARM = {
       [0.58, -0.4],
       [1, 0]
     ],
-    held: ['grenade', 0, THROW.release / 0.56]
+    held: ['t1', 0, THROW.release / 0.56]
   },
   super: {
     bend: [
@@ -303,6 +303,9 @@ const ARM = {
     held: ['drive', 0.1, 0.68]
   }
 };
+
+// the other grenade of the loadout moves the same way
+for (const n of ['prime', 'throw']) ARM[n + 2] = { ...ARM[n], held: ['t2', ...ARM[n].held.slice(1)] };
 
 /** a track of single numbers in the shape track() wants */
 const wide = keys => keys.map(([t, v]) => [t, v, 0, 0, 0, 0, 0]);
@@ -427,7 +430,7 @@ export class Action {
     a.turn = damp(a.turn, track(wide(f.turn), t, o)[0], 45, dt);
     a.bend = damp(a.bend, f.bend ? track(wide(f.bend), t, o)[0] : 0, 20, dt);
     a.look = damp(a.look, f.look && t < 0.75 ? f.look : 0, 12, dt);
-    a.held = heldAt(f.held, t);
+    a.held = inHand(heldAt(f.held, t), this.kit);
     a.way = f.way;
     ease(a, 'k', t < 0.8 || f.stay ? 1 : 0, 26, dt);
   }

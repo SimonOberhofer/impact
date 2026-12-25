@@ -208,7 +208,7 @@ const out = await p.evaluate(() => {
     run(0.8);
   };
   back();
-  L.gren = 1;
+  L.bag.t1 = 1;
   NG.input.edge.add('KeyQ');
   run(0.05);
   const thrown = G.pid,
@@ -216,7 +216,7 @@ const out = await p.evaluate(() => {
   L.slideS = { stop: () => loops.push('slide') };
   G.kill(me, B, 'm4', false);
   run(1);
-  ok(G.pid === thrown && L.gren === 1, 'a grenade still in the hand of a dead player is not thrown, and not lost either');
+  ok(G.pid === thrown && L.bag.t1 === 1, 'a grenade still in the hand of a dead player is not thrown, and not lost either');
   ok(loops.includes('slide'), 'sliding falls silent with the player');
   L.slideS = null;
   // a grenade: up with it, in the hand while the key is down, off with it when that is let go
@@ -228,27 +228,27 @@ const out = await p.evaluate(() => {
   run(0.3);
   ok(busy() === 'prime' && !L.vm.waiting, 'getting a grenade ready takes a moment');
   run(2);
-  ok(busy() === 'prime' && L.vm.waiting && G.pid === before && L.gren === 1, 'it stays in the hand as long as the key is down');
+  ok(busy() === 'prime' && L.vm.waiting && G.pid === before && L.bag.t1 === 1, 'it stays in the hand as long as the key is down');
   ok((me.s.act & 15) === 10, 'and the others see that');
   NG.input.k.delete('KeyQ');
   run(0.3);
-  ok(G.pid === before + 1 && L.gren < 1, 'letting go throws it');
+  ok(G.pid === before + 1 && L.bag.t1 < 1, 'letting go throws it');
   run(0.5);
   ok(!busy(), 'and the hand is back at the weapon');
-  L.gren = 1;
+  L.bag.t1 = 1;
   NG.input.edge.add('KeyQ');
   run(0.4);
   ok(G.pid === before + 1, 'a short press readies it first');
   run(1.1);
   ok(G.pid === before + 2, 'and throws it then');
-  L.gren = 1;
+  L.bag.t1 = 1;
   NG.input.edge.add('KeyQ');
   NG.input.k.add('KeyQ');
   run(1);
   L.equip(L.slots.find(id => id && id !== L.id));
   NG.input.k.delete('KeyQ');
   run(1.2);
-  ok(G.pid === before + 2 && L.gren === 1, 'another weapon puts it away again');
+  ok(G.pid === before + 2 && L.bag.t1 === 1, 'another weapon puts it away again');
   // the streak starts in the very frame in which the empty launcher would be put away
   back();
   L.pickup({ y: 'heavy' });
@@ -380,13 +380,13 @@ const out = await p.evaluate(() => {
   G.handle(A.id, { k: 'fire', w: 'ak', h: [] });
   ok(A.safe === 0, 'whoever shoots gives up the protection of the spawn');
   // a new life starts with everything loaded and a grenade
-  L.gren = 0;
+  L.bag.t1 = 0;
   const loaded = ['r870', 'aa12', 'awm', 'm79', 'fusion', 'beam'].filter(id => {
-    L.spawn(home, 0, 'm4', id, 'slam');
+    L.spawn(home, 0, { pri: 'm4', spe: id, t1: 'grenade', t2: 'flash' });
     return Object.entries(L.inv).every(([w, it]) => ((L.id = w), w === 'knife' || it.mag === L.w.mag));
   });
   L.id = 'm4';
-  ok(loaded.length === 6 && L.gren === 1, 'every weapon is loaded at the start of a life: ' + loaded);
+  ok(loaded.length === 6 && L.bag.t1 === 1, 'every weapon is loaded at the start of a life: ' + loaded);
   // nobody starts a life with the face to a wall
   const eye = s => s.p.clone().setY(s.p.y + 1.6),
     ahead = NG.world.map.spawns.map(s => {

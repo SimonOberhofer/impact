@@ -136,6 +136,11 @@ export class Input {
         melee: e('melee'),
         grenade: d('grenade'),
         grenadeEdge: e('grenade'),
+        tactical: d('tactical'),
+        tacticalEdge: e('tactical'),
+        use: d('use'),
+        useEdge: e('use'),
+        ping: e('ping'),
         super: false, // these two only for the controller
         streak: false,
         cast: CASTS.findIndex(e),
@@ -189,8 +194,8 @@ export class Input {
         if (hit('sprint')) this.ps = true;
         if (Math.hypot(mx, my) < 0.4 || my > -0.2) this.ps = false;
         o.sprint ||= !!this.ps;
-        for (const a of ['jump', 'reload', 'melee', 'inspect', 'loadout', 'streak']) o[a] ||= hit(a);
-        for (const a of ['crouch', 'ads', 'fire', 'grenade']) {
+        for (const a of ['jump', 'reload', 'melee', 'inspect', 'loadout', 'streak', 'ping']) o[a] ||= hit(a);
+        for (const a of ['crouch', 'ads', 'fire', 'grenade', 'tactical', 'use']) {
           o[a] ||= down(a);
           o[a + 'Edge'] ||= hit(a);
         }

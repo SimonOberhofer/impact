@@ -18,6 +18,7 @@ const env = new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(), 0.04).
   STILL = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 0.8, sunDir: V(-0.5, 0.8, 0.3), mag: 5 };
 R_.vmScene.background = new THREE.Color(0x8d959e);
 const vm = (window.vm = new ViewModel(R_, { play() {}, handle() {} }));
+vm.kit = { t1: 'grenade', t2: 'smoke' };
 /** rows: [{gun, s: state, at: [seconds of the pictures], go(t, vm, s): called before every step}], drawn from left to right */
 window.film = (rows, w, h) => {
   const cols = Math.max(...rows.map(r => r.at.length));
@@ -61,7 +62,7 @@ window.check = plays => {
     for (let t = 0; t < T + (c.stay ? 1 : 0.25); t += 1 / 60) {
       vm.update(1 / 60, s);
       if (c.stay && vm.main?.c === c && t > T + 0.3) {
-        if (!vm.waiting || !vm.held[c.hold[0]].visible) bad.push(`${gun} ${name}: does not wait with it in the hand`);
+        if (!vm.waiting || !vm.held[vm.kit[c.hold[0]] || c.hold[0]].visible) bad.push(`${gun} ${name}: does not wait with it in the hand`);
         vm.play(c.next);
       }
       if (!isFinite(vm.gun.position.length() + vm.gun.quaternion.length() + vm.hl.position.length())) {

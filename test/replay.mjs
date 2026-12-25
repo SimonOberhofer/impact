@@ -151,8 +151,8 @@ const throwing = async () => {
       d = 1 / 60,
       step = () => (NG.world.update(d), NG.step(d, true), NG.hud.draw(d)),
       mine = () => G.projs.find(q => q.ty === 'g' && q.id === A.id);
-    A.brain.nade = 99;
-    A.brain.throws(eye => A.brain.throwNade(G.me, eye));
+    A.brain.t1 = A.brain.t2 = 99;
+    A.brain.throws(eye => A.brain.hurl(eye, { ty: 'g', speed: 17 }, G.me.s));
     let wait = 0,
       fly = 0;
     while (!mine() && wait < 1) (step(), (wait += d));
@@ -162,7 +162,7 @@ const throwing = async () => {
       g.fuse = -1;
       g.v.set(0, 0.1, 0);
       G.me.safe = A.brain.sup = 9;
-      Object.assign(A.brain, { nade: 99, cd: 1, slap: 9 });
+      Object.assign(A.brain, { t1: 99, t2: 99, cd: 1, slap: 9 });
       step();
       fly += d;
     }

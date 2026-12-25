@@ -16,7 +16,10 @@ export const ACTIONS = {
   ads: ['Aim', 'M2', '', 'P6'],
   reload: ['Reload', 'KeyR', '', 'P2'],
   melee: ['Melee, pulls you in', 'KeyV', '', 'P5'],
-  grenade: ['Frag grenade', 'KeyQ', 'KeyG', 'P4'],
+  grenade: ['Lethal grenade', 'KeyQ', '', 'P4'],
+  tactical: ['Tactical grenade', 'KeyG', '', ''],
+  use: ['Throw back, use', 'KeyE', '', ''],
+  ping: ['Ping', 'M1', 'KeyB', ''],
   primary: ['Primary weapon', 'Digit1', '', ''],
   special: ['Special weapon', 'Digit2', '', ''],
   heavy: ['Heavy weapon', 'Digit3', '', 'P15'],
@@ -42,15 +45,18 @@ export const VOTES = ['primary', 'special', 'heavy'];
 /** a controller has too few buttons for that: one uses the streak, the other goes to the next one that is ready */
 export const PAD_ONLY = ['super', 'streak'];
 /** version of the defaults, and what the earlier ones had on the keyboard */
-export const KEYSET = 3;
+export const KEYSET = 4;
 const BEFORE = {
   1: { primary: 'Digit1', special: 'Digit2', knife: 'Digit3', heavy: 'Digit4', inspect: 'KeyX' },
   2: { primary: 'KeyE', special: 'KeyF', knife: 'KeyZ', heavy: 'Digit4', inspect: 'KeyX', streak1: 'Digit1', streak2: 'Digit2', streak3: 'Digit3' }
 };
+/** second keys that belong to another action now */
+const GIVEN = { grenade: 'KeyG' };
 /** keys saved with the defaults of an earlier version: whatever the player has not changed moves to where it is now */
 export function moveKeys(own, version = 1) {
   for (const a in own) {
     if (own[a][0] === BEFORE[version]?.[a]) own[a][0] = ACTIONS[a][1];
+    if (own[a][1] && own[a][1] === GIVEN[a]) own[a][1] = '';
     if (PAD_ONLY.includes(a)) own[a] = ['', '', own[a][2]];
   }
 }

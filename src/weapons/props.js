@@ -5,9 +5,16 @@ import { caseMesh, flareMesh, jammerMesh, phoneMesh, pointerMesh, pouchMesh, rem
 import { glowMat } from './materials.js';
 import { ammoMesh, grenadeMesh, rocketMesh, shellMesh } from './projectiles.js';
 import { driveMesh, jamMesh, slamMesh, uavMesh } from './streaks.js';
+import { daggerMesh, flashMesh, molotovMesh, smokeMesh, stickyMesh } from './throwables.js';
 
 const MODELS = {
+    // what a hand throws, by its id in THROWS
     grenade: grenadeMesh,
+    sticky: stickyMesh,
+    fire: molotovMesh,
+    dagger: daggerMesh,
+    flash: flashMesh,
+    smoke: smokeMesh,
     shell: shellMesh,
     rocket: rocketMesh,
     // streaks, by their id

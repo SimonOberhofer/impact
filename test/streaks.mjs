@@ -206,12 +206,12 @@ await p.evaluate(() => {
   ok(!G.planes.has(bots[0].id + 'jam'), 'which leaves with it');
   Object.assign(L.it, { mag: 1 });
   Object.assign(L.inv.awm, { mag: 0, res: 0 });
-  L.gren = 0;
+  L.bag.t1 = 0;
   me.hp = me.sh = 20;
   me.lastHit = G.time;
   cast('ammo');
   T.out();
-  ok(L.it.mag === 30 && L.inv.awm.mag === 4 && L.inv.awm.res === 10 && L.gren > 0.99 && me.hp + me.sh === 200, 'Resupply fills everything');
+  ok(L.it.mag === 30 && L.inv.awm.mag === 4 && L.inv.awm.res === 10 && L.bag.t1 > 0.99 && me.hp + me.sh === 200, 'Resupply fills everything');
   run(0.5);
 });
 // ---------- Airstrike
@@ -277,11 +277,11 @@ await p.evaluate(() => {
   ok(!L.inv.rpg, 'and lies there');
   me.hp = me.sh = 20;
   me.lastHit = G.time;
-  L.inv.awm.res = L.gren = 0;
+  L.inv.awm.res = L.bag.t1 = 0;
   L.mv.reset(k.p.clone(), T.yaw);
   run(0.6);
   ok(L.inv.rpg && me.crated && !G.picks.has(k.i), 'the rocket launcher is in it');
-  ok(L.inv.awm.res === 10 && L.gren === 1 && me.hp + me.sh === 200, 'and ammunition, a grenade and full health');
+  ok(L.inv.awm.res === 10 && L.bag.t1 === 1 && me.hp + me.sh === 200, 'and ammunition, a grenade and full health');
   G.addPick('crate', T.home, 60, -1, { b: me.id, f: 0.01 });
   L.mv.reset(T.home.clone().setY(150), 0);
   run(0.05);

@@ -54,6 +54,8 @@ export const CARRY = [
   'uavT',
   'jamT',
   'crated',
+  'blindT',
+  'blindBy',
   'age',
   'tally'
 ];
@@ -115,6 +117,7 @@ export class Player {
     this.resist = 1; // damage scale while a streak runs
     this.resistT = 0;
     this.uavT = this.jamT = 0; // until when they last
+    this.blindT = 0; // sees nothing until then, because of `blindBy`
     this.dry = 0; // lives in a row without a kill
     this.age = 0; // of this life, in seconds
     this.tally = {}; // see awards.js

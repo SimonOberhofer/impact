@@ -14,6 +14,7 @@ import { Projectiles } from './game/projectiles.js';
 import { Pickups } from './game/pickups.js';
 import { Streaks } from './game/streaks.js';
 import { Gadgets } from './game/gadgets.js';
+import { Areas } from './game/areas.js';
 import { Calls } from './game/calls.js';
 import { Planes } from './game/planes.js';
 import { GunGame } from './game/gungame.js';
@@ -53,6 +54,7 @@ export class Game {
     this.teamScore = [0, 0];
     this.projs = [];
     this.strikes = []; // airstrikes called from this machine
+    this.areas = []; // smoke and fire, see areas.js
     this.beacons = []; // and the marks everybody sees
     this.flares = [];
     this.planes = new Map(); // UAVs in the sky, see planes.js
@@ -61,6 +63,7 @@ export class Game {
     this.zones = [];
     this.pid = 1; // running numbers for projectiles and pickups
     this.pkid = 1;
+    this.voided = new Map(); // grenades that have been caught, by owner and number: their blast does not count
     this.nav = new Nav(this.world.col, this.world.map);
     this.snapT = this.pingT = 0;
     this.replay = new Replay({ ...ctx, game: this });
@@ -151,6 +154,7 @@ export class Game {
     this.clearFlares();
     for (const k of this.picks.values()) this.world.scene.remove(k.m);
     this.picks.clear();
+    this.clearAreas();
     this.clearGadgets();
     this.clearPlanes();
     this.dropZones();
@@ -166,6 +170,7 @@ export class Game {
   avatar(p) {
     if (!p.av) {
       p.av = new Avatar(this.world.scene, this.colorOf(p));
+      p.av.action.kit = p; // which grenades are in its hand
     }
     return p.av;
   }
@@ -189,6 +194,7 @@ export class Game {
         else p.brain.rest(dt);
       }
       this.stepProj(dt);
+      this.stepAreas(dt, visual);
       this.stepPicks(dt);
       this.stepGadgets(dt);
       if (visual) (this.stepPlanes(), this.stepCalls(dt), this.showZones(dt));
@@ -275,6 +281,7 @@ for (const part of [
   Pickups,
   Streaks,
   Gadgets,
+  Areas,
   Planes,
   Calls,
   GunGame,

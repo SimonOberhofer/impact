@@ -148,10 +148,23 @@ const inSlot = n => WEAPON_IDS.filter(id => WEAPONS[id].slot === n);
 export const PRIMARY = inSlot(0),
   SPECIAL = inSlot(1),
   HEAVY = 'rpg';
-export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', s1: 'uav', s2: 'strike', s3: 'drone' };
+export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'flash', s1: 'uav', s2: 'strike', s3: 'drone' };
 
+/**
+ * What a hand throws. slot: 0 kills, 1 helps; everybody carries one of each. ty: its type in BLAST, which says what it does.
+ * cd        seconds until there is a new one, speed: metres a second out of the hand, lift: what it gets upwards on top
+ * pace      how long the throw takes compared with a grenade, ready: the sound of getting it ready
+ * bot       distances at which a bot throws it: from, to
+ */
+export const THROWS = {
+  grenade: { ty: 'g', slot: 0, name: 'Frag Grenade', type: 'Explosive', cd: 16, speed: 20, lift: 3.2, ready: 'pin', bot: [7, 26], desc: 'Bounces round corners and goes off soon after it lands.' },
+  sticky: { ty: 'sticky', slot: 0, name: 'Sticky Bomb', type: 'Explosive', cd: 17, speed: 19, lift: 2.6, ready: 'scopein', bot: [5, 18], desc: 'Stays on whatever it hits. On somebody it is over.' },
+  fire: { ty: 'fire', slot: 0, name: 'Molotov', type: 'Fire', cd: 18, speed: 17, lift: 3, ready: 'ignite', bot: [7, 20], desc: 'Bursts where it lands and keeps the ground burning.' },
+  dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, pace: 0.6, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
+  flash: { ty: 'flash', slot: 1, name: 'Flashbang', type: 'Tactical', cd: 16, speed: 21, lift: 3, ready: 'pin', bot: [7, 22], desc: 'Blinds and deafens whoever looks at it, you too.' },
+  smoke: { ty: 'smoke', slot: 1, name: 'Smoke Grenade', type: 'Tactical', cd: 20, speed: 18, lift: 3, ready: 'pin', bot: [4, 30], desc: 'A thick cloud. Nobody sees through it, bots and sentries neither.' }
+};
 export const ABILITIES = {
-  grenade: { name: 'Frag Grenade', cd: 16, dmg: 205, r: 6.2 },
   /** a finisher: whoever has no more than `dmg` left goes down, somebody untouched only takes the share `fresh` of it. base: before it is charged again */
   melee: { name: 'Melee', cd: 10, dmg: 60, base: 40, fresh: 0.5, range: 3.6 }
 };
@@ -165,14 +178,14 @@ export const MERCY = { lives: 3, kills: 2 };
 export const STREAKS = {
   uav: { tier: 0, name: 'UAV', dur: 20, call: 'UAV overhead', desc: 'Shows every enemy on the radar of your team for twenty seconds.' },
   jam: { tier: 0, name: 'Counter-UAV', dur: 20, call: 'Counter-UAV overhead', desc: 'Scrambles the radar of every enemy for twenty seconds.' },
-  ammo: { tier: 0, name: 'Resupply', dur: 0, desc: 'Fills up everything: weapons, grenade, health and shield.' },
+  ammo: { tier: 0, name: 'Resupply', dur: 0, desc: 'Fills up everything: weapons, grenades, health and shield.' },
   strike: {
     tier: 1, name: 'Airstrike', dur: 0, call: 'airstrike incoming', range: 70, delay: 1.1, shells: 8, spread: 4.8,
     desc: 'Eight shells hit the spot you aim at after a second. Roofs protect.'
   },
   crate: {
     tier: 1, name: 'Supply Drop', dur: 0, call: 'supply drop incoming', range: 40, fall: 2.6, height: 34, stay: 60, r: 1.3,
-    desc: 'A rocket launcher, all your ammunition, a grenade and full health, out of the sky. Anyone can take it.'
+    desc: 'A rocket launcher, all your ammunition, grenades and full health, out of the sky. Anyone can take it.'
   },
   slam: { tier: 1, name: 'Shockwave', dur: 1.4, resist: 0.4, dmg: 460, r: 9.5, desc: 'Leap up and crash down. Deadly within seven metres, painful up to nine.' },
   sentry: { tier: 2, name: 'Sentry Gun', dur: 60, call: 'sentry gun deployed', desc: 'Guards the place where you put it until somebody shoots it to pieces.' },
@@ -191,14 +204,35 @@ export const GADGETS = {
  *  full. A kill fills it at once, which makes that the fast way */
 export const REGEN = { hp: { after: 4, rate: 40 }, sh: { after: 8, rate: 20 } };
 /** what can end a life besides the weapons */
-export const CAUSE = { grenade: 'Frag Grenade', melee: 'Melee', slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', fall: 'Fall' };
+export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t]) => !t.slot).map(([id, t]) => [id, t.name])), melee: 'Melee', slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', fall: 'Fall' };
+/**
+ * What lies in the match for a while and does something to whoever is in it. dur: seconds, r: metres;
+ * dmg: every `every` seconds, hides: nobody sees through it
+ */
+export const AREAS = {
+  fire: { dur: 6, r: 3.7, dmg: 17, every: 0.25, cause: 'fire' },
+  smoke: { dur: 12, r: 4.4, grow: 1.1, hides: true }
+};
+const MACHINES = ['crate', 'sentry', 'drone'];
 /** nobody pulls the trigger here: no killcam, no hit is foretold on the side of the owner */
-export const UNMANNED = ['crate', 'sentry', 'drone'];
+export const UNMANNED = [...MACHINES, ...Object.values(AREAS).flatMap(a => a.cause || [])];
 /** kills that do not count for the next streak */
-export const BY_STREAK = ['slam', 'strike', ...UNMANNED];
-/** explosive shots: blast radius, damage, bonus for a direct hit, gravity and size of the hit test */
+export const BY_STREAK = ['slam', 'strike', ...MACHINES];
+/**
+ * Everything that flies: blast radius, damage, bonus for a direct hit, gravity and size of the hit test. Most of it goes off at the first
+ * touch. What is thrown may have more to it:
+ * bounce    off the walls; `fuse` seconds after the first touch it goes off, `last` seconds after the throw in any case
+ * stick     stays where it touches, on somebody as well, and goes off `fuse` seconds later
+ * leaves    one of AREAS; dazzle: how far it blinds, and the seconds right in front of it
+ * lies      seconds for which it can be picked up again, back: can be thrown back
+ */
 export const BLAST = {
-  g: { r: ABILITIES.grenade.r, dmg: ABILITIES.grenade.dmg, cause: 'grenade', gravity: 17, reach: 0.5 },
+  g: { r: 6.2, dmg: 205, cause: 'grenade', gravity: 17, reach: 0.5, bounce: true, fuse: 0.7, last: 2.6, back: true },
+  sticky: { r: 4.8, dmg: 185, direct: 150, cause: 'sticky', gravity: 16, reach: 0.45, stick: true, fuse: 1.3, last: 5 },
+  fire: { r: 0, dmg: 0, cause: 'fire', gravity: 16, reach: 0.45, leaves: 'fire' },
+  dagger: { r: 0, dmg: 0, direct: 250, cause: 'dagger', gravity: 7, reach: 0.34, lies: 16 },
+  flash: { r: 0, dmg: 0, cause: 'flash', gravity: 17, reach: 0.3, bounce: true, fuse: 0.45, last: 1.7, back: true, dazzle: { r: 18, time: 3.6 } },
+  smoke: { r: 0, dmg: 0, cause: 'smoke', gravity: 17, reach: 0.3, bounce: true, fuse: 0.4, last: 2, back: true, leaves: 'smoke' },
   n: { r: 4.2, dmg: 130, direct: 80, cause: 'm79', gravity: 13, reach: 0.55 },
   r: { r: 7, dmg: 290, cause: 'rpg', gravity: 0, reach: 0.75 },
   s: { r: STREAKS.slam.r, dmg: STREAKS.slam.dmg, cause: 'slam', gravity: 0, reach: 0 },

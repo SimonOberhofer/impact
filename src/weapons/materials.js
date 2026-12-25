@@ -132,6 +132,8 @@ export const MAT = {
   sleeve: sleeveMat({ color: 0x71747e, metalness: 0, roughness: 0.92, vertexColors: true }),
   plate: wearMat({ color: 0x4d5058, metalness: 0.05, roughness: 0.4 }, 0.5),
   glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 }),
+  // a brown bottle with something in it
+  amber: new THREE.MeshStandardMaterial({ color: 0x4a1f06, metalness: 0.1, roughness: 0.07, emissive: 0x2a0d00, emissiveIntensity: 0.6 }),
   // coated window of a sight you look through
   lens: new THREE.MeshStandardMaterial({ color: 0x5f8fa8, metalness: 1, roughness: 0.08, transparent: true, opacity: 0.13, depthWrite: false })
 };

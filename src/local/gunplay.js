@@ -1,9 +1,10 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, UNMANNED, hipSpread } from '../weapons/data.js';
+import { AREAS, CAUSE, THROWS, WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, UNMANNED, hipSpread } from '../weapons/data.js';
 import { FEEL, ringing } from '../weapons/feel.js';
 import { chestOf } from '../game/player.js';
-const D = Math.PI / 180;
+const D = Math.PI / 180,
+  BURNS = new Set(Object.values(AREAS).map(a => a.cause));
 
 export const Gunplay = {
   equip(id) {
@@ -11,6 +12,7 @@ export const Gunplay = {
     this.keepMag();
     this.lastId = this.id;
     this.calling = null;
+    this.dropCaught();
     // the new weapon starts at the hip; the picture glides back from the old zoom instead of jumping
     this.zoomLag *= lerp(1, this.w.zoom, smooth(this.ads));
     this.ads = 0;
@@ -80,20 +82,27 @@ export const Gunplay = {
     } else if (e === 'strike') this.strike();
     else if (e === 'cut') this.cut();
     else if (e === 'light') this.G.ignite(this.vm.handWorld(this.cam, 0, 0.1, -0.05));
-    else if (e === 'release' && this.vm.busy !== 'throw') this.calling && this.callIn();
-    else if (e === 'release') {
-      const o = this.cam.position.clone(),
-        d = this.dir();
-      const v = d
+    else if (e === 'release' && !/^throw/.test(this.vm.busy)) this.calling && this.callIn();
+    else if (e === 'release') this.toss(this.vm.busy === 'throw2' ? 't2' : 't1');
+  },
+  /** the grenade leaves the hand: one of the two of the loadout, or the one that was caught */
+  toss(key) {
+    const back = this.catch,
+      id = back || this.kit[key];
+    if (!id) return;
+    const T = THROWS[id],
+      o = this.cam.position.clone(),
+      d = this.dir(),
+      v = d
         .clone()
-        .multiplyScalar(20)
-        .add(V(0, 3.2, 0))
+        .multiplyScalar(T.speed)
+        .add(V(0, T.lift, 0))
         .addScaledVector(this.mv.vel, 0.5);
-      o.addScaledVector(d, 0.35).add(V(0, -0.06, 0));
-      this.G.launch(this.me, 'g', o, v);
-      this.gren = 0;
-      this.shot();
-    }
+    o.addScaledVector(d, 0.35).add(V(0, -0.06, 0));
+    this.G.launch(this.me, T.ty, o, v, !!back);
+    if (back) this.putBack();
+    else this.bag[key] = 0;
+    if (CAUSE[id]) this.shot();
   },
   /** for the accuracy after the match: a shot counts as one hit, however many pellets, bolts or people it takes */
   shot() {
@@ -409,6 +418,11 @@ export const Gunplay = {
     return p.pend > 0 && this.G.now() - p.pendT <= 600;
   },
   confirm(e, p) {
+    // nobody could foretell this one: whoever stands in the fire
+    if (BURNS.has(e.w)) {
+      this.hud.hit(p, e.d, false, chestOf(p.s), e.sh > 0);
+      this.sound.play('hit', { vol: 0.35, rate: 1.25, wet: 0 });
+    }
     if (!UNMANNED.includes(e.w)) p.pend = Math.max(0, (p.pend || 0) - e.d);
     if (e.br) {
       this.hud.mark('break');
@@ -442,7 +456,7 @@ export const Gunplay = {
     if (!(this.G.now() - (v.preK || 0) < 900)) this.killFeel(e.c, this.runK);
     v.preK = 0;
     this.hud.kill(e, v);
-    this.gren = Math.min(1, this.gren + 0.12);
+    for (const k in this.bag) this.bag[k] = Math.min(1, this.bag[k] + 0.12);
     if (e.w === 'melee') this.mel = Math.min(1, this.mel + 0.5);
     if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + 5;
   }

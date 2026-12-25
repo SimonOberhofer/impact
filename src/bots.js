@@ -1,9 +1,10 @@
 import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
 import { Mover } from './physics.js';
-import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, ABILITIES } from './weapons/data.js';
+import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, ABILITIES, THROWS } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
-import { callTime, clipOf, clipTime, reloadSteps, reloadTime } from './weapons/clips.js';
+import { clipTime, reloadSteps, reloadTime } from './weapons/clips.js';
+import { BotArm } from './botarm.js';
 const NAMES = [
   'Tom',
   'Jack',
@@ -38,12 +39,6 @@ const COVER = { hp: 45, time: 5.5, calm: [0, 0.35, 0.6] };
 /** metres by which a bot is wrong about where somebody is whom it cannot see, by what its radar shows (see radarOf) */
 const VAGUE = { uav: 0, '': 9, jam: 25 };
 const DEG = Math.PI / 180;
-/**
- * How a bot misses with anything that flies and bursts, by skill. No weapon has rules of its own here, all of it follows from its numbers:
- * `guess` is the share by which it is wrong about where somebody runs meanwhile and how far the shot drops, so slow shots and high arcs miss more;
- * `loose` is the share of the blast it is content to be off by, because a big blast invites sloppy aim.
- */
-const MISS = { guess: [1, 0.75, 0.4], loose: [1.15, 0.9, 0.55] };
 /** how long the sight stays up at least once it is up (on top of the time it takes), and stays down once it is down (seconds) */
 const SIGHT = { up: 0.7, down: 0.5 };
 /** from how far away a weapon needs its sight: where shots from the hip begin to stray past the middle of a body */
@@ -52,7 +47,7 @@ const sightFrom = w => clamp(0.2 / Math.tan(Math.max(0.01, w.spread - w.adsSprea
 /** shells a bot puts in before it looks up again */
 const SHELLS = 4;
 
-const TIMERS = ['think', 'cd', 'nade', 'slap', 'wait', 'strT', 'repath', 'hop', 'crouchT', 'sightT'];
+const TIMERS = ['think', 'cd', 't1', 't2', 'slap', 'wait', 'strT', 'repath', 'hop', 'crouchT', 'sightT'];
 /** no key pressed, see Mover.step */
 const STILL = { x: 0, z: 0, jump: false, sprint: false, crouch: false, ads: false };
 const yawTo = (a, b) => Math.atan2(a.x - b.x, a.z - b.z),
@@ -89,7 +84,8 @@ export class Bot {
       ey: 0,
       gx: 0,
       gy: 0,
-      nade: rnd(6, 16),
+      t1: rnd(6, 16), // until it throws again
+      t2: rnd(3, 12),
       wait: rnd(2, 5), // before it thinks of its streaks
       slap: 0,
       supT: 0,
@@ -106,6 +102,7 @@ export class Bot {
       calm: Math.random(),
       hide: null, // where to and until when
       ducked: null, // the grenade it has already run from
+      tried: null, // and the one it has thought about sending back
       last: pos.clone()
     });
     if (this.G.gunGame) this.give(w);
@@ -121,7 +118,8 @@ export class Bot {
     this.letGo();
   }
   got(y) {
-    if (y !== 'brick') this.heavy = 1;
+    if (THROWS[y]) this[this.p.t1 === y ? 't1' : 't2'] = 0;
+    else if (y !== 'brick') this.heavy = 1;
     else this.res = Math.min(8, this.res + 3);
     this.path = null;
   }
@@ -139,7 +137,7 @@ export class Bot {
         best = pos;
       }
     };
-    for (const k of G.picks.values()) c(k.p, k.y !== 'brick' ? 60 : this.res < 3 ? 14 : 4);
+    for (const k of G.picks.values()) c(k.p, k.y !== 'brick' ? (THROWS[k.y] ? (G.fits(p, k) ? 20 : 0) : 60) : this.res < 3 ? 14 : 4);
     // look where somebody was last seen, but do not wait around once there
     if (this.mem && (G.time - this.mem.t > 7 || this.mem.p.distanceTo(me) < 1.8)) this.mem = null;
     if (this.mem) c(this.mem.p, 40);
@@ -153,22 +151,28 @@ export class Bot {
   seekCover() {
     const { G, p, tgt: T, sk } = this,
       me = this.mv.pos;
-    if (this.hide && (G.time > this.hide.till || (!this.hide.nade && p.hp > 70))) this.hide = this.path = null;
+    if (this.hide && (G.time > this.hide.till || (!this.hide.nade && !this.hide.fire && p.hp > 70))) this.hide = this.path = null;
     if (this.hide && T?.alive && !this.path?.[this.pi]) {
       // found all the same: now it fights to the end
       this.hide = null;
       this.calm = 1;
     }
+    if (this.hot(me) && !this.hide?.fire) this.runTo(n => !this.hot(n), { till: G.time + 1.2, fire: true });
     if (this.calm > COVER.calm[SK.indexOf(sk)]) return;
-    const near = q => q.ty === 'g' && q !== this.ducked && q.p.distanceTo(me) < BLAST.g.r,
+    const near = q => BLAST[q.ty].fuse && q !== this.ducked && q.p.distanceTo(me) < BLAST[q.ty].r,
       nade = G.projs.find(q => near(q) && (q.id === p.id ? q.fuse >= 0 : G.enemy(p, G.players.get(q.id) || p)));
     if (nade) {
       this.ducked = nade;
-      this.runTo(n => n.distanceTo(nade.p) > BLAST.g.r, { till: G.time + 1.5, nade });
+      this.runTo(n => n.distanceTo(nade.p) > BLAST[nade.ty].r, { till: G.time + 1.5, nade });
     } else if (!this.hide && T?.alive && !T.gadget && p.hp < COVER.hp && T.hp + T.sh > p.hp + p.sh && T.s.p.distanceTo(me) > 5) {
       const eye = headOf(T.s);
       this.runTo(n => !G.world.col.los(eye, n.setY(n.y + 1.2)), { till: G.time + COVER.time });
     }
+  }
+  /** does the ground at p burn for it? */
+  hot(p) {
+    const z = this.G.areas.length && this.G.burns(p);
+    return !!z && (z.by === this.p.id || this.G.enemy(this.p, this.G.players.get(z.by) || this.p));
   }
   /** the nearest of a few places around here that will do */
   runTo(good, hide) {
@@ -215,7 +219,9 @@ export class Bot {
     if (this.think <= 0) {
       this.think = 0.12 + rnd(0.06);
       this.perceive(eye);
+      this.catchIt();
       this.seekCover();
+      this.useHand();
       this.choose();
     }
     const T = this.tgt?.alive ? this.tgt : null,
@@ -223,7 +229,8 @@ export class Bot {
       inp = { x: 0, z: 0, jump: false, sprint: false, crouch: false, ads: false },
       node = this.travel(inp, go);
     this.unstick(dt, inp, T);
-    const aim = T ? this.fight(dt, T, eye, inp, go, node) : this.roam(dt, inp);
+    const look = T ? this.fight(dt, T, eye, inp, go, node) : this.roam(dt, inp),
+      aim = this.flare(eye) || look;
     inp.ads = this.sights(T, eye);
     this.slam(dt);
     this.swingArm(dt, eye);
@@ -259,13 +266,13 @@ export class Bot {
       sk = this.sk;
     let best = null,
       bs = 1e9;
-    for (const q of G.targets()) {
+    for (const q of p.blindT > G.time ? [] : G.targets()) {
       if (!q.alive || !G.enemy(p, q)) continue;
       const c = chestOf(q.s),
         d = c.distanceTo(me),
         a = Math.abs(angDiff(this.mv.yaw, yawTo(me, c)));
       if (d > 70 || (a > 1.25 && d > 7 && this.tgt !== q && !(G.now() - q.spotT < 700 && d < 30))) continue;
-      if (!G.world.col.los(eye, c) && !G.world.col.los(eye, headOf(q.s))) continue;
+      if (!G.inSight(eye, c) && !G.inSight(eye, headOf(q.s))) continue;
       const s = d * (this.tgt === q ? 0.65 : 1) * (1 + a * 0.3) * (q.gadget ? 1.6 : 1);
       if (s < bs) {
         bs = s;
@@ -308,6 +315,7 @@ export class Bot {
     let node = this.path?.[this.pi];
     while (node && Math.hypot(node.x - me.x, node.z - me.z) < 0.62 && Math.abs(node.y - me.y) < 1.1) node = this.path[++this.pi];
     if (!node) return null;
+    if (!this.hide && this.hot(node) && !this.hot(me)) return null; // waits, or finds another way, see unstick()
     const dx = node.x - me.x,
       dz = node.z - me.z,
       L = Math.hypot(dx, dz) || 1,
@@ -357,10 +365,7 @@ export class Bot {
     if (this.toss > 0) return aim; // one hand is busy
     if (this.charge || (this.seen > sk.react && off < (blade ? 40 : Math.max(2.2, 22 / d)))) this.attack(dt, d, eye);
     if (d < 3.4 && !blade && this.slap < 0 && this.seen > sk.react) this.punch(T, fx, fz);
-    if (this.rel <= 0 && this.nade < 0 && !this.G.gunGame && d > 7 && d < 26 && this.seen > 0.5) {
-      this.nade = rnd(20, 34);
-      this.throws(from => this.throwNade(T, from));
-    } else if (this.wait < 0) this.useStreak(T, d, fx, fz);
+    if (this.wait < 0 && this.toss <= 0) this.useStreak(T, d, fx, fz);
     return aim;
   }
   /** the sight comes up for somebody far away and stays there for a while, also when they are gone behind a corner for a moment */
@@ -433,34 +438,6 @@ export class Bot {
     G.handle(id, { k: 'hit', t: T.id, d: charged ? dmg : base, c: 0, w: 'melee', q: [fx, 0.35, fz], ...G.style(this.p) });
     if (charged) G.pushPlayer(T, V(fx * 11, 5, fz * 11));
   }
-  /** the free hand is busy for as long as with everybody else: with a grenade, or `name` of a streak; `load` happens when it leaves the hand */
-  throws(load, name = 'prime') {
-    const c = clipOf(this.w, name),
-      [out, all] = callTime(name);
-    this.toss = this.cd = all;
-    this.outAt = all - out;
-    this.then = c.next && { name: c.next, at: all - c.dur }; // the second half of the movement
-    this.load = load;
-    this.letGo();
-    setAct(this.p.s, name);
-  }
-  swingArm(dt, eye) {
-    if (this.toss <= 0) return;
-    this.toss -= dt;
-    if (this.toss <= this.then?.at) {
-      setAct(this.p.s, this.then.name);
-      this.then = null;
-    }
-    if (!this.load || this.toss > this.outAt) return;
-    this.load(eye);
-    this.load = null;
-  }
-  throwNade(T, eye) {
-    const t = T.s.p.clone().addScaledVector(T.s.v, 0.5).sub(eye),
-      tm = Math.hypot(t.x, t.z) / 17;
-    this.G.launch(this.p, 'g', eye.clone().add(V(0, 0.1, 0)), V(t.x / tm, t.y / tm + 8.5 * tm, t.z / tm));
-    this.G.sound.play('throw', { pos: eye });
-  }
   /** uses one of the streaks it has earned, if this is a good moment for it; T is missing while nobody is in view */
   useStreak(T, d, fx, fz) {
     const u = this.p.got.find(u => u && this.wants(u, T, d));
@@ -483,7 +460,7 @@ export class Bot {
       if (u === 'ammo') {
         for (const w in this.ammo) this.ammo[w] = WEAPONS[w].mag;
         this.res = 8;
-        this.nade = 0;
+        this.t1 = this.t2 = 0;
       }
       G.castStreak(p, u, at, this.mv.yaw);
       if (u === 'strike') G.strike(p, at);
@@ -642,19 +619,12 @@ export class Bot {
     if (this.charge) this.hum?.stop();
     this.charge = 0;
   }
-  /** the way a shot that flies really takes: dir, but at a spot beside or short of the target, see MISS */
+  /** the way a shot that flies really takes: dir, but at a spot beside or short of the target */
   lob(dir, d, w) {
-    const { r, gravity } = BLAST[w.shot],
-      skill = this.G.cfg.skill,
-      t = d / w.speed,
-      run = this.tgt ? Math.hypot(this.tgt.s.v.x, this.tgt.s.v.z) * t : 0,
-      off = MISS.loose[skill] * r + MISS.guess[skill] * (run + (gravity * t * t) / 2),
-      a = rnd(6.283),
-      k = off * Math.sqrt(Math.random()); // anywhere in a circle around it
     return dir
       .clone()
       .multiplyScalar(d)
-      .add(V(Math.cos(a) * k, 0, Math.sin(a) * k))
+      .add(this.miss(d / w.speed, this.tgt?.s.v || V(), BLAST[w.shot]))
       .normalize();
   }
   attack(dt, d, eye) {
@@ -708,3 +678,4 @@ export class Bot {
     }
   }
 }
+Object.assign(Bot.prototype, BotArm);

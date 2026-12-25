@@ -90,8 +90,8 @@ export const Combat = {
         const lim = Math.tan((magnet * Math.PI) / 180) * b.t + 0.29,
           hl = Math.tan((magnet * 0.42 * Math.PI) / 180) * hh.t + 0.19;
         let c = null;
-        if (hh.dist < hl && this.world.col.los(o, h)) c = { crit: true, q: h, over: hh.dist / hl };
-        else if (b.dist < lim && b.t > 1 && this.world.col.los(o, b.p)) c = { crit: false, q: b.p, over: b.dist / lim };
+        if (hh.dist < hl && this.inSight(o, h)) c = { crit: true, q: h, over: hh.dist / hl };
+        else if (b.dist < lim && b.t > 1 && this.inSight(o, b.p)) c = { crit: false, q: b.p, over: b.dist / lim };
         if (c && (!best || c.over < best.over)) best = { p, t: c.q.distanceTo(o), crit: c.crit, near: true, over: c.over, pt: c.q.clone() };
       }
     }

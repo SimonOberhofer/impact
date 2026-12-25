@@ -1,7 +1,7 @@
 // The local player: input to movement, weapon handling, camera and immediate feedback.
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
 import { Mover, STEP } from './physics.js';
-import { WEAPONS, HEAVY, ABILITIES, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, UNMANNED, punch } from './weapons/data.js';
+import { WEAPONS, HEAVY, ABILITIES, BLAST, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, THROWS, UNMANNED, punch } from './weapons/data.js';
 import { loudness, ownStep } from './steps.js';
 import { chestOf } from './game/player.js';
 import { PRACTICE } from './game/range.js';
@@ -15,6 +15,13 @@ const D = Math.PI / 180,
   UP = V(0, 1, 0);
 /** hands and weapon while you are dead */
 const UNSEEN = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 1, mag: 1, hidden: true };
+/** the two grenades: their place in the loadout, the clip that readies them, and their key */
+const HANDS = [
+  ['t1', 'prime', 'grenade'],
+  ['t2', 'prime2', 'tactical']
+];
+/** seconds for which the key to throw back waits for a grenade in reach, and the hands for being free */
+const GRASP = 0.45;
 /** sound and camera for what the body does, called with the local player as `this` */
 const FEEL = {
   jump() {
@@ -77,8 +84,11 @@ export class Local {
     this.rollK = new Spring(4.4, 0.42);
     this.inv = {};
     this.id = DEFAULT_LOADOUT.pri;
-    this.gren = 1;
+    this.kit = {}; // the grenades of this life, by their place in the loadout
+    this.stock();
     this.mel = 1;
+    this.catch = ''; // a grenade out of the air that is about to fly back
+    this.useT = this.glare = this.glareN = 0;
     this.pick = 0; // tier of the streak the controller uses, as long as that one is ready
     this.dead = null;
     this.vm.onEvent = e => this.vmEvent(e);
@@ -120,10 +130,15 @@ export class Local {
     return this.it.mag <= this.w.mag * 0.25 && this.it.res > 0 && !this.vm.busy;
   }
   reset() {
-    this.gren = this.mel = 1;
+    this.stock();
+    this.mel = 1;
   }
-  /** spe is missing in Gun Game */
-  spawn(p, yaw, pri, spe) {
+  /** a fresh one of each grenade; how far the next one is, from 0 to 1 */
+  stock() {
+    this.bag = { t1: 1, t2: 1 };
+  }
+  /** e: what the hands get, `pri`, `spe`, `t1` and `t2`; only the first one in Gun Game */
+  spawn(p, yaw, e) {
     this.G.replay.stop();
     this.mv.reset(p, yaw);
     this.yaw = yaw;
@@ -135,14 +150,17 @@ export class Local {
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
     this.calling = null;
-    this.gren = 1; // a fresh one for every life
+    this.catch = '';
+    this.useT = this.glare = 0;
+    this.stock();
     this.sprintLock = this.meleeCd = 0;
-    this.arm(pri, spe);
+    this.arm(e);
     this.sound.play('uiok', { vol: 0.5 });
     this.hud.spawned();
   }
   /** fresh weapons in both hands, and nothing left of what the old ones were doing */
-  arm(pri, spe) {
+  arm({ pri, spe, t1, t2 }) {
+    this.vm.kit = this.kit = { t1, t2 };
     this.ads = 0;
     this.zoomLag = 1;
     this.bloom = 0;
@@ -180,9 +198,17 @@ export class Local {
     const s = this.slots?.[1];
     return s && this.inv[s].res < WEAPONS[s].reserveMax;
   }
+  /** is there room for what lies there? */
+  wants(y) {
+    if (y === 'brick') return this.needsAmmo();
+    const key = THROWS[y] && Object.keys(this.kit).find(k => this.kit[k] === y);
+    return !THROWS[y] || (!!key && this.bag[key] < 1);
+  }
   pickup(k) {
-    this.sound.play('pickup', { vol: 0.8 });
-    if (k.y === 'brick') {
+    this.sound.play(THROWS[k.y]?.ready || 'pickup', { vol: 0.8 });
+    if (THROWS[k.y]) {
+      for (const key in this.kit) if (this.kit[key] === k.y) this.bag[key] = 1;
+    } else if (k.y === 'brick') {
       const s = this.slots[1],
         i = this.inv[s],
         w = WEAPONS[s];
@@ -194,7 +220,7 @@ export class Local {
       this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
       if (k.y === 'crate') {
         for (const s of this.slots.slice(0, 2)) if (s) this.refill(s);
-        this.gren = 1;
+        this.stock();
       }
     }
   }
@@ -235,7 +261,7 @@ export class Local {
     this.abilities(G.phase === 'play' && !G.wait ? dt : 0, dt, I, act);
     act = this.tied; // a streak may have started just now
     const { busy: does } = this.vm,
-      free = !act || does === 'prime' || does === 'mark' || !!STREAKS[does]; // what is only in the hand can be put away again
+      free = !act || /^prime/.test(does) || does === 'mark' || !!STREAKS[does]; // what is only in the hand can be put away again
     if (free && I.slot >= 0) this.equip(this.slots[I.slot]);
     else if (free && I.swap) {
       // the knife has its own key; from there the wheel leads back to what was in hand before
@@ -313,6 +339,8 @@ export class Local {
     u.hurt.value = this.hurtV;
     u.low.value = this.lowV;
     u.flash.value = this.flash;
+    this.glare = Math.max(0, this.glare - dt);
+    u.white.value = this.glare && me?.alive ? smooth(clamp(this.glare / Math.min(1.6, this.glareN * 0.7), 0, 1)) : 0;
     if (this.driveT && this.t >= this.driveT) {
       this.driveT = 0;
       this.sound.play('driveend', { vol: 0.8, wet: 0.1 });
@@ -418,12 +446,15 @@ export class Local {
   /** grenade, melee and streaks; the first two charge only while the match runs */
   abilities(charge, dt, I, act) {
     if (this.G.practice) charge *= PRACTICE.charge;
-    this.gren = Math.min(1, this.gren + charge / ABILITIES.grenade.cd);
+    for (const k in this.kit) if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + charge / THROWS[this.kit[k]].cd);
     this.mel = Math.min(1, this.mel + charge / ABILITIES.melee.cd);
     this.meleeCd -= dt;
     // it stays in the hand as long as the key is down, and so it does after the match
-    if (this.vm.waiting && charge && !(this.calling ? I.casting : I.grenade)) this.vm.play(this.vm.main.c.next);
+    if (this.vm.waiting && charge && !(this.calling ? I.casting : I[HANDS.find(h => h[1] === this.vm.busy)?.[2]]))
+      this.vm.play(this.vm.main.c.next, this.vm.main.pace);
+    if (I.useEdge) this.useT = this.t + GRASP;
     if (act) return;
+    if (this.useT > this.t && charge && this.throwBack()) return;
     if (I.streak) this.nextStreak();
     const tier = I.super ? this.readyTier() : I.cast;
     if (charge && this.me.got[tier]) this.castStreak(tier);
@@ -434,10 +465,52 @@ export class Local {
       this.vm.play('melee');
       this.swing();
       if (t) this.lunge(t);
-    } else if (I.grenadeEdge && this.gren >= 1 && !this.G.gunGame) {
-      this.handsFree();
-      this.vm.play('prime');
-    }
+    } else
+      for (const [key, clip, action] of HANDS)
+        if (I[action + 'Edge'] && this.kit[key] && this.bag[key] >= 1) {
+          this.handsFree();
+          return this.vm.play(clip, THROWS[this.kit[key]].pace);
+        }
+  }
+  /** a grenade of the enemy within reach: asks the host for it; true if there is one */
+  throwBack() {
+    const q = this.G.catchable(this.me);
+    if (!q) return false;
+    this.useT = 0;
+    this.req({ k: 'grab', o: q.id, n: q.n });
+    return true;
+  }
+  /** the host says it is ours: off with it, where the player looks */
+  caught(ty) {
+    if (!this.me?.alive) return;
+    this.handsFree();
+    this.calling = null;
+    this.catch = BLAST[ty].cause;
+    this.vm.kit = { ...this.kit, t1: this.catch };
+    this.sound.play('cloth', { vol: 0.8 });
+    this.vm.play('throw');
+  }
+  /** the hand is empty again */
+  putBack() {
+    this.catch = '';
+    this.vm.kit = this.kit;
+  }
+  /** a caught grenade that cannot fly any more falls to the ground */
+  dropCaught() {
+    if (!this.catch) return;
+    this.G.launch(this.me, THROWS[this.catch].ty, chestOf(this.me.s), V(rnd(-1, 1), 1, rnd(-1, 1)), true);
+    this.putBack();
+  }
+  /** a flash right in front of the eyes: nothing but white for most of s seconds */
+  blinded(s) {
+    this.glare = this.glareN = Math.max(this.glare, s);
+    if (s > this.deaf * 2) this.sound.play('tinnitus', { vol: 0.3 * Math.min(1, s / 2), wet: 0, vary: 0.02, front: true });
+    this.deaf = Math.max(this.deaf, Math.min(1.1, s / 2));
+  }
+  /** something sticks to us */
+  glued() {
+    this.sound.play('bouncemetal', { vol: 1, rate: 1.3, wet: 0 });
+    this.vm.sRot.kick(60, rnd(-40, 40), rnd(-60, 60));
   }
   /** tells everybody, and the own film, about a punch or a swing of the knife (s: see BLADE_CLIPS) */
   swing(s) {
@@ -592,6 +665,7 @@ export class Local {
   }
   die(e, b) {
     for (const s of [this.ch, this.slideS]) s?.stop();
+    this.dropCaught();
     // whatever has not left the hand yet stays there, and its charge with it
     this.vm.stop();
     this.calling = null;
@@ -618,6 +692,7 @@ export class Local {
   /** a replay has given the camera back */
   unwatch() {
     if (this.dead?.cam === 'on') this.dead.cam = 'over';
+    this.vm.kit = this.kit;
     this.vm.set(this.id, true);
   }
   deathCam(dt) {

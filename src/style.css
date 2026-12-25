@@ -422,6 +422,8 @@ body.m #notes {
 body.e #goal,
 #top[hidden] ~ #goal,
 #hud.gun #ag,
+#hud.gun #at,
+.ab.none,
 #hud.gun #sts {
   display: none;
 }

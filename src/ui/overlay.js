@@ -1,7 +1,7 @@
 // Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers, medals. The radar has a file of its own.
 import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
-import { BLAST } from '../weapons/data.js';
+import { BLAST, THROWS } from '../weapons/data.js';
 import { AMBER, BLUE, RED, SHIELD, WHITE, font } from './dom.js';
 import { iconPath } from './icons.js';
 import { MedalShow } from './medals.js';
@@ -13,8 +13,8 @@ import { Radar } from './radar.js';
 const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
 export class Overlay {
-  constructor(canvas, { cam, game, local, sound, frame }) {
-    Object.assign(this, { c: canvas, x: canvas.getContext('2d'), cam, game, local, frame });
+  constructor(canvas, { cam, game, local, sound, frame, input }) {
+    Object.assign(this, { c: canvas, x: canvas.getContext('2d'), cam, game, local, frame, keys: input.keys });
     this.view = { W: 0, H: 0, cx: 0, cy: 0, u: 1 };
     this.t = 0;
     this.nums = [];
@@ -182,7 +182,7 @@ export class Overlay {
       u = this.view.u,
       G = this.game;
     for (const k of G.picks.values()) {
-      if (k.y === 'brick') continue;
+      if (k.y !== 'heavy' && k.y !== 'crate') continue;
       const q = this.project(k.p.clone().add(V(0, 1.5, 0)));
       if (!q) continue;
       const s = u * 0.8;
@@ -215,7 +215,7 @@ export class Overlay {
       const top = g.s.p.clone().add(V(0, 1.35, 0)),
         foe = G.enemy(me, g),
         q = this.project(top);
-      if (!q || (foe && !G.world.col.los(this.cam.position, top))) continue;
+      if (!q || (foe && !G.inSight(this.cam.position, top))) continue;
       const w = 44 * u;
       x.save();
       x.translate(q[0], q[1] - 20 * u);
@@ -344,12 +344,14 @@ export class Overlay {
   grenades(me) {
     const x = this.x,
       { cx, cy, u } = this.view,
-      G = this.game;
+      G = this.game,
+      mine = !this.local.catch && G.catchable(me);
     for (const q of G.projs) {
       const by = G.players.get(q.id),
-        d = q.p.distanceTo(me.s.p);
-      if (q.ty !== 'g' || d > BLAST.g.r * 1.4 || !(by === me ? q.fuse >= 0 : by && G.enemy(me, by))) continue;
-      const near = d < BLAST.g.r,
+        d = q.p.distanceTo(me.s.p),
+        { r, fuse, cause } = BLAST[q.ty];
+      if (!((fuse && r && d < r * 1.4) || q === mine) || !(by === me ? q.fuse >= 0 : by && G.enemy(me, by))) continue;
+      const near = d < r,
         turn = -angleTo(this.local.yaw, this.cam.position, q.p);
       x.save();
       x.translate(cx, cy);
@@ -369,9 +371,27 @@ export class Overlay {
       x.scale(1.25 * u, 1.25 * u);
       x.translate(-12, -12);
       x.fillStyle = near ? RED : WHITE;
-      x.fill(iconPath('grenade'), 'evenodd');
+      x.fill(iconPath(cause), 'evenodd');
       x.restore();
+      if (q === mine) this.key('use', cx, cy + 74 * u);
     }
+  }
+  /** the key for something that can be done right now */
+  key(action, X, Y) {
+    const x = this.x,
+      { u } = this.view,
+      name = this.keys.name(this.keys.of(action), true),
+      h = 26 * u;
+    x.font = font(800, 17 * u);
+    x.textAlign = 'center';
+    const w = Math.max(h, x.measureText(name).width + 14 * u);
+    x.fillStyle = 'rgba(8,8,9,.75)';
+    x.fillRect(X - w / 2, Y - h / 2, w, h);
+    x.strokeStyle = WHITE;
+    x.lineWidth = 1.6 * u;
+    x.strokeRect(X - w / 2, Y - h / 2, w, h);
+    x.fillStyle = WHITE;
+    x.fillText(name, X, Y + 6 * u);
   }
   /** red wedges towards whoever is shooting at us */
   direction(dt) {

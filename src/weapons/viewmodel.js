@@ -5,10 +5,10 @@ import { MAT } from './materials.js';
 import { addReticle } from './reticles.js';
 import { HOLD, POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand } from './hands.js';
 import { GRIPS } from './grips.js';
-import { WEAPONS, FLASHCOL } from './data.js';
+import { WEAPONS, FLASHCOL, THROWS } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
-import { clipOf, clipTime, heldAt, track, Z } from './clips.js';
+import { clipOf, clipTime, heldAt, inHand, track, Z } from './clips.js';
 import { paint } from './screens.js';
 import { prop } from './props.js';
 import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';
@@ -103,6 +103,7 @@ export class ViewModel {
     this.lights();
     this.muzzleFlash();
     this.held = {};
+    this.kit = null; // { t1, t2 }: the grenades of whoever these hands belong to
     for (const id in HOLD) this.root.add((this.held[id] = prop(id)));
     this.glare = new THREE.PointLight(0xffa060, 0, 1.6, 1.5); // a charge, a flare or a screen lights up the hand
     this.root.add(this.glare);
@@ -227,7 +228,7 @@ export class ViewModel {
       c = clipOf(this.id, key);
     this.snap();
     c.ev?.sort((a, b) => a[0] - b[0]);
-    this.main = { c, name, dur: clipTime(this.id, key) * pace, t: 0, ei: 0, then };
+    this.main = { c, name, pace, dur: clipTime(this.id, key) * pace, t: 0, ei: 0, then };
     this.xd = c.cam ? 0.09 : 0.13;
   }
   /** a punch lands: the fist stops dead for a moment and the shock runs through the arms */
@@ -340,6 +341,9 @@ export class ViewModel {
       else if (kind === 'k') {
         this.sPos.kick(0, val * 0.9, val * 0.3);
         this.sRot.kick(val * 160, rnd(-1, 1) * val * 40, rnd(-1, 1) * val * 90);
+      } else if (kind === 'ready') {
+        const id = inHand(heldAt(r.c.hold, 0), this.kit);
+        this.sound.handle(this.id, THROWS[id]?.ready || 'pin', { vol: 0.75, wet: 0.12 });
       } else if (kind === 'shells') this.eject(6, true);
       else if (kind === 'dropmag') this.dropMag();
       else if (kind === 'case') {
@@ -394,7 +398,7 @@ export class ViewModel {
         pose.cam = track(c.cam, t, [...Z]);
         pose.fist = !!c.fist;
         pose.away = c.back ? 1 - smooth((t - c.back) / (1 - c.back)) : 1;
-        pose.hold = heldAt(c.hold, t);
+        pose.hold = inHand(heldAt(c.hold, t), this.kit);
         if (c.tap) pose.tap = track(c.tap, t, [...Z])[0];
         if (c.screen && pose.hold) this.onScreen(c.screen, (t - c.on) * r.dur);
         pose.t = t;

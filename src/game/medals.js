@@ -29,6 +29,11 @@ export const MEDALS = {
   blade: { name: 'Blade Work', points: 25, tier: 1 },
   airborne: { name: 'Airborne', points: 25, tier: 1 },
   knockout: { name: 'Knockout', points: 25, tier: 1 },
+  sentback: { name: 'No Thanks', points: 75, tier: 2, why: () => 'With their own grenade' },
+  bullseye: { name: 'Bullseye', points: 50, tier: 1 },
+  attached: { name: 'Attached', points: 50, tier: 1 },
+  burnt: { name: 'Well Done', points: 25, tier: 1 },
+  dazzled: { name: 'Lights Out', points: 25, tier: 1, why: () => 'They never saw you' },
   slam: { name: 'Ground Zero', points: 25, tier: 1 },
   strike: { name: 'Special Delivery', points: 25, tier: 1 },
   fall: { name: 'Long Way Down', points: 25, tier: 1 },
@@ -75,6 +80,11 @@ export function skill(e) {
   add(e.sd, e.sd > 1 ? 'shutdown2' : 'shutdown');
   add(e.ai, 'airborne');
   add(e.w === 'melee', 'knockout');
+  add(e.bk, 'sentback');
+  add(e.w === 'dagger', 'bullseye');
+  add(e.on, 'attached');
+  add(e.w === 'fire', 'burnt');
+  add(e.bl, 'dazzled');
   add(e.w === 'slam', 'slam');
   add(e.w === 'strike', 'strike');
   add(e.w === 'crate', 'crushed');

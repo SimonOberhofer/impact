@@ -6,10 +6,11 @@ import { EFFECTS } from '../src/audio/effects.js';
 import { HANDLING } from '../src/audio/handling.js';
 import { MOVEMENT } from '../src/audio/movement.js';
 import { DESIGNED } from '../src/audio/designed.js';
+import { FOUNDS } from '../src/audio/found.js';
 import { ABLE, clipOf } from '../src/weapons/clips.js';
 import { WEAPONS } from '../src/weapons/data.js';
 import { ok } from './_page.mjs';
-const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED },
+const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED, ...FOUNDS },
   dir = process.argv[2],
   db = x => 10 * Math.log10(x + 1e-12);
 /** what the body does: always behind the weapons */

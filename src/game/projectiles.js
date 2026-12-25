@@ -1,34 +1,56 @@
-// Grenades, 40 mm shells and rockets. Whoever fired one simulates it and reports the blast.
+// Everything that is thrown or fired and flies. Whoever sent it off simulates it and reports the blast; what each of them does
+// is written in BLAST.
 import { V, rnd, times } from '../util.js';
-import { BLAST, STREAKS } from '../weapons/data.js';
+import { BLAST, STREAKS, THROWS } from '../weapons/data.js';
 import { BOOMS } from '../weapons/feel.js';
 import { prop } from '../weapons/props.js';
 import { surfaceOf } from '../theme.js';
-import { chestOf, headOf, raySeg, r3 } from './player.js';
-/** how each kind sounds when it goes off, by its type in BLAST */
-const BANG = { g: 'frag', n: 'boom', r: 'boom', s: 'slam', a: 'strike' };
+import { chestOf, headOf, onBody, raySeg, r3 } from './player.js';
+/** how each kind sounds when it goes off, by its type in BLAST: name, volume, speed */
+const BANG = {
+  g: ['frag'],
+  sticky: ['frag', 0.95, 1.14],
+  fire: ['molotov'],
+  flash: ['flashbang'],
+  smoke: ['smoke', 0.8],
+  dagger: ['clang', 0.8],
+  n: ['boom'],
+  r: ['boom'],
+  s: ['slam'],
+  a: ['strike']
+};
+/** metres from the body in which a grenade can be caught, for whoever throws it back; the host is less strict because of the way there */
+export const CATCH = { reach: 2.8, host: 5 };
 const UP = V(0, 1, 0),
-  LOOKS = { g: 'grenade', n: 'shell', r: 'rocket', a: 'strike' };
+  LOOKS = { n: 'shell', r: 'rocket', a: 'strike', ...Object.fromEntries(Object.entries(THROWS).map(([id, t]) => [t.ty, id])) };
 /** the model of a projectile by its type */
 export const projMesh = ty => prop(LOOKS[ty]);
+/** how it turns on its way; v: where it flies, t: for how long */
+export function tumble(m, ty, v, t) {
+  const B = BLAST[ty];
+  if (B.bounce || B.stick || B.leaves) return m.rotation.set(t * 9, t * 5, 0);
+  if (v.lengthSq()) m.lookAt(m.position.clone().sub(v)); // the nose is -z
+  if (B.lies) m.rotateX(-t * 21);
+  else m.rotateZ(t * 9);
+}
 
 export const Projectiles = {
-  /** own: simulated here, so this machine decides when it goes off */
-  addProj(ty, id, n, p, v, own) {
+  /** own: simulated here, so this machine decides when it goes off. back: somebody has thrown it back */
+  addProj(ty, id, n, p, v, own, back) {
     const m = projMesh(ty);
     m.position.copy(p);
     this.world.scene.add(m);
-    this.projs.push({ ty, id, n, p: p.clone(), v: v.clone(), own, t: 0, fuse: -1, m, em: 0 });
+    this.projs.push({ ty, id, n, p: p.clone(), v: v.clone(), own, back, t: 0, fuse: -1, m, em: 0 });
   },
   rmProj(q) {
     this.world.scene.remove(q.m);
     this.projs = this.projs.filter(x => x !== q);
   },
-  launch(p, ty, o, v) {
+  launch(p, ty, o, v, back) {
     const n = this.pid++,
-      m = { k: 'proj', ty, n, p: r3(o), v: r3(v) };
+      m = { k: 'proj', ty, n, p: r3(o), v: r3(v), ...(back && { bk: 1 }) };
     if (p.id !== this.myId) return this.emit({ ...m, id: p.id }); // a bot: the event creates the projectile
-    this.addProj(ty, p.id, n, o, v, true);
+    this.addProj(ty, p.id, n, o, v, true, back);
     this.replay.note({ ...m, id: p.id });
     this.req(m);
   },
@@ -78,69 +100,115 @@ export const Projectiles = {
     for (const q of [...this.projs]) {
       q.t += dt;
       const B = BLAST[q.ty],
-        bounce = q.ty === 'g';
-      q.v.y -= B.gravity * dt;
-      const was = q.p.clone();
-      const L = q.v.length() * dt;
-      let boom = false;
-      if (L > 1e-5) {
-        const d = q.v.clone().normalize();
-        const h = this.world.col.ray(q.p, d, L + 0.1),
-          ow = this.players.get(q.id);
-        let direct = null;
-        for (const p of this.targets())
-          if (p.alive && ow && this.enemy(ow, p)) {
-            const c = raySeg(q.p, d, p.s.p.clone().add(V(0, 0.2, 0)), headOf(p.s, V()));
-            if (c.dist < B.reach && c.t < L + 0.3 && (!h || c.t < h.dist)) direct = p;
-          }
-        if (direct) {
-          boom = true;
-          q.hit = direct;
-          q.p.addScaledVector(d, Math.min(L, 0.2));
-        } else if (h) {
-          if (!bounce) {
-            q.p.copy(h.point).addScaledVector(h.normal, 0.15);
-            boom = true;
-          } else {
-            q.p.copy(h.point).addScaledVector(h.normal, 0.11);
-            const vn = q.v.dot(h.normal);
-            q.v.addScaledVector(h.normal, -1.42 * vn).multiplyScalar(0.72);
-            if (q.fuse < 0) q.fuse = 0.7;
-            if (Math.abs(vn) > 2) {
-              this.sound.play(surfaceOf(this.world.theme, h.mat) === 'metal' ? 'bouncemetal' : 'bounce', { pos: q.p, vol: 0.9 });
-              this.fx.sparks(q.p, h.normal, 4, [3, 2.6, 2], 3);
-            }
-          }
-        } else q.p.addScaledVector(q.v, dt);
-      }
+        was = q.p.clone();
+      let boom = q.stuck ? this.cling(q) : this.soar(q, B, dt);
       if (q.fuse >= 0) {
         q.fuse -= dt;
         if (q.fuse <= 0) boom = true;
       }
-      if (q.t > (bounce ? 2.6 : 5)) boom = true;
+      if (q.t > (B.last || 5)) boom = true;
       if (q.p.y < -25) {
         this.rmProj(q);
         continue;
       }
       if (this.world.col.dip(was, q.p)) {
         this.plunge(q.p, 0.5);
-        if (bounce) q.v.multiplyScalar(0.4);
+        if (B.bounce) q.v.multiplyScalar(0.4);
       }
       q.m.position.copy(q.p);
-      if (bounce) q.m.rotation.set(q.t * 9, q.t * 5, 0);
-      else {
-        q.m.lookAt(q.p.clone().sub(q.v)); // the nose is -z
-        q.m.rotateZ(q.t * 9);
-      }
+      if (!q.stuck) tumble(q.m, q.ty, q.v, q.t);
       this.trail(q, dt);
       if (boom) {
         if (q.own) this.explode(this.players.get(q.id), q);
-        else if (q.t > 5.5 || q.fuse < -0.6 || !bounce) this.rmProj(q);
+        else if (q.t > 5.5 || q.fuse < -0.6 || !B.fuse) this.rmProj(q);
       }
     }
   },
+  /** one step through the air; true if it goes off right there */
+  soar(q, B, dt) {
+    q.v.y -= B.gravity * dt;
+    const L = q.v.length() * dt;
+    if (L < 1e-5) return false;
+    const d = q.v.clone().normalize(),
+      h = this.world.col.ray(q.p, d, L + 0.1),
+      ow = this.players.get(q.id);
+    let direct = null;
+    for (const p of this.targets())
+      if (p.alive && ow && this.enemy(ow, p)) {
+        const c = raySeg(q.p, d, p.s.p.clone().add(V(0, 0.2, 0)), headOf(p.s, V()));
+        if (c.dist < B.reach && c.t < L + 0.3 && (!h || c.t < h.dist)) direct = { p, at: c.p };
+      }
+    if (direct) {
+      q.p.addScaledVector(d, Math.min(L, 0.2));
+      q.hit = direct.p;
+      q.at = direct.at;
+      if (!B.stick) return true;
+      // whoever threw it tells the others on whom it is, their picture may be a little behind
+      if (q.own) this.tellStuck(q, direct);
+      return false;
+    }
+    if (!h) {
+      q.p.addScaledVector(q.v, dt);
+      return false;
+    }
+    if (B.stick) {
+      q.p.copy(h.point).addScaledVector(h.normal, 0.05);
+      this.stick(q);
+      return false;
+    }
+    if (!B.bounce) {
+      q.p.copy(h.point).addScaledVector(h.normal, 0.15);
+      return true;
+    }
+    q.p.copy(h.point).addScaledVector(h.normal, 0.11);
+    const vn = q.v.dot(h.normal);
+    q.v.addScaledVector(h.normal, -1.42 * vn).multiplyScalar(0.72);
+    if (q.fuse < 0) q.fuse = B.fuse;
+    if (Math.abs(vn) > 2) {
+      this.sound.play(surfaceOf(this.world.theme, h.mat) === 'metal' ? 'bouncemetal' : 'bounce', { pos: q.p, vol: 0.9 });
+      this.fx.sparks(q.p, h.normal, 4, [3, 2.6, 2], 3);
+    }
+    return false;
+  },
+  /** it holds on to a wall, or to somebody (`on`) at a place from their feet (`at`) */
+  stick(q, on, at) {
+    Object.assign(q, { stuck: true, on, at, fuse: q.fuse < 0 ? BLAST[q.ty].fuse : q.fuse });
+    q.v.set(0, 0, 0);
+    if (!on || on.id !== this.myId) this.sound.play('bouncemetal', { pos: q.p, vol: 0.8, rate: 1.3 });
+    else this.local.glued();
+  },
+  tellStuck(q, { p, at }) {
+    const m = { k: 'stick', n: q.n, t: p.id, p: onBody(at.clone().sub(p.s.p).toArray()) },
+      by = this.players.get(q.id);
+    this.stick(q, p, V(...m.p));
+    if (q.id === this.myId) this.req(m);
+    else this.emit({ ...m, id: by.id }, this.myId);
+  },
+  /** goes along with whoever it is on; whoever dies leaves it behind */
+  cling(q) {
+    if (q.on?.alive) q.p.copy(q.on.s.p).add(q.at);
+    else if (q.on && q.own) q.hit = null;
+    if (Math.floor(q.t * 7) !== Math.floor((q.t - 0.02) * 7)) this.fx.spawn({ p: q.p, life: 0.1, r: 8, g: 0.8, b: 0.5, s0: 0.12, s1: 0.03 });
+    return false;
+  },
+  /** the nearest grenade that p could throw back now */
+  catchable(p) {
+    const at = chestOf(p.s);
+    let best = null,
+      least = CATCH.reach;
+    for (const q of this.projs) {
+      const by = this.players.get(q.id),
+        d = Math.min(q.p.distanceTo(at), q.p.distanceTo(p.s.p));
+      if (!BLAST[q.ty].back || !by || !this.enemy(p, by) || q.t < 0.12 || d >= least) continue;
+      if (!this.world.col.los(at, q.p.clone().add(V(0, 0.15, 0)))) continue;
+      least = d;
+      best = q;
+    }
+    return best;
+  },
   trail(q, dt) {
     q.em += dt;
+    if (q.stuck) return;
     const rocket = q.ty === 'r' || q.ty === 'a',
       every = rocket ? 0.012 : 0.02;
     while (q.em > every) {
@@ -150,7 +218,8 @@ export const Projectiles = {
           v = V(rnd(-0.4, 0.4), rnd(-0.4, 0.4), rnd(-0.4, 0.4));
         this.fx.spawn({ p, v, life: 0.8, r: 0.24, g: 0.24, b: 0.25, a: 0.32, s0: 0.08, s1: 0.42, k: 2 });
         this.fx.spawn({ p, life: 0.1, r: 6, g: 4, b: 1.8, s0: 0.15, s1: 0.02 });
-      } else this.fx.spawn({ p: q.p, life: 0.35, r: 0.2, g: 0.2, b: 0.21, a: 0.24, s0: 0.03, s1: 0.09, k: 2 });
+      } else if (q.ty === 'fire') this.fx.spawn({ p: q.p, life: 0.25, r: 5, g: 2, b: 0.5, a: 0.2, s0: 0.09, s1: 0.02, k: 2 });
+      else this.fx.spawn({ p: q.p, life: 0.35, r: 0.2, g: 0.2, b: 0.21, a: 0.24, s0: 0.03, s1: 0.09, k: 2 });
     }
   },
   explode(p, q) {
@@ -160,11 +229,25 @@ export const Projectiles = {
     this.boomFx(q.p, q.ty, p.id);
     if (p.id === this.myId) this.req(m);
     else if (this.net.role === 'host') this.net.all({ ...m, id: p.id });
-    const n = this.area(p, q.p, BLAST[q.ty], q.hit);
+    const B = BLAST[q.ty],
+      more = { ...(q.back && { bk: 1 }), ...(q.on && q.hit && { on: 1 }) },
+      n = B.r ? this.area(p, q.p, B, q.hit, more) : q.hit && B.direct ? this.pierce(p, q, B, more) : 0;
     if (n && q.ty !== 'a' && p.id === this.myId) this.local.hud.hits++;
   },
+  /** what has no blast hits only the one it touches */
+  pierce(p, q, { direct: d, cause: w }, more) {
+    const v = q.hit,
+      dir = q.v.clone().normalize(),
+      c = !v.gadget && q.at.y > headOf(v.s, V()).y - 0.16 ? 1 : 0;
+    const m = { k: 'hit', t: v.id, d, c, w, q: r3(dir), ...(!v.gadget && { p: onBody(q.at.clone().sub(v.s.p).toArray()) }), ...more };
+    if (p.id === this.myId) {
+      this.local.predict(v, d, !!c, q.at, dir);
+      this.req(m);
+    } else this.handle(p.id, m);
+    return 1;
+  },
   /** blast damage around c for everyone p may hurt, with a bonus for the one hit directly; returns how many others it reached */
-  area(p, c, { r: R, dmg, direct = 0, cause: w }, hit) {
+  area(p, c, { r: R, dmg, direct = 0, cause: w }, hit, more) {
     const up = c.clone().add(V(0, 0.25, 0));
     let n = 0;
     for (const v of [...this.targets()]) {
@@ -178,7 +261,7 @@ export const Projectiles = {
       else n++;
       const dir = t.clone().sub(c).normalize(),
         total = dmg * k + (v === hit ? direct : 0),
-        m = { k: 'hit', t: v.id, d: total, c: 0, w, q: r3(dir) };
+        m = { k: 'hit', t: v.id, d: total, c: 0, w, q: r3(dir), ...more };
       if (p.id === this.myId) {
         if (v !== p) this.local.predict(v, total, false, t);
         this.req(m);
@@ -187,14 +270,17 @@ export const Projectiles = {
     return n;
   },
   boomLook(p, ty) {
-    const R = BLAST[ty].r;
-    const wet = this.world.col.depth(p) > 0,
-      d = p.distanceTo(this.R.camera.position);
-    if (wet) this.fx.splash(this.world.afloat(p), 2.2);
-    this.fx.explosion(p, R * (ty === 's' ? 0.9 : 0.8), BOOMS[ty], wet);
+    const R = BLAST[ty].r,
+      look = BOOMS[ty],
+      wet = this.world.col.depth(p) > 0,
+      d = p.distanceTo(this.R.camera.position),
+      [bang, vol = 1, rate = 1] = BANG[ty];
     // the bang takes its time over a distance
-    this.sound.play(BANG[ty], { pos: p, vol: 1, ref: 12, wet: 0.45 + 0.35 * this.local.roof, delay: Math.max(0, d - 8) / 340 });
-    if (wet || d > 22) return;
+    this.sound.play(bang, { pos: p, vol, rate, ref: R || look ? 12 : 5, wet: 0.45 + 0.35 * this.local.roof, delay: Math.max(0, d - 8) / 340 });
+    if (!look) return this.fx.sparks(p, UP, 8, [4, 3.4, 2.6], 4);
+    if (wet) this.fx.splash(this.world.afloat(p), R ? 2.2 : 1);
+    this.fx.explosion(p, look.size || R * (ty === 's' ? 0.9 : 0.8), look, wet);
+    if (!R || wet || d > 22) return;
     // and what it threw up patters down again
     const ground = this.world.ground(p);
     for (let i = 0; i < 4; i++)
@@ -209,9 +295,14 @@ export const Projectiles = {
   },
   boomFx(p, ty, by) {
     const big = ty === 's',
-      R = BLAST[ty].r;
+      B = BLAST[ty],
+      R = B.r;
     this.boomLook(p, ty);
     this.replay.note({ k: 'boom', id: by, ty, p: r3(p) });
+    if (B.leaves) this.addArea(B.leaves, p, by);
+    if (this.isHost && B.dazzle) this.dazzle(p, this.players.get(by), B.dazzle);
+    if (this.isHost && B.lies && this.phase === 'play') this.addPick(B.cause, this.dropSpot(p), B.lies, -1, { b: by });
+    if (!R) return;
     this.local.shakeAt(p, R);
     const push = (s, mv, own) => {
       const d = chestOf(s).sub(p),

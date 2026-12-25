@@ -1,7 +1,7 @@
 // Ammo boxes and the heavy weapon lying in the map.
 import * as THREE from 'three';
 import { V, rnd } from '../util.js';
-import { HEAVY, STREAKS } from '../weapons/data.js';
+import { HEAVY, STREAKS, THROWS } from '../weapons/data.js';
 import { weaponModel } from '../weapons/models.js';
 import { prop } from '../weapons/props.js';
 import { r3 } from './player.js';
@@ -27,13 +27,17 @@ export const Pickups = {
   },
   take(p, i) {
     const k = this.picks.get(i);
-    if (!k || k.fall > 0 || !p.alive || p.s.p.distanceTo(k.p) > 4) return;
+    if (!k || k.fall > 0 || !p.alive || p.s.p.distanceTo(k.p) > 4 || !this.fits(p, k)) return;
     if (k.slot >= 0) this.ammoAt[k.slot] = this.matchT + 22;
     if (k.y === 'heavy') this.heavyAt = this.matchT + 70;
-    if (k.y !== 'brick') p.crated = k.y === 'crate';
+    if (k.y === 'heavy' || k.y === 'crate') p.crated = k.y === 'crate';
     this.emit({ k: 'pk-', i, b: p.id });
     if (k.y === 'crate') p.hp = p.sh = 100;
     if (p.bot) p.brain.got(k.y);
+  },
+  /** a grenade that lies there is only for somebody who carries this kind */
+  fits(p, { y }) {
+    return !THROWS[y] || p.t1 === y || p.t2 === y;
   },
   mkPick(e) {
     const g = new THREE.Group();
@@ -43,6 +47,7 @@ export const Pickups = {
       m.scale.setScalar(1.25);
       m.rotation.z = 0.3;
     } else m = prop(e.y === 'brick' ? 'ammo' : e.y);
+    if (THROWS[e.y]) m.rotation.set(-1.1, rnd(6.28), 0); // it sticks in the ground
     g.add(m);
     g.position.copy(this.world.afloat(V(...e.p)));
     this.world.scene.add(g);
@@ -74,11 +79,12 @@ export const Pickups = {
     for (const k of [...this.picks.values()]) {
       k.t += dt;
       if (k.y === 'crate' && !this.landed(k, dt)) continue;
-      if (k.y !== 'crate') {
+      if (THROWS[k.y]) k.in.position.y = 0.1;
+      else if (k.y !== 'crate') {
         k.in.rotation.y = k.t * 1.4;
         k.in.position.y = (k.y === 'heavy' ? 0.95 : 0.42) + Math.sin(k.t * 2.4) * 0.07;
       }
-      if (Math.random() < dt * (k.y === 'brick' ? 5 : 14))
+      if (Math.random() < dt * (k.y === 'heavy' || k.y === 'crate' ? 14 : 5))
         this.fx.spawn({
           p: k.p.clone().add(V(rnd(-0.3, 0.3), 0.1, rnd(-0.3, 0.3))),
           v: V(0, rnd(0.5, 1.4), 0),
@@ -95,7 +101,8 @@ export const Pickups = {
         k.ask <= 0 &&
         Math.hypot(me.s.p.x - k.p.x, me.s.p.z - k.p.z) < 1.35 &&
         Math.abs(me.s.p.y - k.p.y) < 1.7 &&
-        (k.y !== 'brick' || this.local.needsAmmo())
+        this.fits(me, k) &&
+        this.local.wants(k.y)
       ) {
         k.ask = 0.35;
         this.req({ k: 'take', i: k.i });

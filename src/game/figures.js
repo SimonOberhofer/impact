@@ -1,6 +1,6 @@
 // What the loadout page says about a thing in numbers. Everything is read from the balance data, so a changed value or a new
 // weapon or streak shows up by itself. A line: [name, value in words, length of its bar from 0 to 1, longer is better]
-import { ABILITIES, BLAST, GADGETS, STREAKS, TIERS, WEAPONS } from '../weapons/data.js';
+import { AREAS, BLAST, GADGETS, STREAKS, THROWS, TIERS, WEAPONS } from '../weapons/data.js';
 import { reloadTime } from '../weapons/clips.js';
 
 const LEVELS = 200; // life of a player, shield included
@@ -58,7 +58,23 @@ function streak(id, s) {
   if (s.resist) out.push(['Protection', percent(1 - s.resist), 1 - s.resist]);
   return out;
 }
-const grenade = a => [...blast(a), ['Comes back after', seconds(a.cd), Math.max(0.04, 1 - a.cd / 30)]];
+function throwable({ ty, cd, speed: fast }) {
+  const b = BLAST[ty],
+    a = AREAS[b.leaves],
+    out = [];
+  if (b.r) out.push(...blast(b));
+  if (b.direct) out.push(damage(b.r ? 'On somebody' : 'Damage', b.direct + b.dmg));
+  if (a?.dmg) out.push(['Damage', `${num(a.dmg / a.every)} a second`, share(a.dmg / a.every, LEVELS)]);
+  if (b.dazzle)
+    out.push(
+      ['Blinds for', `up to ${seconds(b.dazzle.time)}`, share(b.dazzle.time, 6)],
+      ['Blinds within', metres(b.dazzle.r), share(b.dazzle.r, 30)]
+    );
+  if (a) out.push(['Radius', metres(a.r), share(a.r, 10)], ['Lasts', seconds(a.dur), share(a.dur, 20)]);
+  out.push(['Goes off', b.fuse ? `${seconds(b.fuse)} after it lands` : 'When it hits', b.fuse ? Math.max(0.04, 1 - b.fuse / 1.6) : 1]);
+  out.push(['Throwing speed', `${fast} m/s`, share(fast, 40)], ['Comes back after', seconds(cd), Math.max(0.04, 1 - cd / 30)]);
+  return out;
+}
 
-/** the lines for a weapon, a streak or the grenade */
-export const figures = id => (WEAPONS[id] ? weapon(id, WEAPONS[id]) : STREAKS[id] ? streak(id, STREAKS[id]) : grenade(ABILITIES[id]));
+/** the lines for a weapon, a streak or a grenade */
+export const figures = id => (WEAPONS[id] ? weapon(id, WEAPONS[id]) : STREAKS[id] ? streak(id, STREAKS[id]) : throwable(THROWS[id]));

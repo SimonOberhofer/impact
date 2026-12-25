@@ -6,8 +6,9 @@ import { EFFECTS } from './audio/effects.js';
 import { HANDLING } from './audio/handling.js';
 import { MOVEMENT, MOVES } from './audio/movement.js';
 import { DESIGNED } from './audio/designed.js';
+import { FOUNDS } from './audio/found.js';
 import { Tracks } from './audio/tracks.js';
-const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED };
+const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED, ...FOUNDS };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
 const TAKES = { whoosh: 2 };
 const WIND = 0.22,

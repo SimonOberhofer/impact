@@ -120,7 +120,7 @@ await C.evaluate(() => NG.input.edge.add('KeyR'));
 await sees('the client reload', '/^reload/.test(a.main?.name)');
 // grenade and push reach the other side
 await C.evaluate(() => {
-  NG.local.gren = 1;
+  NG.local.bag.t1 = 1;
   NG.input.edge.add('KeyQ');
 });
 await sees('the arm that throws', '!!a.free');

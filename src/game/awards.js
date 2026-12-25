@@ -1,6 +1,6 @@
 // A title for everybody after the match. The host counts what the kill feed does not show, and gives each player the one title they
 // stand out in the most. A new title is one more line in AWARDS.
-import { BLAST, WEAPONS } from '../weapons/data.js';
+import { BLAST, THROWS, WEAPONS } from '../weapons/data.js';
 import { ranking } from './points.js';
 
 const s = n => (n === 1 ? '' : 's'),
@@ -43,8 +43,9 @@ export const AWARDS = {
 };
 /** so many titles are shown; bots only get one while there is room */
 const PLACES = 6;
-const EXPLOSIVE = new Set(Object.values(BLAST).map(b => b.cause)),
-  HANDS = new Set(['knife', 'melee']);
+const EXPLOSIVE = new Set(Object.values(BLAST).flatMap(b => (b.r ? b.cause : []))),
+  HANDS = new Set(['knife', 'melee']),
+  HAND = new Set(Object.values(THROWS).map(t => t.ty));
 
 const add = (p, k, n = 1) => p && (p.tally[k] = (p.tally[k] || 0) + n),
   most = (p, k, n) => p && n > (p.tally[k] || 0) && (p.tally[k] = n);
@@ -80,7 +81,7 @@ const COUNT = {
     add(this.players.get(e.id), 'streaks');
   },
   proj(e) {
-    if (e.ty === 'g') add(this.players.get(e.id), 'nades');
+    if (HAND.has(e.ty)) add(this.players.get(e.id), 'nades');
   }
 };
 

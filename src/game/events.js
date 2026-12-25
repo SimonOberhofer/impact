@@ -4,10 +4,15 @@ import { WEAPONS, HEAVY, LATE, LAUNCHER, STREAKS, UNMANNED } from '../weapons/da
 import { POINTS, extra } from './points.js';
 import { Player, chestOf, spotOf } from './player.js';
 import { GADGET_EVENTS } from './gadgets.js';
+import { AREA_EVENTS } from './areas.js';
+
+/** what a player holds in this life */
+const hands = ({ pri, spe, t1, t2 }) => ({ pri, spe, t1, t2 });
 
 /** called with the game as `this` */
 export const EVENTS = {
   ...GADGET_EVENTS,
+  ...AREA_EVENTS,
   init(e) {
     // the same seat in the same match: a change of host or a lost connection, so what is on screen may stay
     const same = this.hold && e.you === this.myId && e.ph === this.phase && e.cfg.map === this.world.id;
@@ -38,6 +43,8 @@ export const EVENTS = {
     for (const k of e.pk) this.mkPick(k);
     this.clearGadgets();
     for (const g of e.gd) this.mkGadget(g);
+    this.clearAreas();
+    for (const z of e.ar) this.addArea(z.a, V(...z.p), z.b, z.t);
     this.setZones();
     this.setModeState(e.md);
     this.recolor();
@@ -137,7 +144,8 @@ export const EVENTS = {
     p.alive = true;
     p.hp = p.sh = 100;
     p.pend = p.resistT = p.preK = p.glowT = 0;
-    if (e.spe) Object.assign(p, { pri: e.pri, spe: e.spe }); // in Gun Game the own loadout waits
+    p.blindT = 0;
+    if (e.spe) Object.assign(p, hands(e)); // in Gun Game the own loadout waits
     this.setStreaks(p, e);
     p.run = 0;
     p.s.p.set(...e.p);
@@ -152,7 +160,7 @@ export const EVENTS = {
     p.spAt = this.now();
     p.safe = this.time + this.wait + 1.2;
     if (p.bot && this.isHost) p.brain.spawn(p.s.p, e.y, e.pri);
-    if (p.id === this.myId) this.local.spawn(p.s.p, e.y, e.pri, e.spe);
+    if (p.id === this.myId) this.local.spawn(p.s.p, e.y, e);
     else {
       this.avatar(p).revive();
       p.av.setGun(e.pri);
@@ -163,10 +171,10 @@ export const EVENTS = {
   kit(e) {
     const p = this.players.get(e.id);
     if (!p) return;
-    Object.assign(p, { pri: e.pri, spe: e.spe });
+    Object.assign(p, hands(e));
     this.setStreaks(p, e);
     p.s.weapon = e.pri;
-    if (e.id === this.myId) this.local.arm(e.pri, e.spe);
+    if (e.id === this.myId) this.local.arm(e);
   },
   gun(e) {
     const p = this.players.get(e.id);
@@ -237,12 +245,29 @@ export const EVENTS = {
   proj(e) {
     if (e.id === this.myId) return;
     const p = this.players.get(e.id);
-    this.addProj(e.ty, e.id, e.n, V(...e.p), V(...e.v), this.isHost && !!p?.bot);
+    this.addProj(e.ty, e.id, e.n, V(...e.p), V(...e.v), this.isHost && !!p?.bot, !!e.bk);
     if (p) p.safe = 0;
     if (p && LAUNCHER[e.ty]) {
       this.sound.play(LAUNCHER[e.ty], { pos: p.s.p, vol: 1, ref: 9 });
       p.av?.shoot();
     }
+  },
+  /** it sticks to somebody, as whoever threw it has seen */
+  stick(e) {
+    const q = this.projs.find(q => q.id === e.id && q.n === e.n),
+      p = this.players.get(e.t);
+    if (q && p) this.stick(q, p, V(...e.p));
+  },
+  /** a grenade is caught on its way and is in the hand of p now, see throwBack() */
+  grab(e) {
+    const q = this.projs.find(q => q.id === e.o && q.n === e.n),
+      p = this.players.get(e.id);
+    if (q) this.rmProj(q);
+    this.voided.set(`${e.o}:${e.n}`, this.time);
+    if (e.id === this.myId) this.local.caught(e.ty);
+    else if (p) this.sound.play('cloth', { pos: p.s.p, vol: 0.8 });
+    if (this.isHost && p?.bot && p.alive) p.brain.caught(e.ty, this.players.get(e.o));
+    if (e.o === this.myId && p) this.ui.note(`${p.name} throws your grenade back`);
   },
   push(e) {
     if (e.id === this.myId && this.me?.alive) this.local.mv.impulse(V(...e.v));
@@ -307,7 +332,7 @@ export const EVENTS = {
     const b = this.players.get(e.b);
     if (e.b === this.myId) this.local.pickup(k);
     else if (b && k.by === this.myId && this.enemy(this.me, b)) this.ui.note(`${b.name} stole your ${STREAKS.crate.name}`);
-    else if (b && k.y !== 'brick') this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
+    else if (b && (k.y === 'heavy' || k.y === 'crate')) this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
     if (b) this.fx.spawnIn(k.p, k.y === 'brick' ? [0.3, 0.9, 0.4] : [0.8, 0.9, 1]);
   },
   end(e) {

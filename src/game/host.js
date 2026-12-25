@@ -1,11 +1,12 @@
 // The rules. Only the host runs this: roster, requests, damage, kills, spawns and the clock.
 import { V, clamp, rnd, pick } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, BLAST, LATE, REGEN, STREAKS, TIERS, punch } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, BLAST, CAUSE, LATE, REGEN, STREAKS, TIERS, punch } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
 import { MAPS } from '../maps/index.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
 import { PRACTICE, Target } from './range.js';
+import { CATCH } from './projectiles.js';
 import { ranking } from './points.js';
 import { COLORS, MODES, Player, limitFor, onBody, r2, r3 } from './player.js';
 
@@ -19,6 +20,7 @@ const num = x => Number.isFinite(x),
 /** what a player may ask for. Everything in `m` comes from the network and is checked here. */
 const REQUESTS = {
   hit(p, m) {
+    if (p.voidT > this.time && CAUSE[m.w]) return; // of a grenade that has been caught
     if (this.phase === 'play' && num(m.d)) this.damage(this.target(m.t), p, clamp(m.d, 0, 420), !!m.c, m.w, vec(m.q) ? m.q : [0, 0, 0], m);
   },
   fire(p, m) {
@@ -31,10 +33,26 @@ const REQUESTS = {
   proj(p, m) {
     if (!vec(m.p) || !vec(m.v) || !num(m.n)) return;
     p.safe = 0;
-    this.emit({ k: 'proj', id: p.id, ty: BLAST[m.ty] && m.ty !== 's' ? m.ty : 'g', n: m.n, p: m.p, v: m.v }, p.id);
+    this.emit(
+      { k: 'proj', id: p.id, ty: Object.hasOwn(BLAST, m.ty) && m.ty !== 's' ? m.ty : 'g', n: m.n, p: m.p, v: m.v, ...(m.bk && { bk: 1 }) },
+      p.id
+    );
   },
   boom(p, m) {
-    if (vec(m.p) && BLAST[m.ty]) this.emit({ k: 'boom', id: p.id, ty: m.ty, n: m.n, p: m.p }, p.id);
+    if (!vec(m.p) || !Object.hasOwn(BLAST, m.ty)) return;
+    // somebody has caught it a moment ago and only this one has not heard yet
+    if (this.voided.has(`${p.id}:${m.n}`)) p.voidT = this.time + 0.3;
+    else this.emit({ k: 'boom', id: p.id, ty: m.ty, n: m.n, p: m.p }, p.id);
+  },
+  stick(p, m) {
+    if (vec(m.p) && this.players.get(m.t)?.alive) this.emit({ k: 'stick', id: p.id, n: m.n, t: m.t, p: onBody(m.p) }, p.id);
+  },
+  /** o, n: whose grenade it is and its number. Whoever is first gets it, or it goes off */
+  grab(p, m) {
+    const q = this.projs.find(q => q.id === m.o && q.n === m.n),
+      by = this.players.get(m.o);
+    if (!q || !by || !p.alive || !BLAST[q.ty].back || !this.enemy(p, by) || q.p.distanceTo(p.s.p) > CATCH.host) return;
+    this.emit({ k: 'grab', id: p.id, o: m.o, n: m.n, ty: q.ty });
   },
   /** s: which swing of the knife, none for the fist */
   slap(p, m) {
@@ -175,6 +193,7 @@ export const Host = {
       pl: this.roster.map(p => ({ ...p.pub(), uav: Math.max(0, p.uavT - this.time), jam: Math.max(0, p.jamT - this.time) })),
       pk: [...this.picks.values()].map(k => ({ i: k.i, y: k.y, p: r3(k.p), b: k.by, f: k.fall })),
       gd: this.gadgetState(),
+      ar: this.areaState(),
       md: this.modeState()
     };
   },
@@ -302,6 +321,9 @@ export const Host = {
     if (by && by !== v) {
       if (how.ns && WEAPONS[w]?.fullScope) e.ns = 1;
       if (how.ai) e.ai = 1;
+      if (how.bk) e.bk = 1; // thrown back
+      if (how.on) e.on = 1; // it stuck to them
+      if (v.blindT > this.time) e.bl = 1;
       this.credit(v, by, e, how.s);
       if (this.gunGame) this.climb(v, by, w);
     } else if (!this.mode.team) v.score = Math.max(0, v.score - 1);
@@ -355,9 +377,10 @@ export const Host = {
     if (!by.alive) e.gh = 1;
     else if (by.hp <= 25) e.lo = 1;
     if (by.alive) by.sh = 100; // the reward, right for the next one. The health stays as it is
+    if (v.blindT > this.time && !v.dmgBy.has(v.blindBy)) v.dmgBy.set(v.blindBy, { d: 0, t: this.time });
     for (const [id, x] of v.dmgBy) {
-      const a = id !== by.id && this.time - x.t < 8 && x.d >= 40 && this.players.get(id);
-      if (!a) continue;
+      const a = id !== by.id && this.time - x.t < 8 && (x.d >= 40 || (v.blindT > this.time && v.blindBy === id)) && this.players.get(id);
+      if (!a || a === v) continue;
       a.a++;
       (e.as ||= []).push(id);
     }
@@ -390,7 +413,7 @@ export const Host = {
   },
   /** what a player carries into a new life */
   gear(p) {
-    return this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, ...this.streakGear(p) };
+    return this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, t1: p.t1, t2: p.t2, ...this.streakGear(p) };
   },
   spawn(p) {
     const post = this.practice && p.bot && this.postOf(p),

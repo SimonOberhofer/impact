@@ -58,7 +58,7 @@ const PLACE = {
   OUT = {
     ammo() {
       for (const id in this.inv) this.refill(id);
-      this.gren = 1;
+      this.stock();
       this.sound.play('pickup', { vol: 1 });
     },
     strike(at) {

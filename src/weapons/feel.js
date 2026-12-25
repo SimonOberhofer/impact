@@ -166,6 +166,9 @@ const CAUSES = {
   slam: [9, 'blast'],
   strike: [9, 'blast'],
   grenade: [9, 'blast'],
+  sticky: [10, 'blast'],
+  fire: [2, 'light'],
+  dagger: [5, 'heavy'],
   crate: [12, 'crush'],
   sentry: [4, 'bullet'],
   drone: [4, 'light'],
@@ -181,9 +184,14 @@ export const fallOf = w => {
  * fire     clouds of flame, sparks: splinters that glow, smoke: [clouds, grey], how dark it is
  * dirt     how much of the ground goes up in a column, chunks: solid pieces of it
  * mark     what stays on the ground, see KINDS in decals.js, and its size as a share of the radius
+ * size     how big it looks, for what has no blast of its own. What is missing here only throws a few sparks
  */
 export const BOOMS = {
   g: { fire: 9, sparks: 70, smoke: [10, 0.3], dirt: 0.8, chunks: 16, mark: ['scorch', 0.36] },
+  sticky: { fire: 12, sparks: 56, smoke: [10, 0.22], dirt: 0.7, chunks: 14, mark: ['scorch', 0.4] },
+  fire: { size: 2.6, fire: 22, sparks: 30, smoke: [5, 0.1], dirt: 0, chunks: 0, mark: ['scorch', 0.9] },
+  flash: { size: 2.4, fire: 0, sparks: 70, smoke: [6, 0.75], dirt: 0, chunks: 0, mark: ['scorch', 0.16] },
+  smoke: { size: 1.2, fire: 0, sparks: 10, smoke: [8, 0.7], dirt: 0, chunks: 0, mark: ['scorch', 0.14] },
   n: { fire: 14, sparks: 40, smoke: [12, 0.2], dirt: 0.7, chunks: 14, mark: ['scorch', 0.42] },
   r: { fire: 24, sparks: 46, smoke: [18, 0.1], dirt: 0.8, chunks: 24, mark: ['scorch', 0.42] },
   a: { fire: 16, sparks: 34, smoke: [14, 0.16], dirt: 1.9, chunks: 26, mark: ['scorch', 0.5] },

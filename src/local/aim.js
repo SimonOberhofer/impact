@@ -18,7 +18,7 @@ export const Aim = {
       if (L > range) continue;
       const a = Math.acos(clamp(v.dot(d) / L, -1, 1)) / D;
       if (a > deg + 30 / L) continue;
-      if (!this.world.col.los(o, c)) continue;
+      if (!this.G.inSight(o, c)) continue;
       if (a + L * 3 < bs) {
         bs = a + L * 3;
         b = p;
@@ -45,7 +45,7 @@ export const Aim = {
         L = v.length();
       if (L > 45) continue;
       const a = Math.acos(clamp(v.dot(d) / L, -1, 1)) / D;
-      if (a < Math.min(ba, 3 + 24 / L) && this.world.col.los(o, c)) {
+      if (a < Math.min(ba, 3 + 24 / L) && this.G.inSight(o, c)) {
         ba = a;
         b = { p, c, L, a };
       }
@@ -75,7 +75,7 @@ export const Aim = {
       if (L < 9) continue;
       const f = dirFrom(p.s.yaw, p.s.pitch),
         c = v.dot(f) / L;
-      if (c < 0.975 || !this.world.col.los(o, h)) continue;
+      if (c < 0.975 || !this.G.inSight(o, h)) continue;
       const k = smooth((c - 0.975) / 0.02) * (0.8 + 0.2 * Math.sin(this.t * 31 + p.id)),
         s = 1 / Math.sqrt(this.R.zoom); // a glint tells where somebody is, it must not blind through a scope
       h.addScaledVector(f, 0.35);

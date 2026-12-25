@@ -12,7 +12,7 @@ import { eyeHeight } from './physics.js';
 import { paint, planOf } from './weapons/screens.js';
 import { CLOSE } from './ui/frame.js';
 import { multi, skill } from './game/medals.js';
-import { projMesh } from './game/projectiles.js';
+import { projMesh, tumble } from './game/projectiles.js';
 import { show } from './game/points.js';
 
 const EVERY = 1 / 40, // seconds between two pictures
@@ -198,7 +198,7 @@ export class Replay {
       who = new Map(),
       G = this.game;
     at.forEach((i, k) => data.set(this.data.subarray(i * ROW, (i + 1) * ROW), k * ROW));
-    for (const p of G.players.values()) who.set(p.id, { name: p.name, color: p.color, team: p.team, bot: p.bot });
+    for (const p of G.players.values()) who.set(p.id, { name: p.name, color: p.color, team: p.team, bot: p.bot, t1: p.t1, t2: p.t2 });
     const clip = {
       kind,
       e,
@@ -384,6 +384,7 @@ export class Replay {
     this.vm.onScreen = (name, t) => paint(name, t, { plan: planOf(this.game.nav, this.world.map.bounds), me: this.eye.s });
     this.vm.onEvent = e => /^done:reload/.test(e) && (this.eye.full = 1); // a punch in the film hits nobody
     this.fx.mute = this.sound.mute = true;
+    this.vm.kit = clip.who.get(clip.by);
     const G = this.game,
       by = { ...clip.who.get(clip.by), id: clip.by };
     G.ui.replay({
@@ -398,6 +399,7 @@ export class Replay {
     for (const [id, w] of clip.who) {
       if (id === clip.by && !clip.rides.length && !this.hero) continue; // seen from outside only while the camera is elsewhere
       if (!this.ghosts.has(id)) this.ghosts.set(id, { av: new Avatar(this.world.scene, w.color), s: state() });
+      this.ghosts.get(id).av.action.kit = w;
       const p = { ...w, id };
       this.ghosts.get(id).av.setColor(G.colorOf(p));
       this.ghosts.get(id).av.revive();
@@ -801,8 +803,7 @@ export class Replay {
         [t1, b] = L[k],
         [t0, a] = L[Math.max(0, k - 1)];
       along(f, this.t, m.position);
-      if (f.ty === 'g') m.rotation.set(this.t * 9, this.t * 5, 0);
-      else if (t1 > t0) m.lookAt(m.position.clone().sub(b).add(a));
+      if (t1 > t0) tumble(m, f.ty, b.clone().sub(a), this.t);
       if (t1 > t0)
         this.game.trail(
           Object.assign(f, {

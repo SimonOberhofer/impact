@@ -2,6 +2,7 @@
 import { Renderer } from './render.js';
 import { World } from './world.js';
 import { FX } from './fx.js';
+import { Haze } from './haze.js';
 import { Sound } from './audio.js';
 import { Litter } from './litter.js';
 import { ViewModel } from './weapons/viewmodel.js';
@@ -60,7 +61,8 @@ async function boot() {
     input = new Input(canvas, S),
     cam = R.camera,
     pace = new Pace(S),
-    ctx = { R, world, fx, sound, vm, net, input, cam, pace, set: S, save },
+    haze = new Haze(R.scene, cam, world),
+    ctx = { R, world, fx, haze, sound, vm, net, input, cam, pace, set: S, save },
     ui = {},
     game = new Game({ ...ctx, ui }),
     local = new Local({ ...ctx, game, hud: null }),

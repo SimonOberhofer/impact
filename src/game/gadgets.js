@@ -187,7 +187,7 @@ export const Gadgets = {
   sees(g, p) {
     const c = chestOf(p.s),
       eye = g.eye();
-    return c.distanceTo(eye) < g.G.range && this.world.col.los(eye, c);
+    return c.distanceTo(eye) < g.G.range && this.inSight(eye, c);
   },
   /** picks a target, waits a moment, then fires as long as it is in sight */
   guard(g, dt) {

@@ -58,6 +58,7 @@ class FinalPass extends Pass {
       hurt: { value: 0 },
       low: { value: 0 },
       flash: { value: 0 },
+      white: { value: 0 },
       expo: { value: 0.92 },
       scope: { value: 0 },
       dark: { value: 1 },
@@ -76,7 +77,7 @@ class FinalPass extends Pass {
         depthTest: false,
         depthWrite: false,
         vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-        fragmentShader: `precision highp float;varying vec2 v;uniform sampler2D t,glow;uniform float time,hurt,low,flash,expo,scope,dark,film,asp,kill;uniform vec2 sw;uniform vec3 fcol,lo,hi;uniform float keep;
+        fragmentShader: `precision highp float;varying vec2 v;uniform sampler2D t,glow;uniform float time,hurt,low,flash,white,expo,scope,dark,film,asp,kill;uniform vec2 sw;uniform vec3 fcol,lo,hi;uniform float keep;
     vec3 aces(vec3 x){const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=a*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.432951)+.238081);return clamp(b*x,0.,1.);}
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vec2 c=v-.5;float r2=dot(c,c);float sd=length(c*vec2(asp,1.))/mix(.5,1.,scope),rimk=scope*smoothstep(.27,.415,sd);float ca=.0006+hurt*.008+flash*.004+kill*.004+rimk*.012;vec2 o=c*r2*ca*8.,w=v-c*rimk*.10;vec3 x;x.r=texture2D(t,w+o).r;x.g=texture2D(t,w).g;x.b=texture2D(t,w-o).b;x+=texture2D(glow,w).rgb;
@@ -92,7 +93,7 @@ class FinalPass extends Pass {
       x+=vec3(.10,.16,.2)*on*ring*(.35+.65*smoothstep(-.2,.6,dot(normalize(c+1e-4),vec2(-.6,.8))));
       x=mix(x,mix(vec3(l),x,.4)*(1.-dark)+.004,m*on);x+=vec3(.05,.045,.04)*on*(1.-smoothstep(.0,.006,abs(sd-.424)));
       x+=vec3(1.,.95,.9)*on*kill*(1.-m)*(ring*.45+.14*smoothstep(.2,.41,sd));}
-     x=pow(x,vec3(1./2.2));x=mix(x,x*mix(lo,hi,smoothstep(.05,.8,l)),1.-film);
+     x=pow(x,vec3(1./2.2));x=mix(x,x*mix(lo,hi,smoothstep(.05,.8,l)),1.-film);x=mix(x,vec3(.97),white);
      // the smoothing pass that may follow wants the brightness and adds the grain itself
      if(keep>.5){gl_FragColor=vec4(x,dot(x,vec3(.3,.59,.11)));return;}
      x+=(h(v*917.+fract(time))-.5)*(.016+film*.045);gl_FragColor=vec4(x,1.);}`

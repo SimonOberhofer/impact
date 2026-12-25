@@ -54,7 +54,7 @@ await p.evaluate(() => {
   G.me.safe = 0;
   G.me.got = ['uav', 'strike', null];
   G.me.run = 6;
-  L.gren = 0.6;
+  L.bag.t1 = 0.6;
   NG.hud.kill(e, o);
   NG.hud.feed(e, o, G.me);
   NG.hud.feed({ w: 'strike', c: 0 }, G.me, o);

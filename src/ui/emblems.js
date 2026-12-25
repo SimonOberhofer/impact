@@ -114,6 +114,21 @@ const LOOK = {
   afterlife: ['feat', own(GHOST, 2.25)],
   close: ['feat', own(HEART, 2.25, { dy: 2 })],
   comeback: ['feat', own(RISE, 2.2)],
+  bullseye: ['steel', own('dagger', 2.3)],
+  sentback: [
+    'blast',
+    (x, dark) => (
+      sym(x, TURN, 2.5, { dy: 1 }),
+      x.beginPath(),
+      x.arc(0, 1, 12, 0, 7),
+      (x.fillStyle = dark),
+      x.fill(),
+      sym(x, iconPath('grenade'), 0.95, { dy: 1 })
+    )
+  ],
+  attached: ['blast', own('sticky', 2.2)],
+  burnt: ['blast', own('fire', 2.25)],
+  dazzled: ['feat', own('flash', 2.25)],
   slam: ['blast', own('slam', 2.25)],
   strike: ['blast', own('strike', 2.3)],
   crushed: ['blast', own('crate', 2.3)],

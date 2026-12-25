@@ -229,7 +229,14 @@ export class Hud {
     if (!on || !this.local.it) return;
     this.ammo();
     const L = this.local;
-    this.ability('ag', L.gren, 'grenade', 'grenade', Math.floor(L.gren));
+    for (const [id, key, action] of [
+      ['ag', 't1', 'grenade'],
+      ['at', 't2', 'tactical']
+    ]) {
+      const own = L.kit[key];
+      this.cls(id, 'none', !own);
+      if (own) this.ability(id, L.bag[key], own, action, Math.floor(L.bag[key]));
+    }
     this.ability('am', L.mel, 'melee', 'melee');
     this.streaks(me);
   }
