@@ -26,13 +26,35 @@ Gerade leer.
 
 ### Übergabe an das nächste Paket
 
-Stand nach dem Paket „Große und mittelgroße Maps“ (25.12.2026), als Nächstes kommen neue Modi, Throwables und Gadgets. Es gibt jetzt 20 Maps, für Modi mit viel Platz passen vor allem Highvale (88 × 58 m), Funfair, Foundry, Library, Mill, Citadel und Northwatch.
+Stand nach dem Paket „Neue Modi, Ping und Granaten“ (25.12.2026). Noch offen aus dem alten Punkt „Neue Modi, Throwables und Gadgets“ sind nur die Gadgets auf Taste X, die Simon noch nicht wollte. Es gibt jetzt 9 Modi, 6 Granaten und 20 Maps.
+
+**Einen neuen Modus bauen**
+
+- **Zahlen:** ein Eintrag in `MODES` (`src/game/player.js`). `point: true` heißt, jeder Kill oder jedes Einsammeln ist ein Punkt (für „Match point“), `sides` Seiten statt Teams mit eigenen `names`, `rounds` Runden ohne Respawn.
+- **Regeln:** eine Datei in `src/game/rules/`, eingetragen in `src/game/rules.js`. Dort steht oben, welche Haken es gibt. Kein anderer Code fragt nach dem Namen des Modus.
+- **Zustand:** `this.ms`, geändert nur mit `say({ … })` beim Host. Er kommt von selbst bei allen an, auch bei Nachzüglern und beim nächsten Host. Was nur der Host weiß, setzt `resume()` nach einem Hostwechsel neu.
+- **Besondere Spieler:** eine Zeile in `ROLES` (`src/game/roles.js`) mit Tempo, Größe, Ausrüstung und Zähigkeit.
+- **Zufall:** `from` ist die kleinste Zahl von Köpfen, `room` die Größe, die eine Map haben muss (`src/game/vote.js`).
+- **Match-Ende:** `checkEnd(byKill)` in `src/game/host.js`. `byKill` nur setzen, wenn wirklich ein Kill das Match beendet, dann gibt es einen Final Kill.
+
+**Eine neue Granate bauen**
+
+- Eine Zeile in `THROWS`, eine in `BLAST` und, wenn etwas liegen bleibt, eine in `AREAS` (`src/weapons/data.js`), dazu das Modell in `src/weapons/throwables.js`, ein Symbol in `src/ui/icons.js`, Aussehen und Ton in `BOOMS` (`src/weapons/feel.js`). Bots werfen sie dann von selbst (`src/botarm.js`).
+- **Sehen:** Ob jemand einen anderen sieht, sagt nur noch `inSight(a, b)` (`src/game/areas.js`), Rauch zählt dort mit. Nicht `col.los` nehmen, außer es geht wirklich nur um Wände.
+- **Awards:** ein neuer Titel ist eine Zeile in `AWARDS` (`src/game/awards.js`), gezählt wird in `COUNT` darunter.
+
+**Mit Freunden ausprobieren (nur mit Bots und Skripten geprüft)**
+
+- **Balance der neuen Sachen:** Bei Bots gewinnen die Überlebenden in Infection etwa 2 von 7 Runden. Stellschrauben sind `speed` und `tough` in `ROLES`, beim Colossus `tough` und `prize`.
+- **Zurückwerfen:** Taste E innerhalb von etwa zwei Metern, nur Splitter- und Blendgranaten. Zu leicht oder zu schwer?
+- **Bomb Squad:** 3,5 s legen, 5 s entschärfen, 35 s bis zur Explosion (oben in `src/game/rules/bomb.js`).
+- **Leistung:** In Software gemessen kostet Rauch 1 %, mitten im Rauch 11 %, Feuer nichts Messbares.
 
 **Neu für alle Maps**
 
 - **Spawns in Zones:** Neben einem Punkt startet niemand mehr, die Regel steht als `ZONE` in `src/game/spawns.js`. Der eigene Punkt zählt weniger. Ein Modus mit wandernder Zone bekommt das von selbst, wenn seine Punkte in `zones` stehen.
 - **Zufall:** `room: 8` in `MODES.zones` heißt, dass der Zufall Zones nur auf Maps für acht Spieler zieht. Von Hand geht jede Map.
-- **Minimap:** `src/ui/radar.js` zeichnet den Grundriss des Stockwerks, auf dem man steht, in kleinen Stücken während der ersten Sekunden. Für Pings oder Objekte neuer Modi ist `draw` die Stelle.
+- **Minimap:** `src/ui/radar.js` zeichnet den Grundriss des Stockwerks, auf dem man steht, in kleinen Stücken während der ersten Sekunden.
 
 **Eine neue Map bauen**
 
@@ -46,28 +68,21 @@ Stand nach dem Paket „Große und mittelgroße Maps“ (25.12.2026), als Nächs
 - **Licht zuletzt berechnen:** `node bake.mjs <map> 160`, dauert knapp zwei Minuten.
 - **Leistung:** Nur in Software gemessen, ohne echte Grafikkarte. Ein Bild dauert auf den neuen Maps 780 bis 850 ms (Mill 1090), auf Citadel 660 bis 710 und auf Overgrowth 980. Auf echten Rechnern noch zu prüfen.
 
-**Was ein neuer Modus jetzt noch braucht**
-
-- **Zufall:** `from` in `MODES` (`src/game/player.js`) ist die kleinste Zahl von Köpfen, ab der ihn der Zufall zieht, `room` die Größe, die seine Maps haben müssen. Alles Weitere dazu steht in `src/game/vote.js`.
-- **Match-Ende:** `checkEnd(byKill)` in `src/game/host.js`. `byKill` nur setzen, wenn wirklich ein Kill das Match beendet, dann gibt es einen Final Kill.
-- **Awards:** ein neuer Titel ist eine Zeile in `AWARDS` (`src/game/awards.js`), gezählt wird in `COUNT` darunter. Neue Granaten zählen bei „Demolition“ mit, wenn sie in `BLAST` stehen.
-
 **Offene Randfälle**
 
 - Wer erst während des Podiums beitritt, sieht bis zum nächsten Match nur die Map.
 - Bild und Ablauf sind mit Skripten und Bildern geprüft, aber noch nicht von echten Spielern in einer Runde mit Freunden.
+- `test/rules.mjs` meldet „menu and match on the same map: depot“ als Fehler, das war schon vor diesem Paket so.
 - Die neuen Momente haben noch keine eigenen Sounds, siehe [Sounds für ChatGPT](#sounds-für-chatgpt).
 
-**Tests, die passen:** `test/finish.mjs` (Match-Ende, `pics` für Bilder), `test/lobby.mjs`, `test/layout.mjs`, `test/replay.mjs end`, `test/modes.mjs`, `test/nav.mjs`, `test/spawns.mjs`, mit mehreren Browsern `test/mp.mjs`, `test/mpmodes.mjs`, `test/mpmaps.mjs` und `test/invite.mjs`.
+**Tests, die passen:** `test/finish.mjs` (Match-Ende, `pics` für Bilder), `test/lobby.mjs`, `test/layout.mjs`, `test/replay.mjs end`, `test/modes.mjs`, `test/goals.mjs` (Regeln der neuen Modi), `test/throws.mjs`, `test/pings.mjs`, `test/nav.mjs`, `test/spawns.mjs`, mit mehreren Browsern `test/mp.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpmaps.mjs` und `test/invite.mjs`.
 
 **Aus Paket 4 für später**
 
 - **Neue Streak:** Ein Clip in `COMMON` (`src/weapons/clips.js`) mit dem Namen der Streak und derselbe Name in `ACTS` (`src/game/acts.js`, 20 von 32 Plätzen belegt, nur anhängen). Bei `release` geht sie raus. Was sie vor Ort tut, steht in `PLACE`, `NOWHERE` und `OUT` (`src/local/streaks.js`), Geräte in `src/weapons/devices.js`, die Haltung der Figur in `ARM` (`src/avatar/action.js`).
 - **Minimap:** `planOf` in `src/weapons/screens.js` zeichnet schon jede Map von oben, aus den Wegen der Bots. Das Handy des UAV benutzt es.
 - **Zweites Bild im Bild:** `R.inset` (`src/render.js`) rendert die Sicht einer anderen Kamera, bisher für die Drone. Dabei wird etwa halb so viel gezeichnet wie im normalen Bild, darum nur 15-mal pro Sekunde und nur kurz.
-- **Granaten zurückwerfen:** Der Clip `throw` und die Wurffigur sind da, es fehlt nur das Aufheben.
 - **Schießstand** zum Ausprobieren: Map `range`, Regeln in `src/game/range.js`.
-- **Molotow:** `fx.decals.burn` legt eine Brandspur auf jeden Boden, auch an Kanten.
 
 ### Größere Maps
 
@@ -84,33 +99,17 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 ### Waffen und Ausrüstung
 
-- [ ] 🗺️ **Mehr Throwables** neben der Splittergranate, der bisher einzigen
-  - [ ] Rauchgranate (würde auf großen Maps am meisten verändern)
-  - [ ] Blendgranate
-  - [ ] Brandgranate oder Molotow
-  - [ ] Klebende Granate
-  - [ ] Wurfmesser: ein Treffer tötet, und man kann es wieder aufheben
-  - [ ] Idee: zwei Plätze für Granaten wie in Call of Duty. Claude entscheidet, wenn neue Granaten dazukommen.
-- [ ] **Granaten zurückwerfen:** liegt eine vor dir, hebst du sie auf und wirfst sie zurück. Darf nicht zu stark sein, Granaten sollen dadurch nicht zu sehr geschwächt werden.
-  - Taste E, Simons Vorschlag. Sie ist in der Standardbelegung frei.
 - [ ] **Mehr Waffen** (bisher 17 mit RPG-7 und Messer)
 - [ ] 🗺️ **Mehr Streaks** (bisher 9)
   - Die Stufen mit 3, 6 und 9 Kills bleiben, Menschen schaffen auch die großen.
 
 ### Modi
 
-- [ ] 🗺️ **Mehr Spielmodi** (bisher Free for All, Gun Game, Team Deathmatch und Zones)
-  - [ ] Kill Confirmed
-  - [ ] Wandernde Zone wie Hardpoint
-  - [ ] Search and Destroy, ohne Respawn
-  - [ ] Infected
-  - [ ] Juggernaut: einer ist riesig und stark, alle anderen jagen ihn. Wer ihn erledigt, wird der nächste.
 - [ ] **1-gegen-1-Turnier:** alle in der Lobby spielen kurze Duelle, die anderen schauen zu, bis einer übrig ist
 - [ ] **Verrückte Runden:** optionale Modifikatoren in der Lobby, zum Beispiel wenig Schwerkraft, nur Kopfschüsse, alle mit Revolver oder doppeltes Tempo
 
 ### Im Match
 
-- [ ] **Ping-System:** mit einer Taste Gegner oder Orte für das eigene Team markieren
 - [ ] **Bots verbessern**, zum Beispiel mit Charakter: einer campt, einer rusht, einer wirft ständig Granaten
 - [ ] **Dynamische Musik:** wird es am Ende knapp, zieht die Musik an
 
@@ -153,6 +152,14 @@ Sounds, für die es keine gute freie Aufnahme gibt. Jeder bekommt eine Zeile mit
 | Hintergrund für Foundry: Stahlwerk. Bisher der Hintergrund von Depot.                                                          | 30 s, als Schleife | Background ambience of a large steelworks hall. Deep steady furnace roar in the distance, low hum of machines, soft hiss of hot metal, wide reverberant room, very rarely a chain moving far away, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                          |
 | Hintergrund für Library: Bibliothek. Bisher der Hintergrund von Gallery.                                                       | 30 s, als Schleife | Background ambience of a large old library with a glass roof. Warm quiet room tone, a slow wall clock very far away, old wood settling now and then, faint garden birds through the windows, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                                |
 | Hintergrund für Mill: Wassermühle. Bisher der Hintergrund von Overgrowth.                                                      | 30 s, als Schleife | Background ambience of a watermill in an autumn forest. A steady brook, water dripping from a slow wooden wheel, wind in dry leaves, a few crows far away, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                                                                  |
+| Ping auf einen Ort. Bisher der Klick aus dem Menü.                                                                             | 0,3 s              | A short friendly location ping, one clean round electronic blip with a tiny soft click at the start, clear but not shrill, game interface sound, dry, very short, no voice, no music                                                                                                                                                                                              |
+| Ping auf einen Gegner. Bisher derselbe Klick.                                                                                  | 0,4 s              | A short alarming ping, two quick hard electronic blips falling slightly in pitch, urgent but not loud, game interface sound, dry, very short, no voice, no music                                                                                                                                                                                                                  |
+| Bombe: ein Piepen, das immer schneller wiederholt wird. Bisher ein allgemeiner Piepton.                                        | 0,15 s             | A single short piercing beep of a time bomb, small cheap speaker inside a metal case, dry, close, exactly one beep, no echo, no voice, no music                                                                                                                                                                                                                                   |
+| Bombe legen: Hände tippen und schalten, solange die Taste gehalten wird. Bisher kein Ton.                                      | 3,5 s              | Hands arming a device in a metal case, latches snapping open, four quick key presses with small beeps, a switch flipped, a rising electronic tone at the very end, close microphone, dry, no voice, no music                                                                                                                                                                      |
+| Bombe entschärfen. Bisher kein Ton.                                                                                            | 5 s                | Hands defusing a device in a metal case, a small panel unscrewed, wires moved, two careful snips of a wire cutter, at the very end a falling power-down tone, close microphone, dry, no voice, no music                                                                                                                                                                           |
+| Marke eines Gegners einsammeln (Tag Rush). Bisher der Ton für Munition.                                                        | 0,4 s              | Two thin metal dog tags on a ball chain snatched up from the ground, one quick bright jingle that is cut off by a closing fist, close microphone, dry, no voice, no music                                                                                                                                                                                                         |
+| Jemand ist infiziert oder der Colossus. Bisher der schwere Treffer.                                                            | 1,5 s              | A dark ominous announcement hit, one deep distorted impact with a low growling swell behind it, threatening, modern shooter game, short tail, no voice, no melody, no music                                                                                                                                                                                                       |
+| Sticky Bomb haftet und wird scharf. Bisher zwei andere Geräusche zusammen.                                                     | 0,5 s              | A small rubber coated charge slapping onto metal and sticking, a dull wet thud, followed at once by two very fast tiny electronic arming beeps, close microphone, dry, no voice, no music                                                                                                                                                                                         |
 
 Der Sturz ins Wasser klingt jetzt wie das Gehen im Wasser.
 
@@ -203,13 +210,22 @@ Das Wichtigste zuerst.
 4. ~~Streak-Animationen~~ (erledigt)
 5. ~~Lobby und Match-Ende~~ (erledigt)
 6. ~~Erste große Map mit Minimap, vier mittelgroße Maps~~ (erledigt)
-7. Neue Modi, Throwables und Gadgets
+7. ~~Neue Modi, Ping und Granaten~~ (erledigt)
 8. Ganz am Schluss, nach allen anderen Paketen: das komplette Spiel auf Konsistenz prüfen, Bugs beheben, Code und Logik verbessern, unnötige Redundanz entfernen (Simon, 25.12.2026)
 
 Der Map-Overhaul und die Grafik sind fertig, das große Aufräumen bleibt ganz am Schluss.
 
 ## Erledigt
 
+- [x] Paket 7: neue Modi, Ping und Granaten (25.12.2026)
+  - [x] Zwei Plätze im Loadout: tödlich (Splittergranate, Sticky Bomb, Molotow, Wurfmesser) auf Q und taktisch (Blendgranate, Rauch) auf G
+  - [x] Durch Rauch sieht niemand, auch keine Bots und keine Sentry. Namen und Fadenkreuz verraten nichts.
+  - [x] Granaten zurückwerfen mit E: Splitter- und Blendgranaten, die vor einem liegen, mit eigener Medaille
+  - [x] Ping: markiert Gegner, Orte und Gegenstände für das eigene Team, auch auf der Minimap. Bots pingen Gegner und reagieren darauf.
+  - [x] Fünf neue Modi, mit eigenen Namen: Hot Zone (wandernde Zone), Tag Rush (Marken einsammeln), Bomb Squad (Bombe, Runden ohne Respawn), Infection und Colossus (einer ist riesig, alle jagen ihn)
+  - [x] Fünf neue Medaillen: No Thanks, Bullseye, Attached, Well Done, Lights Out
+  - [x] Bots nutzen alles davon nach allgemeinen Regeln aus den Daten, ohne Ausnahmen für einzelne Waffen
+  - [x] Große Überschriften und kurze Meldungen liegen nicht mehr übereinander
 - [x] Paket 6: große und mittelgroße Maps (25.12.2026)
   - [x] Highvale, die erste große Map (6 bis 8 Spieler): Bergdorf mit Uhrturm, zwei Bächen, Sägewerk, Seilbahn und Häusern mit zwei Stockwerken
   - [x] Vier mittelgroße Maps (4 bis 8 Spieler): Funfair (Jahrmarkt im Abendlicht), Foundry (Stahlwerk mit Gießgrube und Laufstegen), Library (zwei Stockwerke voller Regale), Mill (Wassermühle im Herbstwald)

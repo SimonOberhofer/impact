@@ -86,7 +86,7 @@ export class Objective {
     for (const m of G.ask('marks') || []) {
       const s = this.place(o, m.p, view, m.up),
         far = m.p.distanceTo(o.cam.position),
-        k = m.small ? 0.72 : 1;
+        k = m.small ? 0.95 : 1;
       if (!s || (m.near && far < 9)) continue;
       x.globalAlpha = s[2];
       slab(x, s[0], s[1], 28 * u * k, 24 * u * k);
