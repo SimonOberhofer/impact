@@ -68,5 +68,5 @@ Weight, transitions, breath, putting away and the soldier come by themselves.
 - [x] Throwing: ready, whip, follow through; the soldier throws with hips and chest
 - [x] A test for everything that jumps, freezes or pops up (`test/motion.mjs`)
 - [x] Ground slam with the stick grenade: up over the head, down with the whole body
-- [ ] Reloads of the weapons by the rules above: weapon and hand not on the same keys
-- [ ] Soldiers: feet that push off and brake when starting and stopping, instead of only the trunk
+- [x] Reloads: the weapon gives way under the hand that works on it, whatever the clip says (`weigh()`)
+- [x] Soldiers push off with the feet behind the body, brake with the feet in front of it and give at the knees (`tip` in `src/avatar.js`)

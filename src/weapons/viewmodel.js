@@ -125,6 +125,7 @@ export class ViewModel {
     this.heft = new Follow(6);
     this.lift = new Follow(6, 5, 0.62); // what the free hand holds
     this.lifted = false;
+    this.pull = null; // where the free hand works on the weapon
     this.wrist = new Follow(3, 3.4, 0.5); // it trails behind the way it is moved
     this.recoil = new Follow(3, 4, 0.6); // the weapon answers to the free hand
     this.goL = new Blend();
@@ -501,10 +502,17 @@ export class ViewModel {
         w = this.wrist.step([clamp(v[1] * -11, -16, 16), clamp(v[0] * 9, -14, 14), clamp(v[0] * -13, -18, 18)], dt);
       pose.cam = x.map((n, i) => n + (i > 2 ? w[i - 3] : 0));
       this.recoil.step([v[0] * -0.02, v[1] * -0.022, v[2] * -0.016], dt);
+      this.pull = null;
     } else {
       this.lifted = false;
       this.wrist.step([0, 0, 0], dt);
-      this.recoil.step([0, 0, 0], dt);
+      // a hand that works on the weapon moves it: it gives way where a magazine is pulled or pushed
+      const at = pose.lh && !this.out ? trackHand(this.m, ...pose.lh, V(), new THREE.Quaternion()) : null,
+        v = at && this.pull && dt > 0 ? at.clone().sub(this.pull).divideScalar(dt).clampLength(0, 2.5) : V();
+      this.pull = at;
+      this.recoil.step([v.x * 0.008, v.y * 0.01, v.z * 0.01], dt);
+      pose.add[3] += this.recoil.x[1] * 90;
+      pose.add[4] -= this.recoil.x[0] * 90;
     }
     pose.add = [...this.heft.step(pose.add, dt)];
     this.recoil.x.forEach((v, i) => (pose.add[i] += v));

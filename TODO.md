@@ -165,10 +165,11 @@ The most important first.
   - [x] Loadout: the equipment fits on one page, a tick marks what is equipped, the bars of the close look have the same width everywhere
   - [x] Every button and slider sounds when the pointer reaches it
   - [x] The small lines at the bottom of the front page and of the podium are readable on bright maps
-- [x] Fluid animations, first part (25 Dec 2026). Rules, reasons and what is left: [docs/animation.md](docs/animation.md)
+- [x] Fluid animations (25 Dec 2026). Rules and reasons: [docs/animation.md](docs/animation.md)
   - [x] Weapon, hands, what they hold, trunk and weapon of the soldiers have weight: they run over a little and settle, breathe, and turn into the next movement with the speed they had
   - [x] Phones, grenades and cases are fetched from below the picture and put away there, also when something breaks in
   - [x] New throw: ready, whip, follow through. New ground slam with the stick grenade
+  - [x] Soldiers push off and brake with their feet, weapons give way under the hand that reloads
   - [x] `test/motion.mjs` finds what jumps, freezes or pops up
 - [x] All models from one mould (25 Dec 2026)
   - [x] Style rules for every model in CLAUDE.md under "Models": shape, edges, material, light, and each thing only once

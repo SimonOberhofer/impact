@@ -450,7 +450,8 @@ export class Avatar {
       stroke = Math.cos(ph + 0.35),
       swing = stroke * (0.1 + 0.1 * S.sprint) * k,
       bob = Math.cos(ph * 2) * (0.016 + 0.014 * S.sprint) * k,
-      y = 0.92 - 0.42 * S.crouch - 0.1 * S.slide + bob + dip * 0.7,
+      sink = Math.hypot(...this.tip.x) * 0.3 * (1 - S.slide), // knees give when it starts, stops or turns back
+      y = 0.92 - 0.42 * S.crouch - 0.1 * S.slide + bob + dip * 0.7 - sink,
       z = 0.02 + 0.1 * S.crouch;
     const P = this.b.pelvis,
       C = this.b.chest;
@@ -553,6 +554,11 @@ export class Avatar {
       if (S.slide > 0.01) {
         t.lerp(right ? V(0.13, 0.11, -0.8) : V(-0.14, 0.09, -0.3), S.slide);
         pitch = lerp(pitch, right ? 0.75 : 0.1, S.slide);
+      }
+      // the feet push off behind the body and brake in front of it; what still has to find its place is lifted, not dragged
+      if (s.grounded && !s.sliding) {
+        t.add(V(-this.tip.x[1] * 1.1, 0, -this.tip.x[0] * 1.1));
+        t.y += Math.sin(Math.PI * S.go) * (right === this.tip.v[0] > 0 ? 0.055 : 0.015) * (1 - S.air);
       }
       // a shot in the leg: the knee gives way and the foot slips back
       const weak = clamp(this.leg[n].x, 0, 0.3);
