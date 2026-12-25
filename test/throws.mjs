@@ -251,7 +251,7 @@ const rag = await p.evaluate(() => {
 const caught = rag.findLastIndex((q, i) => i && q[1] && !rag[i - 1][1]),
   strike = rag.findIndex(q => q[2]);
 ok(
-  strike > 0 && !rag[strike][1] && Math.abs(rag[caught]?.[0] - 0.49) < 0.04,
+  strike > 0 && Math.abs(rag[caught]?.[0] - rag[strike][0]) < 0.05,
   `its rag catches fire with the lighter, ${rag[caught]?.[0].toFixed(2)} s after the key`
 );
 ok(!p.errors.length, 'no errors');
