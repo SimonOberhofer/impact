@@ -445,7 +445,7 @@ async function boot() {
     if (!still) fx.update(dt);
     panels(play, I.score);
     menu.frame(dt);
-    sound.setScene(play ? world.id : null);
+    sound.setScene(play ? world.def.sounds || world.id : null);
     R.render(dt);
     hud.txt('fps', S.showFps ? `${pace.fps} FPS` : '');
     watch(dt, play);

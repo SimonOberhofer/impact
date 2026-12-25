@@ -27,7 +27,7 @@ export const MODES = {
   zones: {
     name: 'Zones',
     from: 4,
-    room: 6,
+    room: 8, // on the small maps everything is right beside a zone
     limit: 250,
     team: true,
     time: 480,

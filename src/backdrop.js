@@ -251,6 +251,20 @@ export const LANDS = {
   /** the same rocks with red trees, white gates and waterfalls */
   gardens: () => merged(floating(garden)),
   mountains: () => range(130, 420, (k, b) => Math.sin(Math.min(1, k * 1.25) * 1.57) * (78 + b * 74)),
+  /** woods at the foot, then rock, and snow on sharp ridges */
+  alps() {
+    const g = range(150, 430, (k, b) => 34 + Math.sin(Math.min(1, k * 1.2) * 1.57) * (62 + (1 - Math.abs(b) * 1.9) * 78)),
+      p = g.attributes.position,
+      N = g.attributes.normal,
+      c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i) + Math.sin(p.getX(i) * 0.09) * 5 + Math.sin(p.getZ(i) * 0.13) * 5,
+        rgb = y > 52 + (1 - N.getY(i)) * 26 ? [3.4, 3.6, 3.9] : y > 24 ? [1.15, 1.12, 1.15] : [0.42, 0.72, 0.36];
+      c.set(rgb, i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    return g;
+  },
   /** dunes with flat-topped rocks */
   mesas() {
     const geos = [range(110, 420, (k, b) => 30 + k * 12 + b * 9)];

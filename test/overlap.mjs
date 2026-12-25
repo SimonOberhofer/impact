@@ -59,7 +59,8 @@ const meets = (a, b) => {
 for (const id of ids) {
   const { pieces, flights } = piecesOf(id, await loadMap(id)),
     was = bad,
-    hard = pieces.filter(p => p.mat !== 'water' && p.mat !== 'leaf');
+    // of the ring of rock around a map only the bounds are known, and they hold everything
+    hard = pieces.filter(p => p.mat !== 'water' && p.mat !== 'leaf' && !(p.rough && size(p) > 9000));
   for (const s of flights)
     if (!s.twin && isWay(s)) for (const p of blocked(s, hard)) fail(`${id}: on the stairs of line ${s.call.split('<').pop()} stands ${say(p)}`);
   const solid = hard.filter(p => p.solid && !p.rough && p.ax[1].y > 0.99),

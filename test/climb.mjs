@@ -14,6 +14,11 @@ const id = process.argv[2],
   LIM = +process.argv[3] || 9.3,
   stuck = [],
   t0 = Date.now();
+const f = p =>
+  p
+    .toArray()
+    .map(x => x.toFixed(1))
+    .join();
 let runs = 0,
   falls = 0,
   out = 0;
@@ -33,6 +38,7 @@ while (Date.now() - t0 < 20000) {
     v.ev.length = 0;
     if (v.pos.y < -3) {
       falls++;
+      if (falls < 5) console.log('  falls from', f(a), 'at', f(v.pos));
       break;
     }
     if (v.grounded && i > 40) {
@@ -86,11 +92,6 @@ console.log(
   stuck.slice(0, 4).join(' ')
 );
 
-const f = p =>
-  p
-    .toArray()
-    .map(x => x.toFixed(1))
-    .join();
 const T = pool.filter(p => p.y > LIM);
 let seen = new Set();
 for (const p of T) {

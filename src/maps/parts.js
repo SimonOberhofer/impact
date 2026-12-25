@@ -282,8 +282,9 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     f(0.13, y + 0.08, w + 0.12, 0.1, 0.3, 'dark');
     f(0.14, y, w, 0.09, 0.2, 'lamp');
   };
-  const blob = (x, y, z, sx, sy, sz, mat, amp = 0.3, o = {}) => {
-    let g = new THREE.IcosahedronGeometry(1, 3);
+  /** `fine`: how round it is; small ones look the same with 1 as with 3 and take a tenth of the light data */
+  const blob = (x, y, z, sx, sy, sz, mat, amp = 0.3, { fine = 3, ...o } = {}) => {
+    let g = new THREE.IcosahedronGeometry(1, fine);
     g.deleteAttribute('uv');
     g.deleteAttribute('normal');
     g = mergeVertices(g);
@@ -373,6 +374,117 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
       cyl(x, at + h * 0.05, z, r * 0.84, r * 0.1, h * 0.225, 7, snow, { ...e, ry });
     }
   };
+  /** spruce without snow: rings of branches in one light piece, for whole woods of them. Its trunk is solid, the branches begin above the head */
+  const spruce = (x, y, z, h, { mat = 'leaf', trunk = 'wood', foot = 0.22, ...o } = {}) => {
+    const pos = [],
+      idx = [],
+      turn = rk() * 6.28,
+      n = 9;
+    if (trunk) cyl(x, y - 0.3, z, h * 0.035, h * 0.018, h * 0.5, 7, trunk, o);
+    for (let i = 0; i < 5; i++) {
+      const t = i / 5,
+        r = h * 0.26 * (1 - t * 0.82),
+        at = y + h * (foot + t * (0.92 - foot)),
+        first = pos.length / 3;
+      pos.push(x, at + h * 0.2 * (1 - t * 0.35), z);
+      for (let k = 0; k < n * 2; k++) {
+        const a = turn + i * 0.6 + (k * Math.PI) / n,
+          q = r * (k % 2 ? 0.62 : 0.94 + rk() * 0.2);
+        pos.push(x + Math.cos(a) * q, at - (k % 2 ? 0 : h * 0.035), z + Math.sin(a) * q);
+      }
+      for (let k = 0; k < n * 2; k++) {
+        const [a, b] = [first + 1 + k, first + 1 + ((k + 1) % (n * 2))];
+        idx.push(first, b, a);
+      }
+      // seen from below as well
+      pos.push(x, at + h * 0.03, z);
+      for (let k = 0; k < n * 2; k++) idx.push(first + n * 2 + 1, first + 1 + k, first + 1 + ((k + 1) % (n * 2)));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    add(g, mat, { ...o, ...deco });
+  };
+  /** pitched roof on the walls between two corners, the ridge along `axis` and `rise` above y. over: how far it reaches past the walls at the sides, ends: past the gables */
+  const gable = (
+    x0,
+    x1,
+    z0,
+    z1,
+    y,
+    rise,
+    { axis = 'x', over = 0.7, ends = over, th = 0.22, mat = 'facade', end = 'wood', cap = 'copper', ...o } = {}
+  ) => {
+    const ax = axis === 'x',
+      [s0, s1, l0, l1] = ax ? [z0, z1, x0, x1] : [x0, x1, z0, z1],
+      [half, mid, L, c] = [(s1 - s0) / 2, (s0 + s1) / 2, l1 - l0 + ends * 2, (l0 + l1) / 2],
+      a = Math.atan(rise / half),
+      wide = (half + over) / Math.cos(a),
+      top = y + rise + th / Math.cos(a);
+    for (const s of [-1, 1]) {
+      const u = mid + (s * (half + over)) / 2,
+        h = y + rise - ((half + over) / 2) * Math.tan(a) + (th / 2) * (1 / Math.cos(a) - 1);
+      if (ax) box(c, h, u, L, th, wide, mat, { b: 0.03, seg: 1.3, ...o, rx: s * a });
+      else box(u, h, c, wide, th, L, mat, { b: 0.03, seg: 1.3, ...o, rz: -s * a });
+    }
+    if (ax) box(c, top - 0.12, mid, L + 0.04, 0.2, 0.34, cap, { ...o, ...deco, b: 0.04, seg: 2 });
+    else box(mid, top - 0.12, c, 0.34, 0.2, L + 0.04, cap, { ...o, ...deco, b: 0.04, seg: 2 });
+    if (!end) return;
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-half, 0), new THREE.Vector2(half, 0), new THREE.Vector2(0, rise)]), {
+      depth: 0.24,
+      bevelEnabled: false
+    }).translate(0, 0, -0.12);
+    for (const l of [l0 + 0.12, l1 - 0.12]) add(ax ? xf(g.clone(), l, y, mid, Math.PI / 2) : xf(g.clone(), mid, y, l), end, o);
+  };
+  /**
+   * Steep rock all around a map, whose foot follows a rectangle with round corners: nobody gets up there. profile: [metres outwards, height] from
+   * the foot to the top, no part of it may be flatter than 55 degrees as far as somebody can jump
+   */
+  const bluff = (X, Z, r, profile, { step = 1.7, rough = 0.45, mat = 'rock', gaps } = {}) => {
+    const path = [],
+      side = (x0, z0, x1, z1, nx, nz) => {
+        const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / step));
+        for (let i = 0; i < n; i++) path.push([x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, nx, nz]);
+      },
+      corner = (x, z, from) => {
+        const n = Math.max(2, Math.round((r * Math.PI) / 2 / step));
+        for (let i = 0; i < n; i++) {
+          const a = from + ((Math.PI / 2) * i) / n;
+          path.push([x + Math.cos(a) * r, z + Math.sin(a) * r, Math.cos(a), Math.sin(a)]);
+        }
+      };
+    side(X, -Z + r, X, Z - r, 1, 0);
+    corner(X - r, Z - r, 0);
+    side(X - r, Z, -X + r, Z, 0, 1);
+    corner(-X + r, Z - r, Math.PI / 2);
+    side(-X, Z - r, -X, -Z + r, -1, 0);
+    corner(-X + r, -Z + r, Math.PI);
+    side(-X + r, -Z, X - r, -Z, 0, -1);
+    corner(X - r, -Z + r, Math.PI * 1.5);
+    const pos = [],
+      idx = [],
+      n = path.length,
+      m = profile.length;
+    path.forEach(([x, z, nx, nz], i) => {
+      const wave = (k, f) => Math.sin(i * f + k * 2.1 + seed) * 0.6 + Math.sin(i * f * 2.7 + k * 4.3) * 0.4;
+      profile.forEach(([out, y], k) => {
+        const d = out + (k ? (0.5 + 0.5 * wave(k, 0.9)) * rough + (0.5 + 0.5 * wave(0, 0.31)) * rough * 1.6 : 0),
+          h = y * (gaps?.(x, z) ?? 1) + (k > 1 ? wave(k + 3, 0.55) * Math.min(0.5, y * 0.05) * (k === m - 1 ? 3 : 1) : 0);
+        pos.push(x + nx * d, h, z + nz * d);
+      });
+    });
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < m - 1; k++) {
+        const [a, b] = [i * m + k, ((i + 1) % n) * m + k];
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    add(g, mat, { sym: false });
+  };
   /** rope between two points that hangs through by `sag`; hang(x, y, z, i, yaw) is called for `n` things along it */
   const rope = (a, b, sag, { n = 0, hang, mat = 'dark', r = 0.02, ...o } = {}) => {
     const mid = V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag * 2, (a[2] + b[2]) / 2),
@@ -453,6 +565,9 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     creeper,
     palm,
     fir,
+    spruce,
+    gable,
+    bluff,
     rope,
     bunting
   };
