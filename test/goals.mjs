@@ -181,6 +181,8 @@ const TESTS = {
     next();
     check(G.ms.n === n + 1 && G.ms.atk !== me.team && !G.projs.length, 'the next round is the other way round');
     check(G.heavyAt > G.matchT, 'and brings its own heavy weapon');
+    run(1);
+    check(L.vm.root.visible && L.vm.m.group.visible && L.vm.m.group.parent === L.vm.gun, 'whoever lived to see it still has the weapon in hand');
     G.left = 0.1;
     run(0.4);
     check(G.ms.won?.join() === `${me.team},time`, 'without a bomb the time is on the side of the defenders');
