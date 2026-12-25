@@ -19,10 +19,12 @@ import { Planes } from './game/planes.js';
 import { GunGame } from './game/gungame.js';
 import { Zones } from './game/zones.js';
 import { Vote } from './game/vote.js';
+import { Awards } from './game/awards.js';
 import { Handover } from './game/handover.js';
 import { Range, RANGE_MODE } from './game/range.js';
 import { Replication } from './game/replication.js';
 import { Replay } from './replay.js';
+import { Podium } from './podium.js';
 
 /** events a replay needs besides the positions; blasts and the own shots are noted where they happen */
 const FILMED = new Set(['fire', 'proj', 'kill', 'dmg', 'slap']);
@@ -62,6 +64,8 @@ export class Game {
     this.nav = new Nav(this.world.col, this.world.map);
     this.snapT = this.pingT = 0;
     this.replay = new Replay({ ...ctx, game: this });
+    this.winners = new Podium({ ...ctx, game: this }); // the best three after a match
+    this.winners.scout();
   }
   get me() {
     return this.players.get(this.myId);
@@ -109,6 +113,7 @@ export class Game {
     if (!this.world.load(id)) return;
     this.fx.clear();
     this.nav = new Nav(this.world.col, this.world.map);
+    this.winners.scout();
     this.R.vmScene.environment = this.world.env;
     for (const p of this.players.values()) if (p.brain) p.brain.path = null;
   }
@@ -116,6 +121,7 @@ export class Game {
   emit(e, except) {
     if (this.net.role === 'host') this.net.all(e, except);
     if (except !== this.myId) this.on(e);
+    if (this.phase === 'play' && this.isHost) this.count(e);
   }
   req(m) {
     if (this.isHost) this.handle(this.myId, m);
@@ -136,6 +142,7 @@ export class Game {
   }
   clearMatch() {
     this.replay.reset();
+    this.winners.clear();
     this.wait = 0;
     for (const p of this.projs) this.world.scene.remove(p.m);
     this.projs = [];
@@ -260,5 +267,22 @@ export class Game {
     }
   }
 }
-for (const part of [Host, Spawns, Combat, Projectiles, Pickups, Streaks, Gadgets, Planes, Calls, GunGame, Zones, Replication, Handover, Vote, Range])
+for (const part of [
+  Host,
+  Spawns,
+  Combat,
+  Projectiles,
+  Pickups,
+  Streaks,
+  Gadgets,
+  Planes,
+  Calls,
+  GunGame,
+  Zones,
+  Replication,
+  Handover,
+  Vote,
+  Awards,
+  Range
+])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));

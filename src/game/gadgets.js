@@ -122,7 +122,7 @@ export const Gadgets = {
 
   // ---------- every frame
   stepGadgets(dt) {
-    const film = !!this.replay.clip;
+    const film = !!this.replay.clip || this.winners.on;
     for (const g of [...this.gadgets.values()]) {
       g.t += dt;
       const on = this.phase === 'play' && !this.wait;

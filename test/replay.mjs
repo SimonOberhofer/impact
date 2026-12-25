@@ -249,7 +249,7 @@ const end = async () => {
   await until('G.replay.best', 40);
   const s = await get(() => {
     NG.game.left = 0.01;
-    return NG.game.replay.finaleTime;
+    return NG.game.replay.finaleTime();
   });
   await run(p, 0.1);
   ok(await get(() => NG.game.phase === 'end' && NG.game.replay.busy), `the round ends with its best kill, ${s.toFixed(1)} s`);

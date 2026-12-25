@@ -159,7 +159,12 @@ const PAGES = {
     NG.game.left = 0.01;
     NG.game.replay.finale = () => {};
     Object.defineProperty(NG.game.replay, 'busy', { get: () => false });
-  }
+    Object.defineProperty(NG.game.winners, 't', { get: () => 9, set() {} }); // the panels are in at once
+    // as many awards as there can be
+    const G = NG.game;
+    G.awards = () => ['spree', 'back', 'still', 'nades', 'damage', 'falls'].map((id, i) => [G.roster[i].id, id, 12345]);
+  },
+  endBoard: () => NG.input.k.add('Tab')
 };
 const run = async size => {
   const [w, h] = size.split('x').map(Number),

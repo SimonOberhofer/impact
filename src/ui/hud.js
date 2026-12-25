@@ -135,20 +135,34 @@ export class Hud {
       click = I.keys.of('fire') === 'M0' ? 'click' : I.hint('fire');
     return (I.usingPad ? I.hint('jump') : [I.hint('jump'), click].filter(Boolean).join(' or ')) + ': ';
   }
-  /** title of a replay, or null when it is over: { best, name, weapon, medals } */
+  /** title of a replay, or null when it is over: { kind, name, color, weapon, medals, kills, hero }. With `hero` the best one first
+   *  shows who did it; { on } goes on from there */
   replay(r) {
     this.hush();
     this.overlay.wipe();
     this.frame.cut();
+    if (r?.on) return $('cam').classList.remove('hero');
     if (r) this.sound.play('whoosh2', { vol: 0.3, rate: 0.6, wet: 0.3 });
     $('cam').hidden = !r;
-    this.cls('dead', 'cam', !!r && !r.best);
+    this.cls('dead', 'cam', r?.kind === 'cam');
     if (!r) return;
-    $('cam').className = r.best ? 'best' : '';
-    $('cam').innerHTML = r.best
-      ? `${chip('Play of the Game', 1)}<div><b><span>${esc(r.name)}</span></b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 3).map(m => m.name)].join(', '))}</p><p>${this.skip()}Skip</p></div>`
-      : chip('Killcam', 1);
-    if (r.best) for (const m of r.medals.slice(0, 3)) $('cam').querySelector('b').append(picture(m.id));
+    const best = r.kind === 'best',
+      medals = r.medals.slice(0, 3),
+      weapon = WEAPONS[r.weapon]?.name || CAUSE[r.weapon];
+    $('cam').className = `${r.kind}${r.hero ? ' hero' : ''}`;
+    // a mark for every kill of the best film, they fill up as it goes
+    $('cam').innerHTML =
+      r.kind === 'cam'
+        ? chip('Killcam', 1)
+        : `${chip(best ? 'Play of the Game' : 'Final Kill', 1)}<div><b><span>${esc(r.name)}</span></b><p>${best && r.kills > 1 ? `<i class="pips">${'<u></u>'.repeat(r.kills)}</i>` : ''}${esc([weapon, ...medals.map(m => m.name)].join(', '))}</p><p>${this.skip()}Skip</p></div>` +
+          (best
+            ? `<section style="--c:${esc(r.color)}"><h2><span>Play of</span><span>the Game</span></h2><h3>${esc(r.name)}</h3><p>${r.kills > 1 ? `${r.kills} kills, ` : ''}${esc(weapon)}</p></section>`
+            : '');
+    for (const at of $('cam').querySelectorAll('div b, section')) for (const m of medals) if (r.kind !== 'cam') at.append(picture(m.id));
+  }
+  /** one more kill of whoever the film is about */
+  filmed() {
+    $('cam').querySelector('.pips u:not(.on)')?.classList.add('on');
   }
   /** 3, 2, 1, go in the middle of the screen */
   countdown() {
@@ -190,10 +204,11 @@ export class Hud {
     const G = this.game,
       clip = G.replay.clip,
       lost = G.phase === 'play' && !!G.me && !G.me.alive && !$('dead').hidden && this.t - this.deadAt > 0.3,
-      film = clip ? (clip === G.replay.best ? 0 : 1) : lost ? 0.6 : 0;
+      // a killcam is grey, the last kill of a match only where time almost stands still
+      film = clip ? { cam: 1, final: 0.6 * G.replay.grip, best: 0 }[clip.kind] : lost ? 0.6 : 0;
     this.frame.update(dt, lost || !!clip, G.replay.closing, film);
     this.R.final.u.film.value = this.frame.film;
-    this.cls('top', 'film', lost || !!clip);
+    this.cls('top', 'film', lost || !!clip || G.winners.on);
     this.overlay.draw(dt);
     if (G.phase !== 'play' && G.phase !== 'end') return;
     const me = G.me,

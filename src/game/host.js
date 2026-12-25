@@ -9,8 +9,8 @@ import { PRACTICE, Target } from './range.js';
 import { ranking } from './points.js';
 import { COLORS, MODES, Player, limitFor, onBody, r2, r3 } from './player.js';
 
-/** seconds the scoreboard stays up after a match */
-const BOARD_TIME = 8,
+/** seconds the best three stand there after a match and its films */
+const PODIUM_TIME = 12,
   /** and longer still when the next map is put to the vote */
   VOTE_TIME = 4;
 const num = x => Number.isFinite(x),
@@ -187,7 +187,7 @@ export const Host = {
     this.played = [this.cfg.map, ...this.played].slice(0, MAPS.length);
     if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);
     for (const p of this.players.values()) {
-      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, dry: 0, readyAt: 0 }); // the event below clears the rest
+      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, dry: 0, readyAt: 0, tally: {} }); // the event below clears the rest
     }
     this.teamScore = [0, 0];
     this.left = this.mode.time;
@@ -317,7 +317,7 @@ export const Host = {
       const p = this.dropSpot(v.s.p.clone().add(V(rnd(-0.7, 0.7), 0, rnd(-0.7, 0.7))));
       this.addPick('brick', p, 22);
     }
-    this.checkEnd();
+    this.checkEnd(true);
   },
   /** who hurt this player last, within so many seconds */
   lastHitter(v, within) {
@@ -369,15 +369,16 @@ export const Host = {
       pl: this.roster.map(p => [p.id, p.k, p.d, p.a, p.score, p.id && !p.bot ? this.net.rtt(p.id) : 0, p.pts])
     });
   },
-  checkEnd() {
+  checkEnd(byKill) {
     const { team, limit } = this.mode,
       [a, b] = this.teamScore,
       top = team ? Math.max(a, b) : Math.max(...this.roster.map(p => p.score));
     if (this.phase !== 'play' || (top < limit && this.left > 0)) return;
     this.phase = 'end';
-    const s = this.replay.finaleTime + BOARD_TIME + (this.cfg.rot === 2 ? VOTE_TIME : 0);
+    const s = this.replay.finaleTime(byKill) + PODIUM_TIME + (this.cfg.rot === 2 ? VOTE_TIME : 0),
+      win = team ? (a === b ? -1 : a > b ? 0 : 1) : ranking(this)[0].id;
     this.endAt = this.time + s;
-    this.emit({ k: 'end', s, win: team ? (a === b ? -1 : a > b ? 0 : 1) : ranking(this)[0].id });
+    this.emit({ k: 'end', s, win, fk: byKill ? 1 : 0, top: this.podium(win), aw: this.awards() });
     this.planNext();
   },
   /** what comes after this match, for everybody to see: mode and map, or the mode and three maps to vote for */
@@ -400,6 +401,7 @@ export const Host = {
     p.dmgBy.clear();
     p.driveT = 0;
     p.crated = false;
+    p.age = 0;
     this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(this.practice ? s.yaw : this.nav.outlook(s)), ...this.gear(p) });
   },
   /** health first, what is left goes into the shield */
@@ -440,6 +442,7 @@ export const Host = {
     for (const p of this.players.values()) {
       if (!p.alive) continue;
       this.recover(p, dt);
+      this.watch(p, dt);
       if (p.s.p.y < this.world.map.killY && p.id !== this.myId) this.kill(p, null, 'fall', false);
     }
     this.tickZones(dt);

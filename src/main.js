@@ -22,7 +22,7 @@ import { Lobby } from './ui/lobby.js';
 import { Stage } from './ui/stage.js';
 import { boardHtml } from './ui/board.js';
 import { remember } from './ui/report.js';
-import { castFrom, voteHtml } from './ui/vote.js';
+import { Finish } from './ui/finish.js';
 import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
 import { breath, failed, loaded, progress } from './ui/loading.js';
@@ -71,7 +71,8 @@ async function boot() {
   const icons = silhouettes(R.gl).catch(() => ({})); // the game works without the pictures
   const stage = new Stage({ ...ctx, game }),
     menu = new Menu({ ...ctx, game, local, hud, stage }),
-    lobby = new Lobby({ ...ctx, game, menu });
+    lobby = new Lobby({ ...ctx, game, menu }),
+    finish = new Finish({ game, hud, input });
 
   const inMatch = () => game.phase === 'play' || game.phase === 'end',
     me = () => ({ name: S.name.trim().slice(0, 16) || 'Player', color: S.color, ...cleanLoadout(kitOf(S)) });
@@ -157,7 +158,7 @@ async function boot() {
   $('bStart').onclick = begin;
   $('bHost').onclick = () => room.busy || room.open();
   const leaveMatch = () => {
-    for (const id of ['top', 'board', 'dead', 'cam', 'click']) $(id).hidden = true;
+    for (const id of ['top', 'board', 'dead', 'cam', 'click', 'finish']) $(id).hidden = true;
     result = null;
     ui.onHold(null);
     menu.announce(null);
@@ -259,6 +260,7 @@ async function boot() {
       if (!sound.tune(won ? 'victory' : 'defeat')) sound.play(won ? 'win' : 'lose', { vol: 0.9 });
       $('dead').hidden = true;
       hud.hush();
+      $('toast').className = ''; // the headline takes its place
       menu.announce(result.text);
     },
     score() {
@@ -300,7 +302,7 @@ async function boot() {
     /** a replay begins (see Hud.replay) or ends (null) */
     replay(r) {
       hud.replay(r);
-      if (result) menu.announce(r ? null : result.text);
+      if (result) menu.announce(r || game.replay.busy ? null : result.text);
     },
     points(what, whom, n) {
       hud.award(what, whom, n);
@@ -395,7 +397,7 @@ async function boot() {
     if (menu.screen !== null || chatOpen || !$('click').hidden) I = input.idle(I);
     if (paused()) return I;
     game.update(dt, vis);
-    if (I.vote >= 0 && result && game.vote) game.req({ k: 'vote', i: I.vote });
+    if (I.vote >= 0 && finish.open && game.vote) game.req({ k: 'vote', i: I.vote });
     if (inMatch() && !game.hold) local.update(dt, I);
     if (game.phase === 'play' && game.left < 30 && !lastCall) {
       lastCall = true;
@@ -417,6 +419,14 @@ async function boot() {
     if (menu.screen === 'home' || menu.screen === 'lobby') stage.last = menu.screen;
     sound.listener(cam.position, V(0, 0, -1).applyQuaternion(cam.quaternion));
   };
+  /** what lies over the whole picture: the scoreboard while its key is held, and the end of the match */
+  const panels = (play, score) => {
+    const board = play && menu.screen === null && score;
+    $('board').classList.toggle('res', !!result);
+    if (board) hud.txt('board', boardHtml(game, net, hud, result), true);
+    $('board').hidden = !board;
+    finish.draw(!!result && play && menu.screen === null && !game.replay.busy, board, result);
+  };
   const frame = now => {
     requestAnimationFrame(frame);
     if (!pace.tick(now)) return;
@@ -428,18 +438,12 @@ async function boot() {
     if (!still) world.update(dt);
     const I = step(dt, true),
       play = inMatch();
-    R.vmVisible = play && (game.replay.clip ? !game.replay.ride : !!game.me?.alive);
+    R.vmVisible = play && !game.winners.on && (game.replay.clip ? !game.replay.outside : !!game.me?.alive);
     if (!still) hud.draw(dt);
     if (!play) menuView(dt);
     stage.rackUp(dt, menu.screen === 'loadout');
     if (!still) fx.update(dt);
-    const board = play && menu.screen === null && (I.score || (result && !game.replay.busy));
-    $('board').classList.toggle('res', !!result);
-    if (board) hud.txt('board', boardHtml(game, net, hud, result), true);
-    $('board').hidden = !board;
-    const vote = board && result && game.vote;
-    if (vote) hud.txt('vote', voteHtml(game, input), true);
-    $('vote').hidden = !vote;
+    panels(play, I.score);
     menu.frame(dt);
     sound.setScene(play ? world.id : null);
     R.render(dt);
@@ -483,7 +487,6 @@ async function boot() {
     // without a worker the match simply pauses with the tab
   }
 
-  castFrom($('vote'), game);
   if (DEV)
     window.NG = {
       game,
@@ -508,10 +511,11 @@ async function boot() {
       sound,
       frame: dt => {
         world.update(dt);
-        step(dt, true);
+        const I = step(dt, true);
         fx.update(dt);
         hud.draw(dt);
-        R.vmVisible = game.replay.clip ? !game.replay.ride : !!game.me?.alive;
+        if (inMatch()) panels(true, I.score);
+        R.vmVisible = !game.winners.on && (game.replay.clip ? !game.replay.outside : !!game.me?.alive);
         R.render(dt);
       }
     };

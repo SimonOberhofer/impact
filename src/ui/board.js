@@ -58,7 +58,7 @@ export function boardHtml(G, net, hud, result) {
         )
         .join('')
     : L.map(row).join('');
-  const side = result && G.nextIn > 0 ? `Next round in ${Math.ceil(G.nextIn)}` : '',
+  const side = result && G.nextIn > 0 ? `Next match in ${Math.ceil(G.nextIn)}` : '',
     foot = summary(G, hud);
   return `<h2>${esc(result ? result.sub : G.mode.name)}<small>${esc(result ? '' : G.mode.desc)}</small><em>${esc(side)}</em></h2><table><tr><th>${esc(G.world.def.name)}</th>${C.map(c => `<th>${c[0]}</th>`).join('')}</tr>${body}</table>${foot ? `<p>${foot}</p>` : ''}`;
 }

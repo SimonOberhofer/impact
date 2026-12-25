@@ -161,6 +161,13 @@ await H.evaluate(() => {
   NG.game.left = 0.05;
 });
 await C.waitForFunction(() => NG.game.phase === 'end', null, { timeout: 5000 });
+const stand = p =>
+  p.evaluate(() => {
+    const { winners: w, upNext: n } = NG.game;
+    return JSON.stringify([w.cast.map(c => [c.id, c.weapon]), w.awards.map(a => [a.id, a.title, a.n]), n.mode, n.map]);
+  });
+await C.waitForFunction(() => NG.game.upNext, null, { timeout: 5000 });
+ok((await stand(H)) === (await stand(C)), 'both see the same podium, awards and next match: ' + (await stand(C)));
 ok(1, 'match end replicates');
 const tally = p =>
   p.evaluate(() =>

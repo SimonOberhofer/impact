@@ -1,4 +1,4 @@
-// Killcam and the best kill of a round. Every machine films the match as it sees it and plays it back through the killer's eyes,
+// Killcam, and after the match the kill that ended it and the best one of all. Every machine films the match as it sees it and plays it back through the killer's eyes,
 // so nothing extra goes over the wire.
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
@@ -23,7 +23,8 @@ const EVERY = 1 / 40, // seconds between two pictures
   FLAGS = ['grounded', 'sliding', 'sprint', 'ads'];
 /** seconds before and after the kill */
 const KILL = { before: 2.2, after: 0.8, longest: 3.6 },
-  BEST = { before: 1.8, after: 0.8, longest: 8, gap: 4.2 }; // gap: between two kills that belong together
+  BEST = { before: 1.8, after: 0.8, longest: 8, gap: 4.2 }, // gap: between two kills that belong together
+  FINAL = { before: 1.5, after: 0.8, longest: 3 };
 /** and before something leaves the hand or the barrel */
 const LEAD = 0.9;
 /** so much of the film is gone through unseen before it starts: a reload or a raised sight is then already on its way */
@@ -31,24 +32,32 @@ const UNSEEN = 3;
 const HUSH = { handle() {} };
 /** longest pause between two bolts of the same pull of a trigger */
 const BOLTS = 0.3;
-/** time slows down towards the last shot and picks up again after it */
-const SLOW = { span: 0.4, rate: 0.3 };
+/** time slows down towards the last shot and picks up again after it, and in the best kills a little at every one before that */
+const SLOW = {
+  cam: { last: { span: 0.4, rate: 0.3 } },
+  final: { last: { span: 0.75, rate: 0.2 } },
+  best: { last: { span: 0.6, rate: 0.22 }, each: { span: 0.22, rate: 0.5 } }
+};
+const slowed = (kind, times) => times.map((at, i) => ({ at, ...(i === times.length - 1 ? SLOW[kind].last : SLOW[kind].each) })).filter(s => s.span);
 /** Bullets bend a little towards their target, so the aim of others is up to half a metre off when they hit. In the film it goes
  *  there: seconds it takes for that, how far beside the hit is good enough, and what is too far to be the aim at all (radians) */
 const DRAWN = { time: 0.3, near: 0.1, most: 0.25 };
-const pace = (t, kill) => lerp(1, SLOW.rate, smooth(1 - Math.abs(t - kill) / SLOW.span));
+const pace = (t, slow) => Math.min(...slow.map(s => lerp(1, s.rate, smooth(1 - Math.abs(t - s.at) / s.span))));
 /** seconds a stretch of film takes on the screen */
-function runtime(from, to, kill) {
+function runtime(from, to, slow) {
   let n = 0;
-  for (let t = from; t < to; t += pace(t, kill) / 120) n++;
+  for (let t = from; t < to; t += pace(t, slow) / 120) n++;
   return n / 120;
 }
-/** the result stands alone for so long before the best kill starts */
+/** the result stands alone for so long before the films start */
 const INTRO = 1.8;
+/** The best kill first shows who did it: from outside, in a moment that stands still. Seconds, metres to the camera, how far the camera
+ *  goes round, how fast the soldier still moves, and the places it may look from, straight ahead being 0 */
+const HERO = { time: 2.1, far: 2.5, round: 0.3, breath: 0.12, from: [0.55, -0.55, 0.9, -0.9, 0.2, 1.5, -1.5, 2.3, -2.3, 3.1] };
 /** from the death to the start of the killcam */
 export const CAM_DELAY = 1;
 /** how long people are left with the killcam: whatever flies is shown from the start on */
-export const camTime = w => CAM_DELAY + runtime(flies(w) ? -KILL.longest : -KILL.before, KILL.after, 0);
+export const camTime = w => CAM_DELAY + runtime(flies(w) ? -KILL.longest : -KILL.before, KILL.after, slowed('cam', [0]));
 
 export class Replay {
   constructor(ctx) {
@@ -61,6 +70,8 @@ export class Replay {
     this.twist = new Spring(4.4, 0.42);
     this.flight = new FlightCam();
     this.clip = null;
+    this.hero = 0; // seconds left of the look at the killer
+    this.reel = []; // films still to come
     this.reset();
   }
   /** forgets everything, for a new match */
@@ -72,17 +83,27 @@ export class Replay {
     this.flights = new Map(); // projectile -> its path
     this.runs = new Map(); // player -> the kills of this life that came in quick succession
     this.best = this.next = null; // the best kill so far, and one whose last moments are still being filmed
-    this.wait = 0;
+    this.final = null; // the latest kill, in case it ends the match
   }
   /** a replay is on the screen, or about to be */
   get busy() {
-    return !!this.clip || this.wait > 0;
+    return !!this.clip || this.wait > 0 || !!this.reel.length;
+  }
+  /** the camera is not in the eyes of the killer at the moment */
+  get outside() {
+    return this.hero > 0 || !!this.ride;
+  }
+  /** how close the film is to the last shot, 0 to 1 */
+  get grip() {
+    const s = this.clip?.slow.at(-1);
+    return s ? smooth(1 - Math.abs(this.t - s.at) / s.span) : 0;
   }
   /** a cut is due within the time the lid of the picture needs to fall shut */
   get closing() {
     const c = this.clip,
       d = this.game.local.dead;
-    if (c) return (c.to - this.t) / pace(this.t, c.kill) < CLOSE;
+    if (this.hero > 0) return this.hero < CLOSE;
+    if (c) return (c.to - this.t) / pace(this.t, c.slow) < CLOSE;
     if (this.wait > 0) return this.wait < CLOSE;
     return !!d && !d.cam && !this.game.me?.alive && d.t > CAM_DELAY - CLOSE;
   }
@@ -96,17 +117,21 @@ export class Replay {
   }
   /** is this the best that anybody has done so far? All kills in quick succession count together, each with what it has to show */
   rate(e, at) {
+    this.final = null;
     this.runs.delete(e.v);
     if (e.b === e.v || (e.gh && !flies(e.w)) || UNMANNED.includes(e.w)) return; // nobody sees through the eyes of a sentry, or of the dead
     const old = this.runs.get(e.b) || [],
       run = at - old.at(-1)?.at < BEST.gap ? old.filter(k => at - k.at < BEST.longest - BEST.before) : [];
-    run.push({ e, at, from: Math.min(at, this.thrown(e, at) + BEST.before - LEAD) });
+    const thrown = this.thrown(e, at);
+    run.push({ e, at, from: Math.min(at, thrown + BEST.before - LEAD) });
     this.runs.set(e.b, run);
     // somebody falling or an airstrike is nothing to end on, seen through the eyes of the killer
     if (e.w === 'fall' || e.w === 'strike') return;
+    this.final = { kind: 'final', e, kill: at, from: Math.max(Math.min(at - FINAL.before, thrown - LEAD), at - FINAL.longest), to: at + FINAL.after };
     const score = run.reduce((n, k) => n + show(k.e), 0);
     if (score < Math.max(this.best?.score ?? 0, this.next?.score ?? 0)) return;
     this.next = {
+      kind: 'best',
       score,
       e,
       run: run.map(k => k.e),
@@ -163,7 +188,7 @@ export class Replay {
     this.next = null;
   }
   /** copies a stretch out of the film; null if the killer is not in it */
-  cut({ e, from, to, kill, score = 0, run = [e], kills = [{ e, at: kill }] }) {
+  cut({ kind = 'cam', e, from, to, kill, score = 0, run = [e], kills = [{ e, at: kill }] }) {
     const at = [];
     for (let i = Math.max(0, this.n - LEN); i < this.n; i++) {
       const t = this.times[i % LEN];
@@ -175,6 +200,7 @@ export class Replay {
     at.forEach((i, k) => data.set(this.data.subarray(i * ROW, (i + 1) * ROW), k * ROW));
     for (const p of G.players.values()) who.set(p.id, { name: p.name, color: p.color, team: p.team, bot: p.bot });
     const clip = {
+      kind,
       e,
       by: e.b,
       run,
@@ -195,6 +221,10 @@ export class Replay {
     if (at.length <= 8 || !who.has(e.b) || !this.at(clip, e.b, seen, state())) return null;
     clip.start = this.since(clip, seen);
     clip.from = Math.max(from, clip.start);
+    clip.slow = slowed(
+      kind,
+      kills.map(k => k.at)
+    );
     const by = clip.events.filter(x => x.e.b === e.b || x.e.id === e.b);
     // when the trigger of a weapon that charges was let go: its bolts leave one after the other
     clip.pulls = by.filter(x => x.e.k === 'fire' && WEAPONS[x.e.w].charge).map(x => x.at);
@@ -275,19 +305,46 @@ export class Replay {
     if (clip) this.play(clip);
     return !!clip;
   }
-  /** seconds the best kill of this round takes with everything around it, 0 without one */
-  get finaleTime() {
-    const c = this.next || this.best;
-    return c ? INTRO + runtime(c.from, c.to, c.kill) : 0;
+  /** what is shown after the match: the kill that ended it, if one did and the best one is not the same, and the best */
+  programme(byKill) {
+    const best = this.next || this.best,
+      last = byKill && this.final;
+    return [last && last.kill !== best?.kill && last, best].filter(Boolean);
   }
-  /** the match is over: the best kill follows after the result has been read */
-  finale() {
+  /** seconds all of that takes */
+  finaleTime(byKill) {
+    return this.programme(byKill).reduce(
+      (n, c) =>
+        n +
+        (c.kind === 'best' ? HERO.time : 0) +
+        runtime(
+          c.from,
+          c.to,
+          slowed(
+            c.kind,
+            (c.kills || [{ at: c.kill }]).map(k => k.at)
+          )
+        ),
+      INTRO
+    );
+  }
+  /** the match is over: the films follow once the result has been read */
+  finale(byKill) {
     this.stop();
-    if (this.finaleTime) this.wait = INTRO;
+    this.reel = this.programme(byKill).map(c => c.kind);
+    this.wait = INTRO;
+  }
+  /** the next film there is something to see of */
+  roll() {
+    while (this.reel.length) {
+      const clip = this.reel.shift() === 'best' ? this.best : this.cut(this.final);
+      if (clip) return this.play(clip);
+    }
   }
   play(clip) {
-    this.stop();
+    this.stop(this.reel);
     this.clip = clip;
+    this.hero = clip.kind === 'best' ? HERO.time : 0;
     this.t = clip.start;
     this.age = this.ei = 0;
     this.eye = {
@@ -328,16 +385,56 @@ export class Replay {
     this.vm.onEvent = e => /^done:reload/.test(e) && (this.eye.full = 1); // a punch in the film hits nobody
     this.fx.mute = this.sound.mute = true;
     const G = this.game,
-      best = clip === this.best;
-    this.game.ui.replay({ best, name: clip.who.get(clip.by).name, weapon: clip.e.w, medals: this.titles(clip.run) });
+      by = { ...clip.who.get(clip.by), id: clip.by };
+    G.ui.replay({
+      kind: clip.kind,
+      name: by.name,
+      color: G.colorOf(by),
+      weapon: clip.e.w,
+      medals: this.titles(clip.run),
+      kills: clip.run.length,
+      hero: this.hero > 0
+    });
     for (const [id, w] of clip.who) {
-      if (id === clip.by && !clip.rides.length) continue; // seen from outside only while the camera is elsewhere
+      if (id === clip.by && !clip.rides.length && !this.hero) continue; // seen from outside only while the camera is elsewhere
       if (!this.ghosts.has(id)) this.ghosts.set(id, { av: new Avatar(this.world.scene, w.color), s: state() });
       const p = { ...w, id };
       this.ghosts.get(id).av.setColor(G.colorOf(p));
       this.ghosts.get(id).av.revive();
     }
     this.warm(clip);
+    if (this.hero) this.pose(clip);
+  }
+  /** everybody as they stand in the first picture, and the side from which there is most room to look at the killer */
+  pose(c) {
+    for (const [id, g] of this.ghosts) {
+      const there = c.who.has(id) && this.at(c, id, this.t, g.s);
+      for (let i = 0; there && i < 24; i++) g.av.update(1 / 30, g.s, true);
+    }
+    const { s } = this.eye;
+    this.at(c, c.by, this.t, s);
+    const room = a => this.world.col.ray(chestOf(s), dirFrom(s.yaw + a, 0.05), HERO.far + 0.4)?.dist ?? HERO.far + 0.4,
+      L = HERO.from.map(a => ({ a, room: Math.min(room(a), room(a + HERO.round * Math.sign(a))) }));
+    this.side = L.find(q => q.room > HERO.far) || L.reduce((a, b) => (b.room > a.room ? b : a));
+  }
+  /** the killer from outside while time stands still */
+  introduce(dt, c) {
+    this.hero -= dt;
+    for (const [id, g] of this.ghosts) g.av.update(dt * HERO.breath, g.s, c.who.has(id) && this.at(c, id, this.t, g.s));
+    const { cam, side, eye } = this,
+      k = 1 - this.hero / HERO.time,
+      way = dirFrom(eye.s.yaw + side.a + HERO.round * Math.sign(side.a) * k, 0),
+      at = chestOf(eye.s),
+      across = V(way.z, 0, -way.x);
+    cam.position.copy(at).addScaledVector(way, Math.min(HERO.far - 0.35 * k, side.room - 0.3));
+    cam.position.y += 0.02;
+    cam.lookAt(at.setY(at.y + 0.16).addScaledVector(across, -0.62)); // the name stands beside the figure
+    this.R.setFov(1.75);
+    cam.updateMatrixWorld();
+    this.R.final.u.scope.value = 0;
+    if (this.hero > 0) return;
+    this.hero = 0;
+    this.game.ui.replay({ on: true });
   }
   /** what is special about the kills of a clip, the best first */
   titles(run) {
@@ -359,8 +456,10 @@ export class Replay {
     // what happened before the killer was even alive has no place in the first picture
     while (c.events[this.ei]?.at < c.from) this.ei++;
   }
-  stop() {
-    this.wait = 0;
+  /** reel: what is still to come after this */
+  stop(reel = []) {
+    this.wait = this.hero = 0;
+    this.reel = reel;
     if (!this.clip) return;
     this.clip = null;
     this.fx.mute = this.sound.mute = false;
@@ -383,20 +482,22 @@ export class Replay {
   step(dt, skip) {
     if (this.wait > 0 && (this.wait -= dt) <= 0) {
       if (this.next) this.keep();
-      if (this.best) this.play(this.best);
+      this.roll();
     }
     const c = this.clip;
     if (!c) return false;
     this.age += dt;
-    const step = dt * pace(this.t, c.kill);
+    const step = this.hero ? 0 : dt * pace(this.t, c.slow);
     this.t += step;
     if (this.t >= c.to || skip) {
-      this.stop();
-      return false;
+      this.stop(this.reel);
+      this.roll();
+      return !!this.clip;
     }
     // the live match goes on unseen
     for (const p of this.game.players.values()) if (p.av) p.av.g.visible = false;
     for (const q of this.game.projs) q.m.visible = false;
+    if (this.hero) return (this.introduce(dt, c), true);
     this.fx.mute = this.sound.mute = false;
     while (this.ei < c.events.length && c.events[this.ei].at <= this.t) this.happen(c.events[this.ei++].e);
     for (const [id, g] of this.ghosts) {
@@ -524,6 +625,7 @@ export class Replay {
       if (!v) return;
       G.fallApart(v.av, v.s, this.clip.who.get(e.v), e);
       if (e.b !== by) return;
+      G.local.hud.filmed();
       if (!this.ride) G.local.hud.mark(e.c ? 'killc' : 'kill');
       sound.play(e.c ? 'critkill' : 'kill', { vol: 0.8, wet: 0.1 });
     }
@@ -637,7 +739,9 @@ export class Replay {
       'YXZ'
     );
     const wide = 0.07 * E.wide * (1 - E.ads) + this.punch.x * PUNCH * (1 - 0.5 * E.ads);
-    this.R.setFov((lerp(1, w.zoom, smooth(E.ads)) * E.zoomLag) / (1 + wide));
+    // after the match the picture closes in on the last shot
+    const near = c.kind === 'cam' ? 0 : 0.14 * this.grip;
+    this.R.setFov((lerp(1, w.zoom, smooth(E.ads)) * E.zoomLag * (1 + near)) / (1 + wide));
     cam.updateMatrixWorld();
     this.sound.listener(cam.position, dirFrom(s.yaw, 0));
     this.sights(c, s, w);
@@ -667,7 +771,7 @@ export class Replay {
     const E = this.eye,
       { t } = this,
       at = w.charge ? c.pulls.find(x => x > t && x - t < w.charge) : 0;
-    if (at && !E.charge) this.sound.play('charge', { vol: 0.8, vary: 0, rate: 0.72 / runtime(t, at, c.kill), pos: this.cam.position });
+    if (at && !E.charge) this.sound.play('charge', { vol: 0.8, vary: 0, rate: 0.72 / runtime(t, at, c.slow), pos: this.cam.position });
     E.charge = at ? w.charge - (at - t) : 0;
     if (at) E.shake = Math.max(E.shake, (0.22 * E.charge) / w.charge);
   }

@@ -37,7 +37,7 @@ export const MODES = {
 };
 /** kills needed in a free-for-all, by head count */
 export const limitFor = n => (n <= 2 ? 10 : n <= 4 ? 15 : 20);
-/** what only the host knows about a player. Whoever takes over the room gets it; plain values only, times in game.time */
+/** what only the host knows about a player. Whoever takes over the room gets it; nothing but plain data, times in game.time */
 export const CARRY = [
   'streak',
   'multi',
@@ -53,7 +53,9 @@ export const CARRY = [
   'driveT',
   'uavT',
   'jamT',
-  'crated'
+  'crated',
+  'age',
+  'tally'
 ];
 export const r2 = x => Math.round(x * 100) / 100,
   r3 = p => [r2(p.x), r2(p.y), r2(p.z)];
@@ -114,6 +116,8 @@ export class Player {
     this.resistT = 0;
     this.uavT = this.jamT = 0; // until when they last
     this.dry = 0; // lives in a row without a kill
+    this.age = 0; // of this life, in seconds
+    this.tally = {}; // see awards.js
     this.crated = false; // the heavy weapon came out of a Supply Drop
     this.spotT = -9;
     this.airT = this.glowT = 0;

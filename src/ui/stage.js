@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { V, clamp, damp, rnd, smooth } from '../util.js';
 import { Avatar } from '../avatar.js';
+import { findSpot } from '../spot.js';
 import { WEAPONS } from '../weapons/data.js';
 import { bare, weaponModel } from '../weapons/models.js';
 import { prop } from '../weapons/props.js';
@@ -44,49 +45,6 @@ export class Stage {
     });
     addEventListener('wheel', e => this.close && (this.zoom = clamp(this.zoom * Math.exp(-e.deltaY * 0.001), 0.7, 2.2)), { passive: true });
     this.mx = this.my = 0;
-  }
-  /** open ground with a clear view for the camera and as much of the map behind it as possible */
-  findSpot() {
-    const { map, col, sun } = this.world;
-    let best = -1;
-    for (const s of map.spawns) {
-      const p = V(s.p.x, s.p.y + 0.3, s.p.z),
-        g = col.ray(p, V(0, -1, 0), 4);
-      if (!g) continue;
-      const feet = g.point,
-        eye = feet.clone().add(V(0, 1.3, 0));
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2,
-          f = V(Math.sin(a), 0, Math.cos(a)), // from the soldier to the camera
-          r = V().crossVectors(UP, f),
-          free = (o, d, max) => col.ray(o, d, max)?.dist ?? max;
-        if (free(eye, f, 6.5) < 6.4) continue;
-        // every place in the line-up needs level floor and a clear view, and nothing may hide the feet
-        const lens = eye.clone().addScaledVector(f, 5.4),
-          places = PLACES.filter(([x, z]) => {
-            const o = eye.clone().addScaledVector(r, x).addScaledVector(f, -z),
-              h = col.ray(o, V(0, -1, 0), 1.6),
-              // also past a railing: the head, the hips and the knees
-              seen = down => {
-                const from = o.clone().setY(o.y - down),
-                  to = lens.clone().sub(from),
-                  far = to.length();
-                return free(from, to.normalize(), far) > far - 0.1;
-              };
-            return h && Math.abs(h.point.y - feet.y) < 0.12 && [0, 0.45, 0.85].every(seen);
-          }).length;
-        if (free(feet.clone().add(V(0, 0.45, 0)), f, 5) < 4.9) continue;
-        const side = Math.min(free(eye, r, 3), free(eye, r.clone().negate(), 3)),
-          back = free(eye, f.clone().negate(), 40),
-          lit = f.dot(sun.clone().setY(0).normalize());
-        const score = side * 4 + Math.min(back, 28) + (back < 3 ? -20 : 0) + lit * 9 + places * 9;
-        if (score > best) {
-          best = score;
-          this.spot = { feet, f, r };
-        }
-      }
-    }
-    this.mapId = this.world.def.id;
   }
   /** a weapon, streak or piece of equipment for the rack on the loadout screen */
   show(id) {
@@ -156,7 +114,10 @@ export class Stage {
   /** camera and soldiers while no match is running */
   scene(dt, screen, overlay) {
     this.t += dt;
-    if (this.mapId !== this.world.def.id) this.findSpot();
+    if (this.mapId !== this.world.def.id) {
+      this.mapId = this.world.def.id;
+      this.spot = findSpot(this.world, this.game.nav, { places: PLACES, far: 5.6 });
+    }
     if (!this.spot) return;
     const { feet, f, r } = this.spot,
       cam = this.cam,

@@ -120,7 +120,7 @@ kbd {
 }
 /* a menu over the running match has the screen to itself */
 body.m:has(#top:not([hidden])) #ov,
-body.m :is(#hud, #top, #goal, #feed, #points, #toast, #chat, #dead, #big, #count, #cam, #vote) {
+body.m :is(#hud, #top, #goal, #feed, #points, #toast, #chat, #dead, #big, #count, #cam) {
   visibility: hidden;
 }
 body.m #notes {
@@ -666,6 +666,87 @@ body.e #goal,
 #cam p {
   color: #d5d8dc;
 }
+/* the best kills of a match, one mark for each */
+.pips {
+  display: inline-flex;
+  gap: calc(4 * var(--u));
+  margin-right: calc(12 * var(--u));
+}
+.pips u {
+  width: calc(22 * var(--u));
+  height: calc(9 * var(--u));
+  background: rgba(245, 246, 247, 0.25);
+  transform: skewX(-14deg);
+}
+.pips .on {
+  background: var(--white);
+  animation: pip 0.4s var(--slam);
+}
+@keyframes pip {
+  from {
+    transform: skewX(-14deg) scale(1.6, 3.4);
+  }
+}
+/* and who did it, before they start */
+#cam section {
+  display: none;
+}
+#cam.hero > :is(div, .chip) {
+  visibility: hidden;
+}
+#cam.hero section {
+  position: absolute;
+  display: block;
+  left: 8vw;
+  bottom: 27vh;
+  text-align: left;
+}
+#cam h2 {
+  margin: 0;
+  font-size: calc(92 * var(--u));
+  line-height: 0.92;
+  font-weight: 900;
+  font-stretch: 112%;
+  text-transform: uppercase;
+}
+#cam h2 span {
+  display: block;
+  animation: hero 0.5s var(--slam) backwards;
+}
+#cam h2 span + span {
+  animation-delay: 0.09s;
+}
+@keyframes hero {
+  from {
+    transform: translateX(-9vw);
+    opacity: 0;
+    font-stretch: 50%;
+  }
+}
+#cam h3 {
+  display: inline-block;
+  margin: calc(20 * var(--u)) 0 calc(4 * var(--u));
+  padding: calc(3 * var(--u)) calc(26 * var(--u)) calc(5 * var(--u)) calc(20 * var(--u));
+  font-size: calc(42 * var(--u));
+  line-height: 1.15;
+  font-weight: 900;
+  background: linear-gradient(90deg, var(--c) 0 calc(9 * var(--u)), var(--white) 0);
+  color: var(--black);
+  text-shadow: none;
+  clip-path: polygon(calc(10 * var(--u)) 0, 100% 0, calc(100% - 10 * var(--u)) 100%, 0 100%);
+  animation: feed 0.4s 0.28s var(--slam) backwards;
+}
+#cam section p {
+  font-size: calc(21 * var(--u));
+  font-weight: 700;
+  color: var(--white);
+  animation: rise 0.4s 0.45s backwards;
+}
+#cam section .medal {
+  height: calc(74 * var(--u));
+  margin: calc(6 * var(--u)) 0 0 calc(-8 * var(--u));
+  animation: rise 0.4s 0.6s backwards;
+}
 #cam,
 #dead {
   animation: rise 0.4s 0.15s ease-out backwards;
@@ -746,8 +827,11 @@ body.e #goal,
   font-size: calc(16 * var(--u));
   text-shadow: 0 1px 4px #000;
 }
-body:has(#vote:not([hidden])) #chat {
-  bottom: max(calc(215 * var(--u)), 176px);
+/* below the awards */
+body:has(#finish:not([hidden])) #chat {
+  left: calc(44 * var(--u));
+  bottom: calc(40 * var(--u));
+  width: min(calc(330 * var(--u)), 26vw);
 }
 #chl div {
   animation: tst 9s both;
@@ -869,6 +953,171 @@ body:has(#vote:not([hidden])) #chat {
   font-weight: 900;
   font-stretch: 100%;
 }
+/* the end of a match: the podium in the middle, the awards on the left, what comes next on the right */
+#finish {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+#finish::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(8, 8, 9, 0.8) 0, rgba(8, 8, 9, 0) 34%, rgba(8, 8, 9, 0) 66%, rgba(8, 8, 9, 0.8) 100%),
+    linear-gradient(180deg, rgba(8, 8, 9, 0.6) 0, rgba(8, 8, 9, 0) 34%);
+}
+#finS {
+  position: absolute;
+  top: 24vh;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: calc(24 * var(--u));
+  font-weight: 700;
+}
+#plates > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  padding: calc(4 * var(--u)) calc(18 * var(--u)) calc(5 * var(--u)) calc(12 * var(--u));
+  white-space: nowrap;
+  font-size: calc(17 * var(--u));
+  background: rgba(11, 11, 12, 0.86);
+  text-shadow: none;
+  clip-path: polygon(calc(9 * var(--u)) 0, 100% 0, calc(100% - 9 * var(--u)) 100%, 0 100%);
+}
+#plates #plate0 {
+  font-size: calc(21 * var(--u));
+  background: var(--white);
+  color: var(--black);
+}
+#plates i {
+  font-style: normal;
+  font-weight: 900;
+  font-size: 1.35em;
+  line-height: 1;
+}
+#plates b {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 800;
+}
+#plates small {
+  font-size: 0.8em;
+  color: var(--grey);
+}
+#plates #plate0 small {
+  color: #3c4046;
+}
+#awards,
+#next {
+  position: absolute;
+  top: 50%;
+  width: min(calc(330 * var(--u)), 26vw);
+  transition:
+    transform 0.5s var(--slam),
+    opacity 0.3s;
+}
+#awards {
+  left: calc(44 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: calc(9 * var(--u));
+  transform: translate(-120%, -50%);
+}
+#next {
+  right: calc(44 * var(--u));
+  transform: translate(120%, -50%);
+}
+#finish:not(.in) :is(#awards, #next, #finK) {
+  opacity: 0;
+}
+#finish.in :is(#awards, #next) {
+  transform: translate(0, -50%);
+}
+#awards li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 calc(12 * var(--u));
+  align-items: baseline;
+  padding: calc(7 * var(--u)) calc(20 * var(--u)) calc(8 * var(--u)) calc(16 * var(--u));
+  background: rgba(11, 11, 12, 0.72);
+  text-shadow: none;
+  clip-path: polygon(calc(10 * var(--u)) 0, 100% 0, calc(100% - 10 * var(--u)) 100%, 0 100%);
+}
+#finish.in #awards li {
+  animation: feed 0.35s var(--slam) backwards;
+  animation-delay: calc(0.12s + var(--i) * 70ms);
+}
+#awards .me {
+  background: var(--white);
+  color: var(--black);
+}
+#awards b {
+  grid-column: 1 / -1;
+  font-size: calc(20 * var(--u));
+  line-height: 1.2;
+  font-weight: 800;
+}
+#awards span {
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#awards small {
+  font-size: calc(14 * var(--u));
+  white-space: nowrap;
+  color: var(--grey);
+}
+#awards .me small {
+  color: #3c4046;
+}
+#next h2 {
+  margin: 0 0 calc(12 * var(--u));
+  font-size: calc(30 * var(--u));
+  line-height: 1.1;
+  font-weight: 900;
+}
+#nextT {
+  font-size: calc(16 * var(--u));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#vote {
+  display: grid;
+  gap: calc(10 * var(--u));
+  pointer-events: auto;
+}
+#next .map {
+  width: 100%;
+  font-size: calc(17 * var(--u));
+}
+#next img {
+  height: calc(118 * var(--u));
+}
+#finK {
+  position: absolute;
+  bottom: calc(24 * var(--u));
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: calc(15 * var(--u));
+  font-weight: 600;
+}
 /* a map: its picture in the usual cut, name and players below it. The own choice turns white */
 .map {
   position: relative;
@@ -958,22 +1207,9 @@ body:has(#vote:not([hidden])) #chat {
 .map em .sw {
   outline: 1.5px solid var(--black);
 }
-.vote,
-#vote {
+.vote {
   display: flex;
   gap: 8px;
-}
-#vote {
-  position: fixed;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-}
-#vote .map {
-  width: min(216px, 28vw);
-}
-#vote img {
-  height: 112px;
 }
 .vote .map {
   flex: 0 1 min(270px, 14vw);
@@ -1011,7 +1247,7 @@ body:has(#vote:not([hidden])) #chat {
   text-shadow: none;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%);
 }
-/* after the match the result stands above and the vote for the next map below */
+/* after the match the result stands above */
 #board.res {
   top: 24.5vh;
   transform: translate(-50%, 0);

@@ -314,7 +314,8 @@ export const EVENTS = {
     this.phase = 'end';
     this.nextIn = e.s;
     this.wait = 0;
-    this.replay.finale();
+    this.replay.finale(e.fk);
+    this.winners.gather(e.top, e.aw);
     if (!this.mode.team && this.players.has(e.win)) this.players.get(e.win).w++;
     this.ui.onEnd(e.win);
   },

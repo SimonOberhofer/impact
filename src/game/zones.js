@@ -112,7 +112,7 @@ export const Zones = {
   showZones(dt) {
     const me = this.me;
     for (const z of this.zones) {
-      z.g.visible = this.phase === 'play' || this.phase === 'end';
+      z.g.visible = this.phase === 'play' || (this.phase === 'end' && !this.winners.on);
       const col = z.o < 0 ? '#ffffff' : this.side(z.o).color;
       if (z.col !== col) z.mat.color.set((z.col = col));
       // the disc fills up while somebody takes the zone

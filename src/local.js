@@ -213,6 +213,7 @@ export class Local {
       mv = this.mv;
     this.pain(dt, me);
     if (G.replay.step(dt, I.jump || I.fireEdge)) return;
+    if (!G.replay.busy && G.winners.step(dt)) return;
     if (!me?.alive) {
       this.comeBack(I.jump);
       this.R.final.u.scope.value = this.scoped = 0;

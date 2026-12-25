@@ -1,0 +1,86 @@
+// Where soldiers stand for the camera: in the lobby and on the podium. Level ground with nothing in front of them, and behind them the
+// view of the map that its picture shows (`view`), only from down there.
+import { V, clamp } from './util.js';
+
+const UP = V(0, 1, 0),
+  /** height of the camera and of the eyes */
+  LENS = 1.35,
+  /** a map without such a place at all: what stands in for a missing condition */
+  POOR = 40,
+  /** the most that everything that needs a look around can add */
+  REST = 56;
+/** turned against the view of the map, radians */
+const TURNS = [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.35, -1.35];
+
+/**
+ * places: [to the side, back] of everybody who needs level ground and must be in the picture, far: metres to the camera,
+ * arc: how far the camera goes round to both sides. Returns { feet, f: from the soldiers to the camera, r: to the right of the picture }
+ */
+export function findSpot(world, nav, { places, far, arc = 0 }) {
+  const { map, def, col, sun } = world,
+    free = (o, d, max) => col.ray(o, d, max)?.dist ?? max,
+    [eye, to] = def.view.map(p => V(...p)),
+    way = to.clone().sub(eye).setY(0).normalize(),
+    light = sun.clone().setY(0).normalize(),
+    from = [...map.spawns.map(s => s.p), ...nav.good.filter(n => (n.x + n.z) % 2 === 0).map(n => V(n.x, n.y, n.z))];
+  let best = null,
+    most = -Infinity;
+  for (const p of from) {
+    const g = col.ray(V(p.x, p.y + 0.5, p.z), V(0, -1, 0), 3);
+    if (!g || col.depth(g.point) > 0 || free(g.point.clone().setY(g.point.y + 0.3), UP, 2.6) < 2.6) continue;
+    const feet = g.point,
+      head = V(feet.x, feet.y + LENS, feet.z),
+      lit = 4 * world.sunAt(feet) + 0.4 * clamp(feet.y, 0, 6);
+    for (const turn of TURNS) {
+      const look = way.clone().applyAxisAngle(UP, turn),
+        f = look.clone().negate();
+      // what costs nothing first: a place that cannot win any more is not looked at any closer
+      let score = lit + 14 * Math.cos(turn) + 3 * f.dot(light);
+      if (score + REST < most) continue;
+      const ways = [0, ...(arc ? [arc, -arc] : [])].map(a => f.clone().applyAxisAngle(UP, a));
+      if (ways.some(d => free(head, d, far + 0.8) < far + 0.7)) continue;
+      const r = V().crossVectors(UP, f),
+        // where the camera gets to: straight in front and at both ends of its way
+        lenses = ways.map(d => head.clone().addScaledVector(d, far + 0.3)),
+        lens = lenses[0],
+        mark = to
+          .clone()
+          .setY(to.y + 1.5)
+          .sub(lens),
+        off = mark.length(),
+        shown = off > far + 3 && free(lens, mark.normalize(), off) > off * 0.75 ? clamp(mark.dot(look), 0, 1) : 0;
+      // how deep the picture is behind them, and how much of it is map and not sky
+      score += 16 * shown * shown + [-0.35, 0, 0.35].reduce((s, a) => s + free(head, look.clone().applyAxisAngle(UP, a), 30), 0) / 5;
+      score += 2 * Math.min(free(head, r, 3), free(head, r.clone().negate(), 3));
+      if (score + 16 < most) continue;
+      score += 4 * [-0.4, -0.15, 0.15, 0.4].filter(a => col.ray(lens, look.clone().applyAxisAngle(UP, a).setY(0.06).normalize(), 90)).length;
+      if (score < most) continue;
+      const good = places.filter(([x, z]) => {
+        const o = head.clone().addScaledVector(r, x).addScaledVector(f, -z),
+          h = col.ray(o, V(0, -1, 0), LENS + 0.4);
+        // also past a railing: the head, the hips and the shins
+        return (
+          h &&
+          Math.abs(h.point.y - feet.y) < 0.12 &&
+          lenses.every(l =>
+            [0, 0.3, 0.55, 0.8, 1.1].every(down => {
+              const a = o.clone().setY(o.y - down),
+                b = l
+                  .clone()
+                  .setY(l.y - 0.2)
+                  .sub(a),
+                d = b.length();
+              return free(a, b.normalize(), d) > d - 0.1;
+            })
+          )
+        );
+      }).length;
+      score += (good - places.length) * (POOR / places.length);
+      if (score > most) {
+        most = score;
+        best = { feet, f, r };
+      }
+    }
+  }
+  return best;
+}
