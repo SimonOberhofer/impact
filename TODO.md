@@ -225,6 +225,11 @@ Das Wichtigste zuerst.
 
 ## Erledigt
 
+- [x] Streaks nach Simons Test (25.12.2026)
+  - [x] Airstrike: Die Streak-Taste holt nur den Laserpointer heraus, er bleibt oben und man schaut frei herum. Die Schusstaste legt das Ziel fest, der Laserpunkt zieht einen Kreis so breit wie der Einschlag, dann geht der Ruf raus. Streak-Taste oder Waffenwechsel steckt ihn wieder weg.
+  - [x] Loadout: Jede Streak steht neben dem Gerät, mit dem man sie ruft, mit laufendem Bildschirm
+  - [x] Pro Seite höchstens ein UAV und ein Counter-UAV gleichzeitig, sonst kommt „Airspace occupied“ und die Streak bleibt. Eine neue Streak bekommt die Regel mit `air` in `STREAKS`.
+  - [x] Im Loadout hängt keine Patronenhülse mehr vor dem Modell, wenn man ein Match mitten im Schießen verlässt
 - [x] Sticky Bomb neu (25.12.2026): die Splittergranate, dick mit Klebepaste beschmiert, mit eigenem Symbol. An einem Gegner klebt sie jetzt sichtbar außen und dreht sich mit, vorher steckte sie unsichtbar im Körper.
 - [x] Bots und Explosivwaffen (25.12.2026)
   - [x] Bots denken nur noch in einem Teil der Kämpfe an Granaten, M79 oder RPG und dann höchstens einmal, danach zählt wieder die Waffe. Eine Regel für alles, was fliegt, auch für neue Waffen.
@@ -238,7 +243,7 @@ Das Wichtigste zuerst.
   - [x] Pings auf Orte und Gegner, Marken in Tag Rush, Infizierte und Colossus, Sticky Bomb
   - [x] Bombe: eigenes Piepen, Legen und Entschärfen hört man auch bei anderen
 - [x] Molotow und alle Flammen neu (25.12.2026)
-  - [x] Molotow als schlichte Flasche aus klarem Glas mit Benzin und einem Lappen, der in der Hand und im Flug brennt
+  - [x] Molotow als schlichte grüne Flasche mit langem Hals, aus der ein brennender Lappen hängt
   - [x] Beim Aufprall spritzen Benzin und Scherben, das Feuer läuft von der Mitte nach außen, flackert, wirft Licht und hinterlässt Ruß und Glut
   - [x] Wer im Feuer steht, brennt sichtbar und noch einen Moment weiter (nur Aussehen, der Schaden ist gleich)
   - [x] Explosionen, Raketen und die Signalfackel haben dasselbe neue Feuer, Feuerbälle werden zu Rauch
@@ -300,7 +305,7 @@ Das Wichtigste zuerst.
     - [x] UAV: Handy raus, tippen, die Karte leuchtet auf und zeigt die Gegner
     - [x] Counter-UAV: Störsender mit zwei Antennen, Finger drauf, er zittert
     - [x] Attack Drone: Fernbedienung mit dem echten Kamerabild der Drone
-    - [x] Airstrike: Laserpointer mit rotem Punkt, solange die Taste gedrückt ist. Beim Loslassen geht der Ruf raus.
+    - [x] Airstrike: Laserpointer mit rotem Punkt
     - [x] Supply Drop: Fackel anzünden und werfen, sie brennt mit rotem Rauch, bis die Kiste kommt
     - [x] Sentry Gun: Koffer hinstellen, er klappt auf und die Sentry fährt aus
     - [x] Resupply: Munitionstasche über der Waffe ausschütten. Leben und Munition kommen erst am Ende der Bewegung, nach etwa 0,6 Sekunden.

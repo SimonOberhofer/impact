@@ -11,6 +11,8 @@ import { Backdrop } from './backdrop.js';
 import { Shade } from './shade.js';
 import { Collider } from './physics.js';
 import { V, finish } from './util.js';
+import { padMesh } from './weapons/gadgets.js';
+import { glowMat } from './weapons/materials.js';
 import { MATERIALS, isClear, surfaceOf } from './theme.js';
 const DOWN = V(0, -1, 0),
   /** the light of every map: strength of the sun; what the shade gets of the baked light is in surfaces.js */
@@ -259,37 +261,35 @@ export class World {
       };
     for (const p of this.map.pads) {
       const g = new THREE.Group(),
-        base = new THREE.Mesh(P.base, P.metal),
+        base = P.base.clone(),
         beam = new THREE.Mesh(P.beam, P.light),
         arrow = new THREE.Group();
       g.position.copy(p.a);
-      base.position.y = 0.07;
-      base.receiveShadow = true;
+      base.traverse(o => o.isMesh && ([o.castShadow, o.receiveShadow] = [false, true]));
       beam.position.y = 1;
       arrow.add(flat(new THREE.Mesh(P.arrow, P.white)));
       arrow.rotation.y = Math.atan2(p.a.x - p.b.x, p.a.z - p.b.z);
-      g.add(base, flat(new THREE.Mesh(P.ring, P.white)), beam, arrow);
+      g.add(base, beam, arrow);
       this.group.add(g);
     }
   }
   buildPad() {
-    const arrow = new THREE.Shape(
-      [
-        [-0.28, -0.12],
-        [0, 0.28],
-        [0.28, -0.12],
-        [0.14, -0.12],
-        [0, 0.08],
-        [-0.14, -0.12]
-      ].map(q => new THREE.Vector2(...q))
-    );
+    const white = glowMat(1.9, 2.1, 2.4),
+      arrow = new THREE.Shape(
+        [
+          [-0.28, -0.12],
+          [0, 0.28],
+          [0.28, -0.12],
+          [0.14, -0.12],
+          [0, 0.08],
+          [-0.14, -0.12]
+        ].map(q => new THREE.Vector2(...q))
+      );
     return {
-      base: new THREE.CylinderGeometry(1.05, 1.2, 0.14, 40),
-      ring: new THREE.TorusGeometry(0.72, 0.035, 6, 40),
+      base: padMesh(white),
       beam: new THREE.CylinderGeometry(0.85, 0.72, 1.7, 40, 1, true),
       arrow: new THREE.ShapeGeometry(arrow),
-      metal: new THREE.MeshStandardMaterial({ color: 0x24262b, metalness: 0.7, roughness: 0.4 }),
-      white: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 2.1, 2.4) }),
+      white,
       light: new THREE.ShaderMaterial({
         uniforms: { time: this.time },
         transparent: true,

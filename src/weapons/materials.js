@@ -139,7 +139,7 @@ export const MAT = {
   grey: wearMat({ color: 0x63686e, metalness: 0.05, roughness: 0.6 }, 0.7, 1, { edge: [0.3, 0.31, 0.33, 0.7], finish: 'polymer' }),
   olive: wearMat({ color: 0x4d5638, metalness: 0.05, roughness: 0.6 }, 0.8, 1, { edge: [0.2, 0.21, 0.17, 0.8], finish: 'polymer' }),
   white: wearMat({ color: 0xd4d7db, metalness: 0.1, roughness: 0.32 }, 0.45, 1, { edge: [0.2, 0.21, 0.23, 0.55], finish: 'polymer' }),
-  red: wearMat({ color: 0xa32622, metalness: 0.1, roughness: 0.5 }, 0.6),
+  red: wearMat({ color: 0xa32622, metalness: 0.1, roughness: 0.5 }, 0.6, 1, { edge: [0.2, 0.05, 0.04, 0.6], finish: 'polymer' }),
   // wood with a long grain
   wood: wearMat({ color: 0x5a3018, metalness: 0, roughness: 0.42 }, 0.8, 1, { edge: [0.2, 0.1, 0.045, 0.6], grain: true }),
   // hands and clothing
@@ -147,14 +147,19 @@ export const MAT = {
   cuff: wearMat({ color: 0x393a40, metalness: 0, roughness: 0.8 }, 0.5, 2.2),
   strap: wearMat({ color: 0x292a2e, metalness: 0, roughness: 0.92 }, 1.4, 9),
   sleeve: sleeveMat({ color: 0x71747e, metalness: 0, roughness: 0.92, vertexColors: true }),
+  cloth: wearMat({ color: 0x6b5e47, metalness: 0, roughness: 0.94 }, 1.1, 5),
+  canvas: wearMat({ color: 0xa9a48f, metalness: 0, roughness: 0.92, side: THREE.DoubleSide }, 0.6, 0.12),
   plate: wearMat({ color: 0x4d5058, metalness: 0.05, roughness: 0.4 }, 0.5),
   glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 }),
   // glue out of a bucket, still wet
   paste: wearMat({ color: 0xd6bd8a, metalness: 0, roughness: 0.2 }, 0.35, 1.5),
-  // a bottle: clear glass, petrol that light shines through, and a rag
-  bottle: glassMat({ color: 0x43524a, metalness: 0, roughness: 0.06 }),
-  fuel: glassMat({ color: 0x7d4a00, metalness: 0, roughness: 0.1, emissive: 0x5c3000, emissiveIntensity: 0.35 }, 0.68),
-  rag: wearMat({ color: 0x5b574f, metalness: 0, roughness: 0.95 }, 0.9, 4),
+  // a green bottle, petrol that light shines through, and a rag
+  bottle: glassMat({ color: 0x26450f, metalness: 0, roughness: 0.08 }, 0.5),
+  fuel: glassMat({ color: 0x3a3a06, metalness: 0, roughness: 0.1 }, 0.7),
+  rag: wearMat({ color: 0x7d776a, metalness: 0, roughness: 0.95 }, 0.9, 4),
+  // an injector: clear glass and what shines in it
+  vial: glassMat({ color: 0x9fb0b8, metalness: 0, roughness: 0.06 }),
+  serum: glassMat({ color: 0xa86400, metalness: 0, roughness: 0.1, emissive: 0x7a3c00, emissiveIntensity: 0.3 }, 0.68),
   // coated window of a sight you look through
   lens: new THREE.MeshStandardMaterial({ color: 0x5f8fa8, metalness: 1, roughness: 0.08, transparent: true, opacity: 0.13, depthWrite: false })
 };

@@ -1,4 +1,5 @@
 // Pieces that several weapons share: grips, barrels, screws, magazines and sights. See builder.js for the kit they are made of.
+import * as THREE from 'three';
 import { rounded } from './builder.js';
 
 export const mirror = f => { for (const s of [-1, 1]) f(s); };
@@ -94,3 +95,27 @@ export const notch = (b, y, f, low) => {
   for (let i = 1; i < 8; i++) U.push([-Math.cos((i / 8) * Math.PI) * r, y - 0.0048 - Math.sin((i / 8) * Math.PI) * r]);
   return b.frame('dark', [[-0.0085, y - 0.001], [-0.0075, y], [-r, y], [-r, y - 0.0048], ...U, [r, y - 0.0048], [r, y], [0.0075, y], [0.0085, y - 0.001], [0.0085, low], [-0.0085, low]], f, 0.004, 0.0006);
 };
+
+/** round hole in the side of a can that stands upright: r of the can, y, a around it, h of the hole */
+export const hole = (b, r, y, a, h) => b.add('black', new THREE.CylinderGeometry(h, h, 0.0024, 20).rotateX(Math.PI / 2).translate(0, y, r - 0.0009).rotateY(a));
+/** toggle latch on a face that looks ahead or back, f is that face; k: its size, 1 is right for a small box */
+export const latch = (b, x, y, f, k = 1, s = Math.sign(f)) =>
+  b.box('dark', x, y + 0.013 * k, f + s * 0.002 * k, 0.036 * k, 0.02 * k, 0.01 * k, 0.002 * k).box('steel', x, y - 0.011 * k, f + s * 0.003 * k, 0.026 * k, 0.04 * k, 0.0098 * k, 0.002 * k).cyl('dark', x - 0.019 * k, y + 0.007 * k, f + s * 0.008 * k, 0.0042 * k, 0.038 * k, { axis: 'x', b: 0.001 * k });
+/** dark caps on the eight corners of a box around x, y, f; `out` is how far they stand out */
+export const corners = (b, [x, y, f], [w, h, l], size, out, bev = 0.004) => {
+  for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) b.box('dark', x + i * (w / 2 - size / 2 + out), y + j * (h / 2 - size / 2 + out), f + k * (l / 2 - size / 2 + out), size, size, size, bev);
+  return b;
+};
+/** olive ammunition can around x, y, f as the soldiers know it: raised panels, lid with a lip, hinge behind, latch in front. k: its size */
+export const can = (b, x, y, f, k = 1) => {
+  b.box('olive', x, y, f, 0.162 * k, 0.186 * k, 0.312 * k, 0.008 * k).box('dark', x, y + 0.089 * k, f, 0.165 * k, 0.005 * k, 0.315 * k, 0.001 * k).box('olive', x, y + 0.105 * k, f, 0.178 * k, 0.028 * k, 0.328 * k, 0.006 * k).box('olive', x, y + 0.119 * k, f, 0.13 * k, 0.008 * k, 0.26 * k, 0.003 * k);
+  mirror(s => {
+    b.prof('olive', rounded(0.25 * k, 0.13 * k, 0.016 * k, f, y - 0.012 * k), 0.007 * k, 0.002 * k, { x: x + s * 0.0815 * k, holes: [rounded(0.226 * k, 0.106 * k, 0.009 * k, f, y - 0.012 * k)] });
+    b.box('olive', x, y - 0.012 * k, f + s * 0.156 * k, 0.1 * k, 0.12 * k, 0.006 * k, 0.002 * k);
+  });
+  b.cyl('dark', x - 0.06 * k, y + 0.092 * k, f - 0.164 * k, 0.0062 * k, 0.12 * k, { axis: 'x', b: 0.001 * k });
+  return latch(b, x, y + 0.082 * k, f + 0.162 * k, 1.35 * k, 1);
+};
+/** PG-7 warhead, the same on the launcher and in the air; it begins at f and is 0.245 long */
+export const warhead = (b, y, f) =>
+  b.cyl('olive', 0, y, f, 0.02, 0.05, { seg: 28, r2: 0.043, b: 0.001 }).cyl('olive', 0, y, f + 0.05, 0.043, 0.04, { seg: 28, r2: 0.044, b: 0.001 }).cyl('olive', 0, y, f + 0.09, 0.044, 0.12, { seg: 28, r2: 0.012, b: 0.001 }).cyl('steel', 0, y, f + 0.21, 0.0105, 0.035, { seg: 20, r2: 0.006 }).cyl('brass', 0, y, f + 0.064, 0.0452, 0.008, { seg: 28 });

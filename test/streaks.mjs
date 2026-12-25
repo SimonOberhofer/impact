@@ -205,6 +205,21 @@ await p.evaluate(() => {
   ok(me.uavT > G.time && G.radarOf(me) === 'jam', 'and beats a UAV');
   run(1 / 60);
   ok([...G.planes.keys()].sort().join() === [me.id + 'uav', bots[0].id + 'jam'].sort().join(), 'a plane for each of them');
+  // one of a kind for each side
+  T.free();
+  cast('uav');
+  run(0.3);
+  ok(me.got[0] === 'uav' && !L.calling && !L.tied && /Airspace occupied/.test(document.getElementById('toast').textContent), 'no second UAV while one is up, and it is kept'); // prettier-ignore
+  const up = me.uavT;
+  G.castStreak(me, 'uav');
+  ok(me.got[0] === 'uav' && me.uavT === up, 'the host does not let it through either');
+  bots[1].got[0] = 'uav';
+  ok(G.airspace(bots[1], 'uav') === 0 && G.airspace(bots[0], 'jam') > 0, 'the sky of an enemy is another one');
+  cast('jam');
+  T.out();
+  ok(me.jamT > G.time && me.uavT > G.time, 'a Counter-UAV goes beside a UAV');
+  me.jamT = 0;
+  bots[1].got[0] = null;
   bots[0].jamT = 0;
   run(1 / 60);
   ok(!G.planes.has(bots[0].id + 'jam'), 'which leaves with it');
@@ -455,6 +470,8 @@ await p.evaluate(() => {
   if (friend) {
     friend.uavT = G.time + 5;
     ok(G.radarOf(me) === 'uav', 'a UAV works for the whole team');
+    const foe = G.roster.find(q => q.team !== me.team);
+    ok(G.airspace(me, 'uav') > 0 && !G.airspace(me, 'jam') && !G.airspace(foe, 'uav'), 'and takes the sky for all of them, but not for the others');
     G.addGadget('sentry', friend, me.s.p, 0);
     ok(!G.enemy(me, [...G.gadgets.values()][0]), 'and a sentry spares it');
   } else ok(0, 'no friend');

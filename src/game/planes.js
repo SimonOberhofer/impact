@@ -4,7 +4,11 @@ import { smooth } from '../util.js';
 import { STREAKS } from '../weapons/data.js';
 import { prop } from '../weapons/props.js';
 
-const TILL = { uav: 'uavT', jam: 'jamT' },
+const TILL = Object.fromEntries(
+    Object.entries(STREAKS)
+      .filter(([, S]) => S.air)
+      .map(([u, S]) => [u, S.air])
+  ),
   HEIGHT = 40,
   BEYOND = 4, // metres between the corner of the map and the circle: farther out the walls hide it from most places
   SIZE = 9,
