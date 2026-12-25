@@ -417,7 +417,7 @@ Before and after any effect look at the frame rate; the software renderer of the
 - Every machine films what it sees itself: positions 40 times a second into a ring, and events (`FILMED` in `src/game.js`). Nothing extra goes over the wire, therefore two people may see slightly different films.
 - **Three films from one mechanism:** the killcam after a death, the Final Kill if a kill ended the match, and the Play of the Game (`rate()` scores kills in quick succession with their medals).
 - The camera sits in the eyes of the killer with the real `ViewModel` in front, plays the same clips (`hand()`), slows down towards the last shot (`SLOW`) and corrects the aim a little towards the hit (`drawn()`), because shots bend towards their target. For something that flies, `FlightCam` leaves the head and follows it.
-- **Play of the Game** begins with the player from outside (`HERO`, `perform()`): turns to the camera, raises the weapon, then time almost stands still while the camera drifts on. A kill that is both the last and the best is shown once, as the Play of the Game. Under the last shot of a match a bass sinks as fast as the time does and is gone when the shot falls (`SINK`).
+- **Play of the Game** begins with the player from outside (`HERO`, `perform()`): turns to the camera, raises the weapon, then time almost stands still while the camera drifts on. A kill that is both the last and the best is shown once, as the Play of the Game, and begins as early as a Final Kill would (`FINAL`). Under the last shot of a match a bass sinks as fast as the time does and is gone when the shot falls (`SINK`).
 - **Podium:** the best three, in team modes of the winning side, each with the weapon they killed most with. After a moment the awards stand on the left and the next match with the vote on the right; the scoreboard is on Tab.
 - A new event that changes what a hand does or what is seen in the world has to be handled in `happen()` or `hand()` too, else the film lacks it. Look at a killcam once after such a change: `test/botcam.mjs` compares films with what happened.
 - While a film runs the live match goes on, silent and without effects (`mute`).
@@ -464,7 +464,7 @@ Before and after any effect look at the frame rate; the software renderer of the
 
 ### A new mode
 
-- **Numbers:** an entry in `MODES` (`src/game/player.js`). `point: true` means every kill or pickup is a point (for "Match point"), `sides` sides instead of teams with `names` of their own, `rounds` rounds without respawn.
+- **Numbers:** an entry in `MODES` (`src/game/player.js`). `point: true` means every kill or pickup is a point (for "Match point"), `sides` sides instead of teams with `names` of their own, `rounds` rounds without respawn, `back` the seconds until somebody who was killed can be back. Whoever watches the killcam to its end is back right after it (`camTime()`), if that is later.
 - **Rules:** a file in `src/game/rules/`, registered in `src/game/rules.js`, where the hooks are listed at the top. No other code asks for the name of a mode.
 - **State:** `this.ms`, changed only with `say({ … })` on the host. It reaches everybody by itself, also latecomers and the next host. What only the host knows is set up anew by `resume()` after a change of host.
 - **Special players:** a line in `ROLES` (`src/game/roles.js`) with speed, size, gear and toughness.

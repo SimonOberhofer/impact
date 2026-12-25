@@ -28,17 +28,29 @@ export const SIDES = [
 ];
 /** team: two even teams. sides: two that are not even, see roles.js; solo: and everybody still plays for themselves.
  *  kills: every kill is a point for the team, point: match point is worth a word, rounds: `time` is that of a round.
- *  desc reads its numbers from here. unit is what the score counts, time the length of a match in seconds. Chance only picks a mode for at least `from` players, and
+ *  desc reads its numbers from here. unit is what the score counts, time the length of a match in seconds,
+ *  back: seconds until somebody who was killed can be back, long enough that a kill opens a gap: least in a duel, most where a zone is held. Chance only picks a mode for at least `from` players, and
  *  a map for it that is made for up to `room` of them or more. limits: where the limit depends on the head count, so that a match takes
  *  as long with many as with a few */
 export const MODES = {
-  ffa: { name: 'Free for All', from: 2, limit: 20, limits: n => (n <= 2 ? 10 : n <= 4 ? 15 : 20), team: false, time: 360, unit: 'Kills', desc: '' },
+  ffa: {
+    name: 'Free for All',
+    from: 2,
+    limit: 20,
+    limits: n => (n <= 2 ? 10 : n <= 4 ? 15 : 20),
+    team: false,
+    time: 360,
+    back: 3.5,
+    unit: 'Kills',
+    desc: ''
+  },
   gun: {
     name: 'Gun Game',
     from: 2,
     limit: LADDER.length,
     team: false,
     time: 540,
+    back: 3.5,
     unit: 'Weapon',
     desc: 'Every kill brings a new weapon. Melee sets others back.'
   },
@@ -52,6 +64,7 @@ export const MODES = {
     kills: true,
     point: true,
     time: 480,
+    back: 4.5,
     unit: 'Kills',
     get desc() {
       return `First team to ${this.limit} kills wins.`;
@@ -64,6 +77,7 @@ export const MODES = {
     limit: 250,
     team: true,
     time: 480,
+    back: 5,
     unit: 'Points',
     get desc() {
       return `Hold the zones A, B and C. First team to ${this.limit} points wins.`;
@@ -76,6 +90,7 @@ export const MODES = {
     limit: 150,
     team: true,
     time: 480,
+    back: 5,
     unit: 'Points',
     every: 45, // seconds in one place
     get desc() {
@@ -90,6 +105,7 @@ export const MODES = {
     team: true,
     point: true,
     time: 480,
+    back: 4.5,
     unit: 'Tags',
     get desc() {
       return `Pick up the tags of the enemy to confirm a kill, save those of your team. First team to ${this.limit} wins.`;
@@ -105,6 +121,7 @@ export const MODES = {
     point: true,
     rounds: true,
     time: 100,
+    back: 3.4, // nobody is back before the next round
     unit: 'Rounds',
     get desc() {
       return `Plant the bomb or stop it, one life a round. First team to ${this.limit} rounds wins.`;
@@ -118,6 +135,7 @@ export const MODES = {
     sides: true,
     names: ['Survivors', 'Infected'],
     time: 180,
+    back: 4.5,
     unit: 'Players',
     get desc() {
       return `Whoever goes down turns. Survive for ${this.time / 60} minutes.`;
@@ -130,6 +148,7 @@ export const MODES = {
     sides: true,
     solo: true,
     time: 420,
+    back: 4.5,
     unit: 'Points',
     get desc() {
       return `All against the Juggernaut. Bring it down and be the next one. First to ${this.limit} points wins.`;

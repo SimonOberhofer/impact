@@ -23,7 +23,7 @@ const EVERY = 1 / 40, // seconds between two pictures
 /** seconds before and after the kill */
 const KILL = { before: 2.2, after: 0.8, longest: 3.6 },
   BEST = { before: 1.8, after: 0.8, longest: 8, gap: 4.2 }, // gap: between two kills that belong together
-  FINAL = { before: 1.5, after: 0.8, longest: 3 };
+  FINAL = { before: 3.5, after: 0.8, longest: 5 }; // how the last fight of a match came about
 /** seconds for which a blast leaves something behind */
 const burnt = e => (e.k === 'boom' && AREAS[BLAST[e.ty]?.leaves]?.dur) || 0;
 /** and before something leaves the hand or the barrel */
@@ -337,6 +337,8 @@ export class Replay {
   programme(byKill) {
     const best = this.next || this.best,
       last = byKill && this.final;
+    // a best kill that is the last one as well shows as much of what led up to it
+    if (last && this.next?.kill === last.kill) this.next.from = Math.min(this.next.from, last.from);
     return [last && last.kill !== best?.kill && last, best].filter(Boolean);
   }
   /** seconds all of that takes */

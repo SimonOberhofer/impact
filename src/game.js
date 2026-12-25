@@ -102,7 +102,7 @@ export class Game {
       this.mc = Object.assign(Object.create(m), { of: m, limit });
       if (this.cfg.mode === 'ffa') {
         const duel = limit === m.limits(2);
-        Object.assign(this.mc, { duel, desc: `First to ${limit} kills wins.` }, duel && { name: 'Duel' });
+        Object.assign(this.mc, { duel, desc: `First to ${limit} kills wins.` }, duel && { name: 'Duel', back: 2.5 });
       }
     }
     return this.mc;

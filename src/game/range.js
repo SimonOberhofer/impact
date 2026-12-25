@@ -9,11 +9,12 @@ export const RANGE_MODE = {
   limit: Infinity,
   team: false,
   time: Infinity,
+  back: 1.4,
   unit: 'Kills',
   desc: 'Practise with every weapon.'
 };
-/** how many times faster grenade and melee charge, and seconds until a target is back */
-export const PRACTICE = { charge: 5, back: 1.4 };
+/** how many times faster grenade and melee charge */
+export const PRACTICE = { charge: 5 };
 
 export const Range = {
   get practice() {

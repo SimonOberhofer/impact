@@ -5,7 +5,7 @@ import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
 import { MAPS } from '../maps/index.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
-import { PRACTICE, Target } from './range.js';
+import { Target } from './range.js';
 import { CATCH } from './projectiles.js';
 import { ranking } from './points.js';
 import { roleOf, shieldOf } from './roles.js';
@@ -328,15 +328,7 @@ export const Host = {
     v.diedAt = this.time;
     v.d++;
     if (!by || by === v) by = this.lastHitter(v, 9) || by;
-    const e = {
-      k: 'kill',
-      v: v.id,
-      b: by ? by.id : v.id,
-      w,
-      c: crit ? 1 : 0,
-      q: q.map(r2),
-      rs: this.practice ? PRACTICE.back : this.mode.duel ? 1.5 : this.sided ? 3.4 : 2.2
-    };
+    const e = { k: 'kill', v: v.id, b: by ? by.id : v.id, w, c: crit ? 1 : 0, q: q.map(r2), rs: this.mode.back };
     if (how.p) e.p = how.p;
     if (by && by !== v) {
       if (how.ns && WEAPONS[w]?.fullScope) e.ns = 1;

@@ -162,6 +162,8 @@ await shot('result');
 ok((await music()) === null, 'no music of the menu over the films');
 ok(await until('G.replay.clip?.kind === "final"', 3), 'first the final kill');
 ok(await get(() => /Final Kill/i.test(document.getElementById('cam').textContent)), 'it says so');
+const lead = await get(() => NG.game.replay.final.kill - NG.game.replay.final.from);
+ok(lead > 3, `it starts ${lead.toFixed(1)} s before the kill`);
 await until('G.replay.t > G.replay.clip.kill - 0.06', 8);
 ok(await get(() => NG.game.replay.grip > 0.8), 'in slow motion');
 await shot('final');
