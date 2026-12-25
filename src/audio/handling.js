@@ -1,7 +1,7 @@
 // Reloading, cocking, pumping: real recordings, cut into single movements, every weapon with those that fit how it is built.
 // All of them are in the public domain (CC0): BigSoundBank (bsb, the number is theirs), zer0_sol (reload, First Shell),
 // SpringySpringo (assaultriflereload1_0, gunreload1, shotguncock_0), LFA (equipmentclicks, equipment_clicks3) and
-// BMacZero (clipload, singlebullet1), the last four from opengameart.org.
+// BMacZero (clipload, singlebullet1), the last four from opengameart.org, like the match by qubodup (ignition).
 import DATA from './recordings.bake.js';
 import { reader } from './recorded.js';
 import { SR, level } from './synth.js';
@@ -53,7 +53,9 @@ export const CUTS = {
   cellIn: ['equipmentclicks.wav', 3.925, 4.1],
   cellShut: ['equipmentclicks.wav', 1.135, 1.26],
   coilOut: ['equipmentclicks.wav', 0.157, 0.24],
-  coilIn: ['equipmentclicks.wav', 5.46, 5.66]
+  coilIn: ['equipmentclicks.wav', 5.46, 5.66],
+  velcro: ['bsb0629.mp3', 12.945, 13.13],
+  ignition: ['ignition.flac', 0.27, 0.95]
 };
 export const lengthOf = c => Math.round((CUTS[c][2] - CUTS[c][1]) * SR);
 
@@ -75,6 +77,8 @@ const LOUD = {
   spin: -28,
   boxdown: -15,
   caseopen: -16,
+  pouch: -19,
+  ignite: -17,
   dry: -24
 };
 /** corrections by hand for single movements, in dB: in the game they stood out of their reload or got lost in it */
@@ -147,7 +151,9 @@ const WEAPON = {
     dry: [1, 'hammer'],
     // the case of the Sentry Gun: put down, and its two catches
     boxdown: [0.62, 'lidDrop', ['boxIn', 0.03, 0.6]],
-    caseopen: [0.85, ['latch', 0, 1], ['latch', 0.07, 0.8], ['lidOpen', 0.13, 0.9]]
+    caseopen: [0.85, ['latch', 0, 1], ['latch', 0.07, 0.8], ['lidOpen', 0.13, 0.9]],
+    pouch: [0.95, 'velcro'],
+    ignite: [0.9, 'ignition']
   }
 };
 

@@ -6,7 +6,7 @@ import { EFFECTS } from '../src/audio/effects.js';
 import { HANDLING } from '../src/audio/handling.js';
 import { MOVEMENT } from '../src/audio/movement.js';
 import { DESIGNED } from '../src/audio/designed.js';
-import { clipOf } from '../src/weapons/clips.js';
+import { ABLE, clipOf } from '../src/weapons/clips.js';
 import { WEAPONS } from '../src/weapons/data.js';
 import { ok } from './_page.mjs';
 const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED },
@@ -110,7 +110,7 @@ for (const n of ['stone', 'metal', 'wood', 'soft', 'glass', 'water']) asked.add(
 for (const n of ['stone', 'wood', 'soft', 'metal']) asked.add('step' + n);
 for (const n of ['frag', 'boom', 'slam', 'strike', 'bounce']) asked.add(n);
 for (const w in WEAPONS)
-  for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'super', 'boost', 'prime', 'throw', 'melee'])
+  for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'melee', ...ABLE])
     for (const [, kind, n] of clipOf(w, clip)?.ev || []) {
       const name = kind === 's' ? n : { case: 'casing', dropmag: 'magdrop' }[kind];
       if (name) asked.add([`${w}.${name}`, `all.${name}`].find(x => BANK[x]) || name);
