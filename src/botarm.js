@@ -11,7 +11,12 @@ import { callTime, clipOf } from './weapons/clips.js';
  * `guess` is the share by which it is wrong about where somebody runs meanwhile and how far the shot drops, so slow shots and high arcs miss more;
  * `loose` is the share of the blast it is content to be off by, because a big blast invites sloppy aim.
  */
-const MISS = { guess: [1, 0.75, 0.4], loose: [1.15, 0.9, 0.55] };
+const MISS = { guess: [1.15, 0.9, 0.55], loose: [1.3, 1.05, 0.7] };
+/**
+ * How keen a bot is on everything that flies, thrown or fired, whatever it carries: `will` is the share of its fights in which it thinks
+ * of it at all, by skill. One such thought lasts `mind` seconds, and after one shot or throw it is used up: the rest is up to the gun.
+ */
+const KEEN = { will: [0.35, 0.5, 0.6], mind: [10, 16] };
 /** how many of them send a grenade back that lies in reach, and how many look away from a flash, by skill */
 const ALERT = { back: [0.12, 0.4, 0.7], shy: [0.15, 0.5, 0.85] };
 /** seconds between two throws of one kind, on top of the time until there is a new one */
@@ -36,6 +41,20 @@ export function arc(from, to, speed, gravity) {
 }
 
 export const BotArm = {
+  /** is this a fight for something that flies? Made up once and kept for a while, or every new glance at somebody would be another chance */
+  keen() {
+    const { time, cfg } = this.G;
+    if (time > this.mindTill) {
+      this.mind = Math.random() < KEEN.will[cfg.skill];
+      this.mindTill = time + rnd(...KEEN.mind);
+    }
+    return this.mind;
+  },
+  /** it has had its shot */
+  spent() {
+    this.mind = false;
+    this.mindTill = this.G.time + rnd(...KEEN.mind);
+  },
   /** how far off it is after t seconds in the air towards somebody who runs with v; r: how big the blast is */
   miss(t, v, { r, gravity }) {
     const { skill } = this.G.cfg;
@@ -65,7 +84,7 @@ export const BotArm = {
   },
   /** throws one of its two if it helps now */
   useHand() {
-    if (this.G.gunGame || this.toss > 0 || this.rel > 0) return;
+    if (this.G.gunGame || this.toss > 0 || this.rel > 0 || (!this.tgt && !this.mem) || !this.keen()) return;
     for (const [key, clip] of [
       ['t2', 'prime2'],
       ['t1', 'prime']
@@ -75,6 +94,7 @@ export const BotArm = {
       const at = this.aimFor(T, BLAST[T.ty]);
       if (!at) continue;
       this[key] = T.cd + rnd(...AGAIN);
+      this.spent();
       return this.throws(from => this.hurl(from, T, this.aimFor(T, BLAST[T.ty]) || at), clip, T.pace);
     }
   },
