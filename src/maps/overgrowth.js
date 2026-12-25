@@ -7,26 +7,28 @@ export default {
   desc: 'Jungle pyramid. Take the top or cut through the core.',
   players: [2, 8],
   view: [
-    [0, 8, -23],
-    [0, 1.5, 0]
+    [2, 9.5, -26],
+    [-9, 1, -7.5]
   ],
   theme: {
     sun: [0.5, 0.66, -0.4],
-    sunCol: [2.2, 1.85, 1.2],
+    sunCol: [3.1, 2.45, 1.4],
     sky: {
-      horizon: [0.62, 0.72, 0.66],
-      mid: [0.34, 0.55, 0.52],
-      zenith: [0.08, 0.25, 0.34],
+      horizon: [0.6, 0.72, 0.62],
+      mid: [0.24, 0.5, 0.52],
+      zenith: [0.05, 0.22, 0.36],
       ground: [0.26, 0.31, 0.25],
       glow: [1.0, 0.92, 0.66],
       halo: [0.9, 0.8, 0.4],
       cloudLo: [0.5, 0.62, 0.56],
       cloudHi: [1.25, 1.3, 1.05],
       planet: 0.55,
-      stars: 0
+      stars: 0,
+      puffs: 0.55
     },
     sea: { lo: [0.3, 0.44, 0.38], hi: [0.92, 1.0, 0.82] },
-    fog: { col: [0.52, 0.62, 0.55], density: 0.0075 },
+    fog: { col: [0.42, 0.56, 0.48], density: 0.0045, haze: 0.0055, shafts: 0.007 },
+    grade: { lo: [0.94, 1.02, 0.98], hi: [1.04, 1.01, 0.93] },
     glowCol: [0.5, 3.2, 2.6],
     bannerCol: [0.62, 0.3, 0.04],
     land: 'mountains',
@@ -86,7 +88,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, fall } = kit,
-      { flat, cover, wall, rock, pool, tree, bush, arch } = parts(kit, { slab: { b: 0.08, seg: 1 } }),
+      { flat, cover, wall, rock, pool, tree, bush, arch, creeper, paint } = parts(kit, { slab: { b: 0.08, seg: 1 } }),
       C = { sym: false },
       deco = { solid: false };
     const column = (x, z, h, y = 0) => {
@@ -96,11 +98,34 @@ export default {
     };
     // ---------- ground, with a stream cut into each long side
     flat(-24, 24, -11, 11, 0, 2, 'floor', { ...C, seg: 1.1 });
-    flat(-24, -9, -14, -11, 0, 2, 'floor');
     flat(-24, 24, -20.5, -14, 0, 2, 'floor', { seg: 1.1 });
-    pool(-9, 24.1, -14, -11, { bank: 0.95, banks: ['x0', 'z0', 'z1'] });
+    pool(-26.2, 24.1, -14, -11, { bank: 0.95, banks: ['z0', 'z1'] });
     fall(24.16, -9, -12.5, 0.1, 8.92, 2.7);
-    for (let i = 0; i < 6; i++) for (const z of [-14.05, -10.95]) box(-7 + i * 5.6, -0.3, z, 2.6, 0.38, 0.5, 'copper', { b: 0.05, seg: 2, ...deco });
+    for (const u of [-21.5, -18, -6.6, -1.2, 4.4, 10, 15.6, 21.2])
+      for (const z of [-14.05, -10.95]) box(u, -0.3, z, 2.6, 0.38, 0.5, 'copper', { b: 0.05, seg: 2, ...deco });
+    // an old bridge of three slabs between kerbs, level with the lawn, carries the zone across
+    for (const x of [-13.39, -12, -10.61]) box(x, -0.3, -12.5, 1.37, 0.31, 4.1, 'dark', { b: 0.05, seg: 1 });
+    box(-12, -0.7, -12.5, 4.3, 0.42, 3.6, 'copper', { b: 0.04, seg: 2 });
+    for (const x of [-14.25, -9.75]) box(x, -0.42, -12.5, 0.36, 0.62, 4.5, 'copper', { b: 0.06, seg: 1 });
+    // the spring: a cliff at the end of the stream with a waterfall, out of reach of everybody
+    const cliff = (x, z, w, d, h, ry = 0, m = 'rock') => box(x, -3, z, w, h + 3, d, m, { ry, b: 0.35, seg: 1.3 });
+    cliff(-28.6, -12.5, 4.6, 3.6, 7.6);
+    cliff(-28.2, -16.2, 5, 4.6, 9.4, 0.12);
+    cliff(-28.4, -8.6, 5, 4.6, 8.6, -0.1);
+    cliff(-31.6, -12.6, 4, 9, 11, 0.06);
+    cliff(-25.2, -15.4, 2.4, 2.6, 3.4, 0.3);
+    cliff(-25.1, -9.6, 2.2, 2.4, 2.8, -0.35);
+    fall(-26.24, -0.6, -12.5, 0.14, 8.3, 2.5);
+    fall(-26.6, 7.55, -12.5, 0.9, 0.12, 2.5);
+    for (const [x, y, z, r] of [
+      [-28, 9.2, -16, 1.9],
+      [-27.6, 8.3, -8.8, 1.7],
+      [-25.2, 3.2, -15.6, 0.9],
+      [-25, 2.6, -9.4, 0.8]
+    ])
+      bush(x, y, z, r);
+    creeper(-25.72, 9.1, -15.8, 1, 0, 4.4);
+    creeper(-25.9, 8.3, -9.2, 1, 0, 3.8);
     // ---------- pyramid: three tiers of 1.6 m, tunnel along z through the core
     for (const [x1, z1, y0, y1] of [
       [11, 7.6, 0, 1.55],
@@ -182,6 +207,26 @@ export default {
       [22.5, 1, 0.7]
     ])
       bush(x, 0, z, r);
+    // creepers over the ruins, all of them flat on the masonry
+    creeper(14.0, 3.7, -8.6, -1, 0, 2.4);
+    creeper(19.9, 3.75, -2.6, 0, 1, 1.5);
+    creeper(12.58, 3.2, 4.3, 1, 0, 1.6);
+    creeper(18.98, 3.2, -15.2, 1, 0, 1.9);
+    creeper(-12.98, 3.2, -19.2, -1, 0, 1.8);
+    creeper(2.6, 8.35, -3.14, 0, -1, 1.4);
+    creeper(-4.14, 8.35, -1, -1, 0, 1.9);
+    creeper(9.4, 1.55, -7.66, 0, -1, 1.1);
+    creeper(6.9, 3.2, 5.26, 0, 1, 1.2);
+    creeper(4.6, 2.3, -16.56, 0, 1, 1.5);
+    // golden signs in the stone of the pyramid and a golden edge on the shrine
+    for (const s of [-1, 1]) {
+      paint(s * 3 - 0.5, s * 3 + 0.5, 0.5, 0.58, -7.64, -7.6, 'trim');
+      paint(s * 3 - 0.3, s * 3 + 0.3, 0.7, 0.78, -7.64, -7.6, 'trim');
+      paint(s * 3 - 0.1, s * 3 + 0.1, 0.9, 1.05, -7.64, -7.6, 'trim');
+    }
+    box(0, 8.32, -3.13, 8.3, 0.12, 0.1, 'trim', { ...deco, b: 0.02, seg: 2 });
+    box(4.13, 8.32, 0, 0.1, 0.12, 6.3, 'trim', { ...deco, b: 0.02, seg: 2 });
+    cyl(0, 9.1, 0, 0.9, 0.05, 1.5, 4, 'trim', { ...C, ry: Math.PI / 4 });
     // ---------- cliffs and jungle around the island
     rock(0, -9, 0, 27, 24, 21);
     for (const s of [-1, 1]) {

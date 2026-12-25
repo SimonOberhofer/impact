@@ -5,7 +5,13 @@ import { MATERIALS, MATS } from './theme.js';
 import { V, rng } from './util.js';
 
 /** plants per square metre, share of them by graphics quality, and the reach of one beyond its root */
-const SORTS = { blades: { per: 15, size: 0.3, far: 44, least: 0.8 }, leaves: { per: 13, size: 0.4, far: Infinity, least: -2 } },
+const SORTS = {
+    blades: { per: 15, size: 0.3, far: 44, least: 0.8 },
+    leaves: { per: 19, size: 0.4, far: Infinity, least: -2 },
+    fallen: { size: 0.1, far: 40 } // what lies on the ground below the leaves
+  },
+  /** one leaf in so many has a fallen one below it, scattered a bit wider than the crown */
+  FALLEN = 7,
   SHARE = { high: 1, medium: 0.6, low: 0.25 },
   /** edge of the squares that are drawn or left out as one */
   PLOT = 11,
@@ -35,9 +41,9 @@ function sprig() {
   const pos = [],
     uv = [];
   for (const [a, l, w] of [
-    [0, 0.26, 0.075],
-    [0.95, 0.2, 0.06],
-    [-0.95, 0.2, 0.06]
+    [0, 0.19, 0.056],
+    [0.95, 0.15, 0.046],
+    [-0.95, 0.15, 0.046]
   ]) {
     const [c, s] = [Math.cos(a), Math.sin(a)],
       at = (x, y, z) => [x * c + y * s, y * c - x * s, z],
@@ -47,7 +53,20 @@ function sprig() {
   }
   return [pos, uv];
 }
-const SHAPES = { blades: tuft, leaves: sprig };
+/** one leaf flat on the ground, bent a little */
+function leaf() {
+  const [a, b, c, d] = [
+    [0, 0.012, -0.07],
+    [0.038, 0.022, 0],
+    [0, 0.012, 0.07],
+    [-0.038, 0.022, 0]
+  ];
+  return [
+    [...a, ...c, ...b, ...a, ...d, ...c],
+    [0.5, 0, 0.5, 1, 1, 0.5, 0.5, 0, 0, 0.5, 0.5, 1]
+  ];
+}
+const SHAPES = { blades: tuft, leaves: sprig, fallen: leaf };
 
 export class Flora {
   constructor(world, map) {
@@ -57,16 +76,21 @@ export class Flora {
       if (grows && map.visual[slot]) this.sow(world, map, slot, grows);
     }
   }
-  /** plants all over the surface of one material, sorted into plots */
-  sow({ surf, group, col }, { visual, pads }, slot, grows) {
-    const g = visual[slot],
+  /** plants all over the surface of one material */
+  sow(world, { visual, pads }, slot, grows) {
+    const { col, theme } = world,
+      { horizon, mid } = theme.sky,
+      // about what the bake gives a floor under a tree, in the way it is stored
+      shade = mid.map((c, i) => Math.min(1, Math.sqrt((0.32 * (c + horizon[i])) / 1.6))),
+      g = visual[slot],
       P = g.attributes.position,
       N = g.attributes.normal,
       L = g.attributes.gi,
       I = g.index.array,
-      { per, least, size, far } = SORTS[grows],
+      { per, least } = SORTS[grows],
       r = rng(17),
-      plots = new Map(),
+      plants = [],
+      fallen = [],
       [a, b, c] = [V(), V(), V()],
       [p, n, u, v] = [V(), V(), V(), V()];
     let left = 0; // small triangles save up until there is enough for a plant
@@ -84,8 +108,7 @@ export class Flora {
           mix = (A, q) => A.getComponent(i, q) * e + A.getComponent(j, q) * f + A.getComponent(k, q) * h;
         p.set(mix(P, 0), mix(P, 1), mix(P, 2));
         n.set(mix(N, 0), mix(N, 1), mix(N, 2)).normalize();
-        const luck = [r(), r(), r(), r()];
-        // not through what stands or lies on the ground, not in the water and not on a launch pad
+        // no grass through what stands or lies on the ground, in the water and on a launch pad
         if (
           grows === 'blades' &&
           (col.depth(p) > 0 ||
@@ -93,52 +116,47 @@ export class Flora {
             pads.some(q => Math.hypot(q.a.x - p.x, q.a.z - p.z) < 1.35 && Math.abs(q.a.y - p.y) < 1))
         )
           continue;
-        const id = `${Math.floor(p.x / PLOT)},${Math.floor(p.z / PLOT)}`;
-        if (!plots.has(id)) plots.set(id, []);
-        plots.get(id).push([p.toArray(), n.toArray(), luck, [mix(L, 0), mix(L, 1), mix(L, 2)], r()]);
+        plants.push({ p: p.toArray(), n: n.toArray(), luck: [r(), r(), r(), r()], light: [mix(L, 0), mix(L, 1), mix(L, 2)], order: r() });
+        if (grows !== 'leaves' || plants.length % FALLEN) continue;
+        const d = 2.6 * Math.sqrt(r()),
+          turn = r() * 6.28,
+          hit = col.ray(u.set(p.x + d * Math.cos(turn), p.y, p.z + d * Math.sin(turn)), DOWN, 14);
+        if (!hit || hit.back || hit.normal.y < 0.8 || col.depth(hit.point) > 0) continue;
+        fallen.push({ p: hit.point.toArray(), n: hit.normal.toArray(), luck: [r(), r(), r(), r()], light: shade, order: r() });
       }
     }
-    const [pos, uv] = SHAPES[grows](),
-      mat = surf.plant(slot, grows);
-    for (const list of plots.values()) {
-      list.sort((q, w) => q[4] - w[4]); // in no order, so that any share of them is spread evenly
+    this.plant(world, slot, grows, plants);
+    this.plant(world, slot, 'fallen', fallen);
+  }
+  /** puts them into the scene, sorted into plots */
+  plant({ surf, group }, slot, sort, list) {
+    const plots = new Map(),
+      [pos, uv] = SHAPES[sort](),
+      { size, far } = SORTS[sort],
+      mat = surf.plant(slot, sort),
+      pack = (Type, k, n, scale) => new THREE.InstancedBufferAttribute(new Type(k.flat().map(x => (scale ? Math.round(x * scale) : x))), n, !!scale);
+    for (const q of list) {
+      const id = `${Math.floor(q.p[0] / PLOT)},${Math.floor(q.p[2] / PLOT)}`;
+      if (!plots.has(id)) plots.set(id, []);
+      plots.get(id).push(q);
+    }
+    for (const some of plots.values()) {
+      some.sort((q, w) => q.order - w.order); // mixed, so that any share of them is spread evenly
       const G = new THREE.InstancedBufferGeometry(),
-        m = list.length,
-        root = new Float32Array(m * 3),
-        up = new Int8Array(m * 3),
-        luck = new Uint8Array(m * 4),
-        gi = new Uint8Array(m * 3),
-        box = new THREE.Box3();
-      list.forEach(([p, n, l, light], i) => {
-        root.set(p, i * 3);
-        up.set(
-          n.map(x => Math.round(x * 127)),
-          i * 3
-        );
-        luck.set(
-          l.map(x => x * 255),
-          i * 4
-        );
-        gi.set(
-          light.map(x => Math.round(x * 255)),
-          i * 3
-        );
-        box.expandByPoint(V(...p));
-      });
+        all = k => some.map(q => q[k]);
       G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       G.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
       G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      G.setAttribute('root', new THREE.InstancedBufferAttribute(root, 3));
-      G.setAttribute('up', new THREE.InstancedBufferAttribute(up, 3, true));
-      G.setAttribute('luck', new THREE.InstancedBufferAttribute(luck, 4, true));
-      G.setAttribute('gi', new THREE.InstancedBufferAttribute(gi, 3, true));
-      G.instanceCount = m;
-      G.boundingSphere = box.expandByScalar(size).getBoundingSphere(new THREE.Sphere());
+      G.setAttribute('root', pack(Float32Array, all('p'), 3));
+      G.setAttribute('up', pack(Int8Array, all('n'), 3, 127));
+      G.setAttribute('luck', pack(Uint8Array, all('luck'), 4, 255));
+      G.setAttribute('gi', pack(Uint8Array, all('light'), 3, 255));
+      G.boundingSphere = new THREE.Box3().setFromArray(all('p').flat()).expandByScalar(size).getBoundingSphere(new THREE.Sphere());
       const mesh = new THREE.Mesh(G, mat);
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
       group.add(mesh);
-      this.plots.push({ mesh, m, far });
+      this.plots.push({ mesh, m: some.length, far });
     }
   }
   /** only plots close enough to see, and fewer plants far away, where the shader makes them larger, and on slower machines */

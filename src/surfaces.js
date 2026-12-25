@@ -107,7 +107,12 @@ const PLANT = {
     `vec3 t=normalize(abs(up.y)>.9?vec3(1.,0.,0.):vec3(up.z,0.,-up.x)),b=cross(up,t),q=position*(.65+.7*luck.y)*grown;
      vec3 side=t*cs+b*sn,ahead=normalize(cross(side,up)*(1.-.5*luck.w)+up*(.25+.75*luck.w)),face=cross(ahead,side);
      transformed=root+side*q.x+ahead*(q.y+gust*.02*position.y*4.)+face*q.z; vTip.x=.78+.34*uv.y;`,
-    'normalize(up+vec3(0.,.25,0.))'
+    'normalize(up+vec3(0.,.25,0.)+(luck.zxy-.5)*1.1)'
+  ),
+  fallen: plant(
+    `vec3 t=normalize(abs(up.y)>.9?vec3(1.,0.,0.):vec3(up.z,0.,-up.x)),b=cross(up,t),q=position*(.6+luck.y)*smoothstep(38.,24.,distance(root,cameraPosition));
+     transformed=root+t*(q.x*cs-q.z*sn)+b*(q.x*sn+q.z*cs)+up*q.y;`,
+    'up'
   )
 };
 /** water: two layers of ripples that drift apart, clear where it is shallow, foam where it meets a wall or a bank */
@@ -192,7 +197,8 @@ export class Surfaces {
   apply(T) {
     const used = new Set();
     for (const m in LIGHTS) this.mats[m].color.setRGB(...T[LIGHTS[m]]);
-    this.lamp.value.setRGB(...T.windowCol);
+    // only a front with windows has lit windows, not a slot that wears shingles or bark
+    this.lamp.value.setRGB(...(T.tex.facade === 'facade' ? T.windowCol : [0, 0, 0]));
     this.shared.airCol.value.setRGB(...T.fog.col);
     this.shared.sunHaze.value.setRGB(...T.sky.halo);
     this.shared.air.value.set(T.fog.haze, T.fog.thin, T.fog.shafts, 0);
@@ -301,7 +307,7 @@ export class Surfaces {
     m.customProgramCacheKey = () => key;
     return m;
   }
-  /** what grows on a slot: 'blades' or 'leaves' */
+  /** what grows on a slot: 'blades', 'leaves' or 'fallen' ones */
   plant(name, grows) {
     const m = (this.plants[name + grows] ||= this.material(name, grows));
     m.map = this.mats[name].map;

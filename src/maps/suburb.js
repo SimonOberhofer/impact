@@ -20,21 +20,23 @@ export default {
       ['pollen', [1.2, 1.1, 0.7], 0.9]
     ],
     sun: [0.46, 0.7, -0.4],
-    sunCol: [2.6, 2.3, 1.85],
+    sunCol: [2.7, 2.2, 1.58],
     sky: {
-      horizon: [0.7, 0.86, 0.94],
-      mid: [0.26, 0.58, 0.88],
-      zenith: [0.06, 0.28, 0.62],
+      horizon: [0.56, 0.78, 0.94],
+      mid: [0.17, 0.48, 0.86],
+      zenith: [0.04, 0.22, 0.58],
       ground: [0.46, 0.5, 0.46],
       glow: [1.0, 0.94, 0.8],
       halo: [0.8, 0.68, 0.44],
       cloudLo: [0.7, 0.8, 0.88],
       cloudHi: [1.5, 1.46, 1.36],
       planet: 0,
-      stars: 0
+      stars: 0,
+      puffs: 0.75
     },
     sea: { lo: [0.5, 0.66, 0.7], hi: [1.1, 1.12, 1.08] },
-    fog: { col: [0.68, 0.78, 0.84], density: 0.0022 },
+    fog: { col: [0.56, 0.72, 0.86], density: 0.0022, haze: 0.0012 },
+    grade: { lo: [0.96, 0.99, 1.06], hi: [1.03, 1.005, 0.95] },
     lamps: 2,
     glowCol: [3.4, 2.9, 2.1],
     land: 'mountains',
@@ -49,6 +51,7 @@ export default {
       paint: 'siding',
       paint2: 'siding',
       facade: 'shingle',
+      accent: 'bark',
       paint3: 'matte'
     },
     sound: { paint3: 'metal' }, // the bus
@@ -91,8 +94,12 @@ export default {
         [0.73, 0.35, 0.28]
       ],
       facade: [
-        [0.3, 0.26, 0.26],
-        [0.2, 0.18, 0.19]
+        [0.25, 0.2, 0.2],
+        [0.21, 0.17, 0.175]
+      ],
+      accent: [
+        [0.34, 0.24, 0.16],
+        [0.25, 0.19, 0.13]
       ],
       wood: [
         [0.54, 0.36, 0.21],
@@ -296,8 +303,8 @@ export default {
     // back garden
     box(22.8, 0, 3.4, 1, 0.75, 2.4, 'wood', { b: 0.04, seg: 1.2 });
     box(21, 0, 9.4, 1, 1.5, 3.6, 'leaf', { b: 0.16, seg: 0.8 });
-    tree(22.4, -8, 6.4, 0.42, 2.7, { trunk: 'facade' });
-    tree(14.8, 13.6, 6, 0.4, 2.5, { trunk: 'facade' });
+    tree(22.4, -8, 6.4, 0.42, 2.7, { trunk: 'accent' });
+    tree(14.8, 13.6, 6, 0.4, 2.5, { trunk: 'accent' });
     // ---------- the neighbours: a closed row of houses around the block
     const row = (axis, at, a, b, h, m) => {
       const w = b - a,
@@ -337,6 +344,62 @@ export default {
       box(24.3, 0, (a + b) / 2, 0.2, 2, b - a, 'wood', { b: 0.03, seg: 1.4 });
     box(16, 0, -15.34, 16, 2, 0.16, 'wood', { b: 0.03, seg: 1.4 });
     box(-16, 0, -15.34, 16, 2, 0.12, 'wood', { b: 0.03, seg: 1.4 });
+    // the tower with the water for the whole block, far behind the roofs and out of reach
+    {
+      const [x, z, y] = [-15, 27, 17],
+        o = { ...C, ...deco };
+      for (const [u, v] of [
+        [-2.6, -2.6],
+        [2.6, -2.6],
+        [2.6, 2.6],
+        [-2.6, 2.6]
+      ])
+        cyl(x + u, 0, z + v, 0.3, 0.22, y + 0.5, 8, 'trim', o);
+      for (const h of [9, 13])
+        for (const s of [-2.6, 2.6])
+          (box(x, h, z + s, 5.2, 0.16, 0.16, 'trim', { ...o, seg: 6 }), box(x + s, h, z, 0.16, 0.16, 5.2, 'trim', { ...o, seg: 6 }));
+      cyl(x, y - 1.6, z, 0.8, 4, 1.8, 24, 'paint', o);
+      cyl(x, y + 0.2, z, 4, 4, 3.6, 24, 'paint', o);
+      cyl(x, y + 1.5, z, 4.04, 4.04, 0.9, 24, 'paint3', o);
+      cyl(x, y + 3.8, z, 4.3, 0.3, 1.9, 24, 'trim', o);
+      cyl(x, y + 0.02, z, 4.7, 4.7, 0.18, 24, 'copper', o);
+      cyl(x, y + 5.7, z, 0.08, 0.05, 2, 6, 'copper', o);
+      box(x, y + 7.6, z, 0.24, 0.24, 0.24, 'glow', o);
+    }
+    // wires from mast to mast along the street, higher than anybody gets from the roofs
+    for (const z of [-14.9, -5, 5, 14.9]) {
+      cyl(7, 0.05, z, 0.14, 0.1, 10.9, 8, 'accent');
+      box(7, 10.4, z, 1.9, 0.12, 0.12, 'accent', { ...deco, b: 0.02, seg: 3 });
+    }
+    for (const [z0, z1] of [
+      [-14.9, -5],
+      [-5, 5],
+      [5, 14.9]
+    ])
+      for (const u of [-0.8, 0, 0.8])
+        for (let i = 0; i < 6; i++) {
+          // each one hangs down a little in the middle
+          const sag = t => 10.55 - 0.55 * 4 * t * (1 - t),
+            [t0, t1] = [i / 6, (i + 1) / 6],
+            [a, b] = [z0 + (z1 - z0) * t0, z0 + (z1 - z0) * t1],
+            [h0, h1] = [sag(t0), sag(t1)];
+          box(7 + u, (h0 + h1) / 2, (a + b) / 2, 0.025, 0.025, Math.hypot(b - a, h1 - h0) + 0.02, 'dark', {
+            ...deco,
+            b: 0,
+            seg: 9,
+            rx: -Math.atan2(h1 - h0, b - a)
+          });
+        }
+    // flower boxes below the front windows, yellow kerbs and a number on the garage
+    for (const z of [-3.5, 3.6]) {
+      box(8.72, 0.62, z, 0.3, 0.26, 2, 'wood', { ...deco, b: 0.03, seg: 2 });
+      for (const v of [-0.7, -0.2, 0.3, 0.75]) bush(8.7, 0.86, z + v, 0.2);
+    }
+    for (const [a, b] of [
+      [-12, -9],
+      [6.4, 9.4]
+    ])
+      box(5.02, -0.02, (a + b) / 2, 0.1, 0.1, b - a, 'paint3', { ...deco, b: 0.01, seg: 3 });
     // street end: a barrier with lights
     for (const x of [-2.6, 0, 2.6]) {
       box(x, 0.5, -14.6, 2.2, 0.35, 0.12, x ? 'trim' : 'paint2', { b: 0.03, seg: 2 });

@@ -22,21 +22,23 @@ export default {
   detail: 1.8,
   theme: {
     sun: [0.5, 0.52, 0.42],
-    sunCol: [2.7, 2.0, 1.6],
+    sunCol: [3.1, 2.15, 1.55],
     sky: {
-      horizon: [0.98, 0.74, 0.74],
-      mid: [0.52, 0.56, 0.8],
-      zenith: [0.16, 0.24, 0.54],
+      horizon: [0.95, 0.66, 0.66],
+      mid: [0.42, 0.48, 0.78],
+      zenith: [0.1, 0.18, 0.5],
       ground: [0.5, 0.42, 0.5],
       glow: [1.1, 0.78, 0.7],
       halo: [0.9, 0.56, 0.44],
       cloudLo: [0.7, 0.56, 0.7],
       cloudHi: [1.45, 1.15, 1.1],
       planet: 1,
-      stars: 0.2
+      stars: 0.2,
+      puffs: 0.5
     },
     sea: { lo: [0.52, 0.46, 0.62], hi: [1.12, 0.9, 0.92] },
-    fog: { col: [0.78, 0.64, 0.7], density: 0.0032 },
+    fog: { col: [0.7, 0.55, 0.66], density: 0.0028, haze: 0.0032 },
+    grade: { lo: [0.98, 0.97, 1.07], hi: [1.03, 0.995, 0.97] },
     glowCol: [3.8, 2.5, 1.3],
     bannerCol: [0.6, 0.06, 0.08],
     land: 'mountains',
@@ -306,6 +308,36 @@ export default {
         rz: (((i * 7) % 5) - 2) * 0.02,
         solid: false
       });
+    // water lilies and a big red gate that stands in the clouds behind the garden, where the path points to
+    for (const [x, z, r] of [
+      [-8.6, -5.4, 0.42],
+      [-7.7, -6.1, 0.3],
+      [-9.6, -4.4, 0.34],
+      [7.8, -5.9, 0.4],
+      [8.7, -5.2, 0.28],
+      [9.4, 3.6, 0.36],
+      [8.4, 4.6, 0.44],
+      [-1.2, -6.6, 0.33]
+    ])
+      cyl(x, -0.09, z, r, r, 0.025, 9, 'paint2', deco);
+    for (const [x, z] of [
+      [-8.4, -5.5],
+      [7.9, -5.7],
+      [8.6, 4.4]
+    ])
+      bush(x, -0.06, z, 0.1);
+    {
+      const X = 44,
+        far = { ...deco, seg: 5 };
+      for (const v of [-5.4, 5.4]) {
+        cyl(X, -16, v, 0.95, 0.8, 26, 14, 'paint', far);
+        cyl(X, -16, v, 1.25, 1.2, 12, 14, 'dark', far);
+      }
+      box(X, 6.2, 0, 0.8, 1.1, 13.4, 'paint', { ...far, b: 0.08 });
+      box(X, 9.2, 0, 1.1, 1.2, 16.4, 'paint', { ...far, b: 0.12 });
+      box(X, 10.35, 0, 1.6, 0.5, 18, 'dark', { ...far, b: 0.1 });
+      box(X, 7.3, 0, 0.5, 1.9, 0.9, 'paint', { ...far, b: 0.05 });
+    }
     // cover on the lawn: moss-grown boulders
     box(16.6, -0.3, 4.8, 2.4, 1.6, 1.5, 'stone', { b: 0.38, seg: 0.8, ry: -0.3 });
     box(15.2, -0.3, -4.4, 1.6, 1.45, 1.2, 'stone', { b: 0.3, seg: 0.8, ry: 0.5 });
