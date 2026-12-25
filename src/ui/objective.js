@@ -48,7 +48,7 @@ export class Objective {
       L = zoneView(G),
       under = G.ask('under');
     L.forEach((q, i) => this.chip(x, q, view.cx + (i - (L.length - 1) / 2) * 46 * u, 74 * u, 34 * u, 26 * u));
-    if (under) this.words(x, under, view.cx, 104 * u, 13 * u);
+    if (under) this.below(x, under, view.cx, 105 * u, u);
     // the zone you stand in gets a large bar until it is yours
     const me = G.me,
       at = me?.alive && L.find(q => q.z.mine);
@@ -68,6 +68,21 @@ export class Objective {
       x.shadowBlur = 0;
       x.globalAlpha = 1;
     }
+  }
+  /** a text below the letters, with a sign in front of it if it has one */
+  below(x, { icon, text }, cx, cy, u) {
+    const size = (icon ? 16 : 13) * u,
+      k = (0.75 * size) / 17;
+    this.words(x, text, cx + (icon ? 11 * u : 0), cy, size);
+    if (!icon) return;
+    x.save();
+    x.shadowColor = 'rgba(0,0,0,.8)';
+    x.shadowBlur = 4;
+    x.translate(cx - x.measureText(text).width / 2 - 11 * u, cy - 0.36 * size);
+    x.scale(k, k);
+    x.translate(-12, -12);
+    x.fill(iconPath(icon), 'evenodd');
+    x.restore();
   }
   words(x, text, cx, cy, size) {
     x.font = font(700, size);

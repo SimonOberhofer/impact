@@ -924,6 +924,26 @@ body:has(#finish:not([hidden])) #chat {
 #big.on {
   animation: big 2.8s both;
 }
+/* the side in Search and Destroy: a sign on top and a plate below, all of it above the numbers of the countdown */
+#big.long {
+  top: 15.5%;
+  animation-duration: 3.9s;
+}
+#big .ic {
+  display: block;
+  width: 0.6em;
+  height: 0.6em;
+  margin: 0 auto 0.06em;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+}
+#big.long small {
+  width: max-content;
+  max-width: 90vw;
+  margin: 0 auto;
+  padding: 0 1.4em;
+  background: var(--panel);
+  clip-path: polygon(0.5em 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%);
+}
 @keyframes big {
   0% {
     opacity: 0;

@@ -152,6 +152,7 @@ The most important first.
 
 ## Done
 
+- [x] Search and Destroy (25.12.2026): every round opens with a headline Attack or Defend, and the side stays under the score. The weapon no longer vanishes at the start of a round
 - [x] Modes have the names players know (25.12.2026): Zones is Domination, Hot Zone is Hardpoint, Tag Rush is Kill Confirmed, Bomb Squad is Search and Destroy, Colossus is Juggernaut
 - [x] Final polish pass over the whole game (25 Dec 2026)
   - [x] Soldiers change weapons with both hands: the old one goes down, the next one comes up. Before, the model was swapped at once and the left hand snapped round

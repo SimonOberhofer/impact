@@ -138,6 +138,9 @@ const TESTS = {
         run(0.3);
         still();
       };
+    const side = () => [document.getElementById('big').textContent, G.ask('under').text],
+      told = title => side().every(t => t.startsWith(title));
+    check(told(G.ms.atk === me.team ? 'Attack' : 'Defend'), `the first round says which side one is on: ${side().join(' | ')}`);
     check(G.zones.length === 2 && G.ms.ph === 'go' && live(0) === 3 && live(1) === 3, 'two places, both teams complete');
     const gap = Math.min(...team(0).flatMap(a => team(1).map(q => a.s.p.distanceTo(q.s.p)))),
       near = Math.max(...[0, 1].flatMap(t => team(t).flatMap(a => team(t).map(q => a.s.p.distanceTo(q.s.p)))));
@@ -180,7 +183,16 @@ const TESTS = {
     check(G.ms.ph === 'over' && G.ms.won.join() === `${me.team},bomb` && !G.bomb, 'it goes off, and the round is ours');
     next();
     check(G.ms.n === n + 1 && G.ms.atk !== me.team && !G.projs.length, 'the next round is the other way round');
-    check(G.heavyAt > G.matchT, 'and brings its own heavy weapon');
+    check(told('Defend') && side()[1] === `Defend, round ${n + 2}`, `and says so: ${side().join(' | ')}`);
+    check(G.heavyAt > G.matchT, 'it brings its own heavy weapon');
+    const big = document.getElementById('big');
+    big.textContent = '';
+    G.setRuleState(G.ms, true);
+    check(!big.textContent === G.left < G.mode.time - 1, 'a headline only at the start of a round');
+    G.left = G.mode.time - 20;
+    big.textContent = '';
+    G.setRuleState(G.ms, true);
+    check(!big.textContent, 'whoever comes in the middle of it gets a line');
     run(1);
     check(L.vm.root.visible && L.vm.m.group.visible && L.vm.m.group.parent === L.vm.gun, 'whoever lived to see it still has the weapon in hand');
     G.left = 0.1;
