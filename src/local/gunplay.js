@@ -392,8 +392,9 @@ export const Gunplay = {
       at = pt || chestOf(p.s),
       v = dir || this.dir();
     this.hud.hit(p, Math.round(d), crit, at, sh);
+    if (sh && crit) this.sound.play('shieldhit', { vol: 0.4, wet: 0, vary: 0.02 }); // the head, but the shield still held
     this.sound.play(crit ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: crit ? 0.9 : 0.62, rate: 1 - 0.23 * left, wet: 0, vary: hp > 0 ? 0.015 : 0 });
-    p.av?.hit(sh, crit, v, d);
+    p.av?.hit(sh, crit, v, d, at);
     this.fx.blood(at, v, crit, sh);
     this.input.rumble(0, crit ? 0.5 : 0.25, 40);
     // on a client the kill is certain once the damage adds up, so react now instead of one round trip later

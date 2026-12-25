@@ -10,24 +10,108 @@
 // smoke   how much of it a shot leaves
 // case    what falls out: [shape, size, thrown out by every shot], see CASES
 // tail    how much of the shot rings on between the walls
+// fall    the way a soldier breaks apart, see FALLS
+import { FLASHCOL, WEAPONS } from './data.js';
+
 export const FEEL = {
-  m4: { push: [6.4, 0.5], flip: [5.4, 0.45], twist: 0.16, punch: 1.6, flash: 'star', smoke: 0.7, case: ['rifle', 1, true], tail: 0.4 },
-  mp5: { push: [7.6, 0.58], flip: [6.6, 0.52], twist: 0.1, punch: 0.9, flash: 'puff', smoke: 0.5, case: ['pistol', 1, true], tail: 0.3 },
-  vector: { push: [9, 0.6], flip: [8, 0.6], twist: 0.09, punch: 0.7, flash: 'puff', smoke: 0.45, case: ['pistol', 1.08, true], tail: 0.26 },
-  ak: { push: [4.4, 0.36], flip: [3.9, 0.32], twist: 0.42, punch: 2.9, flash: 'slant', smoke: 1.1, case: ['rifle', 1.06, true], tail: 0.5 },
-  m16: { push: [6, 0.48], flip: [5, 0.46], twist: 0.2, punch: 2, flash: 'star', smoke: 0.75, case: ['rifle', 1, true], tail: 0.48 },
-  fal: { push: [4, 0.44], flip: [3.8, 0.42], twist: 0.55, punch: 4.2, flash: 'prongs', smoke: 1.4, case: ['rifle', 1.18, true], tail: 0.62 },
-  m249: { push: [4.6, 0.62], flip: [4.2, 0.6], twist: 0.3, punch: 2.2, flash: 'tongue', smoke: 1, case: ['rifle', 1, true], tail: 0.5 },
-  python: { push: [4.2, 0.5], flip: [3, 0.5], twist: 0.9, punch: 6.2, flash: 'round', gap: 0.2, smoke: 2, case: ['pistol', 1.5], tail: 0.6 },
-  lever: { push: [3.6, 0.52], flip: [3.3, 0.5], twist: 0.7, punch: 6, flash: 'round', smoke: 2.8, case: ['rifle', 1.12], tail: 0.62 },
-  r870: { push: [3.4, 0.5], flip: [3, 0.48], twist: 1.1, punch: 8.5, flash: 'burst', smoke: 3.4, case: ['hull', 1], tail: 0.6 },
-  aa12: { push: [3.8, 0.66], flip: [3.6, 0.62], twist: 0.5, punch: 4.6, flash: 'burst', smoke: 1.9, case: ['hull', 1, true], tail: 0.45 },
-  awm: { push: [2.9, 0.56], flip: [2.7, 0.55], twist: 1, punch: 9, flash: 'brake', smoke: 3, case: ['rifle', 1.55], tail: 0.8 },
-  m79: { push: [3.1, 0.6], flip: [3, 0.55], twist: 0.8, punch: 6, flash: 'cough', smoke: 3, case: ['can', 1], tail: 0.4 },
-  fusion: { push: [4.2, 0.75], flip: [3.4, 0.72], twist: 0.6, punch: 6.5, flash: 'plasma', smoke: 0, tail: 0.5 },
-  beam: { push: [8, 0.9], flip: [6, 0.9], twist: 0.02, punch: 0.4, flash: 'dot', smoke: 0, tail: 0.2 },
-  rpg: { push: [2.4, 0.6], flip: [2.3, 0.6], twist: 1.4, punch: 10.5, flash: 'cough', smoke: 4, tail: 0.6 },
-  knife: { push: [5.2, 0.42], flip: [4.6, 0.38], twist: 0, punch: 0, smoke: 0, tail: 0.2 }
+  m4: {
+    push: [6.4, 0.5],
+    flip: [5.4, 0.45],
+    twist: 0.16,
+    punch: 1.6,
+    flash: 'star',
+    smoke: 0.7,
+    case: ['rifle', 1, true],
+    tail: 0.4,
+    fall: 'bullet'
+  },
+  mp5: {
+    push: [7.6, 0.58],
+    flip: [6.6, 0.52],
+    twist: 0.1,
+    punch: 0.9,
+    flash: 'puff',
+    smoke: 0.5,
+    case: ['pistol', 1, true],
+    tail: 0.3,
+    fall: 'light'
+  },
+  vector: {
+    push: [9, 0.6],
+    flip: [8, 0.6],
+    twist: 0.09,
+    punch: 0.7,
+    flash: 'puff',
+    smoke: 0.45,
+    case: ['pistol', 1.08, true],
+    tail: 0.26,
+    fall: 'light'
+  },
+  ak: {
+    push: [4.4, 0.36],
+    flip: [3.9, 0.32],
+    twist: 0.42,
+    punch: 2.9,
+    flash: 'slant',
+    smoke: 1.1,
+    case: ['rifle', 1.06, true],
+    tail: 0.5,
+    fall: 'bullet'
+  },
+  m16: { push: [6, 0.48], flip: [5, 0.46], twist: 0.2, punch: 2, flash: 'star', smoke: 0.75, case: ['rifle', 1, true], tail: 0.48, fall: 'bullet' },
+  fal: {
+    push: [4, 0.44],
+    flip: [3.8, 0.42],
+    twist: 0.55,
+    punch: 4.2,
+    flash: 'prongs',
+    smoke: 1.4,
+    case: ['rifle', 1.18, true],
+    tail: 0.62,
+    fall: 'heavy'
+  },
+  m249: {
+    push: [4.6, 0.62],
+    flip: [4.2, 0.6],
+    twist: 0.3,
+    punch: 2.2,
+    flash: 'tongue',
+    smoke: 1,
+    case: ['rifle', 1, true],
+    tail: 0.5,
+    fall: 'bullet'
+  },
+  python: {
+    push: [4.2, 0.5],
+    flip: [3, 0.5],
+    twist: 0.9,
+    punch: 6.2,
+    flash: 'round',
+    gap: 0.2,
+    smoke: 2,
+    case: ['pistol', 1.5],
+    tail: 0.6,
+    fall: 'heavy'
+  },
+  lever: { push: [3.6, 0.52], flip: [3.3, 0.5], twist: 0.7, punch: 6, flash: 'round', smoke: 2.8, case: ['rifle', 1.12], tail: 0.62, fall: 'heavy' },
+  r870: { push: [3.4, 0.5], flip: [3, 0.48], twist: 1.1, punch: 8.5, flash: 'burst', smoke: 3.4, case: ['hull', 1], tail: 0.6, fall: 'pellets' },
+  aa12: {
+    push: [3.8, 0.66],
+    flip: [3.6, 0.62],
+    twist: 0.5,
+    punch: 4.6,
+    flash: 'burst',
+    smoke: 1.9,
+    case: ['hull', 1, true],
+    tail: 0.45,
+    fall: 'pellets'
+  },
+  awm: { push: [2.9, 0.56], flip: [2.7, 0.55], twist: 1, punch: 9, flash: 'brake', smoke: 3, case: ['rifle', 1.55], tail: 0.8, fall: 'heavy' },
+  m79: { push: [3.1, 0.6], flip: [3, 0.55], twist: 0.8, punch: 6, flash: 'cough', smoke: 3, case: ['can', 1], tail: 0.4, fall: 'blast' },
+  fusion: { push: [4.2, 0.75], flip: [3.4, 0.72], twist: 0.6, punch: 6.5, flash: 'plasma', smoke: 0, tail: 0.5, fall: 'energy' },
+  beam: { push: [8, 0.9], flip: [6, 0.9], twist: 0.02, punch: 0.4, flash: 'dot', smoke: 0, tail: 0.2, fall: 'energy' },
+  rpg: { push: [2.4, 0.6], flip: [2.3, 0.6], twist: 1.4, punch: 10.5, flash: 'cough', smoke: 4, tail: 0.6, fall: 'blast' },
+  knife: { push: [5.2, 0.42], flip: [4.6, 0.38], twist: 0, punch: 0, smoke: 0, tail: 0.2, fall: 'blade' }
 };
 /**
  * Shapes of a muzzle flash, for the hands and for everybody else.
@@ -53,3 +137,41 @@ export const flames = f =>
   Array.isArray(f.rays) ? f.rays.map(a => (a * Math.PI) / 180) : Array.from({ length: f.rays }, (_, i) => (i / f.rays) * 6.283 + (i % 2) * 0.22);
 /** how a room answers a shot, from 0 under the open sky to 1 under a roof */
 export const ringing = (id, roof) => FEEL[id].tail * (0.75 + 0.95 * roof);
+
+/**
+ * How a soldier falls into pieces. All of them are thrown along the shot with the `force` of the weapon in data.js.
+ * near     metres around the hit in which the pieces get most of it: `blow` times the force, all the others `rest` times
+ * lift     metres a second upwards, scatter: the same in any direction, spin: how fast they tumble
+ * weight   how fast they come down, 1 as everything does
+ * burn     colour in which the pieces glow away; without it they dissolve in the colour of the player
+ */
+export const FALLS = {
+  // the strings are cut: it drops where it stood
+  light: { near: 0.28, blow: 1.15, rest: 0.28, lift: 1.1, scatter: 1, spin: 0.7, weight: 1.1 },
+  bullet: { near: 0.32, blow: 1.35, rest: 0.45, lift: 1.7, scatter: 1.2, spin: 1, weight: 1 },
+  // what is hit flies far, the rest folds up behind it
+  heavy: { near: 0.36, blow: 2, rest: 0.5, lift: 2, scatter: 1.1, spin: 1.3, weight: 1 },
+  pellets: { near: 0.75, blow: 1.35, rest: 0.8, lift: 2.6, scatter: 2.4, spin: 1.6, weight: 1 },
+  // away from below the feet instead of along the shot
+  blast: { near: 9, blow: 0.95, rest: 0.95, lift: 4.4, scatter: 1.8, spin: 2, weight: 0.95, round: true },
+  blade: { near: 0.3, blow: 0.75, rest: 0.12, lift: 0.7, scatter: 0.4, spin: 0.35, weight: 1.05 },
+  // in one go, hardly any scatter
+  fist: { near: 9, blow: 0.95, rest: 0.95, lift: 2.8, scatter: 0.7, spin: 0.8, weight: 1 },
+  energy: { near: 0.4, blow: 0.6, rest: 0.18, lift: 1.3, scatter: 0.8, spin: 0.5, weight: 0.16, burn: true },
+  crush: { near: 9, blow: 0.2, rest: 0.2, lift: 1.6, scatter: 2.6, spin: 1.2, weight: 1.2 }
+};
+/** what is not a weapon, by the cause in a `kill` event: how hard it throws, and how the body falls */
+const CAUSES = {
+  melee: [13, 'fist'],
+  slam: [9, 'blast'],
+  strike: [9, 'blast'],
+  grenade: [9, 'blast'],
+  crate: [12, 'crush'],
+  sentry: [4, 'bullet'],
+  drone: [4, 'light'],
+  fall: [1, 'crush']
+};
+export const fallOf = w => {
+  const [force, how] = WEAPONS[w] ? [WEAPONS[w].force, FEEL[w].fall] : CAUSES[w] || [4, 'bullet'];
+  return { force, ...FALLS[how], burn: FALLS[how].burn && FLASHCOL[WEAPONS[w].tracer] };
+};

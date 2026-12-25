@@ -4,7 +4,7 @@ import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.j
 import { Avatar } from './avatar.js';
 import { BLADE_CLIPS, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
 import { FEEL } from './weapons/feel.js';
-import { chestOf, headOf, raySeg } from './game/player.js';
+import { chestOf, headOf, raySeg, spotOf } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf, clipTime } from './weapons/clips.js';
 import { eyeHeight } from './physics.js';
@@ -432,8 +432,9 @@ export class Replay {
       if (!v) return;
       const dir = V(...e.q),
         sh = e.sh > 0;
-      v.av.hit(sh, e.c, dir, e.d);
-      fx.blood(chestOf(v.s), dir, e.c, sh);
+      v.av.hit(sh, e.c, dir, e.d, spotOf(v.s, e.p));
+      fx.blood(spotOf(v.s, e.p), dir, e.c, sh);
+      if (e.br && e.hp > 0) fx.shieldBreak(chestOf(v.s), spotOf(v.s, e.p), dir);
       if (e.b === by) {
         G.local.hud.mark(e.c ? 'crit' : sh ? 'shield' : 'body', clamp(e.d / 90, 0.25, 1));
         sound.play(e.c ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: e.c ? 0.45 : 0.3, wet: 0 });

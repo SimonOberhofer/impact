@@ -7,7 +7,7 @@ import { MAPS } from '../maps/index.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
 import { PRACTICE, Target } from './range.js';
 import { ranking } from './points.js';
-import { COLORS, MODES, Player, limitFor, r2, r3 } from './player.js';
+import { COLORS, MODES, Player, limitFor, onBody, r2, r3 } from './player.js';
 
 /** seconds the scoreboard stays up after a match */
 const BOARD_TIME = 8,
@@ -235,7 +235,7 @@ export const Host = {
     if (t.bot) t.brain.mv.impulse(v);
     else this.emit({ k: 'push', id: t.id, v: r3(v) });
   },
-  /** how: `ns` without the scope, `ai` in the middle of a jump. Only whoever fired knows that for certain */
+  /** how: `ns` without the scope, `ai` in the middle of a jump, `p` where it hit, from the feet. Only whoever fired knows that for certain */
   damage(v, by, d, crit, w, q, how) {
     if (v?.gadget) return this.wear(v, by, d);
     if (!v || !v.alive || this.wait || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
@@ -245,7 +245,8 @@ export const Host = {
     if (this.time < (v.safe || 0) && by !== v) d *= 0.2;
     d = Math.round(d);
     if (d <= 0) return;
-    const hadSh = v.sh > 0,
+    const at = how?.p && vec(how.p) ? onBody(how.p) : null,
+      hadSh = v.sh > 0,
       n = Math.min(d, Math.ceil(v.hp + v.sh)); // no credit for more than there was left
     let r = d;
     const s = Math.min(v.sh, r);
@@ -270,10 +271,11 @@ export const Host = {
       hp: Math.round(v.hp),
       sh: Math.round(v.sh),
       q: q.map(r2),
-      br: hadSh && v.sh <= 0 ? 1 : 0
+      br: hadSh && v.sh <= 0 ? 1 : 0,
+      ...(at && { p: at })
     });
     if (this.practice) v.brain?.worn(d, v.hp <= 0);
-    if (v.hp <= 0) this.kill(v, by, w, crit, q, how);
+    if (v.hp <= 0) this.kill(v, by, w, crit, q, { ...how, p: at });
   },
   kill(v, by, w, crit, q = [0, 0, 0], how = {}) {
     if (!v.alive) return;
@@ -290,6 +292,7 @@ export const Host = {
       q: q.map(r2),
       rs: this.practice ? PRACTICE.back : this.mode.duel ? 1.5 : this.mode.team ? 3.4 : 2.2
     };
+    if (how.p) e.p = how.p;
     if (by && by !== v) {
       if (how.ns && WEAPONS[w]?.fullScope) e.ns = 1;
       if (how.ai) e.ai = 1;

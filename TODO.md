@@ -125,10 +125,8 @@ Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle
 
 ### Gunplay, Treffer und Explosionen
 
-- [ ] **Trefferfeedback verbessern** und wie Schüsse einschlagen. Am Schaden ändert sich dabei nichts, auch Beintreffer bleiben, wie sie sind.
 - [ ] **Explosionen spüren:** der Bildschirm wackelt, kurz dumpfer Ton und Piepen, Staub und Trümmer fliegen
 - [ ] **Einschusslöcher und Spuren:** passend zum Material und eine Weile sichtbar, auch Brandspuren nach Granaten und Molotows
-- [ ] **Bessere Tode:** Das Zerfallen in Teile bleibt, Simon mag es. Es wird nur feiner animiert, zum Beispiel passend zu Treffer und Waffe.
 
 ### Sound
 
@@ -217,12 +215,6 @@ Aus dem Code gelesen (`src/render.js`, `bake.mjs`), noch nichts gemessen.
 - **Nicht:** Raytracing, Bewegungsunschärfe, starke Tiefenunschärfe und TAA, weil es Gegner beim Bewegen unscharf macht.
 - **Ablauf:** erst eine Muster-Map mit Vorher-Nachher-Bildern und FPS, dann die anderen beim Overhaul.
 
-### Trefferfeedback
-
-- **Klar unterscheidbar:** Schild, Körper und Kopf haben jeweils eigenen Ton, eigene Farbe und eigene Partikel.
-- **Zucken:** Getroffene Figuren zucken an der getroffenen Stelle, stärker bei schweren Waffen.
-- **Betonung:** Schildbruch und letzter Treffer fallen deutlich auf.
-
 ### Medaillen beim Kill
 
 Im Code: `src/game/medals.js`, `kill` und `died` in `src/ui/hud.js`.
@@ -274,6 +266,8 @@ Der Map-Overhaul läuft in kleinen Runden nebenher.
 - [x] Paket 2 (25.12.2026)
   - [x] Schießstand: im Hauptmenü unter „Play against bots“, Ziele von 8 bis 70 m, die sagen, wie viele Treffer und wie lange es gedauert hat
   - [x] Gunplay: jede Waffe mit eigenem Rückstoß, Mündungsfeuer, Rauch und Hall, Hülsen fallen in die Welt und klirren (`src/weapons/feel.js`)
+  - [x] Trefferfeedback: Schild blau, Körper weiß, Kopf gelb, im Bild wie bei Markierung und Zahlen. Figuren zucken dort, wo sie getroffen werden, Schildbruch fällt auf. Am Schaden hat sich nichts geändert.
+  - [x] Zerfallen: Die Teile fliegen passend zu Waffe und Trefferstelle, kommen flach zum Liegen und verglühen (`FALLS` in `src/weapons/feel.js`)
 - [x] Paket 1 (25.12.2026)
   - [x] Wände auf Gallery und Busse auf Suburb sind wieder undurchsichtig, Materialien klar getrennt, Test für alle Maps
   - [x] Spawns: Der Blick geht auf die Map statt ins Leere, und niemand startet in Sicht eines Gegners, solange es einen freien Platz gibt

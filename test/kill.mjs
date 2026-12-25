@@ -1,10 +1,11 @@
 // node test/kill.mjs   the rhythm of shooting and killing: handling times, one flash per bullet, the blink before a soldier falls apart, recoil that repeats
 import { open, ok, run, solo } from './_page.mjs';
 import { reloadTime } from '../src/weapons/clips.js';
+import { fallOf } from '../src/weapons/feel.js';
 const { b, p } = await open({ w: 320, h: 180, settings: { pri: 'ak', spe: 'awm', map: 'depot', bots: 2 }, init: () => (window.Worker = undefined) });
 await solo(p);
 await run(p, 0.5, 'NG.game.wait=0', false);
-const r = await p.evaluate(() => {
+const r = await p.evaluate(fall => {
   const { game: G, local: L, input: I, fx, vm, world: W, R } = NG,
     out = {},
     step = (dt = 1 / 60) => {
@@ -92,7 +93,7 @@ const r = await p.evaluate(() => {
   out.still = [false, true].map(crit => {
     foe.av.revive();
     foe.av.update(1 / 240, foe.s);
-    foe.av.shatter(L.dir(), 5, W.col, crit, fx);
+    foe.av.shatter(L.dir(), fall, { at: foe.s.p.clone().setY(foe.s.p.y + 1.2), crit, world: W.col, fx });
     const from = foe.av.debris.L.map(d => d.p.clone());
     let n = 0;
     while (n < 60 && foe.av.debris.L.every((d, i) => d.p.distanceTo(from[i]) < 1e-6)) {
@@ -114,7 +115,7 @@ const r = await p.evaluate(() => {
   };
   out.run = [punch(0), punch(3)];
   return out;
-});
+}, fallOf('ak'));
 ok(r.swap[0] > r.swap[1] * 0.75 && r.swap[0] < r.swap[1], `the next weapon shoots ${r.swap[0].toFixed(2)} s after the key`);
 ok(Math.abs(r.reload - reloadTime('ak')) < 0.3, `an empty AK-47 is ready again after ${r.reload.toFixed(2)} s`);
 ok(r.same > 0.6 && r.wide < 1.6, `recoil sways the same way every time (${r.same.toFixed(2)}), ${r.wide.toFixed(2)} degrees at most`);

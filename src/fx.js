@@ -343,16 +343,48 @@ export class FX {
     this.dt.needsUpdate = true;
     this.di = (this.di + 1) % this.DM;
   }
-  blood(p, dir, crit, shield, col = [3, 2.6, 2.2]) {
-    // sparks, no gore
-    const k = this.near(p);
+  /** a hit on somebody: no gore. The shield throws off a blue ring and splinters, the body puffs of cloth and dust, the head a bright star */
+  blood(p, dir, crit, shield) {
+    const k = this.near(p),
+      back = dir.clone().multiplyScalar(-1);
     if (shield) {
-      this.spawn({ p, life: 0.16, r: 0.7, g: 2.0, b: 2.4, s0: 0.12 * k, s1: 0.4 * k, k: 3 });
-      this.sparks(p, dir.clone().negate(), 6, [1, 3.4, 4], 4, 0.05, k);
-      this.spawn({ p, life: 0.09, r: 0.8, g: 2.4, b: 3, s0: 0.24 * k, s1: 0.1 * k });
+      this.spawn({ p, life: 0.2, r: 0.5, g: 1.9, b: 2.8, s0: 0.1 * k, s1: 0.42 * k, k: 3 });
+      this.sparks(p, back, 7, [0.8, 3, 4.6], 4.5, 0.05, k);
+      this.spawn({ p, life: 0.1, r: 0.6, g: 2.2, b: 3.4, s0: 0.26 * k, s1: 0.1 * k });
     } else {
-      this.sparks(p, dir.clone().multiplyScalar(-0.6), crit ? 14 : 7, crit ? [6, 6, 6.4] : col, crit ? 7 : 4.5, 0.05, k);
-      this.spawn({ p, life: 0.1, r: 3.4, g: 3.2, b: 3, s0: (crit ? 0.3 : 0.18) * k, s1: 0.06 * k });
+      this.sparks(p, back.clone().multiplyScalar(0.6), 5, [3.4, 3.1, 2.8], 4.5, 0.05, k);
+      this.spawn({ p, life: 0.08, r: 3, g: 2.9, b: 2.8, s0: 0.17 * k, s1: 0.06 * k });
+      // most of the dust leaves where the bullet comes out
+      this.smoke(p, back, 1, 0.13 * k, 0.45, [0.5, 0.48, 0.46], 0.4);
+      this.smoke(p.clone().addScaledVector(dir, 0.22), dir, 2, 0.2 * k, 0.55, [0.42, 0.4, 0.39], 0.42);
+    }
+    if (!crit) return;
+    this.sparks(p, back.multiplyScalar(0.5), 12, [6.5, 3.6, 0.9], 7.5, 0.06, k);
+    this.spawn({ p, life: 0.12, r: 5, g: 3.2, b: 1, s0: 0.32 * k, s1: 0.06 * k });
+    this.spawn({ p, life: 0.18, r: 2.4, g: 1.4, b: 0.35, s0: 0.08 * k, s1: 0.5 * k, k: 3 });
+  }
+  /** the shield of somebody bursts: a shell flares up around the chest c, its splinters fly on with the shot that hit it at p */
+  shieldBreak(c, p, dir) {
+    this.ball(c, 1.05, [0.25, 1.2, 1.9], 0.26);
+    this.light(c, 0.35, 0.8, 1, 26, 12, 7);
+    this.spawn({ p: c, life: 0.3, r: 0.5, g: 1.7, b: 2.5, s0: 0.35, s1: 1.35, k: 3 });
+    for (let i = 0; i < 30; i++) {
+      const out = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize();
+      this.spawn({
+        p: i % 3 ? c.clone().add(V(out.x * 0.42, out.y * 0.75, out.z * 0.42)) : p,
+        v: out.clone().multiplyScalar(rnd(1.5, 4.5)).addScaledVector(dir, rnd(0.5, 4)),
+        life: rnd(0.3, 0.85),
+        r: 0.7,
+        g: 2.6,
+        b: 4,
+        s0: rnd(0.012, 0.03),
+        s1: 0.004,
+        len: 0.05,
+        k: 1,
+        gr: 9,
+        drag: 1.2,
+        col: 1
+      });
     }
   }
   tracer(a, b, kind) {
@@ -437,8 +469,11 @@ export class FX {
       }
     }
   }
-  /** dir: where the shot was going, most of it flies on that way */
-  death(p, col, crit, dir) {
+  /** p: the middle of the body, at: where the last shot hit, dir: where it was going, most of it flies on that way */
+  death(p, col, crit, dir, at = p) {
+    const k = this.near(at);
+    this.spawn({ p: at, life: 0.13, r: 6, g: 5.6, b: 5, s0: 0.5 * k, s1: 0.08 });
+    this.sparks(at, dir.clone().multiplyScalar(1.6), 16, [6, 5, 3.6], 9, 0.07, k);
     this.light(p, col[0], col[1], col[2], crit ? 50 : 34, 11, 8);
     for (let i = 0; i < 40; i++) {
       const v = V(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1, 5));
@@ -456,7 +491,7 @@ export class FX {
         gr: -2.2
       });
     }
-    this.spawn({ p, life: 0.2, r: col[0] * 2, g: col[1] * 2, b: col[2] * 2, s0: 0.3, s1: 1.2, k: 3 });
+    this.spawn({ p: at, life: 0.24, r: col[0] * 2, g: col[1] * 2, b: col[2] * 2, s0: 0.2 * k, s1: 1.25 * k, k: 3 });
     if (crit) {
       const h = p.clone().add(V(0, 0.62, 0));
       for (let i = 0; i < 34; i++)

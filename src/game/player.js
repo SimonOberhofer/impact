@@ -139,6 +139,10 @@ export function headOf(s, out = V()) {
   return out.set(s.p.x + z * Math.sin(s.yaw), s.p.y + y + 0.58 * Math.cos(th), s.p.z + z * Math.cos(s.yaw));
 }
 export const chestOf = (s, out = V()) => out.set(s.p.x, s.p.y + 1.22 - 0.47 * s.crouch - 0.1 * (s.sliding ? 1 : 0), s.p.z);
+/** the place of a hit on somebody, written down from their feet, or the chest where nobody knows better */
+export const spotOf = (s, at) => (at ? V(...at).add(s.p) : chestOf(s));
+/** a place of a hit that came over the network: on the body and nowhere else */
+export const onBody = at => [clamp(at[0], -0.8, 0.8), clamp(at[1], 0, 2), clamp(at[2], -0.8, 0.8)].map(r2);
 const b1 = V(),
   c1 = V(),
   w0 = V();

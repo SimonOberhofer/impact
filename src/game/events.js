@@ -2,7 +2,7 @@
 import { V } from '../util.js';
 import { WEAPONS, HEAVY, LATE, LAUNCHER, STREAKS, UNMANNED } from '../weapons/data.js';
 import { POINTS, extra } from './points.js';
-import { Player, chestOf } from './player.js';
+import { Player, chestOf, spotOf } from './player.js';
 import { GADGET_EVENTS } from './gadgets.js';
 
 /** called with the game as `this` */
@@ -185,12 +185,13 @@ export const EVENTS = {
     const dir = V(...e.q);
     if (p.id === this.myId) this.local.hurt(e, b);
     else if (p.av) {
-      if (e.b !== this.myId || LATE.includes(e.w)) p.av.hit(e.sh > 0 || e.br, e.c, dir, e.d);
-      if (e.b !== this.myId || UNMANNED.includes(e.w)) this.fx.blood(chestOf(p.s), dir, e.c, e.sh > 0);
+      if (e.b !== this.myId || LATE.includes(e.w)) p.av.hit(e.sh > 0 || e.br, e.c, dir, e.d, spotOf(p.s, e.p));
+      if (e.b !== this.myId || UNMANNED.includes(e.w)) this.fx.blood(spotOf(p.s, e.p), dir, e.c, e.sh > 0);
     }
-    if (e.br && p.id !== this.myId) {
-      this.sound.play('shieldbreak', { pos: p.s.p, vol: e.b === this.myId ? 0.9 : 0.5 });
-      this.fx.ball(chestOf(p.s), 1.1, [0.5, 1.8, 2.2], 0.3);
+    if (e.br && e.hp > 0 && p.id !== this.myId) {
+      // whoever broke it hears it as clearly as the own hits, wherever that was
+      this.sound.play('shieldbreak', e.b === this.myId ? { vol: 0.8, wet: 0.1 } : { pos: p.s.p, vol: 0.5 });
+      this.fx.shieldBreak(chestOf(p.s), spotOf(p.s, e.p), dir);
     }
     if (e.b === this.myId && p.id !== this.myId) this.local.confirm(e, p);
   },

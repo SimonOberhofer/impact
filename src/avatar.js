@@ -70,6 +70,11 @@ const SHRUG = 0.03;
 /** the bones of a hand on their way to the fingers, see bend() */
 const bent = Array.from({ length: SKELETON }, () => new THREE.Matrix4());
 
+/** limbs, which hang down from their joint */
+const LONG = /^(th|sh|ua|fa)/,
+  /** seconds the pieces lie there, and how long they take to burn away */
+  LAST = 1.35,
+  FADE = 0.65;
 /** how bright the edges of a soldier shine */
 const GLOW = 0.5,
   WHITE = new THREE.Color(1, 1, 1);
@@ -82,7 +87,13 @@ export class Avatar {
     this.held = {}; // models in the free hand, see hold()
     this.g = new THREE.Group();
     scene.add(this.g);
-    this.u = { rim: { value: new THREE.Color() }, fl: { value: new THREE.Color(0, 0, 0) } };
+    this.u = {
+      rim: { value: new THREE.Color() },
+      fl: { value: new THREE.Color(0, 0, 0) },
+      at: { value: new THREE.Vector4() },
+      gone: { value: 0 },
+      burn: { value: new THREE.Color() }
+    };
     this.mats = { body: rimMat({}, this.u), team: rimMat({}, this.u) };
     this.b = {};
     for (const n of BONES) this.b[n] = new THREE.Group();
@@ -111,6 +122,10 @@ export class Avatar {
     this.back = new Spring(5.5, 0.55);
     this.up = new Spring(5, 0.5);
     this.dip = new Spring(3.2, 0.6);
+    // where a shot can also hit: the shoulders are thrown round, the weapon out of line, a leg gives way
+    this.twist = new Spring(4.6, 0.4);
+    this.knock = new Spring(4.2, 0.45);
+    this.leg = { L: new Spring(4, 0.55), R: new Spring(4, 0.55) };
     this.hands = Object.fromEntries(
       ['L', 'R'].map(n => [n, { p: V(), q: new THREE.Quaternion(), fingers: Array(21).fill(0), shown: Array(21).fill(99) }])
     );
@@ -146,7 +161,7 @@ export class Avatar {
     }
   }
   get springs() {
-    return [this.fx1, this.fz1, this.hx, this.hz, this.back, this.up, this.dip];
+    return [this.fx1, this.fz1, this.hx, this.hz, this.back, this.up, this.dip, this.twist, this.knock, this.leg.L, this.leg.R];
   }
   /** clothes and the light around the edges, in the colour of the player or of the team, see Game.colorOf */
   setColor(c) {
@@ -184,8 +199,11 @@ export class Avatar {
     if (this.gid) this.action.play(id, 'draw');
     this.gid = id;
   }
-  /** flinch away from the shot; heads snap back on head hits. Purely visual, hit volumes do not move. */
-  hit(shield, crit, dir, d = 30) {
+  /**
+   * Flinch away from the shot, where it hit: the head snaps back, shoulders and arms are thrown round, a leg gives way.
+   * at: the place in the world. Purely visual, hit volumes do not move.
+   */
+  hit(shield, crit, dir, d = 30, at = null) {
     if (dir) {
       const s = Math.sin(this.g.rotation.y),
         c = Math.cos(this.g.rotation.y),
@@ -196,14 +214,32 @@ export class Avatar {
       this.fz1.kick(-r * k * 4.5 + rnd(-1, 1) * k);
       this.hx.kick(-f * k * (crit ? 21 : 5));
       this.hz.kick(-r * k * (crit ? 14 : 4) + rnd(-2, 2));
+      if (at) {
+        const x = (at.x - this.g.position.x) * c - (at.z - this.g.position.z) * s, // to the right of the middle
+          y = (at.y - this.g.position.y) / (1 - 0.3 * this.st.crouch),
+          arm = clamp(x / 0.2, -1, 1) || 0;
+        // a push on one side turns the body around its middle
+        if (y > 0.85 && !crit) {
+          this.twist.kick(arm * f * k * 9);
+          this.knock.kick((arm * f * 5 - r * 3) * k);
+        } else if (y <= 0.85) {
+          this.leg[x < 0 ? 'L' : 'R'].kick(k * 5.5);
+          this.dip.kick(-0.55 * k);
+          this.fz1.kick(x < 0 ? k * 1.6 : -k * 1.6);
+        }
+      }
     }
+    this.spot = at ? at.clone().sub(this.g.position) : null;
     this.flash = 1;
-    this.fc = shield ? [0.2, 0.75, 0.95] : crit ? [1.6, 0.9, 0.2] : [1.2, 0.35, 0.15];
+    this.fc = shield ? [0.2, 0.75, 0.95] : crit ? [1.7, 0.95, 0.15] : [1.05, 0.98, 0.92];
     this.glow();
   }
-  /** the colour of a hit all over the soldier */
+  /** the colour of a hit, strongest around the place, or all over the soldier */
   glow() {
-    const f = this.flash * this.flash;
+    const f = this.flash * this.flash,
+      a = this.u.at.value;
+    if (this.spot) a.set(this.g.position.x + this.spot.x, this.g.position.y + this.spot.y, this.g.position.z + this.spot.z, 1);
+    else a.w = 0;
     if (this.fc) this.u.fl.value.setRGB(...this.fc).multiplyScalar(f);
   }
   shoot() {
@@ -230,32 +266,65 @@ export class Avatar {
   muzzle(out = V()) {
     return out.copy(this.gun.muzzle).applyMatrix4(this.gun.group.matrixWorld);
   }
-  /** break into tumbling armour pieces, after a blink in which the soldier stands still in white: that is where a kill hits home */
-  shatter(dir, force, world, crit, fx) {
+  /**
+   * Break into tumbling pieces, after a blink in which the soldier stands still in white: that is where a kill hits home.
+   * how: see fallOf() in weapons/feel.js; at: where the last shot hit; drop: called where the weapon falls
+   */
+  shatter(dir, how, { at, crit, world, fx, drop }) {
     this.flash = 1;
     this.fc = crit ? [2.6, 2.6, 2.7] : [1.7, 1.5, 1.4];
+    this.spot = null;
     this.glow();
     this.g.updateMatrixWorld(true);
+    // a blast comes from below, on the side the push comes from
+    const from = how.round
+        ? this.b.pelvis
+            .getWorldPosition(V())
+            .addScaledVector(dir, -0.7)
+            .add(V(0, -0.75, 0))
+        : at,
+      across = V(dir.z, 0, -dir.x); // the axis around which the shot topples things over
     this.debris = {
       t: 0,
       hold: crit ? 0.07 : 0.04,
       w: world,
-      fx: crit ? fx : null,
+      fx,
+      crit,
+      drop,
+      weight: how.weight,
+      burn: how.burn || [this.color.r * 4 + 0.5, this.color.g * 4 + 0.5, this.color.b * 4 + 0.5],
       L: [...Object.entries(this.b).filter(([n]) => n.length < 4 || !n.startsWith('hd')), ['gun', this.gunH]].map(([n, o]) => {
         const p = V(),
           q = new THREE.Quaternion(),
           s = V();
         o.matrixWorld.decompose(p, q, s);
+        // the joint is at the upper end of a limb, its weight is in the middle
+        const mid = V(0, LONG.test(n) ? -0.2 : n === 'chest' ? 0.2 : 0, 0)
+            .applyQuaternion(q)
+            .add(p),
+          far = mid.distanceTo(from),
+          k = lerp(how.blow, how.rest, smooth((far - how.near) / 0.45)) * how.force * rnd(0.75, 1.15),
+          way = how.round ? mid.clone().sub(from).normalize() : dir,
+          top = clamp((mid.y - this.g.position.y) / 1.2, 0, 1.3), // the feet stay behind
+          v = way
+            .clone()
+            .multiplyScalar(k * (how.round ? 1 : 0.35 + 0.65 * top))
+            .add(V(rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1)).multiplyScalar(how.scatter));
+        v.y += how.lift * rnd(0.5, 1.2);
+        if (n === 'head' && crit) v.add(V(dir.x * 1.5, 4.5, dir.z * 1.5));
         return {
           o,
           n,
           p,
           q,
-          v: dir
+          v,
+          // tumbling over in the direction it flies, the lighter the faster
+          w: across
             .clone()
-            .multiplyScalar(force * rnd(0.5, 1.1))
-            .add(V(rnd(-1.6, 1.6), rnd(1, 4.2) + (n === 'head' && crit ? 6 : 0), rnd(-1.6, 1.6))),
-          w: V(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)).multiplyScalar(n === 'head' && crit ? 2.4 : 1),
+            .multiplyScalar(k * 1.1)
+            .add(V(rnd(-5, 5), rnd(-5, 5), rnd(-5, 5)))
+            .multiplyScalar(how.spin * (n === 'head' && crit ? 2.2 : n === 'chest' || n === 'pelvis' ? 0.6 : 1)),
+          wait: Math.min(0.11, Math.max(0, far - 0.15) * (how.round ? 0.03 : 0.085)), // it runs through the body from where it was hit
           g: false
         };
       })
@@ -271,7 +340,8 @@ export class Avatar {
     this.broken = false;
     this.dress();
     for (const s of this.springs) s.reset();
-    for (const n in this.b) this.b[n].scale.setScalar(1);
+    this.u.gone.value = 0;
+    for (const [k] of this.meshes) k.castShadow = true;
     this.gunH.scale.setScalar(1);
     this.action.stop();
     this.act = -1;
@@ -371,7 +441,7 @@ export class Avatar {
     this.tilt = clamp(-this.lean + this.nod + s.pitch * 0.35 - clamp(this.fx1.x, -0.45, 0.45) + breath * 0.006 * stand, -0.95, 0.95);
     const side = roll + clamp(this.fz1.x, -0.4, 0.4),
       blade = hold.blade * (1 - 0.45 * S.sprint) * (1 - 0.4 * S.calm);
-    turned(this.tilt, -blade + swing * 1.5 + this.action.arm.turn, side, C.quaternion);
+    turned(this.tilt, -blade + swing * 1.5 + this.action.arm.turn + clamp(this.twist.x, -0.5, 0.5), side, C.quaternion);
     this.trunk = turned(this.tilt, 0, side, this.trunk); // the same without the twist: what the weapon rests on
   }
   poseLegs(dt, s) {
@@ -453,6 +523,10 @@ export class Avatar {
         t.lerp(right ? V(0.13, 0.11, -0.8) : V(-0.14, 0.09, -0.3), S.slide);
         pitch = lerp(pitch, right ? 0.75 : 0.1, S.slide);
       }
+      // a shot in the leg: the knee gives way and the foot slips back
+      const weak = clamp(this.leg[n].x, 0, 0.3);
+      t.add(put(0, weak * 0.28, weak * 0.75));
+      pitch -= weak * 1.6;
       // a tilted sole lifts the ankle over the toes or the heel
       t.y += (Math.max(0, -Math.sin(pitch)) * 0.12 + Math.max(0, Math.sin(pitch)) * 0.05) * (1 - S.air) * (1 - (right ? kneel : 0));
       const pole = put(w * (0.16 + 0.12 * cr) + (right ? 0.1 : 0) * (1 - S.go), 0.12, -1);
@@ -479,7 +553,8 @@ export class Avatar {
     const rest = V(h.x, h.y - h.drop * (1 - aim), h.z)
       .applyQuaternion(this.trunk)
       .add(base);
-    turned(s.pitch - h.dip * (1 - aim), 0.07 * (1 - aim), 0, q);
+    const off = clamp(this.knock.x, -0.3, 0.3);
+    turned(s.pitch - h.dip * (1 - aim) - Math.abs(off) * 0.5, 0.07 * (1 - aim) + off, off * 0.4, q);
     p.set(0, h.y - h.gy, h.butt)
       .applyQuaternion(q)
       .negate()
@@ -679,29 +754,31 @@ export class Avatar {
     }
     for (const q in this.held) this.held[q].visible = q === id;
   }
-  /** the pieces of a fallen soldier */
+  /** the pieces of a fallen soldier: they bounce, come to lie flat and burn away */
   tumble(dt) {
     const D = this.debris;
     D.t += dt;
     if (D.t < D.hold) dt = 0;
-    const k = clamp(1 - (D.t - 1.1) / 0.6, 0, 1);
+    const gone = clamp((D.t - LAST) / FADE, 0, 1);
+    this.u.gone.value = gone;
+    this.u.burn.value.setRGB(...D.burn);
+    if (gone > 0.3) for (const [k] of this.meshes) k.castShadow = false;
     for (const d of D.L) {
-      d.v.y -= 15 * dt;
-      const L = d.v.length() * dt;
-      if (L > 0.0005 && !d.g) {
-        const h = D.w.ray(d.p, d.v.clone().normalize(), L + 0.07);
-        if (h) {
-          d.v.addScaledVector(h.normal, -1.45 * d.v.dot(h.normal)).multiplyScalar(0.55);
-          d.w.multiplyScalar(0.5);
-          if (d.v.length() < 1) d.g = true;
-        }
-      }
-      if (!d.g) {
-        d.p.addScaledVector(d.v, dt);
-        q1.setFromEuler(new THREE.Euler(d.w.x * dt, d.w.y * dt, d.w.z * dt));
-        d.q.premultiply(q1);
-      }
-      if (D.fx && d.n === 'head' && !d.g && D.t < 0.9)
+      if (dt && D.t > D.hold + d.wait && !d.g) this.toss(d, D, dt);
+      if (gone > 0 && gone < 0.9 && D.fx && d.n !== 'gun')
+        for (let i = times(26 * dt); i > 0; i--)
+          D.fx.spawn({
+            p: d.p.clone().add(V(rnd(-0.1, 0.1), rnd(-0.3, 0.1), rnd(-0.1, 0.1)).applyQuaternion(d.q)),
+            v: V(rnd(-0.25, 0.25), rnd(0.3, 1.1), rnd(-0.25, 0.25)),
+            life: rnd(0.35, 0.8),
+            r: D.burn[0],
+            g: D.burn[1],
+            b: D.burn[2],
+            s0: rnd(0.012, 0.028),
+            s1: 0.003,
+            drag: 0.6
+          });
+      if (D.crit && d.n === 'head' && !d.g && D.t < 0.9 && D.fx)
         for (let i = times(120 * dt); i > 0; i--)
           D.fx.spawn({
             p: d.p.clone(),
@@ -716,9 +793,44 @@ export class Avatar {
           });
       d.o.position.copy(d.p);
       d.o.quaternion.copy(d.q);
-      d.o.scale.setScalar(Math.max(k, 0.001));
     }
-    this.g.visible = k > 0;
+    this.gunH.scale.setScalar(Math.max(1 - gone, 0.001)); // its materials are shared with all the others
+    this.g.visible = gone < 1;
+  }
+  /** one piece on its way */
+  toss(d, D, dt) {
+    const thick = d.n === 'chest' || d.n === 'pelvis' ? 0.12 : d.n === 'head' ? 0.1 : 0.06;
+    d.v.y -= 15 * D.weight * dt;
+    // the ground it has touched counts as even for the next half metre
+    if (d.on && d.on.distanceTo(d.p) > 0.5) d.on = null;
+    const L = d.v.length() * dt,
+      h = !d.on && L > 0.0005 ? D.w.ray(d.p, d.v.clone().normalize(), L + thick) : null;
+    if (h && h.normal.y > 0.7) {
+      d.on = h.point;
+      d.flat = h.normal.clone();
+      if (d.n === 'gun' && !d.rang) D.drop?.(d.p);
+      d.rang = true;
+    } else if (h) d.v.addScaledVector(h.normal, -1.4 * d.v.dot(h.normal)).multiplyScalar(0.8);
+    if (!h) d.p.addScaledVector(d.v, dt);
+    const deep = d.on ? thick - d.p.clone().sub(d.on).dot(d.flat) : -1,
+      hit = d.on ? -d.v.dot(d.flat) : 0;
+    if (deep >= 0) {
+      d.p.addScaledVector(d.flat, deep);
+      if (hit > 0) d.v.addScaledVector(d.flat, hit * (hit > 1.6 ? 1.38 : 1));
+      d.v.multiplyScalar(hit > 1.6 ? 0.6 : Math.exp(-9 * dt));
+      // it rolls the way it slides
+      const roll = V(d.v.z, 0, -d.v.x).multiplyScalar(d.n === 'head' ? 8 : 2.5);
+      d.w.lerp(roll, 1 - Math.exp(-14 * dt));
+      if (d.v.length() < 0.35) d.g = true;
+    }
+    const a = d.w.length();
+    if (a > 0.01) d.q.premultiply(q1.setFromAxisAngle(d.w.clone().divideScalar(a), a * dt));
+    // long pieces do not stay on their ends
+    if (deep >= 0 && d.n !== 'head') {
+      const along = (d.n === 'gun' ? V(0, 0, 1) : Y.clone()).applyQuaternion(d.q),
+        lie = along.clone().projectOnPlane(d.flat);
+      if (lie.length() > 0.05) d.q.premultiply(q2.identity().slerp(q1.setFromUnitVectors(along, lie.normalize()), 1 - Math.exp(-18 * dt)));
+    }
   }
   dispose() {
     this.scene.remove(this.g);

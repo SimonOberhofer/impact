@@ -3,7 +3,7 @@ import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
 import { BLAST } from '../weapons/data.js';
 import { zoneView } from '../game/zones.js';
-import { BLUE, GREY, RED, SHIELD, WHITE, font } from './dom.js';
+import { AMBER, BLUE, RED, SHIELD, WHITE, font } from './dom.js';
 import { SKULL, SKULL_CRACK, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
 import { Reticle } from './reticle.js';
 import { BOTTOM } from './frame.js';
@@ -250,7 +250,7 @@ export class Overlay {
       if (kl) x.scale(m.w, m.w);
       x.globalAlpha = 1 - out;
       if (m.k === 'break') {
-        this.edged(2.4 * (1 - k), WHITE, () => {
+        this.edged(3 * (1 - k), SHIELD, () => {
           for (let i = 0; i < 6; i++) {
             const a = (i * Math.PI) / 3 + 0.26,
               r = (16 + 26 * snap + 10 * k) * u;
@@ -265,7 +265,7 @@ export class Overlay {
       if (kl) this.slam(m.t, out, m.k === 'killc');
       else {
         const crit = m.k === 'crit',
-          col = m.k === 'shield' ? GREY : '#fff';
+          col = crit ? AMBER : m.k === 'shield' ? SHIELD : WHITE;
         this.cross(Math.PI / 4, lerp(4, 7, snap) + 2 * m.w + 3 * out, 7 + 4 * m.w, crit ? 2.6 : 2.2, col);
         if (crit) this.cross(0, 15 + 5 * snap, 5, 2.2, col);
       }
@@ -386,7 +386,7 @@ export class Overlay {
       x.strokeStyle = 'rgba(0,0,0,.8)';
       x.lineJoin = 'round';
       x.strokeText(n.v, px, py);
-      x.fillStyle = n.crit ? '#fff' : n.sh ? GREY : '#e3e5e8';
+      x.fillStyle = n.crit ? AMBER : n.sh ? SHIELD : WHITE;
       x.fillText(n.v, px, py);
       x.globalAlpha = 1;
     }

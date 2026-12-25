@@ -585,17 +585,20 @@ export function rimMat(o, u) {
     f(s, r);
     s.uniforms.rim = u.rim;
     s.uniforms.fl = u.fl;
+    s.uniforms.at = u.at;
+    s.uniforms.gone = u.gone;
+    s.uniforms.burn = u.burn;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 surf;varying vec3 vSurf;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf=surf;');
-    let q = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rim,fl;varying vec3 vSurf;');
+    let q = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rim,fl;uniform vec4 at;uniform float gone;uniform vec3 burn;varying vec3 vSurf;');
     q = put(q, 'vOp*60.0', 'vOp*mix(18.,84.,vSurf.z)');
     q = put(q, 'clamp(roughness+', 'clamp(vSurf.x+');
     q = put(q, '#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.y;');
     q = put(
       q,
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor;{float q=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);totalEmissiveRadiance+=rim*(q+.05)+fl*(.45+1.3*q);}'
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor;{vec3 sp=(viewMatrix*vec4(at.xyz,1.)).xyz+vViewPosition;float q=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);totalEmissiveRadiance+=rim*(q+.05)+fl*(.45+1.3*q)*mix(1.,.3+2.4*exp(-14.*dot(sp,sp)),at.w);if(gone>0.){float e=n3(vOp*26.)*.7+n3(vOp*75.)*.3-gone*1.05;if(e<0.)discard;totalEmissiveRadiance+=burn*smoothstep(.09,0.,e);}}'
     );
     s.fragmentShader = q;
   };

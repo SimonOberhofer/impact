@@ -1,11 +1,9 @@
 // Hit detection and shooting. The shooter decides what was hit, the host decides what it does.
 import { V, dirFrom, rnd } from '../util.js';
 import { WEAPONS, FLASHCOL, falloff } from '../weapons/data.js';
-import { ringing } from '../weapons/feel.js';
+import { fallOf, ringing } from '../weapons/feel.js';
 import { surfaceOf } from '../theme.js';
-import { chestOf, headOf, raySeg, r3 } from './player.js';
-/** how hard a body is thrown by things that are not weapons */
-const FORCE = { melee: 13, slam: 9, strike: 9, grenade: 9, crate: 12 };
+import { chestOf, headOf, onBody, spotOf, raySeg, r3 } from './player.js';
 const a1 = V();
 
 export const Combat = {
@@ -17,9 +15,17 @@ export const Combat = {
   },
   /** a body that breaks into pieces; the player at this machine has none */
   fallApart(av, s, who, e) {
-    const dir = V(...e.q);
-    if (e.w !== 'fall') this.fx.death(chestOf(s), this.rgb(who), e.c, dir);
-    av?.shatter(dir, WEAPONS[e.w]?.force ?? FORCE[e.w] ?? 4, this.world.col, e.c, this.fx);
+    const dir = V(...e.q),
+      at = spotOf(s, e.p);
+    if (e.w !== 'fall') this.fx.death(chestOf(s), this.rgb(who), e.c, dir, at);
+    av?.shatter(dir, fallOf(e.w), {
+      at,
+      crit: e.c,
+      world: this.world.col,
+      fx: this.fx,
+      // the weapon clatters to the ground
+      drop: p => this.sound.play('all.magdrop', { pos: p, vol: 0.55, rate: 0.8, quiet: 18, ref: 3, vary: 0.1, wet: 0.2 })
+    });
   },
   /** a bullet from a ends at b, in a wall or in nothing; water on the way swallows it. heard: volume and reach of the sound, if there is to be one */
   struck(a, b, wall, size, heard) {
@@ -155,7 +161,16 @@ export const Combat = {
       this.req({ k: 'fire', w: id, h });
     } else this.emit({ k: 'fire', id: p.id, w: id, h });
     for (const x of res.hits) {
-      const m = { k: 'hit', t: x.p.id, d: x.d, c: x.crit ? 1 : 0, w: id, q: r3(x.dir), ...this.style(p) };
+      const m = {
+        k: 'hit',
+        t: x.p.id,
+        d: x.d,
+        c: x.crit ? 1 : 0,
+        w: id,
+        q: r3(x.dir),
+        ...(!x.p.gadget && { p: onBody(x.pt.clone().sub(x.p.s.p).toArray()) }),
+        ...this.style(p)
+      };
       if (p.id === this.myId) this.req(m);
       else this.handle(p.id, m);
     }
