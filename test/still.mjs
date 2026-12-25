@@ -2,7 +2,7 @@
 import { ok, open, run, solo } from './_page.mjs';
 const { b, p } = await open({ w: 640, h: 360, settings: { bots: 5, map: 'depot', skill: 2 } });
 const get = f => p.evaluate(f),
-  shot = n => p.screenshot({ path: `/tmp/still_${n}.jpg`, type: 'jpeg', quality: 85 });
+  shot = n => p.screenshot({ path: `/tmp/still_${n}.jpg`, type: 'jpeg', quality: 85, timeout: 120000 });
 /** how fast the bots seem to walk, and how far the one that gets furthest is after half a second */
 const bots = async () => {
   await get(() => {
@@ -63,11 +63,11 @@ const quick = await state();
 await run(p, 0.5, '', false);
 ok((await state()) !== quick, 'the loadout key does not stop it');
 await get(() => NG.show('pause'));
-await get(() => (NG.net.role = 'host'));
+await get(() => Object.defineProperty(NG.net, 'alone', { value: false, configurable: true }));
 const room = await state();
 await run(p, 0.5, '', false);
 ok((await state()) !== room, 'nor does a menu in a room with others');
-await get(() => ((NG.net.role = null), NG.show(null)));
+await get(() => (delete NG.net.alone, NG.show(null)));
 
 // ---------- the end
 await get(() => {

@@ -1,344 +1,278 @@
-# TODO und Ideen
+# TODO and ideas
 
-Hier sammeln Simon und Claude, was noch zu tun ist, auch spontane Ideen.
+Open work, ideas and the handover between packages. How the game is built and how to add something to it is in [docs/guide.md](docs/guide.md).
 
-- **Neue Idee:** einfach unter „Eingang“ schreiben, ein Stichwort reicht. Oder Claude im Chat sagen, dann trägt Claude sie ein.
-- **Offen:** hat Simon sich gewünscht. Was weiter oben steht, ist eher dran.
-- **Lose Ideen:** spontane Sammlung, noch nichts davon ist entschieden.
-- **Vorschläge:** Ideen von Claude, die Simon noch nicht bestätigt hat. Sagt Simon ja, wandern sie nach „Offen“, sagt er nein, fliegen sie raus.
-- **Erledigt:** Haken setzen und mit Datum nach unten verschieben.
+- **New idea:** one line under "Inbox", a keyword is enough. Simon may write German, Claude files it in English.
+- **Open:** Simon asked for it. What stands higher up comes first.
+- **Loose ideas:** collected, nothing decided.
+- **Proposals:** ideas by Claude that Simon has not confirmed. A yes moves them to "Open", a no deletes them.
+- **Done:** tick it off and move it down with its date.
 
-Ein Punkt auf dieser Liste ist noch kein Auftrag. Gebaut wird er erst, wenn Simon es sagt.
+An entry in this list is not an order. It is built when Simon says so.
 
-## Eingang
+## Inbox
 
-Gerade leer.
+Empty.
 
-## Offen
+## Open
 
-**Updates** dürfen jederzeit live gehen, auch während Simon mit Freunden spielt.
+**Updates** may go live at any time, also while Simon plays with friends.
 
-**Regel fürs Testen:** Einzelne Features werden mit automatischen Tests geprüft, also mit Skripten und Testcode. Von Hand und mit Bildern wird erst einmal nach jedem großen Paket getestet. Keine doppelten Tests, das spart Tokens.
+**Testing:** single features are checked with automatic tests only, scripts and test code. By hand and with pictures once after a large package. No test twice, that saves tokens.
 
-**Regel für alle neuen Sounds:** zuerst öffentliche, frei nutzbare echte Aufnahmen suchen (am besten CC0). Findet sich nichts Gutes, bleibt der Sound offen und kommt mit fertigem Prompt in den Abschnitt [Sounds für ChatGPT](#sounds-für-chatgpt), Simon erzeugt ihn dann. Lieber offen lassen als ein schlechter Sound.
+**New sounds:** first look for free real recordings (best CC0). If there is nothing good, the sound stays open and gets a line with a finished prompt under [Sounds for ChatGPT](#sounds-for-chatgpt); Simon makes it. Better left out than bad.
 
-**Nicht geplant:** weiterer Aufwand für Controller, Tutorials oder Einstiegshinweise. Gespielt wird mit Tastatur und Maus.
+**Not planned:** more work on controllers, tutorials or hints for beginners. The game is played with keyboard and mouse.
 
-### Übergabe an das nächste Paket
+### Handover to the next package
 
-Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.12.2026). Alle acht Pakete aus der [Reihenfolge](#reihenfolge) sind fertig. Es gibt 9 Modi, 6 Granaten, 9 Streaks, 17 Waffen und 20 Maps. Nicht gebaut sind die Gadgets auf Taste X, der Relay-Server und die Skins, die wollte Simon noch nicht.
+State after the pass through the whole game (25 Dec 2026): 9 modes, 6 grenades, 9 streaks, 17 weapons, 20 maps. Not built, because Simon did not want them yet: gadgets on key X, the relay server, skins.
 
-**Was sich beim Durchgang geändert hat und was man wissen muss**
+What one has to know to work on a part, and how to add a mode, grenade, streak, map or something for the hand, is in [docs/guide.md](docs/guide.md). Only what is open belongs here.
 
-- **Schatten (`src/shade.js`):** Der Schatten der Map wird einmal gezeichnet und behalten, danach nur noch dort neu, wo sich etwas bewegt. Darum gehört alles, was fest steht, in `World.group`, und alles, was sich bewegt und Schatten wirft, direkt in die Szene.
-- **Sounds in der Release:** `build.mjs` packt jede `*.bake.js` in `src/audio` von selbst ein und bricht ab, wenn eine fehlt. Vorher fehlte die mit Molotow, Feuer, Rauch und Blendgranate, sie klangen live kaputt und nur in der Testversion richtig. Nach neuen Sounds darum immer auch `npm run build` und `test/release.mjs`.
-- **Sounds aus freien Aufnahmen (`src/audio/found.js`):** Die Aufnahmen, ihre Herkunft und `mix.py`, das daraus die fertigen Sounds macht, liegen im Projektordner unter `sounds/aufnahmen-cc0/found`. Danach `node recordings.mjs <…/aufnahmen-cc0> found`. Von OpenGameArt und BigSoundBank lädt Claude nichts, beide möchten das nicht. Freie Sounds kommen aus npm- und Ubuntu-Paketen mit Lizenz pro Datei.
-- **Feuer (`src/blaze.js`):** Alle Flammen haben dieselben Farben (`GLOW`) und dasselbe Rauschbild. Etwas, das in der Hand oder an einem Modell brennt, bekommt `flameMesh(Höhe, Farbe)`, ein Feuerball ist `fx.fire()`, verspritztes Benzin und Scherben sind `drops` und `shards` in `BOOMS`. Was in `AREAS` liegt, zeichnet nur noch `showAreas()`, auch in der Killcam.
-- **Tasten (`src/keys.js`):** Die Standardbelegung folgt Call of Duty am PC, Taste X bleibt für die Gadgets frei. Wer eine Standardtaste ändert, erhöht `KEYSET` und trägt die alte Taste in `BEFORE` ein, dann ziehen gespeicherte Belegungen von selbst um.
-- **Acht Plätze** stehen als `SEATS` in `src/game/player.js`, das schnelle Nachladen nach einem Kopfschuss als `QUICK` in `src/weapons/data.js`.
+**To try with friends (so far only checked with bots and scripts)**
 
-**Einen neuen Modus bauen**
+- **Balance of the new things:** among bots the survivors win about 2 of 7 rounds of Infection. The knobs are `speed` and `tough` in `ROLES` (`src/game/roles.js`), for the Colossus `tough` and `prize`.
+- **Throwing back:** key G within just under three metres (`CATCH`), everything with `back: true` in `BLAST`: frag, flash and smoke. Too easy or too hard?
+- **Bomb Squad:** 3.5 s to plant, 5 s to defuse, 35 s to the explosion (top of `src/game/rules/bomb.js`).
+- **Performance:** measured in software, smoke costs 1 %, standing in it 11 %, fire nothing measurable.
 
-- **Zahlen:** ein Eintrag in `MODES` (`src/game/player.js`). `point: true` heißt, jeder Kill oder jedes Einsammeln ist ein Punkt (für „Match point“), `sides` Seiten statt Teams mit eigenen `names`, `rounds` Runden ohne Respawn.
-- **Regeln:** eine Datei in `src/game/rules/`, eingetragen in `src/game/rules.js`. Dort steht oben, welche Haken es gibt. Kein anderer Code fragt nach dem Namen des Modus.
-- **Zustand:** `this.ms`, geändert nur mit `say({ … })` beim Host. Er kommt von selbst bei allen an, auch bei Nachzüglern und beim nächsten Host. Was nur der Host weiß, setzt `resume()` nach einem Hostwechsel neu.
-- **Besondere Spieler:** eine Zeile in `ROLES` (`src/game/roles.js`) mit Tempo, Größe, Ausrüstung und Zähigkeit.
-- **Zufall:** `from` ist die kleinste Zahl von Köpfen, `room` die Größe, die eine Map haben muss (`src/game/vote.js`).
-- **Match-Ende:** `checkEnd(byKill)` in `src/game/host.js`. `byKill` nur setzen, wenn wirklich ein Kill das Match beendet, dann gibt es einen Final Kill.
+**Open edge cases**
 
-**Eine neue Granate bauen**
+- Who joins during the podium sees only the map until the next match.
+- Picture and flow are checked with scripts and pictures, not yet by real players in a round with friends.
+- Gold and epic medals, the intro of the Play of the Game and five maps have no sounds of their own yet, see [Sounds for ChatGPT](#sounds-for-chatgpt).
 
-- Eine Zeile in `THROWS`, eine in `BLAST` und, wenn etwas liegen bleibt, eine in `AREAS` (`src/weapons/data.js`), dazu das Modell in `src/weapons/throwables.js`, ein Symbol in `src/ui/icons.js`, Aussehen und Ton in `BOOMS` (`src/weapons/feel.js`). Bots werfen sie dann von selbst (`src/botarm.js`). Wie oft sie überhaupt an etwas denken, das fliegt, egal ob geworfen oder abgefeuert, steht dort als `KEEN`, wie weit sie danebenliegen als `MISS`. Beides gilt auch für jede neue Waffe mit `shot`.
-- **Abprallen:** Was `bounce` hat, prallt auch von Spielern ab und geht erst nach `fuse` hoch.
-- **Sehen:** Ob jemand einen anderen sieht, sagt nur noch `inSight(a, b)` (`src/game/areas.js`), Rauch zählt dort mit. Nicht `col.los` nehmen, außer es geht wirklich nur um Wände.
-- **Awards:** ein neuer Titel ist eine Zeile in `AWARDS` (`src/game/awards.js`), gezählt wird in `COUNT` darunter.
+### For the final polish pass
 
-**Etwas Neues in die Hand geben**
+Found while the guide was written (25 Dec 2026), to be fixed once the packages that run now are done:
 
-- **Einmal beschreiben:** Eine Zeile in `CARRY` (`src/weapons/carry.js`): wo die Faust zugreift, wohin der Daumen zeigt, auf welcher Seite die Handfläche liegt, bei Bedarf der Knopf für den Daumen. Dann `node grips.mjs <Name>`, das legt Handfläche und Finger an das Modell. `node test/carry.mjs` prüft es, `node test/carry.mjs bild.jpg <Name>` zeigt es von allen Seiten. Nach einer Änderung am Modell genügt der Lauf von `grips.mjs`.
-- **Clips sagen nur, was das Ding tut:** `cam` in `COMMON` bewegt den Gegenstand, nicht die Hand. Lauter Nullen heißt aufrecht und den Augen zugewandt. Hand, Handgelenk und Ellbogen folgen von selbst.
-- **Tippen:** `press` in `CARRY` ist eine Liste von Stellen, `tap` im Clip sagt, wann der Daumen auf welcher ist: `[Zeit, gedrückt, Stelle]`. Der Bildschirm (`src/weapons/screens.js`) zeichnet seine Tasten genau dort und bekommt mit `touch`, wie oft schon getippt wurde. Die letzte Berührung ist der Ruf, `on` und `release` gehören auf dieselbe Zeit.
-- **Gelenke:** `JOINTS` in `src/rig.js` sagt, wie weit Handgelenk, Unterarm, Ellbogen, Schulter, Hals und Rücken gehen. Das gilt für die eigene Sicht und für die Figur von außen, auch bei Bots und in der Killcam. Eine Waffe an der Hüfte gibt nach, wenn das Handgelenk nicht weiter kann, beim Zielen nicht.
-- **Figur von außen:** Sie nimmt denselben Clip wie die eigene Sicht. Eine Zeile in `ARM` (`src/avatar/action.js`) braucht nur, was den ganzen Körper bewegt, wie Werfen und Schlagen.
-- **Tests:** `test/hands.mjs` meldet Clips, die kein Arm kann, `test/avatar.mjs` jedes Gelenk der Figur, das zu weit geht.
+- **Sticky Bomb:** `ready` in `THROWS` is `scopein`, the click of a scope, while every other grenade has a sound that fits what the hand does.
+- **Numbers in texts:** `desc` in `MODES` repeats limits that also stand in numbers (`limit` there, `HOT` in `src/game/rules/hotzone.js`). Free for All builds its text from the number already (`src/game.js`), the others would go stale.
+- **Hooks of modes:** `role(p)` and `deed(p)` are used but missing in the list at the top of `src/game/rules.js`.
+- **Old comments:** `knife` in `src/weapons/data.js` says "on the third key", it is on F. In `src/avatar/action.js` the comment "the arm stretched out, thumb on top" stands before `CALM`, to which it does not belong.
 
-**Mit Freunden ausprobieren (nur mit Bots und Skripten geprüft)**
+### Larger maps
 
-- **Balance der neuen Sachen:** Bei Bots gewinnen die Überlebenden in Infection etwa 2 von 7 Runden. Stellschrauben sind `speed` und `tough` in `ROLES`, beim Colossus `tough` und `prize`.
-- **Zurückwerfen:** Taste G innerhalb von knapp drei Metern (`CATCH`), alles mit `back: true` in `BLAST`, also Splitter-, Blend- und Rauchgranaten. Zu leicht oder zu schwer?
-- **Bomb Squad:** 3,5 s legen, 5 s entschärfen, 35 s bis zur Explosion (oben in `src/game/rules/bomb.js`).
-- **Leistung:** In Software gemessen kostet Rauch 1 %, mitten im Rauch 11 %, Feuer nichts Messbares.
+- [ ] **More large maps like Highvale.** The first one is there. Before a second one Simon and his friends should have played on Highvale: are the ways too long, is cover missing somewhere?
 
-**Neu für alle Maps**
-
-- **Spawns in Zones:** Neben einem Punkt startet niemand mehr, die Regel steht als `ZONE` in `src/game/spawns.js`. Der eigene Punkt zählt weniger. Ein Modus mit wandernder Zone bekommt das von selbst, wenn seine Punkte in `zones` stehen.
-- **Zufall:** `room: 8` in `MODES.zones` heißt, dass der Zufall Zones nur auf Maps für acht Spieler zieht. Von Hand geht jede Map.
-- **Map laden:** `World.parts()`, `Nav.parts()` und `spots()` rechnen eine Map in kleinen Stücken aus (Generatoren mit `yield`), erst `enter()` tauscht sie aus. In Menüs macht `game.work()` pro Bild ein Stück, `setMap(id, true)`. Ein Match lädt weiter am Stück. Neue Rechenarbeit beim Laden braucht also auch ein `yield`.
-- **Minimap:** `src/ui/radar.js` zeichnet den Grundriss des Stockwerks, auf dem man steht, in kleinen Stücken während der ersten Sekunden.
-
-**Eine neue Map bauen**
-
-- **Vorlage:** Am schnellsten geht es, eine ähnliche Map zu übernehmen: draußen Mill oder Highvale, in der Stadt Funfair, drinnen Foundry oder Library. Bausteine stehen in [docs/map-overhaul.md](docs/map-overhaul.md), Partikel sind eine Zeile `drift`.
-- **Zwei Hälften:** Alles wird einmal gebaut und um 180 Grad gedreht wiederholt. `twin: { paint: 'paint2' }` gibt der zweiten Hälfte andere Farben, `only: 0` oder `only: 1` lässt ein Teil nur auf einer Seite stehen.
-- **Größe:** höchstens 130000 Punkte, das prüft `test/nav.mjs`. `detail` über 1 spart Punkte, dünne Teile brauchen keine Fase (siehe `box` am Anfang von `build` in Mill).
-- **Dächer:** Mit Doppelsprung kommt man 3 m hoch, vom Geländer im ersten Stock also auf fast jedes Dach. Der Rand der Map muss darüber liegen, `test/climb.mjs` muss „falls 0“ sagen.
-- **Tiefer als der Boden:** Eine Grube braucht `low` in der Map, sonst finden Bots nicht hinein (Foundry).
-- **Ton:** `sounds: 'suburb'` leiht den Hintergrund einer anderen Map. Liegt der eigene in `sound/<map>.mp3`, fällt die Zeile weg.
-- **Menü und Podium:** Den Platz der Figuren sucht `src/spot.js` selbst, `podium` legt den fürs Podium fest (Highvale). `test/spot.mjs` prüft, dass dort nichts vor der Kamera hängt.
-- **Gras:** Unter allem, was sichtbar auf der Wiese liegt, wächst von selbst nichts (`lids` in `src/flora.js`), auch wenn es nicht fest ist wie ein Weg. Das prüft `test/grass.mjs`.
-- **Rinde und Stroh:** `bark` läuft bei liegenden Stämmen von selbst längs (`grain` in `MATERIALS`), für Ballen und Säcke gibt es `straw`.
-- **Licht zuletzt berechnen:** `node bake.mjs <map> 160`, dauert knapp zwei Minuten.
-- **Leistung:** Nur in Software gemessen, ohne echte Grafikkarte. Ein Bild dauert auf Mill 828 ms, auf Overgrowth 778, auf Citadel 632 und auf Northwatch 617, das sind 20 bis 27 % weniger als vor dem Durchgang. Der größte Rest auf Mill sind Flächen und Pflanzen. Auf echten Rechnern noch zu prüfen.
-
-**Offene Randfälle**
-
-- Wer erst während des Podiums beitritt, sieht bis zum nächsten Match nur die Map.
-- Bild und Ablauf sind mit Skripten und Bildern geprüft, aber noch nicht von echten Spielern in einer Runde mit Freunden.
-- Medaillen in Gold und Episch, der Vorspann vom Play of the Game, das Podium und fünf Maps haben noch keine eigenen Sounds, siehe [Sounds für ChatGPT](#sounds-für-chatgpt).
-
-**Tests, die passen:** `test/finish.mjs` (Match-Ende, `pics` für Bilder), `test/lobby.mjs`, `test/layout.mjs`, `test/replay.mjs end`, `test/modes.mjs`, `test/goals.mjs` (Regeln der neuen Modi), `test/throws.mjs`, `test/pings.mjs`, `test/nav.mjs`, `test/spawns.mjs`, mit mehreren Browsern `test/mp.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpmaps.mjs` und `test/invite.mjs`.
-
-**Aus Paket 4 für später**
-
-- **Neue Streak:** Ein Clip in `COMMON` (`src/weapons/clips.js`) mit dem Namen der Streak und derselbe Name in `ACTS` (`src/game/acts.js`, 20 von 32 Plätzen belegt, nur anhängen). Bei `release` geht sie raus. Was sie vor Ort tut, steht in `PLACE`, `NOWHERE` und `OUT` (`src/local/streaks.js`), Geräte in `src/weapons/devices.js`. Wie die Hand das Gerät hält, ist eine Zeile in `CARRY`, siehe „Etwas Neues in die Hand geben“.
-- **Minimap:** `planOf` in `src/weapons/screens.js` zeichnet schon jede Map von oben, aus den Wegen der Bots. Das Handy des UAV benutzt es.
-- **Zweites Bild im Bild:** `R.inset` (`src/render.js`) rendert die Sicht einer anderen Kamera, bisher für die Drone. Dabei wird etwa halb so viel gezeichnet wie im normalen Bild, darum nur 15-mal pro Sekunde und nur kurz.
-- **Schießstand** zum Ausprobieren: Map `range`, Regeln in `src/game/range.js`.
-
-### Größere Maps
-
-- [ ] **Noch mehr große Maps wie Highvale.** Die erste steht. Bevor eine zweite kommt, sollten Simon und seine Freunde auf Highvale gespielt haben: Sind die Wege zu lang, fehlt irgendwo Deckung?
-
-Punkte mit 🗺️ brauchen größere Maps. Die kleinen Maps bleiben für Duelle und schnelle Runden sinnvoll (Ergänzung von Claude).
+Entries with 🗺️ need larger maps. The small maps stay for duels and quick rounds (added by Claude).
 
 ### Maps
 
-- [ ] **Mehr Maps** (bisher 20), kleine bis mittelgroße, eher mittelgroß: verschachtelter, mit mehr Deckung und gutem Leveldesign
-- [ ] **Mehr Leben auf den Maps:** zum Beispiel ein fahrender Zug auf Terminal, zerbrechendes Glas oder explosive Fässer
-- [ ] **Map-Ereignisse:** einmal pro Match passiert etwas, zum Beispiel fällt auf Terminal der Strom aus oder auf Ferry kommt Seegang auf
-  - Für diesen Punkt und „Mehr Leben auf den Maps“ gilt: nur einfach Umsetzbares wie der fahrende Zug, nicht übertreiben und nicht zu viel Arbeit hineinstecken.
+- [ ] **More maps** (20 so far), small to medium, rather medium: more nested, more cover, good level design
+- [ ] **More life on the maps:** for example a moving train on Terminal, breaking glass or explosive barrels
+- [ ] **Map events:** something happens once per match, for example the power fails on Terminal or the sea gets rough on Ferry
+  - For this and "More life on the maps": only what is simple to build, like the moving train. Do not overdo it.
 
-### Waffen und Ausrüstung
+### Weapons and equipment
 
-- [ ] **Mehr Waffen** (bisher 17 mit RPG-7 und Messer)
-- [ ] 🗺️ **Mehr Streaks** (bisher 9)
-  - Die Stufen mit 3, 6 und 9 Kills bleiben, Menschen schaffen auch die großen.
+- [ ] **More weapons** (17 so far, with RPG-7 and knife)
+- [ ] 🗺️ **More streaks** (9 so far)
+  - The steps at 3, 6 and 9 kills stay, humans reach the big ones too.
 
-### Modi
+### Modes
 
-- [ ] **1-gegen-1-Turnier:** alle in der Lobby spielen kurze Duelle, die anderen schauen zu, bis einer übrig ist
-- [ ] **Verrückte Runden:** optionale Modifikatoren in der Lobby, zum Beispiel wenig Schwerkraft, nur Kopfschüsse, alle mit Revolver oder doppeltes Tempo
+- [ ] **1 against 1 tournament:** everybody in the lobby plays short duels, the others watch, until one is left
+- [ ] **Crazy rounds:** optional modifiers in the lobby, for example low gravity, headshots only, everybody with a revolver, or double speed
 
-### Im Match
+### During the match
 
-- [ ] **Bots verbessern**, zum Beispiel mit Charakter: einer campt, einer rusht, einer wirft ständig Granaten
-- [ ] **Dynamische Musik:** wird es am Ende knapp, zieht die Musik an
+- [ ] **Better bots**, for example with character: one camps, one rushes, one keeps throwing grenades
+- [ ] **Dynamic music:** when it gets close at the end, the music picks up
 
 ### Balancing
 
-- [ ] **Balancing**, wichtig. Simon meldet sich dafür selbst, vorher nichts ändern. Insgesamt ist es schon recht gut.
-  - [ ] Bots auf Normal töten manchmal mit einem Schuss. Noch zu prüfen: womit, zum Beispiel AWM, Granaten, M79 oder RPG. Bots werfen und schießen seit dem 25.12. viel seltener mit Explosivem, der Schaden ist gleich geblieben.
-    - Nur aus `src/weapons/data.js` gelesen, nicht im Spiel geprüft: Bei 100 Leben und 100 Schild reicht ein Treffer mit AWM in den Kopf (300), RPG (290), Fusion Rifle mit allen sieben Bolzen (252), Messerstich in den Rücken (250), M79-Volltreffer (80 + 130) oder naher Splittergranate (205).
+- [ ] **Balancing**, important. Simon says when; change nothing before that. All in all it is already quite good.
+  - [ ] Bots on Normal sometimes kill with one shot. Still to find out with what, for example AWM, grenades, M79 or RPG. Since 25 Dec bots throw and fire explosives much less often, the damage is the same.
+    - Only read from `src/weapons/data.js`, not checked in the game: with 100 health and 100 shield one hit is enough from the AWM in the head (300), RPG (290), Fusion Rifle with all seven bolts (252), stab in the back (250), direct hit of the M79 (80 + 130) or a close frag grenade (205).
 
-### Code und Engine
+### Code and engine
 
-- [ ] **Leistung im Blick behalten**, vor allem bei neuen Effekten, ohne die Qualität zu senken. Zuerst suchen, was ohne sichtbaren Unterschied schneller geht.
+- [ ] **Keep an eye on performance**, above all with new effects, without lowering the quality. First look for what can be faster without a visible difference.
 
-### Später
+### Later
 
-- [ ] **Relay-Server für den Multiplayer:** Bei strengen Netzen kann der Beitritt scheitern, ein Relay würde das lösen. Kann laut Simon warten.
-- [ ] **Skins für Waffen und Messer.** Problem: Das Spiel speichert alles nur im Browser, Freigeschaltetes wäre also schnell wieder weg. Mögliche Lösung: Standard-Skins, die von Anfang an für alle frei sind.
+- [ ] **Relay server for multiplayer:** joining can fail in strict networks, a relay would solve it. Can wait, says Simon.
+- [ ] **Skins for weapons and knife.** The problem: the game saves everything only in the browser, so what one unlocked is quickly gone. Possible solution: standard skins that are free for everybody from the start.
 
-## Sounds für ChatGPT
+## Sounds for ChatGPT
 
-Sounds, für die es keine gute freie Aufnahme gibt. Jeder bekommt eine Zeile mit Zweck, Länge und fertigem englischen Prompt. Simon erzeugt sie, Claude baut sie ein.
+Sounds without a good free recording. Each gets a line with purpose, length and finished prompt. Simon makes them, Claude builds them in.
 
-**Für die fünf Hintergründe gibt es echte Aufnahmen auf BigSoundBank**, alle CC0. Die Seite möchte nicht, dass eine KI die Dateien lädt, darum holt Simon sie: kostenloses [Konto](https://bigsoundbank.com/account/), die Sounds unten mit dem Herz merken, dann „Download favorites“ als WAV und das Zip in den Chat. Claude mischt daraus die Hintergründe. Wer lieber ChatGPT nimmt, nimmt den Prompt.
+**For the five backgrounds there are real recordings on BigSoundBank**, all CC0. The site does not want an AI to load the files, so Simon fetches them: free [account](https://bigsoundbank.com/account/), mark the sounds below with the heart, then "Download favorites" as WAV and the zip into the chat. Claude mixes the backgrounds from them. Whoever prefers ChatGPT takes the prompt.
 
-- **Highvale:** [Gebirgsbach](https://bigsoundbank.com/s2754.html), [Glocken einer Herde](https://bigsoundbank.com/s3220.html)
-- **Mill:** [Wassermühle](https://bigsoundbank.com/s2768.html), [Wind in Bäumen](https://bigsoundbank.com/s0904.html), [Krähen](https://bigsoundbank.com/s3464.html)
-- **Foundry:** [Metallfabrik](https://bigsoundbank.com/s0749.html), [Feuer in einem Kessel](https://bigsoundbank.com/s1127.html)
-- **Library:** [Standuhr](https://bigsoundbank.com/s1567.html), [Waldrand mit Vögeln](https://bigsoundbank.com/s0905.html)
-- **Funfair:** [Fahne im Wind](https://bigsoundbank.com/s1632.html), [Brummen von Neonröhren](https://bigsoundbank.com/s2118.html), [quietschende Schaukel](https://bigsoundbank.com/s1817.html) als Riesenrad weit weg
+- **Highvale:** [mountain brook](https://bigsoundbank.com/s2754.html), [bells of a herd](https://bigsoundbank.com/s3220.html)
+- **Mill:** [watermill](https://bigsoundbank.com/s2768.html), [wind in trees](https://bigsoundbank.com/s0904.html), [crows](https://bigsoundbank.com/s3464.html)
+- **Foundry:** [metal factory](https://bigsoundbank.com/s0749.html), [fire in a boiler](https://bigsoundbank.com/s1127.html)
+- **Library:** [grandfather clock](https://bigsoundbank.com/s1567.html), [edge of a wood with birds](https://bigsoundbank.com/s0905.html)
+- **Funfair:** [flag in the wind](https://bigsoundbank.com/s1632.html), [hum of neon tubes](https://bigsoundbank.com/s2118.html), [squeaking swing](https://bigsoundbank.com/s1817.html) as a big wheel far away
 
-| Wofür                                                                                                                          | Länge              | Prompt                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------ | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Seltene Medaille (Gold) rastet ein, zum Beispiel Triple Kill. Bisher der normale Medaillenton, höher gestellt.                 | 0,6 s              | A heavy polished metal badge snapping into place with a crisp solid click, followed at once by a short bright golden shimmer with two rising bell-like notes, confident and rewarding, game interface sound, clean, very short tail, no voice, no music                                                                                                                           |
-| Epische Medaille rastet ein, zum Beispiel Collateral oder Penta Kill. Bisher der normale Medaillenton, noch höher gestellt.    | 1,0 s              | A massive metal emblem slamming into place with a deep punchy impact, then a bright metallic ring and a rising sparkling shimmer of three notes, powerful and triumphant, game interface sound, clean, short tail, no voice, no music                                                                                                                                             |
-| Vorspann vom Play of the Game, der Spieler steht im Bild. Bisher ein tiefer Wusch.                                             | 2,0 s              | A short epic sports broadcast sting, one heavy low drum hit with a tight brass and synth stab, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail                                                                                                                                                  |
-| Podium: Die besten drei stehen da, läuft im Hintergrund bis zum nächsten Match. Bisher nur die Musik für Sieg oder Niederlage. | 16 s, als Schleife | Calm confident electronic hip hop beat for a winners podium, 90 bpm, deep warm bass, sparse crisp drums, a dark simple synth motif, cool and relaxed swagger, no build-up, loops without a seam, instrumental, no voice                                                                                                                                                           |
-| Hintergrund für Highvale: Bergdorf. Bisher der Hintergrund von Suburb.                                                         | 30 s, als Schleife | Background ambience of an alpine mountain village on a clear summer morning. A fast shallow brook, light wind in spruce trees, a few mountain birds, very rarely cowbells far away in the valley, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                           |
-| Hintergrund für Funfair: Jahrmarkt ohne Besucher. Bisher der Hintergrund von Bazaar.                                           | 30 s, als Schleife | Background ambience of an empty fairground in the evening. Light wind in striped canvas and bunting, a faint electric hum of many light bulbs, a big wheel creaking softly far away, evening birds, no organ and no melody, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam |
-| Hintergrund für Foundry: Stahlwerk. Bisher der Hintergrund von Depot.                                                          | 30 s, als Schleife | Background ambience of a large steelworks hall. Deep steady furnace roar in the distance, low hum of machines, soft hiss of hot metal, wide reverberant room, very rarely a chain moving far away, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                          |
-| Hintergrund für Library: Bibliothek. Bisher der Hintergrund von Gallery.                                                       | 30 s, als Schleife | Background ambience of a large old library with a glass roof. Warm quiet room tone, a slow wall clock very far away, old wood settling now and then, faint garden birds through the windows, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                                |
-| Hintergrund für Mill: Wassermühle. Bisher der Hintergrund von Overgrowth.                                                      | 30 s, als Schleife | Background ambience of a watermill in an autumn forest. A steady brook, water dripping from a slow wooden wheel, wind in dry leaves, a few crows far away, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                                                                  |
+| Purpose                                                                                                       | Length     | Prompt                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rare medal (gold) snaps in, for example Triple Kill. So far the normal medal sound, pitched up.               | 0.6 s      | A heavy polished metal badge snapping into place with a crisp solid click, followed at once by a short bright golden shimmer with two rising bell-like notes, confident and rewarding, game interface sound, clean, very short tail, no voice, no music                                                                                                                           |
+| Epic medal snaps in, for example Collateral or Penta Kill. So far the normal medal sound, pitched up further. | 1.0 s      | A massive metal emblem slamming into place with a deep punchy impact, then a bright metallic ring and a rising sparkling shimmer of three notes, powerful and triumphant, game interface sound, clean, short tail, no voice, no music                                                                                                                                             |
+| Intro of the Play of the Game, the player stands in the picture. So far a deep whoosh.                        | 3.4 s      | An epic sports broadcast sting of exactly 3.4 seconds, one heavy low drum hit with a tight brass and synth stab, a second lighter hit after 1.6 seconds, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail                                                                                        |
+| Background for Highvale: mountain village. So far the one of Suburb.                                          | 30 s, loop | Background ambience of an alpine mountain village on a clear summer morning. A fast shallow brook, light wind in spruce trees, a few mountain birds, very rarely cowbells far away in the valley, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                           |
+| Background for Funfair: fairground without visitors. So far the one of Bazaar.                                | 30 s, loop | Background ambience of an empty fairground in the evening. Light wind in striped canvas and bunting, a faint electric hum of many light bulbs, a big wheel creaking softly far away, evening birds, no organ and no melody, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam |
+| Background for Foundry: steelworks. So far the one of Depot.                                                  | 30 s, loop | Background ambience of a large steelworks hall. Deep steady furnace roar in the distance, low hum of machines, soft hiss of hot metal, wide reverberant room, very rarely a chain moving far away, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                          |
+| Background for Library: library. So far the one of Gallery.                                                   | 30 s, loop | Background ambience of a large old library with a glass roof. Warm quiet room tone, a slow wall clock very far away, old wood settling now and then, faint garden birds through the windows, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                                |
+| Background for Mill: watermill. So far the one of Overgrowth.                                                 | 30 s, loop | Background ambience of a watermill in an autumn forest. A steady brook, water dripping from a slow wooden wheel, wind in dry leaves, a few crows far away, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                                                                  |
 
-Der Sturz ins Wasser klingt jetzt wie das Gehen im Wasser.
+## Loose ideas
 
-## Lose Ideen
+Collected, nothing decided.
 
-Spontan gesammelt, noch nichts davon ist entschieden.
+- 🗺️ **Special gadgets on key X**, like in Call of Duty: one place in the loadout for a gadget that recharges after a while, the way the grenade does.
+  - By Simon:
+    - Mine: on doors or on the ground, beeps shortly before it goes off
+  - By Claude:
+    - C4: throw it and set it off yourself, also on walls
+    - Mobile cover: a small shield wall that lasts a few seconds
+    - Trophy system: stops grenades and rockets that fly in
+    - Grappling hook: pulls you quickly to edges and roofs (a lot of fun, but the hardest to make fair)
+    - Heartbeat sensor: shows enemies close to you for a moment
+    - Decoy: makes the noise of shots and shows up on the radar
+    - Stim: heals you a bit at once
+    - Portable jump pad: put it down and the whole team can jump
 
-- 🗺️ **Spezial-Gadgets auf Taste X**, wie in Call of Duty: ein Platz im Loadout für ein Gadget, das sich nach einiger Zeit wieder auflädt, so wie die Granate.
-  - Von Simon:
-    - Mine: an Türen oder auf den Boden, piept kurz, bevor sie hochgeht
-  - Von Claude:
-    - C4: werfen und selbst zünden, auch an Wänden
-    - Mobile Deckung: kleine Schildwand, die ein paar Sekunden hält
-    - Trophy System: fängt anfliegende Granaten und Raketen ab
-    - Greifhaken: zieht dich schnell an Kanten und Dächer (macht viel Spaß, ist aber am schwersten fair zu bekommen)
-    - Herzschlagsensor: zeigt kurz Gegner in deiner Nähe
-    - Köder: macht Schussgeräusche und taucht auf dem Radar auf
-    - Stim: heilt dich sofort ein Stück
-    - Tragbares Jumppad: hinstellen, und das ganze Team kann springen
+## Proposals by Claude
 
-## Vorschläge von Claude
+### Graphics, next steps
 
-### Grafik, nächste Schritte
+- **Check on real machines:** frame rate on Overgrowth, Citadel, Northwatch, Highvale and Library for Simon and his friends (counter in the settings). If a map is too slow, fewer leaves first.
+- **Measured on Simon's machine (RTX 3090, 2560 × 1440, High, 25 Dec 2026):** a frame of the empty map takes 1.0 to 1.4 ms, thin ornaments cost nothing measurable, all plants together 13 % at most (Mill). Simon wants to keep every detail. If it stutters for friends: half the plants on Medium and Low, that gains roughly a tenth.
+- **Still open:** local reflections on metal and water, so far they only reflect the sky.
+- **Left out on purpose:** ray tracing, motion blur, strong depth of field, and TAA because it blurs enemies that move. SSAO neither, the contact shadows from `src/space.js` look similar and cost less.
 
-- **Auf echten Rechnern prüfen:** Bildrate auf Overgrowth, Citadel, Northwatch, Highvale und Library bei Simon und seinen Freunden (Zähler in den Settings). Ist eine Map zu langsam, zuerst weniger Blätter.
-- **Gemessen auf Simons Rechner (RTX 3090, 2560 × 1440, High, 25.12.2026):** Ein Bild der leeren Map dauert 1,0 bis 1,4 ms, dünne Zierteile kosten nichts Messbares, alle Pflanzen zusammen höchstens 13 % (Mill). Simon will alle Details behalten. Falls es bei Freunden hakt: halb so viele Pflanzen auf Medium und Low, das bringt grob ein Zehntel.
-- **Noch offen:** lokale Spiegelungen auf Metall und Wasser, sie spiegeln bisher nur den Himmel.
-- **Bewusst nicht:** Raytracing, Bewegungsunschärfe, starke Tiefenunschärfe und TAA, weil es Gegner beim Bewegen unscharf macht. SSAO auch nicht, die Kontaktschatten aus `src/space.js` sehen ähnlich aus und kosten weniger.
+### From the critique of the game on 24 Dec 2026
 
-### Aus der Spielkritik vom 24.12.2026
+The most important first.
 
-Das Wichtigste zuerst.
+- **Phone:** the menu overlaps and there are no touch controls.
+- **A reason for "one more match":** there is none, personal records could help.
 
-- **Handy:** Das Menü überlappt, und es gibt keine Touch-Steuerung.
-- **Grund für „noch ein Match“:** Es fehlt einer, persönliche Rekorde könnten helfen.
+### Around the game
 
-### Rund ums Spiel
+- **Performance:** choose the graphics settings automatically at the first start on weaker machines, above all for the large maps.
+- **Loading time:** load maps only when they are played.
+- **Settings for everybody:** colours for the colour-blind, a crosshair of one's own. Less camera shake is already in the settings.
 
-- **Leistung:** automatische Grafikeinstellung beim ersten Start für schwächere Rechner, besonders für die großen Maps.
-- **Ladezeit:** Maps erst laden, wenn man sie spielt.
-- **Einstellungen für alle:** Farben für Farbenblinde, eigenes Fadenkreuz. Weniger Kamerawackeln gibt es schon in den Settings.
+## Done
 
-### Reihenfolge
-
-1. ~~Reparaturen: durchsichtige Wände mit Materialregeln, Spawns, stumm im Hintergrund, „Bug melden“~~ (erledigt)
-2. ~~Schießstand, Gunplay, Explosionen und Spuren, Zerfallen, Schritte~~ (erledigt)
-3. ~~Medaillen und Kill-Anzeige, Collaterals, Granaten-Killcam~~ (erledigt)
-4. ~~Streak-Animationen~~ (erledigt)
-5. ~~Lobby und Match-Ende~~ (erledigt)
-6. ~~Erste große Map mit Minimap, vier mittelgroße Maps~~ (erledigt)
-7. ~~Neue Modi, Ping und Granaten~~ (erledigt)
-8. ~~Ganz am Schluss: das komplette Spiel auf Konsistenz prüfen, Bugs beheben, Code und Logik verbessern, unnötige Redundanz entfernen~~ (erledigt)
-
-## Erledigt
-
-- [x] Streaks nach Simons Test (25.12.2026)
-  - [x] Airstrike: Die Streak-Taste holt nur den Laserpointer heraus, er bleibt oben und man schaut frei herum. Die Schusstaste legt das Ziel fest, der Laserpunkt zieht einen Kreis so breit wie der Einschlag, dann geht der Ruf raus. Streak-Taste oder Waffenwechsel steckt ihn wieder weg.
-  - [x] Loadout: Jede Streak steht neben dem Gerät, mit dem man sie ruft, mit laufendem Bildschirm
-  - [x] Pro Seite höchstens ein UAV und ein Counter-UAV gleichzeitig, sonst kommt „Airspace occupied“ und die Streak bleibt. Eine neue Streak bekommt die Regel mit `air` in `STREAKS`.
-  - [x] Im Loadout hängt keine Patronenhülse mehr vor dem Modell, wenn man ein Match mitten im Schießen verlässt
-- [x] Sticky Bomb neu (25.12.2026): die Splittergranate, dick mit Klebepaste beschmiert, mit eigenem Symbol. An einem Gegner klebt sie jetzt sichtbar außen und dreht sich mit, vorher steckte sie unsichtbar im Körper.
-- [x] Bots und Explosivwaffen (25.12.2026)
-  - [x] Bots denken nur noch in einem Teil der Kämpfe an Granaten, M79 oder RPG und dann höchstens einmal, danach zählt wieder die Waffe. Eine Regel für alles, was fliegt, auch für neue Waffen.
-  - [x] Sie zielen damit ungenauer, der Schaden ist gleich geblieben
-  - [x] In Bot-Matches auf Normal kommen noch 5 statt 15 % der Kills davon. Es fliegen halb so viele Granaten, und M79 und RPG schießen etwa fünfmal seltener.
-  - [x] Splitter-, Blend- und Rauchgranaten explodieren nicht mehr beim direkten Treffer, sondern prallen ab und zünden kurz danach, für alle gleich
-  - [x] Fehler behoben: Eine Explosion im Wasser hielt das Match an
-- [x] 16 offene Sounds aus freien Aufnahmen (25.12.2026)
-  - [x] Rüstung fällt zu Boden, Schrothülse, Trümmer nach Explosionen, brennende Rauchfackel
-  - [x] UAV-Handy, Störsender, Zeitlupe beim letzten Kill, Awards am Podium
-  - [x] Pings auf Orte und Gegner, Marken in Tag Rush, Infizierte und Colossus, Sticky Bomb
-  - [x] Bombe: eigenes Piepen, Legen und Entschärfen hört man auch bei anderen
-- [x] Molotow und alle Flammen neu (25.12.2026)
-  - [x] Molotow als schlichte grüne Flasche mit langem Hals, aus der ein brennender Lappen hängt
-  - [x] Beim Aufprall spritzen Benzin und Scherben, das Feuer läuft von der Mitte nach außen, flackert, wirft Licht und hinterlässt Ruß und Glut
-  - [x] Wer im Feuer steht, brennt sichtbar und noch einen Moment weiter (nur Aussehen, der Schaden ist gleich)
-  - [x] Explosionen, Raketen und die Signalfackel haben dasselbe neue Feuer, Feuerbälle werden zu Rauch
-  - [x] Feuer und Rauch sind jetzt auch in der Killcam zu sehen
-- [x] Tastenbelegung nach dem Vorbild von Call of Duty (25.12.2026)
-  - [x] Tödliche Granate auf E, taktische auf Q, Streaks auf 3, 4 und 5
-  - [x] Messer bleibt auf F, Zurückwerfen und Bombe legen auf G, schwere Waffe auf 6
-  - [x] Selbst gewählte Tasten bleiben, alles andere zieht um, und keine Aktion verliert dabei ihre Taste
-- [x] Paket 8: das ganze Spiel geprüft und aufgeräumt (25.12.2026)
-  - [x] Sounds von Molotow, Feuer, Rauch und Blendgranate waren in der Live-Version kaputt
-  - [x] Bomb Squad: Die schwere Waffe kommt in jeder Runde, nicht nur in der ersten
-  - [x] Colossus: Nach einem Wechsel ist nur noch der lebende markiert, seine Teile fallen dort hin, wo er stand
-  - [x] Eine Sticky Bomb klebt nicht mehr am nächsten Leben von jemandem, der gerade gestorben ist
-  - [x] Eine schwache Blendgranate verkürzt keine stärkere mehr, und das Feuer eines Mitspielers schützt nicht mehr vor dem eines Gegners
-  - [x] Der Host prüft Treffer, Schüsse und Schläge strenger, bevor er sie glaubt
-  - [x] Bilder brauchen auf den schweren Maps 20 bis 27 % weniger Zeit, ohne sichtbaren Unterschied
-  - [x] Doppelter und toter Code entfernt, Tests hängen nicht mehr vom Zufall ab
-- [x] Paket 7: neue Modi, Ping und Granaten (25.12.2026)
-  - [x] Zwei Plätze im Loadout: tödlich (Splittergranate, Sticky Bomb, Molotow, Wurfmesser) auf Q und taktisch (Blendgranate, Rauch) auf G
-  - [x] Durch Rauch sieht niemand, auch keine Bots und keine Sentry. Namen und Fadenkreuz verraten nichts.
-  - [x] Granaten zurückwerfen mit E: Splitter- und Blendgranaten, die vor einem liegen, mit eigener Medaille
-  - [x] Ping: markiert Gegner, Orte und Gegenstände für das eigene Team, auch auf der Minimap. Bots pingen Gegner und reagieren darauf.
-  - [x] Fünf neue Modi, mit eigenen Namen: Hot Zone (wandernde Zone), Tag Rush (Marken einsammeln), Bomb Squad (Bombe, Runden ohne Respawn), Infection und Colossus (einer ist riesig, alle jagen ihn)
-  - [x] Fünf neue Medaillen: No Thanks, Bullseye, Attached, Well Done, Lights Out
-  - [x] Bots nutzen alles davon nach allgemeinen Regeln aus den Daten, ohne Ausnahmen für einzelne Waffen
-  - [x] Große Überschriften und kurze Meldungen liegen nicht mehr übereinander
-- [x] Paket 6: große und mittelgroße Maps (25.12.2026)
-  - [x] Highvale, die erste große Map (6 bis 8 Spieler): Bergdorf mit Uhrturm, zwei Bächen, Sägewerk, Seilbahn und Häusern mit zwei Stockwerken
-  - [x] Vier mittelgroße Maps (4 bis 8 Spieler): Funfair (Jahrmarkt im Abendlicht), Foundry (Stahlwerk mit Gießgrube und Laufstegen), Library (zwei Stockwerke voller Regale), Mill (Wassermühle im Herbstwald)
-  - [x] Zones: Auf allen Maps startet niemand mehr neben einem Punkt. Der Weg bis zum nächsten war bisher bei jedem zehnten Start unter 6 bis 18 m, jetzt 9 bis 32 m, auf den neuen Maps 27 bis 31 m.
-  - [x] Minimap: Wände, Gebäude und Deckung sind zu sehen, die Größe steht in den Settings
-  - [x] Konfetti als neue Partikel, Buchregale als neues Muster
-
-- [x] Grafik und Map-Overhaul (25.12.2026)
-  - [x] Licht auf allen 15 Maps nach einem Standard: warme Sonne, kühle Schatten, Dunst, Wolken und eine Farbstimmung pro Map
-  - [x] Weiche Kontaktschatten in Ecken, unter Kanten und unter den Füßen der Figuren, feinere Kanten (FXAA nach MSAA), ruhigere Oberflächen in der Ferne
-  - [x] Wasser mit Wellen, klarem Rand und Schaum am Ufer, echtes Gras und einzelne Blätter
-  - [x] Partikel auf allen Maps: Staub, Sand, Pollen, Blätter, Blüten, Schnee, Gischt, Funken und Eis, dazu Laub am Boden
-  - [x] Overgrowth: Der Fluss läuft durch die ganze Map und entspringt einem Wasserfall
-  - [x] Suburb: Wasserturm und Stromleitungen. Blossom: großes Tor in den Wolken, Seerosen
-  - [x] Bazaar: türkise Kuppeln, Palmen, Wimpel. Canals: Glockenturm, Lichterketten, Wäscheleinen
-  - [x] Ferry: Leuchtturm, bewaldete Inseln, Flaggen. Terminal: große Uhr unter dem Glasdach, Zuganzeige, helle Fenster
-  - [x] Moonwell: Wasser und Kristalle im Schacht. Gallery: Mobile unter der Decke, neue Bilder mit Lampen
-  - [x] Skyline: hoher Turm, Lichterketten, neue Leuchtreklame. Northwatch: Eiszapfen, Tannen, warme Lampen
-  - [x] Citadel, Depot, Quarry und Orbit im neuen Licht
-  - [x] Layout, Deckungen und Wege sind gleich geblieben. Neu im Weg stehen nur die dünnen Strommasten auf Suburb und zwei dünne Lichtmasten auf Skyline.
-- [x] Paket 5 (25.12.2026)
-  - [x] Lobby von Grund auf neu: Oben steht, was als Nächstes gespielt wird, darunter Modus, Map, Bots und Bot-Stärke, unten die Plätze. „Copy code“ verschiebt nichts mehr.
-  - [x] Der Host hat die volle Kontrolle: Bots aus, eine feste Zahl oder „Even teams“, jeder Bot lässt sich einzeln wegklicken oder dazuholen
-  - [x] Zufall zieht erst den Modus, dann eine passende Map, und die Lobby zeigt beides vor dem Start. Team-Modi erst ab vier Köpfen und nur, wenn die Teams aufgehen. Wählt der Host selbst einen, steht dort zum Beispiel „3 against 2“.
-  - [x] Final Kill in Zeitlupe, wenn ein Kill das Match beendet. Ist er zugleich der beste, läuft er nur einmal, als Play of the Game.
-  - [x] Play of the Game beginnt mit einem Blick auf den Spieler, während die Zeit fast steht. Danach zählt eine Leiste die Kills mit, und nur die Schüsse laufen langsamer.
-  - [x] Podium auf allen 15 Maps vor einem passenden Hintergrund, mit langsamer Kamera und der meistbenutzten Waffe in der Hand. In Team-Modi die besten drei des Siegerteams.
-  - [x] Nach drei Sekunden kommen links die Awards und rechts das nächste Match mit Voting dazu, das Scoreboard liegt auf Tab. Der Chat steht unter den Awards.
-  - [x] 28 Awards, jeder Spieler bekommt genau einen, Bots nur auf freie Plätze (`AWARDS` in `src/game/awards.js`)
-  - [x] Settings bei 1024 × 768 nicht mehr abgeschnitten
-- [x] Paket 4 (25.12.2026)
-  - [x] Jede Streak hat eine eigene Bewegung von etwa einer Sekunde. Ein Waffenwechsel bricht sie ab, dann behält man die Streak.
-    - [x] UAV: Handy raus, tippen, die Karte leuchtet auf und zeigt die Gegner
-    - [x] Counter-UAV: Störsender mit zwei Antennen, Finger drauf, er zittert
-    - [x] Attack Drone: Fernbedienung mit dem echten Kamerabild der Drone
-    - [x] Airstrike: Laserpointer mit rotem Punkt
-    - [x] Supply Drop: Fackel anzünden und werfen, sie brennt mit rotem Rauch, bis die Kiste kommt
-    - [x] Sentry Gun: Koffer hinstellen, er klappt auf und die Sentry fährt aus
-    - [x] Resupply: Munitionstasche über der Waffe ausschütten. Leben und Munition kommen erst am Ende der Bewegung, nach etwa 0,6 Sekunden.
-    - [x] Shockwave zittert und schlägt schwerer ein, Overdrive sitzt spürbar im Bein
-  - [x] Andere sehen Gerät, Laserpunkt und Fackel auch, ebenso die Killcam. Bots rufen genauso, UAV und Counter-UAV nur, wenn kein Gegner in Sicht ist.
-  - [x] Der Körper der Figur geht bei Würfen und Streaks mit
-- [x] Paket 3 (25.12.2026)
-  - [x] Medaillen: 30 selbst gezeichnete Abzeichen oben in der Mitte, mehrere pro Kill nacheinander, in drei Stufen, mit Einrasten und Glanz (`src/ui/emblems.js`, `src/ui/medals.js`)
-    - Ruhiger nacheinander: die erste eine halbe Sekunde nach dem Kill, dann etwa jede Sekunde eine. Höchstens vier warten, weitere normale stehen gleich klein darunter.
-  - [x] Unter dem Fadenkreuz stehen nur noch Gegnername und Punkte. Die Totenköpfe dort sind weg, sie stecken jetzt in den Abzeichen.
-  - [x] Unklare Namen wie Nemesis haben eine kurze Erklärung, der Todesbildschirm sagt zum Beispiel „Killed you 3 times in a row“
-  - [x] Collaterals: AWM, FAL, Colt Python und Model 1894 durchschlagen Gegner, dahinter mit weniger Schaden, mit eigener Medaille
-  - [x] Killcam folgt Granate, M79 und RPG bis zur Explosion, auch im Play of the Game. Flüge unter einer Drittelsekunde bleiben beim Schützen.
-  - [x] Killcam bei Bots: Das Fadenkreuz liegt auf dem Getroffenen. Gemessen bei 98 von 100 Treffern höchstens 0,22 m daneben, vorher rund 0,45 m.
-  - [x] Übersicht im Kampf geprüft: Alle Anzeigen gleichzeitig passen in Free for All, Zones und Gun Game
-- [x] Paket 2 (25.12.2026)
-  - [x] Schießstand: im Hauptmenü unter „Play against bots“, Ziele von 8 bis 70 m, die sagen, wie viele Treffer und wie lange es gedauert hat
-  - [x] Gunplay: jede Waffe mit eigenem Rückstoß, Mündungsfeuer, Rauch und Hall, Hülsen fallen in die Welt und klirren (`src/weapons/feel.js`)
-  - [x] Trefferfeedback: Schild blau, Körper weiß, Kopf gelb, im Bild wie bei Markierung und Zahlen. Figuren zucken dort, wo sie getroffen werden, Schildbruch fällt auf. Am Schaden hat sich nichts geändert.
-  - [x] Zerfallen: Die Teile fliegen passend zu Waffe und Trefferstelle, kommen flach zum Liegen und verglühen (`FALLS` in `src/weapons/feel.js`)
-  - [x] Explosionen: Die Erde bebt, in der Nähe wird es dumpf und die Ohren piepen, Feuer, Staub und Trümmer je nach Boden und Sprengsatz (`BOOMS`)
-  - [x] Einschusslöcher je Material und Brandspuren, etwa 50 Sekunden sichtbar (`src/decals.js`). Für Molotows ist `burn` schon da.
-  - [x] Schritte: Lautstärke folgt fließend dem Tempo, dem Ducken und dem Boden. Sprinten hört man bis 30 m, Gehen bis 19, Zielen im Gehen bis 12, Schleichen bis 7. Hinter Wänden dumpf, von oben schwerer, von unten mit Hall, das eigene Team leiser (`src/steps.js`)
-- [x] Paket 1 (25.12.2026)
-  - [x] Wände auf Gallery und Busse auf Suburb sind wieder undurchsichtig, Materialien klar getrennt, Test für alle Maps
-  - [x] Spawns: Der Blick geht auf die Map statt ins Leere, und niemand startet in Sicht eines Gegners, solange es einen freien Platz gibt
-  - [x] Stumm im Hintergrund, in den Settings abschaltbar
-  - [x] Knopf „Bug melden“ auf der Startseite und im Pausemenü, mit Map, Modus, Version und Browser
-  - [x] Gegner leuchten leicht in ihrer Farbe, im Team-Modus in der Teamfarbe
-  - [x] Settings in Gruppen, die beiden Regler für Controller nur noch, wenn einer angeschlossen ist
-  - [x] Bots treffen mit Granatwerfer und RPG weniger und zoomen nicht mehr nervös
-  - [x] Der Sturz ins Wasser klingt wie das Gehen im Wasser
+- [x] Streaks after Simon's test (25 Dec 2026)
+  - [x] Airstrike: the streak key only takes out the laser pointer, it stays up and one looks around freely. The trigger picks the place, the dot draws a ring as wide as the impact, then the call goes out. Streak key or weapon change puts it away.
+  - [x] Loadout: every streak stands next to the device that calls it, with a running screen
+  - [x] One UAV and one Counter-UAV at a time for each side at most, else "Airspace occupied" and the streak is kept. A new streak gets the rule with `air` in `STREAKS`.
+  - [x] No case hangs in front of the model in the loadout any more after leaving a match while shooting
+- [x] New Sticky Bomb (25 Dec 2026): the frag grenade thick with adhesive paste, with its own icon. On an enemy it now sticks visibly to the outside and turns along, before it was hidden inside the body.
+- [x] Bots and explosives (25 Dec 2026)
+  - [x] Bots think of grenades, M79 or RPG only in some fights and once in each at most, then the gun counts again. One rule for everything that flies, new weapons too.
+  - [x] They aim worse with it, the damage is the same
+  - [x] In bot matches on Normal 5 instead of 15 % of the kills come from it. Half as many grenades fly, M79 and RPG fire about five times less often.
+  - [x] Frag, flash and smoke no longer explode on a direct hit, they bounce off and go off shortly after, the same for everybody
+  - [x] Bug fixed: an explosion in water stopped the match
+- [x] 16 open sounds from free recordings (25 Dec 2026)
+  - [x] Armour falling to the ground, shotgun shell, rubble after explosions, burning smoke flare
+  - [x] UAV phone, jammer, slow motion at the last kill, awards at the podium
+  - [x] Pings on places and enemies, tags in Tag Rush, infected and Colossus, Sticky Bomb
+  - [x] Bomb: its own beep; planting and defusing can be heard from others too
+- [x] New Molotov and flames (25 Dec 2026)
+  - [x] Molotov as a plain green bottle with a long neck and a burning rag
+  - [x] On impact petrol and shards splash, the fire runs outwards from the middle, flickers, gives light and leaves soot and embers
+  - [x] Who stands in the fire burns visibly and a moment longer (looks only, the damage is the same)
+  - [x] Explosions, rockets and the signal flare have the same new fire, fireballs turn into smoke
+  - [x] Fire and smoke are in the killcam too
+- [x] Keys modelled on Call of Duty (25 Dec 2026)
+  - [x] Lethal grenade on E, tactical on Q, streaks on 3, 4 and 5
+  - [x] Knife stays on F, throwing back and planting the bomb on G, heavy weapon on 6
+  - [x] Keys the player chose stay, everything else moves, and no action loses its key
+- [x] Package 8: the whole game checked and tidied up (25 Dec 2026)
+  - [x] The sounds of Molotov, fire, smoke and flash were broken in the live version
+  - [x] Bomb Squad: the heavy weapon comes in every round, not only the first
+  - [x] Colossus: after a change only the living one is marked, his parts fall where he stood
+  - [x] A Sticky Bomb no longer sticks to the next life of somebody who just died
+  - [x] A weak flash no longer shortens a stronger one, and a teammate's fire no longer protects from an enemy's
+  - [x] The host checks hits, shots and blows more strictly before it believes them
+  - [x] Frames on the heavy maps take 20 to 27 % less time without a visible difference
+  - [x] Duplicate and dead code removed, tests no longer depend on chance
+- [x] Package 7: new modes, ping and grenades (25 Dec 2026)
+  - [x] Two places in the loadout: lethal (frag, Sticky Bomb, Molotov, throwing knife) and tactical (flash, smoke)
+  - [x] Nobody sees through smoke, neither bots nor a sentry. Names and crosshair give nothing away.
+  - [x] Throwing grenades back when they lie in front of you, with a medal of its own
+  - [x] Ping: marks enemies, places and things for the own team, also on the minimap. Bots ping enemies and react to it.
+  - [x] Five new modes with names of their own: Hot Zone (a zone that moves), Tag Rush (collect tags), Bomb Squad (bomb, rounds without respawn), Infection and Colossus (one is huge, everybody hunts him)
+  - [x] Five new medals: No Thanks, Bullseye, Attached, Well Done, Lights Out
+  - [x] Bots use all of it by general rules from the data, without exceptions for single weapons
+  - [x] Big headlines and short messages no longer lie on top of each other
+- [x] Package 6: large and medium maps (25 Dec 2026)
+  - [x] Highvale, the first large map (6 to 8 players): mountain village with clock tower, two brooks, sawmill, cable car and houses with two floors
+  - [x] Four medium maps (4 to 8 players): Funfair (evening light), Foundry (steelworks with casting pit and catwalks), Library (two floors full of shelves), Mill (watermill in an autumn forest)
+  - [x] Zones: nobody starts next to a point any more on any map. The way to the nearest was under 6 to 18 m for every tenth start, now 9 to 32 m, on the new maps 27 to 31 m.
+  - [x] Minimap: walls, buildings and cover are visible, the size is in the settings
+  - [x] Confetti as new particles, bookshelves as a new pattern
+- [x] Graphics and map overhaul (25 Dec 2026)
+  - [x] Light on all 15 maps by one standard: warm sun, cool shadows, haze, clouds and one colour mood per map
+  - [x] Soft contact shadows in corners, under edges and under the soldiers' feet, finer edges (FXAA after MSAA), calmer surfaces far away
+  - [x] Water with waves, clear edge and foam at the bank, real grass and single leaves
+  - [x] Particles on all maps: dust, sand, pollen, leaves, petals, snow, spray, sparks and ice, and leaves on the ground
+  - [x] Overgrowth: the river runs through the whole map and comes from a waterfall
+  - [x] Suburb: water tower and power lines. Blossom: great gate in the clouds, water lilies
+  - [x] Bazaar: turquoise domes, palms, bunting. Canals: bell tower, chains of lights, washing lines
+  - [x] Ferry: lighthouse, wooded islands, flags. Terminal: big clock under the glass roof, departure board, bright windows
+  - [x] Moonwell: water and crystals in the shaft. Gallery: mobile under the ceiling, new pictures with lamps
+  - [x] Skyline: tall tower, chains of lights, new neon signs. Northwatch: icicles, firs, warm lamps
+  - [x] Citadel, Depot, Quarry and Orbit in the new light
+  - [x] Layout, cover and ways are the same. New in the way are only the thin power poles on Suburb and two thin light masts on Skyline.
+- [x] Package 5: lobby and end of a match (25 Dec 2026)
+  - [x] New lobby: on top what is played next, below it mode, map, bots and their strength, at the bottom the seats. "Copy code" no longer moves anything.
+  - [x] The host has full control: no bots, a fixed number or "Even teams", every bot can be removed or added with a click
+  - [x] Chance draws the mode first, then a map that suits it, and the lobby shows both before the start. Team modes only from four heads and only if the teams are even. If the host picks one, it says for example "3 against 2".
+  - [x] Final Kill in slow motion when a kill ends the match. If it is also the best one, it runs only once, as Play of the Game.
+  - [x] The music of the menu runs from the Play of the Game to the next match, quieter during the film (`BACKING` in `src/replay.js`, `setEnding` in `src/audio.js`). The slow-motion sound sinks together with the time and is over at the shot (`SINK`).
+  - [x] "Play against bots" is a room with a code too. Friends can join at any time, without internet the match starts anyway. As long as nobody is there, a menu pauses it.
+  - [x] Play of the Game starts with 3.4 seconds of the player: turns to the camera and raises the weapon while time almost stands still. Then a bar counts the kills, and only the shots run slower.
+  - [x] Podium on all maps in front of a fitting background, with a slow camera and the most used weapon in the hand. In team modes the best three of the winning team.
+  - [x] After three seconds the awards appear on the left and the next match with the vote on the right, the scoreboard is on Tab. The chat is below the awards.
+  - [x] 28 awards, every player gets exactly one, bots only the places left over (`AWARDS` in `src/game/awards.js`)
+  - [x] Settings are no longer cut off at 1024 × 768
+- [x] Package 4: streak animations (25 Dec 2026)
+  - [x] Every streak has a movement of its own of about a second. A weapon change breaks it off and the streak is kept.
+    - [x] UAV: phone out, tap, the map lights up and shows the enemies
+    - [x] Counter-UAV: jammer with two antennas, finger on it, it trembles
+    - [x] Attack Drone: remote with the real camera picture of the drone
+    - [x] Airstrike: laser pointer with a red dot
+    - [x] Supply Drop: light a flare and throw it, it burns with red smoke until the crate comes
+    - [x] Sentry Gun: put the case down, it opens and the sentry rises
+    - [x] Resupply: empty an ammo pouch over the weapon. Health and ammo only come at the end of the movement, after about 0.6 seconds.
+    - [x] Shockwave trembles and hits harder, Overdrive visibly goes into the leg
+  - [x] Others see device, laser dot and flare too, so does the killcam. Bots call the same way, UAV and Counter-UAV only when no enemy is in sight.
+  - [x] The soldier's body moves along with throws and streaks
+- [x] Package 3: medals and killcam (25 Dec 2026)
+  - [x] Medals: 30 badges drawn in code at the top centre, several per kill one after the other, in three tiers, snapping in with a shine (`src/ui/emblems.js`, `src/ui/medals.js`)
+    - Calm order: the first half a second after the kill, then about one per second. Four wait at most, further normal ones stand small below at once.
+  - [x] Below the crosshair only the enemy's name and the points. The skulls there are gone, they are part of the badges now.
+  - [x] Unclear names like Nemesis have a short explanation, the death screen says for example "Killed you 3 times in a row"
+  - [x] Collaterals: AWM, FAL, Colt Python and Model 1894 go through enemies, with less damage behind them, with a medal of its own
+  - [x] The killcam follows grenade, M79 and RPG to the explosion, also in the Play of the Game. Flights under a third of a second stay with the shooter.
+  - [x] Killcam of bots: the crosshair is on who was hit. Measured 0.22 m off at most for 98 of 100 hits, before about 0.45 m.
+  - [x] Overview in a fight checked: all displays at once fit in Free for All, Zones and Gun Game
+- [x] Package 2: gunplay (25 Dec 2026)
+  - [x] Shooting range: in the main menu below "Play against bots", targets from 8 to 70 m that say how many hits it took and how long
+  - [x] Gunplay: every weapon with its own recoil, muzzle flash, smoke and echo, cases fall into the world and clink (`src/weapons/feel.js`)
+  - [x] Hit feedback: shield blue, body white, head yellow, the same in the picture, the marker and the numbers. Soldiers flinch where they are hit, a shield break stands out. No damage changed.
+  - [x] Falling apart: the pieces fly to suit weapon and zone, come to rest flat and burn out (`FALLS` in `src/weapons/feel.js`)
+  - [x] Explosions: the earth shakes, close by it gets dull and the ears ring, fire, dust and rubble by ground and charge (`BOOMS`)
+  - [x] Bullet holes by material and burn marks, visible for about 50 seconds (`src/decals.js`)
+  - [x] Footsteps: the volume follows speed, crouching and ground. Sprinting is heard up to 30 m, walking 19, walking while aiming 12, sneaking 7. Dull behind walls, heavier from above, with echo from below, the own team quieter (`src/steps.js`)
+- [x] Package 1: repairs (25 Dec 2026)
+  - [x] Walls on Gallery and buses on Suburb are opaque again, materials clearly separated, a test for all maps
+  - [x] Spawns: the view leads over the map instead of into nothing, and nobody starts in sight of an enemy as long as there is a free place
+  - [x] Silent in the background, can be switched off in the settings
+  - [x] Button "Report a bug" on the start page and in the pause menu, with map, mode, version and browser
+  - [x] Enemies glow slightly in their colour, in team modes in the colour of the team
+  - [x] Settings in groups, the two sliders for controllers only when one is connected
+  - [x] Bots hit less with grenade launcher and RPG and no longer zoom nervously
+  - [x] Falling into water sounds like walking in it
   - [x] `CLAUDE.md`
-- [x] Map-Overhaul für Quarry, Citadel, Orbit und Depot (24.12.2026)
+- [x] Map overhaul for Quarry, Citadel, Orbit and Depot (24 Dec 2026)

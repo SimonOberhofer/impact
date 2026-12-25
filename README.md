@@ -3,7 +3,7 @@
 A fast arena shooter in a single HTML file. Up to eight players, bots for empty seats, no game server:
 the players' browsers connect to each other directly.
 
-What is still to do, and ideas for later, are in [TODO.md](TODO.md) (in German).
+How everything is built and why is in [docs/guide.md](docs/guide.md), what is still to do in [TODO.md](TODO.md).
 
 ## Playing
 
@@ -12,6 +12,7 @@ Open `impact.html` in a current Chrome, Edge or Firefox.
 - **Create room** gives you a six-character code and an invite link, each with a button that copies it. Both stay hidden until you click the code.
   The link leads friends straight into the room.
   They can also open the website or the file, choose **Join room** and type the code in.
+- **Play against bots** starts at once, without internet too. It is a room as well: the code is in the lobby, the link also in the pause menu.
 
 All keys and controller buttons can be changed under **Controls**.
 
@@ -38,7 +39,7 @@ The place for the podium is found by itself; `podium` in a map sets it by hand.
 After changing a map, bake its light again: `node bake.mjs <map id> 160`.
 How a map gets its look, from the screenshot to the finished map: [docs/map-overhaul.md](docs/map-overhaul.md).
 After changing a weapon, one of its hand anchors or the shape of the hand, work out the grips again: `node grips.mjs [weapon ...]`. It closes the fingers around the model and writes `src/weapons/grips.js`. The same goes for everything the free hand holds: one line in `src/weapons/carry.js`, then `node grips.mjs <name>`; elbow and wrist follow by themselves (`src/rig.js`).
-After changing a cut in `src/audio/handling.js` or a finished sound in `src/audio/guns.js`, `src/audio/movement.js` or `src/audio/designed.js`, pack the sounds again: `node recordings.mjs <folder>`.
+After changing a cut in `src/audio/handling.js` or a finished sound in `src/audio/guns.js`, `src/audio/movement.js`, `src/audio/designed.js` or `src/audio/found.js`, pack the sounds again: `node recordings.mjs <folder>`.
 It also makes the MP3 files in `sound/`: the background of every map and the music, which the website loads while you play. Without a connection the file falls back on its wind and chords.
 
 ## Where things are
@@ -125,6 +126,8 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
     node test/world.mjs depot view   # screenshots of a map; `compare.mjs` puts pictures side by side
     node test/flights.mjs            # walks up and down every flight of stairs on every map
+    node test/stairs.mjs             # walks under and over a flight of stairs
+    node test/sight.mjs depot        # how long the lines of sight on a map are
     node test/hanging.mjs            # columns, posts and rods that end just short of what they carry or stand on
     node test/overlap.mjs            # blocks that lie inside each other, things in the way on stairs
     node test/water.mjs              # wading, splashes, airstrikes and supply drops through an open roof
@@ -151,5 +154,5 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
 that must not change the game can be checked against the version before it.
 
-`test/mp.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/invite.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
+`test/mp.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/invite.mjs`, `test/dropin.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
 a PeerServer (9002) and `dist/dev.html` served on port 9003.
