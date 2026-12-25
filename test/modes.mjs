@@ -192,7 +192,7 @@ const moves = async () => {
   await done(o);
 };
 const random = async () => {
-  const o = await start('', 'depot');
+  const o = await start('', 'terminal'); // Zones only come up on maps for eight
   await o.p.evaluate(() => {
     const { game: G } = NG,
       seen = [];

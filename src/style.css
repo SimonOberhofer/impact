@@ -2536,6 +2536,7 @@ body:has(#maps:not([hidden])) #shade {
 #grid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-auto-rows: max-content; /* rather scroll than squash the names */
   gap: 6px;
   align-content: start;
   overflow: hidden auto;
@@ -2559,7 +2560,7 @@ body:has(#maps:not([hidden])) #shade {
   }
 }
 #grid img {
-  height: min(5.6vw, 10.5vh);
+  height: min(5.6vw, max(44px, 16.8vh - 53px)); /* three rows fit into the window of a small laptop */
 }
 #grid span {
   padding: 3px 1.2em 4px 0.7em;
