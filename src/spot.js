@@ -8,15 +8,43 @@ const UP = V(0, 1, 0),
   /** a map without such a place at all: what stands in for a missing condition */
   POOR = 40,
   /** the most that everything that needs a look around can add */
-  REST = 56;
+  REST = 56,
+  /** a look around the picture from the camera, [to the side, up] per metre ahead; how much of it may end on something close, and what all of it costs */
+  FAN = [-0.9, -0.6, -0.3, 0, 0.3, 0.6].flatMap(x => [-0.15, 0.08, 0.3].map(y => [x, y])),
+  FRAME = 0.12,
+  CROWDED = 60;
+/** the soldiers of the menu: places [to the side, back], best ones first, and how far away the camera is on each page */
+export const LINEUP = {
+  places: [
+    [0, 0],
+    [-1, 0.45],
+    [1, 0.45],
+    [-0.5, 1.5],
+    [0.55, 1.5],
+    [-1.6, 1.7],
+    [1.65, 1.7],
+    [0, 2.5]
+  ],
+  eyes: { home: 3.7, loadout: 5.2, lobby: 5.6 }
+};
+/** the best three on their blocks, first to third; the camera goes round to each side by `arc` */
+export const WINNERS = {
+  places: [
+    [0, 0],
+    [-1.3, 0.3],
+    [1.3, 0.3]
+  ],
+  far: 5.7,
+  arc: 0.2
+};
 /** turned against the view of the map, radians */
 const TURNS = [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.35, -1.35];
 
 /**
  * places: [to the side, back] of everybody who needs level ground and must be in the picture, far: metres to the camera,
- * arc: how far the camera goes round to both sides. Returns { feet, f: from the soldiers to the camera, r: to the right of the picture }
+ * near: the same where it comes closer, arc: how far the camera goes round to both sides. Returns { feet, f: from the soldiers to the camera, r: to the right of the picture }
  */
-export function findSpot(world, nav, { places, far, arc = 0 }) {
+export function findSpot(world, nav, { places, far, near = far, arc = 0 }) {
   const { map, def, col, sun } = world,
     free = (o, d, max) => col.ray(o, d, max)?.dist ?? max,
     [eye, to] = def.view.map(p => V(...p)),
@@ -54,6 +82,17 @@ export function findSpot(world, nav, { places, far, arc = 0 }) {
       score += 2 * Math.min(free(head, r, 3), free(head, r.clone().negate(), 3));
       if (score + 16 < most) continue;
       score += 4 * [-0.4, -0.15, 0.15, 0.4].filter(a => col.ray(lens, look.clone().applyAxisAngle(UP, a).setY(0.06).normalize(), 90)).length;
+      if (score < most) continue;
+      // a beam or a wall right in front of the camera hides the picture, even if it leaves the soldiers free
+      const eyes = near < far ? [...lenses, head.clone().addScaledVector(f, near)] : lenses,
+        shut = eyes.flatMap(o =>
+          FAN.filter(([x, y]) => {
+            const reach = o.distanceTo(head) * 0.85,
+              d = look.clone().addScaledVector(r, x).addScaledVector(UP, y).normalize();
+            return free(o, d, reach) < reach;
+          })
+        ).length;
+      score -= CROWDED * Math.max(0, shut / (eyes.length * FAN.length) - FRAME);
       if (score < most) continue;
       const good = places.filter(([x, z]) => {
         const o = head.clone().addScaledVector(r, x).addScaledVector(f, -z),

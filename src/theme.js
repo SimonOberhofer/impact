@@ -26,7 +26,7 @@ export const LIGHTS = { glow: 'glowCol', lamp: 'lampCol' };
 
 /**
  * Every texture a map can put on a slot, and all that follows from it: `kind` and `bump` for its look (see surfaces.js), `sound` for steps and hits,
- * `clear` for a liquid one can see through, `grows` for what sprouts from it (flora.js). Without `sound` it is a bare colour, then the slot decides, see soundOf.
+ * `clear` for a liquid one can see through, `grain` for one that runs along whatever is made of it, so that it lies down with a log, `grows` for what sprouts from it (flora.js). Without `sound` it is a bare colour, then the slot decides, see soundOf.
  */
 export const MATERIALS = {
   brick: { kind: 0, bump: 3, sound: 'stone' },
@@ -49,13 +49,14 @@ export const MATERIALS = {
   pavers: { kind: 17, bump: 3, sound: 'stone' },
   matte: { kind: 18, bump: 0.6 },
   marble: { kind: 19, bump: 1.2, sound: 'stone' },
-  bark: { kind: 20, bump: 5, sound: 'wood' },
+  bark: { kind: 20, bump: 1.6, sound: 'wood', grain: true },
   siding: { kind: 21, bump: 2.6, sound: 'wood' },
   shingle: { kind: 22, bump: 3, sound: 'stone' },
   pool: { kind: 23, bump: 1.1, sound: 'water', clear: true },
   deck: { kind: 24, bump: 2, sound: 'metal' },
   /** rows of books, one every half metre: boards belong at multiples of that */
-  books: { kind: 25, bump: 3, sound: 'wood' }
+  books: { kind: 25, bump: 3, sound: 'wood' },
+  straw: { kind: 26, bump: 1.4, sound: 'soft' }
 };
 
 /** Bounce colour per slot for the light bake. Values above 1 brighten interiors. */

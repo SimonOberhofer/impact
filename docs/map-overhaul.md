@@ -101,7 +101,7 @@ Fertige Bausteine:
 | `grows` in `MATERIALS`                   | Gras und Blätter wachsen von selbst auf `grass` und `leaves`, darunter liegt Laub                                            |
 | `grade` im `theme`                       | Farbe der dunklen (`lo`) und hellen (`hi`) Bildteile                                                                         |
 | `fog.haze`, `fog.shafts`                 | Dunst pro Meter und Sonnenstrahlen, Strahlen höchstens 0,01, sonst sieht man ihr Muster                                      |
-| Muster `marble`, `deck`, `pool`, `books` | Marmor, große Metallplatten, Wasser mit Lichtnetz, Bücherreihen (jede 0,5 m hoch, Bretter auf Vielfache davon legen)         |
+| Muster `marble`, `deck`, `pool`, `books`, `straw` | Marmor, große Metallplatten, Wasser mit Lichtnetz, Bücherreihen (jede 0,5 m hoch, Bretter auf Vielfache davon legen), Stroh und Säcke |
 | Material `paint4`                        | freier Platz für eine weitere Farbe                                                                                          |
 | `twin` in der Map, `only` am Teil        | andere Farben oder Teile in der gedrehten Hälfte, damit man weiß, wo man ist                                                 |
 

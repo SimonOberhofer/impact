@@ -103,6 +103,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/steps.mjs              # footsteps: louder with speed, by ground, walls and floors in between
     node test/streaks.mjs            # all nine streaks: earning, calling, breaking off, shooting them down; `out/s_` for pictures
     node test/spawns.mjs             # every spawn: the view leads over the map, no enemy in sight, a way to go to every point
+    node test/spot.mjs               # menu and podium on every map: nothing hides the soldiers or fills the picture right in front of the camera
     node test/botaim.mjs             # bots aim and use sights by the numbers of a weapon, also of ones that do not exist yet
     node test/menu.mjs               # silence in the background, the link to report a bug, the settings, the glow of players
     node test/avatar.mjs             # weapons in both hands in every pose; `out.jpg aim ak` draws a sheet of pictures, `out.jpg calls m4` one of all streaks and throws

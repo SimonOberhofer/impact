@@ -2,25 +2,15 @@
 import * as THREE from 'three';
 import { V, clamp, damp, rnd, smooth } from '../util.js';
 import { Avatar } from '../avatar.js';
-import { findSpot } from '../spot.js';
+import { findSpot, LINEUP } from '../spot.js';
 import { WEAPONS } from '../weapons/data.js';
 import { bare, weaponModel } from '../weapons/models.js';
 import { prop } from '../weapons/props.js';
 import { kitOf } from '../game/loadout.js';
 import { $, font } from './dom.js';
 const UP = V(0, 1, 0),
-  STILL = V();
-/** places in the line-up: [to the side, back], best ones first */
-const PLACES = [
-  [0, 0],
-  [-1, 0.45],
-  [1, 0.45],
-  [-0.5, 1.5],
-  [0.55, 1.5],
-  [-1.6, 1.7],
-  [1.65, 1.7],
-  [0, 2.5]
-];
+  STILL = V(),
+  { places: PLACES, eyes: EYES } = LINEUP;
 
 export class Stage {
   constructor({ R, world, vm, cam, game, set, fx }) {
@@ -116,7 +106,7 @@ export class Stage {
     this.t += dt;
     if (this.mapId !== this.world.def.id) {
       this.mapId = this.world.def.id;
-      this.spot = findSpot(this.world, this.game.nav, { places: PLACES, far: 5.6 });
+      this.spot = findSpot(this.world, this.game.nav, { places: PLACES, far: EYES.lobby, near: EYES.home });
     }
     if (!this.spot) return;
     const { feet, f, r } = this.spot,
@@ -125,7 +115,7 @@ export class Stage {
       guns = screen === 'loadout';
     this.look.x = damp(this.look.x, this.mx, 4, dt);
     this.look.y = damp(this.look.y, this.my, 4, dt);
-    this.dist = damp(this.dist ?? 6, lobby ? 5.6 : guns ? 5.2 : 3.7, 5, dt);
+    this.dist = damp(this.dist ?? 6, EYES[screen], 5, dt);
     const D = this.dist,
       eye = feet
         .clone()
