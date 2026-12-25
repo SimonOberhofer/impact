@@ -197,7 +197,7 @@ export default {
     for (const x of [-24, -16, -8, 0, 8, 16, 24]) {
       if (x < 0 || Object.is(x, 0)) continue;
       for (const s of [-1]) girder('z', x, -12.6, 12.6, TOP - 0.7, 0.62, 0.42, 'paint', s && {});
-      for (let i = -3; i <= 3; i++) box(x, TOP - 0.1, i * 4, 0.1, 1.5 - Math.abs(i) * 0.35, 0.1, 'paint', { ...deco, seg: 9 });
+      for (let i = -3; i <= 3; i++) box(x, TOP - 0.1, i * 4, 0.1, 1.55 - Math.abs(i) * 0.35, 0.1, 'paint', { ...deco, seg: 9 });
       for (const s of [-1, 1]) box(x, TOP + 0.75, s * 6.2, 0.2, 0.2, 12.6, 'paint', { ...deco, seg: 3, rx: s * 0.11 });
     }
     girder('x', 12.4, -30.2, 30.2, TOP - 0.75, 0.75, 0.5, 'paint');

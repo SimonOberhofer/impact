@@ -219,7 +219,7 @@ export default {
       f(c, y + 0.86, b - a + 0.2, 0.1, 0.16, {});
       f(c, y + 0.4, b - a, 0.08, 0.06, {});
       f(c, y + 0.08, b - a, 0.08, 0.06, {});
-      for (let i = 0, n = Math.max(1, Math.round((b - a) / 1.6)); i <= n; i++) f(a + ((b - a) * i) / n, y, 0.1, 0.9, 0.1, deco);
+      for (let i = 0, n = Math.max(1, Math.round((b - a) / 1.6)); i <= n; i++) f(a + ((b - a) * i) / n, y - 0.2, 0.1, 1.1, 0.1, deco);
     };
     guard('x', -4.3, -5.3, 1.2, U);
     guard('z', 5.3, -2.2, 4.3, U);

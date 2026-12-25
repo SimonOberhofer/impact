@@ -52,6 +52,14 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 - **Sehen:** Ob jemand einen anderen sieht, sagt nur noch `inSight(a, b)` (`src/game/areas.js`), Rauch zählt dort mit. Nicht `col.los` nehmen, außer es geht wirklich nur um Wände.
 - **Awards:** ein neuer Titel ist eine Zeile in `AWARDS` (`src/game/awards.js`), gezählt wird in `COUNT` darunter.
 
+**Etwas Neues in die Hand geben**
+
+- **Einmal beschreiben:** Eine Zeile in `CARRY` (`src/weapons/carry.js`): wo die Faust zugreift, wohin der Daumen zeigt, auf welcher Seite die Handfläche liegt, bei Bedarf der Knopf für den Daumen. Dann `node grips.mjs <Name>`, das legt Handfläche und Finger an das Modell. `node test/carry.mjs` prüft es, `node test/carry.mjs bild.jpg <Name>` zeigt es von allen Seiten. Nach einer Änderung am Modell genügt der Lauf von `grips.mjs`.
+- **Clips sagen nur, was das Ding tut:** `cam` in `COMMON` bewegt den Gegenstand, nicht die Hand. Lauter Nullen heißt aufrecht und den Augen zugewandt. Hand, Handgelenk und Ellbogen folgen von selbst.
+- **Gelenke:** `JOINTS` in `src/rig.js` sagt, wie weit Handgelenk, Unterarm, Ellbogen, Schulter, Hals und Rücken gehen. Das gilt für die eigene Sicht und für die Figur von außen, auch bei Bots und in der Killcam. Eine Waffe an der Hüfte gibt nach, wenn das Handgelenk nicht weiter kann, beim Zielen nicht.
+- **Figur von außen:** Sie nimmt denselben Clip wie die eigene Sicht. Eine Zeile in `ARM` (`src/avatar/action.js`) braucht nur, was den ganzen Körper bewegt, wie Werfen und Schlagen.
+- **Tests:** `test/hands.mjs` meldet Clips, die kein Arm kann, `test/avatar.mjs` jedes Gelenk der Figur, das zu weit geht.
+
 **Mit Freunden ausprobieren (nur mit Bots und Skripten geprüft)**
 
 - **Balance der neuen Sachen:** Bei Bots gewinnen die Überlebenden in Infection etwa 2 von 7 Runden. Stellschrauben sind `speed` und `tough` in `ROLES`, beim Colossus `tough` und `prize`.
@@ -83,13 +91,12 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 - Wer erst während des Podiums beitritt, sieht bis zum nächsten Match nur die Map.
 - Bild und Ablauf sind mit Skripten und Bildern geprüft, aber noch nicht von echten Spielern in einer Runde mit Freunden.
 - Medaillen in Gold und Episch, der Vorspann vom Play of the Game und fünf Maps haben noch keine eigenen Sounds, siehe [Sounds für ChatGPT](#sounds-für-chatgpt).
-- Die 16 Sounds aus freien Aufnahmen vom 25.12.2026 sind nur gemessen, nicht von einem Menschen gehört.
 
 **Tests, die passen:** `test/finish.mjs` (Match-Ende, `pics` für Bilder), `test/lobby.mjs`, `test/layout.mjs`, `test/replay.mjs end`, `test/modes.mjs`, `test/goals.mjs` (Regeln der neuen Modi), `test/throws.mjs`, `test/pings.mjs`, `test/nav.mjs`, `test/spawns.mjs`, mit mehreren Browsern `test/mp.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpmaps.mjs` und `test/invite.mjs`.
 
 **Aus Paket 4 für später**
 
-- **Neue Streak:** Ein Clip in `COMMON` (`src/weapons/clips.js`) mit dem Namen der Streak und derselbe Name in `ACTS` (`src/game/acts.js`, 20 von 32 Plätzen belegt, nur anhängen). Bei `release` geht sie raus. Was sie vor Ort tut, steht in `PLACE`, `NOWHERE` und `OUT` (`src/local/streaks.js`), Geräte in `src/weapons/devices.js`, die Haltung der Figur in `ARM` (`src/avatar/action.js`).
+- **Neue Streak:** Ein Clip in `COMMON` (`src/weapons/clips.js`) mit dem Namen der Streak und derselbe Name in `ACTS` (`src/game/acts.js`, 20 von 32 Plätzen belegt, nur anhängen). Bei `release` geht sie raus. Was sie vor Ort tut, steht in `PLACE`, `NOWHERE` und `OUT` (`src/local/streaks.js`), Geräte in `src/weapons/devices.js`. Wie die Hand das Gerät hält, ist eine Zeile in `CARRY`, siehe „Etwas Neues in die Hand geben“.
 - **Minimap:** `planOf` in `src/weapons/screens.js` zeichnet schon jede Map von oben, aus den Wegen der Bots. Das Handy des UAV benutzt es.
 - **Zweites Bild im Bild:** `R.inset` (`src/render.js`) rendert die Sicht einer anderen Kamera, bisher für die Drone. Dabei wird etwa halb so viel gezeichnet wie im normalen Bild, darum nur 15-mal pro Sekunde und nur kurz.
 - **Schießstand** zum Ausprobieren: Map `range`, Regeln in `src/game/range.js`.
@@ -215,13 +222,14 @@ Das Wichtigste zuerst.
 
 ## Erledigt
 
+- [x] Sticky Bomb neu (25.12.2026): die Splittergranate, dick mit Klebepaste beschmiert, mit eigenem Symbol. An einem Gegner klebt sie jetzt sichtbar außen und dreht sich mit, vorher steckte sie unsichtbar im Körper.
 - [x] 16 offene Sounds aus freien Aufnahmen (25.12.2026)
   - [x] Rüstung fällt zu Boden, Schrothülse, Trümmer nach Explosionen, brennende Rauchfackel
   - [x] UAV-Handy, Störsender, Zeitlupe beim letzten Kill, Awards am Podium
   - [x] Pings auf Orte und Gegner, Marken in Tag Rush, Infizierte und Colossus, Sticky Bomb
   - [x] Bombe: eigenes Piepen, Legen und Entschärfen hört man auch bei anderen
 - [x] Molotow und alle Flammen neu (25.12.2026)
-  - [x] Molotow als Glasflasche mit Benzin, Etikett und Lappen, der in der Hand und im Flug brennt
+  - [x] Molotow als schlichte Flasche aus klarem Glas mit Benzin und einem Lappen, der in der Hand und im Flug brennt
   - [x] Beim Aufprall spritzen Benzin und Scherben, das Feuer läuft von der Mitte nach außen, flackert, wirft Licht und hinterlässt Ruß und Glut
   - [x] Wer im Feuer steht, brennt sichtbar und noch einen Moment weiter (nur Aussehen, der Schaden ist gleich)
   - [x] Explosionen, Raketen und die Signalfackel haben dasselbe neue Feuer, Feuerbälle werden zu Rauch

@@ -1,55 +1,41 @@
 // Weapon animations seen from outside. They are the same clips as in the first person: the hands follow the weapon,
 // magazines leave it and come back, pumps and bolts move.
 import * as THREE from 'three';
-import { THROW, clipOf, clipTime, heldAt, inHand, track, Z } from '../weapons/clips.js';
+import { THROW, clipOf, clipTime, gripAt, heldAt, inHand, track, Z } from '../weapons/clips.js';
+import { carry } from '../weapons/carry.js';
 import { trackFingers, trackHand } from '../weapons/hands.js';
 import { V, damp, ease } from '../util.js';
 
 const D = Math.PI / 180,
   at = V(),
+  off = V(),
+  turn = new THREE.Quaternion(),
   o = [...Z];
 /** clips that need the weapon in front of the chest instead of at the shoulder */
 const WORK = new Set(['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect']);
-/** a phone in front of the chest, its screen towards the face */
-const CALM = [
+/** the arm stretched out, thumb on top */
+const /** a small turn of the chest towards what the hand does */
+  CALM = [
     [0, 0],
     [0.3, -0.12],
     [0.75, -0.12],
     [1, 0]
   ],
-  PHONE = held => ({
-    look: 0.22,
-    path: [
-      [0, -0.2, 0.1, -0.3],
-      [0.22, -0.07, 0.4, -0.36, 'o'],
-      [0.4, -0.07, 0.39, -0.35],
-      [0.44, -0.07, 0.37, -0.36],
-      [0.54, -0.07, 0.4, -0.36],
-      [0.78, -0.07, 0.39, -0.36],
-      [1, -0.1, 0.2, -0.35]
-    ],
-    turn: CALM,
-    held: [held, 0.06, 0.86],
-    way: [
-      [0.9, 0.4, 0.1],
-      [-0.4, 0.9, 0.2]
-    ]
-  }),
-  /** the arm stretched out, thumb on top */
-  AHEAD = [
-    [0, 0, -1],
-    [-0.87, 0.5, 0]
-  ];
+  /** where the eyes are, from the base of the chest */
+  EYES = V(0, 0.53, -0.1),
+  /** further down than this only the eyes look, or the hand would have to go into the belly */
+  LOW = -0.7,
+  E = new THREE.Euler(0, 0, 0, 'YXZ'),
+  gaze = new THREE.Quaternion();
 /**
- * The free hand on its own: [t, x, y, z] from the base of the chest, and how far the chest turns with it.
- * The first and the last place are left to the weapon. way: where fingers and thumb point,
- * without it along the arm. bend: how far the back goes with it, below 0 to the front; look: how far the head goes down.
+ * What the body does while the free hand is busy. The hand itself goes where the clip of the first person has it, in front of the
+ * eyes, so a new clip works here without a line. bend: how far the back goes along, below 0 to the front; look: how far the head
+ * and the hand with it go down; turn: how far the chest turns.
+ * What takes the whole arm has a path of its own: [t, x, y, z] from the base of the chest. The first and the last place are left
+ * to the weapon. way: where the arm and the thumb point, without it along the arm with the thumb up
  */
+const PLAIN = { look: 0.24, turn: CALM };
 const ARM = {
-  // the streaks, see weapons/clips.js: they take as long as in the first person
-  uav: PHONE('phone'),
-  jam: PHONE('jammer'),
-  drone: PHONE('remote'),
   ammo: {
     bend: [
       [0, 0],
@@ -57,51 +43,26 @@ const ARM = {
       [0.56, -0.08],
       [1, 0]
     ],
-    look: 0.25,
-    path: [
-      [0, -0.2, 0.1, -0.3],
-      [0.22, -0.1, 0.34, -0.4, 'o'],
-      [0.42, 0.0, 0.3, -0.42, 'i'],
-      [0.49, -0.06, 0.35, -0.41, 'o'],
-      [0.56, 0.01, 0.29, -0.42, 'i'],
-      [0.72, -0.12, 0.26, -0.38],
-      [1, -0.1, 0.2, -0.35]
-    ],
-    turn: CALM,
-    held: ['pouch', 0.08, 0.72],
-    way: [
-      [0.85, 0, -0.5],
-      [0, 1, 0]
-    ]
+    look: 0.3,
+    turn: CALM
   },
+  // it points where the eyes look
   strike: {
-    stay: true,
-    path: [
-      [0, -0.2, 0.2, -0.3],
-      [0.7, -0.1, 0.42, -0.56, 'o'],
-      [1, -0.1, 0.42, -0.56]
-    ],
+    look: 0,
+    far: 1.35,
     turn: [
       [0, 0],
       [1, -0.3]
-    ],
-    held: ['pointer', 0.15, 2],
-    way: AHEAD
+    ]
   },
   mark: {
-    path: [
-      [0, -0.1, 0.42, -0.56],
-      [0.16, -0.1, 0.43, -0.6, 'o'],
-      [0.4, -0.1, 0.42, -0.56],
-      [1, -0.1, 0.2, -0.35]
-    ],
+    look: 0,
+    far: 1.35,
     turn: [
       [0, -0.3],
       [0.5, -0.3],
       [1, 0]
-    ],
-    held: ['pointer', 0, 0.75],
-    way: AHEAD
+    ]
   },
   crate: {
     bend: [
@@ -277,7 +238,8 @@ const ARM = {
       [0.55, -0.2],
       [1, 0]
     ],
-    held: ['slam', 0.05, 0.52]
+    held: ['slam', 0.05, 0.52],
+    way: [null, [1, 0, 0]]
   },
   boost: {
     bend: [
@@ -315,7 +277,8 @@ export class Action {
     this.gun = [...Z]; // offset of the weapon and its turn, like in the clips
     this.lh = { p: V(), q: new THREE.Quaternion(), fingers: [] }; // place, turn and what the fingers do
     this.rh = { p: V(), q: new THREE.Quaternion(), fingers: [] };
-    this.arm = { p: V(), k: 0, turn: 0, held: '', way: null, bend: 0, look: 0 }; // the free hand and what is in it
+    // the free hand and what is in it. q: how it is turned, if the clip says so; one: how far the weapon is left to the other hand
+    this.arm = { p: V(), q: new THREE.Quaternion(), own: false, k: 0, turn: 0, held: '', way: null, fist: false, bend: 0, look: 0, tap: 0, one: 0 };
     this.work = 0;
     this.left = [...Z]; // what an ended clip leaves behind, on its way to nothing
     this.stop();
@@ -334,8 +297,17 @@ export class Action {
   play(id, name) {
     if (name === 'melee') name = ['melee', 'melee2', 'melee3'][(this.punches = (this.punches || 0) + 1) % 3];
     if (this.free?.stay) this.free = null;
-    if (ARM[name]) {
-      this.free = { dur: clipTime(id, name), ...ARM[name], t: 0 };
+    const free = clipOf(id, name);
+    if (ARM[name] || free?.cam) {
+      this.free = {
+        dur: clipTime(id, name),
+        stay: free?.stay,
+        held: free?.hold,
+        c: free,
+        ...(ARM[name] || PLAIN),
+        one: !name.startsWith('melee'),
+        t: 0
+      };
       if (!name.startsWith('melee')) this.main = null;
       return;
     }
@@ -346,7 +318,7 @@ export class Action {
     else this.main = r;
   }
   /** moves the parts of the weapon m (with its anchors in m.a) and works out where the hands belong */
-  step(dt, m) {
+  step(dt, m, pitch = 0) {
     const g = this.gun,
       P = m.parts,
       was = [...g],
@@ -376,7 +348,7 @@ export class Action {
       if (c.gun) {
         track(c.gun, t, o);
         // made to be seen through the eyes of the player; from outside a reload needs less than that
-        const k = WORK.has(r.name) && r.name !== 'inspect' ? 0.4 : 1;
+        const k = !WORK.has(r.name) ? 1 : r.name === 'inspect' ? 0.55 : 0.4;
         for (let i = 0; i < 6; i++) g[i] += o[i] * k;
       }
       for (const n in c.parts) {
@@ -404,12 +376,14 @@ export class Action {
     for (let i = 0; i < 6; i++) g[i] += left[i] = cut ? was[i] - g[i] : damp(left[i], 0, 12, dt);
     this.last = this.main;
     ease(this, 'work', this.main && WORK.has(this.main.name) ? 1 : 0, 11, dt);
-    this.stepArm(dt);
+    this.stepArm(dt, pitch);
   }
-  stepArm(dt) {
+  /** pitch: how far the soldier looks up, beyond what the back does of it */
+  stepArm(dt, pitch) {
     const a = this.arm,
       f = this.free;
     a.held = '';
+    ease(a, 'one', f?.one && (f.stay || f.t < f.dur * 0.75) ? 1 : 0, 10, dt);
     if (!f) {
       ease(a, 'k', 0, 14, dt);
       a.turn = damp(a.turn, 0, 14, dt);
@@ -419,19 +393,42 @@ export class Action {
     }
     const t = f.stay ? Math.min(1, (f.t += dt) / f.dur) : (f.t += dt) / f.dur;
     if (t >= 1 && !f.stay) return void (this.free = null);
-    track(
-      f.path.map(([k, x, y, z, e]) => [k, x, y, z, 0, 0, 0, e]),
-      t,
-      o
-    );
     // a second punch starts where the first one is
     const k = a.k < 0.05 ? 1 : 1 - Math.exp(-45 * dt);
-    a.p.lerp(at.set(o[0], o[1], o[2]), k);
+    a.own = !f.path;
+    if (f.path) {
+      track(
+        f.path.map(([k, x, y, z, e]) => [k, x, y, z, 0, 0, 0, e]),
+        t,
+        o
+      );
+      a.p.lerp(at.set(o[0], o[1], o[2]), k);
+    } else {
+      track(f.c.cam, t, o);
+      this.before(o, inHand(gripAt(f.held, t), this.kit), Math.max(LOW, pitch - (f.look || 0)), f.far || 1);
+      a.p.lerp(at, k);
+      a.q.slerp(turn, k);
+    }
+    a.tap = f.c?.tap ? track(f.c.tap, t, o)[0] : 0;
     a.turn = damp(a.turn, track(wide(f.turn), t, o)[0], 45, dt);
     a.bend = damp(a.bend, f.bend ? track(wide(f.bend), t, o)[0] : 0, 20, dt);
     a.look = damp(a.look, f.look && t < 0.75 ? f.look : 0, 12, dt);
     a.held = inHand(heldAt(f.held, t), this.kit);
     a.way = f.way;
-    ease(a, 'k', t < 0.8 || f.stay ? 1 : 0, 26, dt);
+    a.fist = !!f.c?.fist;
+    ease(a, 'k', t < Math.min(f.c?.back || 0.8, 0.84) || f.stay ? 1 : 0, 26, dt);
+  }
+  /** from in front of the eyes to the chest: `at` and `turn` of the hand for a key of the first person. far: for a longer arm */
+  before([x, y, z, ...r], grip, pitch, far) {
+    turn.setFromEuler(E.set(r[0] * D, r[1] * D, r[2] * D));
+    at.set(x, y, z * far);
+    if (grip) {
+      const { hand } = carry(grip);
+      at.add(off.copy(hand.p).applyQuaternion(turn));
+      turn.multiply(hand.q);
+    }
+    gaze.setFromEuler(E.set(pitch, 0, 0));
+    turn.premultiply(gaze);
+    at.applyQuaternion(gaze).add(EYES);
   }
 }

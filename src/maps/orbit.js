@@ -199,7 +199,7 @@ export default {
       const g = new THREE.TorusGeometry(1.75, 0.13, 6, 14, Math.PI);
       add(xf(g, x, 1.3, 0, Math.PI / 2), 'trim');
       add(xf(new THREE.TorusGeometry(1.62, 0.03, 5, 24, Math.PI), x, 1.3, 0, Math.PI / 2), 'glow', deco);
-      for (const s of [-1, 1]) box(x, 0, s * 1.75, 0.26, 1.35, 0.26, 'trim', { b: 0.03, seg: 2 });
+      for (const s of [-1, 1]) box(x, -0.05, s * 1.75, 0.26, 1.4, 0.26, 'trim', { b: 0.03, seg: 2 });
     }
     for (const s of [-1, 1]) {
       box(13.1, 0, s * 1.75, 3.6, 0.8, 0.16, 'stone', { b: 0.03, seg: 1.4 });

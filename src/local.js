@@ -329,7 +329,7 @@ export class Local {
     me.s.ads = this.ads > 0.5;
     me.s.weapon = this.id;
     if (this.shown !== this.vm.main) setAct(me.s, (this.shown = this.vm.main)?.name);
-    if (G.shines(me)) G.laser(this.cam.position, this.dir(), this.vm.handWorld(this.cam, 0.004, 0.004, -0.1));
+    if (G.shines(me)) G.laser(this.cam.position, this.dir(), this.vm.thingWorld(this.cam, 'pointer', 0, 0.056, -0.085));
     this.lockOn();
     // the launcher is thrown away once it is empty, in the hand or not
     const tube = this.inv[HEAVY];

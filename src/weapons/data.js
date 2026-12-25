@@ -158,7 +158,7 @@ export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'fla
  */
 export const THROWS = {
   grenade: { ty: 'g', slot: 0, name: 'Frag Grenade', type: 'Explosive', cd: 16, speed: 20, lift: 3.2, ready: 'pin', bot: [7, 26], desc: 'Bounces round corners and goes off soon after it lands.' },
-  sticky: { ty: 'sticky', slot: 0, name: 'Sticky Bomb', type: 'Explosive', cd: 17, speed: 19, lift: 2.6, ready: 'scopein', bot: [5, 18], desc: 'Stays on whatever it hits. On somebody it is over.' },
+  sticky: { ty: 'sticky', slot: 0, name: 'Sticky Bomb', type: 'Explosive', cd: 17, speed: 19, lift: 2.6, ready: 'scopein', bot: [5, 18], desc: 'A frag grenade smeared with glue. It stays on whatever it hits, and on somebody it is over.' },
   fire: { ty: 'fire', slot: 0, name: 'Molotov', type: 'Fire', cd: 18, speed: 17, lift: 3, ready: 'ignite', bot: [7, 20], desc: 'Bursts where it lands and keeps the ground burning.' },
   dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, pace: 0.6, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
   flash: { ty: 'flash', slot: 1, name: 'Flashbang', type: 'Tactical', cd: 16, speed: 21, lift: 3, ready: 'pin', bot: [7, 22], desc: 'Blinds and deafens whoever looks at it, you too.' },
@@ -221,7 +221,7 @@ export const BY_STREAK = ['slam', 'strike', ...MACHINES];
 /**
  * Everything that flies: blast radius, damage, bonus for a direct hit, gravity and size of the hit test. Most of it goes off at the first
  * touch. What is thrown may have more to it:
- * bounce    off the walls; `fuse` seconds after the first touch it goes off, `last` seconds after the throw in any case
+ * bounce    off walls and bodies; `fuse` seconds after the first touch it goes off, `last` seconds after the throw in any case
  * stick     stays where it touches, on somebody as well, and goes off `fuse` seconds later
  * leaves    one of AREAS; dazzle: how far it blinds, and the seconds right in front of it
  * lies      seconds for which it can be picked up again, back: can be thrown back

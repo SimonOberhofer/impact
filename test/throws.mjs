@@ -1,5 +1,6 @@
 // node test/throws.mjs [out.jpg]   everything a hand can throw: what each does, the one that is sent back, smoke, fire and the flash
 import { open, solo, ok, run } from './_page.mjs';
+import { BLAST } from '../src/weapons/data.js';
 const { b, p } = await open({ settings: { mode: 'ffa', bots: 3, map: 'depot', kits: undefined } });
 await solo(p);
 const r = await p.evaluate(() => {
@@ -74,10 +75,11 @@ const r = await p.evaluate(() => {
     G.clearAreas();
     place();
     at(ty);
-    step(40);
+    step(75); // it is there, has come off them and its fuse is over
     const o = (out[ty] = {
       areas: G.areas.map(z => z.a).join(),
       flames: G.blaze.n,
+      life: A.alive ? A.hp + A.sh : 0,
       blind: A.blindT - G.time,
       picks: [...G.picks.values()].filter(k => k.y === 'dagger').length
     });
@@ -87,6 +89,22 @@ const r = await p.evaluate(() => {
     }
     step(ty === 'fire' ? 190 : 120);
     o.kill = kills.find(e => e.v === A.id);
+  }
+  // straight at somebody: what bounces comes off them and goes off when its fuse is over, not at the touch
+  out.bump = {};
+  for (const ty of ['g', 'flash', 'smoke']) {
+    G.clearAreas();
+    place();
+    at(ty);
+    const [q] = G.projs;
+    let touched = -1,
+      gone = -1;
+    for (let i = 0; i < 160 && gone < 0; i++) {
+      step(1);
+      if (touched < 0 && q.fuse >= 0) [touched, out.bump[ty]] = [i, { off: q.p.distanceTo(foe), back: q.v.dot(foe.clone().sub(me)) < 0 }];
+      if (!G.projs.includes(q)) gone = i;
+    }
+    out.bump[ty].after = (gone - touched) * d;
   }
   // through the keys: both of the loadout, and the ammunition for them comes back
   place();
@@ -133,7 +151,18 @@ const r = await p.evaluate(() => {
   out.dazed = [flash(3), flash(0.5)];
   at('sticky');
   for (let i = 0; i < 90 && !G.projs[0]?.on; i++) step(1);
-  const [stuck] = G.projs;
+  const [stuck] = G.projs,
+    // on the skin, on the side it came from, and it turns with them
+    side = () => {
+      const o = stuck.p.clone().sub(A.s.p).setY(0),
+        from = me.clone().sub(foe).setY(0);
+      return [o.length(), (o.angleTo(from) * 180) / Math.PI];
+    },
+    turn = [side()];
+  A.s.yaw += Math.PI / 2;
+  G.cling(stuck);
+  turn.push(side());
+  out.skin = turn;
   G.kill(A, G.me, 'm4', false);
   step(1);
   G.spawn(A);
@@ -154,16 +183,26 @@ const r = await p.evaluate(() => {
   out.out = G.blaze.n;
   return out;
 });
-ok(r.g.kill && r.sticky.kill?.on, 'the frag and the one that sticks to somebody kill');
+ok(r.g.life < 60, `a frag at the body leaves hardly anything of a full life (${Math.round(r.g.life)} of 200)`);
+ok(r.sticky.kill?.on, 'the one that sticks to somebody kills');
 ok(r.dagger.kill?.w === 'dagger' && r.dagger.picks === 1, 'the throwing knife kills and lies there to be picked up');
 ok(r.fire.areas === 'fire' && r.fire.kill?.w === 'fire', 'fire on the ground burns whoever stays in it');
 ok(r.fire.flames > 20 && !r.g.flames && !r.out, `and it is there to see (${r.fire.flames} flames)`);
 ok(r.film.on && r.film.flames > 20 && r.film.areas === 1, 'also in the killcam');
 ok(!r.flash.kill && r.flash.blind > 0.5, `the flash blinds for a while (${r.flash.blind.toFixed(1)} s left)`);
 ok(!r.smoke.kill && r.smoke.areas === 'smoke' && !r.smoke.sees, 'nobody sees through the smoke');
+for (const [ty, { off, back, after }] of Object.entries(r.bump))
+  ok(
+    off < 2 && back && Math.abs(after - BLAST[ty].fuse) < 0.05,
+    `${ty} bounces off somebody (${off.toFixed(1)} m from their feet) and goes off ${after.toFixed(2)} s later`
+  );
 for (const k of ['key t1', 'key t2']) ok(r[k].flew === 1 && r[k].left < 0.3, `${k}: one is thrown and used up`);
 ok(r.catchable && r.caught === 'grenade' && r.back?.bk && !r.left && !r.pid, 'a grenade of the enemy goes back to where it came from');
 ok(r.dazed[1] === r.dazed[0], 'a weaker flash does not end a stronger one');
+ok(
+  r.skin.every(([d]) => Math.abs(d - 0.2) < 0.02) && r.skin[0][1] < 30 && Math.abs(r.skin[1][1] - 90) < 30,
+  `it holds on to the outside of the body and turns with it: ${r.skin.map(q => q.map(x => x.toFixed(1)))}`
+);
 ok(r.freed, 'a bomb stays with the body and does not follow into the next life');
 ok(!p.errors.length, 'no errors');
 await b.close();

@@ -55,7 +55,8 @@ if (process.argv.length < 3) {
         ['draw']
       ].map(q => [g, ...q]);
     }),
-    bad = await p.evaluate(q => check(q), plays);
+    bad = await p.evaluate(([q, L]) => ((window.log = L && []), check(q)), [plays, !!process.env.LOG]);
+  if (process.env.LOG) console.log((await p.evaluate(() => log)).join('\n'));
   for (const x of bad) console.log('FAIL', x);
   if (bad.length) process.exitCode = 1;
   else console.log('ok   ' + plays.length + ' first-person animations');

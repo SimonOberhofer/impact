@@ -67,6 +67,29 @@ const odd = await js(() => {
 });
 ok(!odd.length, 'every weapon, streak and grenade has a model and figures ' + odd);
 
+// a match left in the middle of a shot: nothing hangs in front of the rack
+await p.setViewportSize({ width: 1280, height: 720 }); // a small window has no room for the rack
+await js(() => {
+  NG.vm.eject(3);
+  NG.vm.dropMag();
+  NG.menu.go('loadout');
+  NG.stage.rackUp(1 / 60, true);
+});
+const strays = await js(() => {
+  const { vm, stage, R } = NG,
+    out = [];
+  R.vmScene.traverseVisible(o => o.isMesh && out.push(o));
+  let mine = 0;
+  stage.rack.traverseVisible(o => (mine += o.isMesh ? 1 : 0));
+  return [out.length - mine, mine > 0, vm.cases.filter(c => c.m.visible).length];
+});
+ok(strays[0] === 0 && strays[1] && strays[2] > 0, 'cases still in the air when a match is left do not hang in front of the loadout: ' + strays);
+await js(() => {
+  NG.menu.back();
+  NG.stage.rackUp(1 / 60, false);
+});
+await p.setViewportSize({ width: 640, height: 360 });
+
 // ---------- points
 const pts = await js(() => {
   const G = NG.game;

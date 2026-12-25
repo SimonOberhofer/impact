@@ -278,7 +278,7 @@ export default {
     // round lamps on long rods, pennants on the walls, a board with the next trains
     for (const x of [8.8, 17.6])
       for (const z of [-9.6, 0]) {
-        cyl(x, 11.6, z, 0.03, 0.03, z ? 8 : 9.4, 6, 'dark', deco);
+        cyl(x, 11.6, z, 0.03, 0.03, z ? 8.4 : 9.85, 6, 'dark', deco);
         cyl(x, 11.2, z, 0.72, 0.14, 0.5, 18, 'copper', deco);
         cyl(x, 11.06, z, 0.5, 0.5, 0.14, 18, 'lamp', deco);
       }

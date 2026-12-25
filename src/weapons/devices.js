@@ -74,18 +74,20 @@ export function remoteMesh(glow) {
       .cyl('dark', s * 0.081, 0.045, 0.004, 0.0036, 0.022, { axis: 'y' });
   return lit(b, 'drone');
 }
-/** the pointer that shows the shells the way, its button on top */
+/** the pointer that shows the shells the way: a grip for the fist, on top of it the laser and its button */
 export function pointerMesh() {
   const b = new Build(glowMat(9, 0.5, 0.3));
-  b.box('black', 0, 0, -0.012, 0.034, 0.029, 0.112, 0.005)
-    .box('olive', 0, 0.001, -0.02, 0.037, 0.018, 0.074, 0.004)
-    .cyl('dark', 0, 0, 0.044, 0.0162, 0.026, { b: 0.002 })
-    .tor('steel', 0, 0, 0.0705, 0.0125, 0.0022)
-    .cyl('glow', 0, 0, 0.0695, 0.0085, 0.002)
-    .box('dark', 0, 0.0165, -0.03, 0.02, 0.006, 0.034, 0.0015)
-    .cyl('red', 0, 0.0185, -0.022, 0.0068, 0.0045, { axis: 'y', b: 0.001 })
-    .box('glow', 0, 0.0185, -0.043, 0.004, 0.0035, 0.004, 0.0006)
-    .box('steel', 0, 0.0165, 0.026, 0.008, 0.005, 0.02, 0.001);
+  b.box('black', 0, -0.012, 0, 0.031, 0.108, 0.037, 0.009)
+    .box('rubber', 0, -0.014, 0.0165, 0.024, 0.08, 0.008, 0.003)
+    .box('dark', 0, -0.069, 0, 0.035, 0.01, 0.041, 0.003)
+    .box('olive', 0, 0.056, 0.012, 0.037, 0.034, 0.098, 0.005)
+    .box('black', 0, 0.056, 0.01, 0.0385, 0.012, 0.06, 0.002)
+    .cyl('dark', 0, 0.056, 0.058, 0.0162, 0.026, { b: 0.002 })
+    .tor('steel', 0, 0.056, 0.0845, 0.0125, 0.0022)
+    .cyl('glow', 0, 0.056, 0.0835, 0.0085, 0.002)
+    .box('dark', 0, 0.0735, 0.004, 0.02, 0.005, 0.03, 0.0015)
+    .cyl('red', 0, 0.074, 0.004, 0.0068, 0.0045, { axis: 'y', b: 0.001 })
+    .box('glow', 0, 0.074, 0.03, 0.004, 0.003, 0.004, 0.0006);
   return b.done({}).group;
 }
 /** a hand flare; `burning` has lost its cap and shines at the top */
@@ -108,7 +110,9 @@ function flare(burning) {
 export const flareMesh = () => flare(false);
 export const torchMesh = () => flare(true);
 
-const CASE = [0.52, 0.34, 0.16];
+const CASE = [0.52, 0.34, 0.16],
+  /** from its handle down to the lid: there is room for fingers in between */
+  BAR = 0.066;
 /**
  * the case of the Sentry Gun, standing under its handle, which lies at the origin along x. The front half is the part `lid`: it
  * turns around the lower edge until the case lies open on the ground
@@ -116,7 +120,7 @@ const CASE = [0.52, 0.34, 0.16];
 export function caseMesh(glow) {
   const [W, H, D] = CASE,
     b = new Build(glow),
-    y = -H / 2 - 0.035;
+    y = -H / 2 - BAR;
   const half = f => {
     b.box('olive', 0, y, f, W, H, D / 2 - 0.004, 0.014);
     for (const x of [-0.17, 0, 0.17]) b.box('olive', x, y, f + Math.sign(f) * 0.034, 0.035, H - 0.05, 0.012, 0.004);
@@ -124,10 +128,10 @@ export function caseMesh(glow) {
       for (const q of [-1, 1]) b.box('dark', x * (W / 2 - 0.026), y + q * (H / 2 - 0.026), f, 0.06, 0.06, D / 2 + 0.002, 0.008);
   };
   half(-D / 4);
-  b.tube('rubber', [[-0.075, -0.036, 0], [-0.07, -0.002, 0], [0.07, -0.002, 0], [0.075, -0.036, 0]], 0.0115).box('dark', 0, y, 0, W - 0.03, H - 0.03, 0.02, 0.002); // prettier-ignore
-  b.part('lid', [0, -H - 0.035, 0]);
+  b.tube('rubber', [[-0.094, -0.067, 0], [-0.088, 0, 0], [0.088, 0, 0], [0.094, -0.067, 0]], 0.0125).box('dark', 0, y, 0, W - 0.03, H - 0.03, 0.02, 0.002); // prettier-ignore
+  b.part('lid', [0, -H - BAR, 0]);
   half(D / 4);
-  for (const x of [-0.14, 0.14]) b.box('steel', x, -0.05, 0.004, 0.035, 0.04, D / 2 + 0.03, 0.004);
+  for (const x of [-0.14, 0.14]) b.box('steel', x, -BAR - 0.015, 0.004, 0.035, 0.04, D / 2 + 0.03, 0.004);
   b.box('glow', 0, y + 0.07, D / 2 + 0.002, 0.1, 0.012, 0.004, 0.001);
   return b.done({}).group;
 }

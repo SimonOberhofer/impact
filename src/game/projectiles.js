@@ -22,6 +22,8 @@ const BANG = {
 };
 /** metres from the body in which a grenade can be caught, for whoever throws it back; the host is less strict because of the way there */
 export const CATCH = { reach: 2.8, host: 5 };
+/** metres from the middle of a body to where something sticks to it */
+const SKIN = 0.2;
 const UP = V(0, 1, 0),
   LOOKS = { n: 'shell', r: 'rocket', a: 'strike', ...Object.fromEntries(Object.entries(THROWS).map(([id, t]) => [t.ty, id])) };
 /** the model of a projectile by its type */
@@ -137,15 +139,19 @@ export const Projectiles = {
     for (const p of this.targets())
       if (p.alive && ow && this.enemy(ow, p)) {
         const c = raySeg(q.p, d, p.s.p.clone().add(V(0, 0.2, 0)), headOf(p.s, V()));
-        if (c.dist < B.reach && c.t < L + 0.3 && (!h || c.t < h.dist)) direct = { p, at: c.p };
+        if (c.dist < B.reach && c.t < L + 0.3 && (!h || c.t < h.dist)) direct = { p, at: c.p, t: c.t, dist: c.dist };
       }
-    if (direct) {
-      q.p.addScaledVector(d, Math.min(L, 0.2));
+    if (direct && B.bounce) {
+      if (this.bump(q, d, B, direct)) return false;
+    } else if (direct) {
       q.hit = direct.p;
       q.at = direct.at;
-      if (!B.stick) return true;
+      if (!B.stick) {
+        q.p.addScaledVector(d, Math.min(L, 0.2));
+        return true;
+      }
       // whoever threw it tells the others on whom it is, their picture may be a little behind
-      if (q.own) this.tellStuck(q, direct);
+      if (q.own) this.tellStuck(q, direct, d);
       return false;
     }
     if (!h) {
@@ -171,24 +177,51 @@ export const Projectiles = {
     }
     return false;
   },
+  /** what bounces does so off a body as well, only softer, and its fuse burns from there; false if it is on its way out already */
+  bump(q, d, { reach, fuse }, { at, t, dist }) {
+    const to = q.p.clone().addScaledVector(d, Math.max(0, t - Math.sqrt(reach * reach - dist * dist))),
+      out = to.clone().sub(at).normalize(),
+      vn = q.v.dot(out);
+    if (vn >= 0) return false;
+    q.p.copy(to);
+    q.v.addScaledVector(out, -1.25 * vn).multiplyScalar(0.6);
+    if (q.fuse < 0) q.fuse = fuse;
+    if (vn < -2) this.sound.play('bounce', { pos: q.p, vol: 0.7, rate: 0.8 });
+    return true;
+  },
   /** it holds on to a wall, or to somebody (`on`) at a place from their feet (`at`) */
   stick(q, on, at) {
-    Object.assign(q, { stuck: true, on, at, fuse: q.fuse < 0 ? BLAST[q.ty].fuse : q.fuse });
+    Object.assign(q, { stuck: true, on, at, yaw: on?.s.yaw, fuse: q.fuse < 0 ? BLAST[q.ty].fuse : q.fuse });
     q.v.set(0, 0, 0);
+    if (on) q.p.copy(on.s.p).add(at);
     if (!on || on.id !== this.myId) this.sound.play('sticky', { pos: q.p, vol: 0.8 });
     else this.local.glued();
   },
-  tellStuck(q, { p, at }) {
-    const m = { k: 'stick', n: q.n, t: p.id, p: onBody(at.clone().sub(p.s.p).toArray()) },
+  /** at: the middle of the body beside which it flew by in the direction d. It stays outside, on the side it came from */
+  tellStuck(q, { p, at, t, dist }, d) {
+    const skin = SKIN * (p.s.big || 1),
+      out = q.p
+        .clone()
+        .addScaledVector(d, t - Math.sqrt(Math.max(0, skin * skin - dist * dist)))
+        .sub(at)
+        .setLength(skin),
+      m = { k: 'stick', n: q.n, t: p.id, p: onBody(at.clone().add(out).sub(p.s.p).toArray()) },
       by = this.players.get(q.id);
     this.stick(q, p, V(...m.p));
     if (q.id === this.myId) this.req(m);
     else this.emit({ ...m, id: by.id }, this.myId);
   },
-  /** goes along with whoever it is on; whoever dies leaves it behind */
+  /** goes along with whoever it is on and turns with them; whoever dies leaves it behind */
   cling(q) {
-    if (q.on?.alive) q.p.copy(q.on.s.p).add(q.at);
-    else if (q.on) q.on = q.hit = null;
+    if (q.on?.alive) {
+      const { s, gadget } = q.on;
+      if (!gadget && s.yaw !== q.yaw) {
+        q.at.applyAxisAngle(UP, s.yaw - q.yaw);
+        q.m.rotateOnWorldAxis(UP, s.yaw - q.yaw);
+        q.yaw = s.yaw;
+      }
+      q.p.copy(s.p).add(q.at);
+    } else if (q.on) q.on = q.hit = null;
     if (Math.floor(q.t * 7) !== Math.floor((q.t - 0.02) * 7)) this.fx.spawn({ p: q.p, life: 0.1, r: 8, g: 0.8, b: 0.5, s0: 0.12, s1: 0.03 });
     return false;
   },

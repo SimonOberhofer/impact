@@ -2,6 +2,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Avatar } from '../src/avatar.js';
+import { HAND } from '../src/avatar/body.js';
+import { strain, wristOf } from '../src/rig.js';
+import { clipTime } from '../src/weapons/clips.js';
+import { wristAt } from '../src/weapons/hands.js';
 import { headOf } from '../src/game/player.js';
 import { V } from '../src/util.js';
 
@@ -82,6 +86,105 @@ window.check = (ids, states) => {
       for (const k in limit) if (!(worst[k] <= limit[k])) bad.push(`${weapon} ${name}: ${k} ${worst[k].toFixed(3)}`);
       a.dispose();
     }
+  return bad;
+};
+const shoulder = V(),
+  elbow = V(),
+  wrist = V();
+/** the joints of both arms of a soldier, and of head and hips against the chest, in degrees */
+window.jointsOf = a => {
+  const r = {};
+  for (const [n, s] of [
+    ['L', -1],
+    ['R', 1]
+  ]) {
+    shoulder.copy(a.b['ua' + n].position);
+    elbow.copy(a.b['fa' + n].position);
+    wristAt(s, a.b['hd' + n].position, a.b['hd' + n].quaternion, HAND, wrist);
+    const upper = elbow.clone().sub(shoulder),
+      fore = wrist.clone().sub(elbow).normalize(),
+      hinge = upper.clone().cross(fore).normalize(),
+      j = wristOf(s, fore, hinge, a.b['hd' + n].quaternion);
+    r[n] = {
+      strain: strain(j),
+      ...j,
+      elbow: (upper.angleTo(fore) * 180) / Math.PI,
+      ...upper.normalize().applyQuaternion(a.b.chest.quaternion.clone().invert()),
+      at: elbow.clone(),
+      // how deep elbow and forearm are in the chest, 0 to 1
+      deep: Math.max(
+        ...[0, 0.35, 0.7, 1].map(k => {
+          const v = elbow.clone().lerp(wrist, k).sub(a.b.chest.position).applyQuaternion(a.b.chest.quaternion.clone().invert()); // prettier-ignore
+          return v.y > 0 && v.y < 0.36 ? 1 - Math.hypot(v.x / 0.175, v.z / 0.12) : 0;
+        })
+      )
+    };
+  }
+  const turn = (q, to) => new THREE.Euler().setFromQuaternion(to.quaternion.clone().invert().multiply(q.quaternion), 'YXZ').toArray().slice(0, 3).map(v => (v * 180) / Math.PI); // prettier-ignore
+  r.head = turn(a.b.head, a.b.chest);
+  r.hips = turn(a.b.pelvis, a.b.chest);
+  return r;
+};
+/** how far joints may go here, degrees, and `strain` the share of what a wrist can do. A little more than in rig.js, for the way there */
+const LIMIT = {
+  strain: 1.1,
+  in: 95,
+  out: 98,
+  elbow: 149,
+  back: 60,
+  across: 52,
+  deep: 0.25,
+  gap: 0.015,
+  headyaw: 74,
+  headup: 54,
+  headdown: 50,
+  hips: 48
+};
+/**
+ * Joints that go further than they can for longer than an eye notices, a tenth of a second. jobs: [weapon, name of the pose, state, clip]
+ */
+window.joints = jobs => {
+  const bad = [];
+  for (const [weapon, name, o, clip] of jobs) {
+    const a = new Avatar(scene, '#fff'),
+      s = { p: V(), v: V(), yaw: 0, pitch: 0, grounded: true, sliding: false, sprint: false, ads: false, crouch: 0, act: 0, weapon, ...o },
+      over = {},
+      worst = {},
+      look = (k, v, limit = LIMIT[k]) => {
+        over[k] = v > limit ? (over[k] || 0) + 1 : 0;
+        if (over[k] > 6) worst[k] = Math.max(worst[k] || 0, v);
+      },
+      run = (t, f) => {
+        for (let i = 0; i < t * 60; i++) (a.update(1 / 60, s), f?.());
+      };
+    a.action.kit = { t1: 'grenade', t2: 'fire' };
+    if (o.go) s.v.set(o.go[0], o.vy || 0, -o.go[1]);
+    run(1);
+    // the second half of what is thrown or marked comes out of the first
+    const first = { throw: 'prime', mark: 'strike' }[clip];
+    if (first) (a.action.play(weapon, first), run(1));
+    if (clip) a.action.play(weapon, clip);
+    run(clip ? clipTime(weapon, clip) + 0.2 : 0.8, () => {
+      const j = jointsOf(a);
+      for (const n of ['L', 'R']) {
+        const q = j[n];
+        look(n + ' strain', q.strain, LIMIT.strain);
+        look(n + ' in', q.turn, LIMIT.in);
+        look(n + ' out', -q.turn, LIMIT.out);
+        look(n + ' elbow', q.elbow, LIMIT.elbow);
+        look(n + ' back', (Math.asin(q.z) * 180) / Math.PI, LIMIT.back);
+        look(n + ' across', (Math.asin(n === 'L' ? q.x : -q.x) * 180) / Math.PI, LIMIT.across);
+        look(n + ' deep', q.deep, LIMIT.deep);
+        look(n + ' gap', a['gap' + n], LIMIT.gap);
+      }
+      look('headyaw', Math.abs(j.head[1]));
+      look('headup', j.head[0]);
+      look('headdown', -j.head[0]);
+      look('hips', Math.abs(j.hips[1]));
+    });
+    for (const k in worst) bad.push(`${weapon} ${name}: ${k} ${worst[k].toFixed(2)}`);
+    a.dispose();
+  }
   return bad;
 };
 window.ok = 1;
