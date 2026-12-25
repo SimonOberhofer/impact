@@ -2,18 +2,12 @@
 // camera goes round them slowly. What stands beside them on the screen is in ui/finish.js.
 import * as THREE from 'three';
 import { Avatar } from './avatar.js';
-import { findSpot } from './spot.js';
+import { findSpot, WINNERS } from './spot.js';
 import { V, clamp, rnd, smooth, times } from './util.js';
 
-/** first, second, third: [to the side, back, height of the block] */
-const PLACES = [
-  [0, 0, 0.5],
-  [-1.3, 0.3, 0.3],
-  [1.3, 0.3, 0.16]
-];
-const /** metres to the camera, and how far it goes round to each side (radians) */
-  FAR = 5.7,
-  ARC = 0.2,
+const { places: PLACES, far: FAR, arc: ARC } = WINNERS,
+  /** how high the blocks are */
+  HEIGHTS = [0.5, 0.3, 0.16],
   /** seconds for the way from one side to the other, and for the first steps towards them */
   ROUND = 22,
   NEAR = 3,
@@ -46,7 +40,7 @@ export class Podium {
     if (g) {
       const f = at.sub(behind).setY(0).normalize();
       this.spot = { feet: g.point, f, r: V(0, 1, 0).cross(f) };
-    } else this.spot = findSpot(this.world, this.game.nav, { places: PLACES, far: FAR, arc: ARC });
+    } else this.spot = findSpot(this.world, this.game.nav, WINNERS);
   }
   build() {
     this.on = true;
@@ -56,7 +50,8 @@ export class Podium {
     const { feet, f, r } = this.spot,
       turn = Math.atan2(f.x, f.z);
     this.cast.forEach((c, i) => {
-      const [x, z, h] = PLACES[i],
+      const [x, z] = PLACES[i],
+        h = HEIGHTS[i],
         at = feet.clone().addScaledVector(r, x).addScaledVector(f, -z),
         color = new THREE.Color(c.color);
       const block = new THREE.Mesh(

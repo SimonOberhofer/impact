@@ -601,7 +601,7 @@ export function rimMat(o, u) {
     q = put(
       q,
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor;{vec3 sp=(viewMatrix*vec4(at.xyz,1.)).xyz+vViewPosition;float q=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);totalEmissiveRadiance+=rim*(q+.05)+fl*(.45+1.3*q)*mix(1.,.3+2.4*exp(-14.*dot(sp,sp)),at.w);if(gone>0.){float e=n3(vOp*26.)*.7+n3(vOp*75.)*.3-gone*1.05;if(e<0.)discard;totalEmissiveRadiance+=burn*smoothstep(.09,0.,e);}}'
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor;{vec3 sp=(viewMatrix*vec4(at.xyz,1.)).xyz+vViewPosition;float e=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),q=pow(e,2.6);totalEmissiveRadiance+=rim*pow(e,3.2)*mix(.5,1.,smoothstep(4.,14.,length(vViewPosition)))+fl*(.45+1.3*q)*mix(1.,.3+2.4*exp(-14.*dot(sp,sp)),at.w);if(gone>0.){float e=n3(vOp*26.)*.7+n3(vOp*75.)*.3-gone*1.05;if(e<0.)discard;totalEmissiveRadiance+=burn*smoothstep(.09,0.,e);}}'
     );
     s.fragmentShader = q;
   };

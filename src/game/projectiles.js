@@ -137,9 +137,11 @@ export const Projectiles = {
     for (const p of this.targets())
       if (p.alive && ow && this.enemy(ow, p)) {
         const c = raySeg(q.p, d, p.s.p.clone().add(V(0, 0.2, 0)), headOf(p.s, V()));
-        if (c.dist < B.reach && c.t < L + 0.3 && (!h || c.t < h.dist)) direct = { p, at: c.p };
+        if (c.dist < B.reach && c.t < L + 0.3 && (!h || c.t < h.dist)) direct = { p, at: c.p, t: c.t, dist: c.dist };
       }
-    if (direct) {
+    if (direct && B.bounce) {
+      if (this.bump(q, d, B, direct)) return false;
+    } else if (direct) {
       q.p.addScaledVector(d, Math.min(L, 0.2));
       q.hit = direct.p;
       q.at = direct.at;
@@ -170,6 +172,18 @@ export const Projectiles = {
       this.fx.sparks(q.p, h.normal, 4, [3, 2.6, 2], 3);
     }
     return false;
+  },
+  /** what bounces does so off a body as well, only softer, and its fuse burns from there; false if it is on its way out already */
+  bump(q, d, { reach, fuse }, { at, t, dist }) {
+    const to = q.p.clone().addScaledVector(d, Math.max(0, t - Math.sqrt(reach * reach - dist * dist))),
+      out = to.clone().sub(at).normalize(),
+      vn = q.v.dot(out);
+    if (vn >= 0) return false;
+    q.p.copy(to);
+    q.v.addScaledVector(out, -1.25 * vn).multiplyScalar(0.6);
+    if (q.fuse < 0) q.fuse = fuse;
+    if (vn < -2) this.sound.play('bounce', { pos: q.p, vol: 0.7, rate: 0.8 });
+    return true;
   },
   /** it holds on to a wall, or to somebody (`on`) at a place from their feet (`at`) */
   stick(q, on, at) {

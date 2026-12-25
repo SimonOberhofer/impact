@@ -129,22 +129,24 @@ const moved = (own, version) => (moveKeys(own, version), load(own)),
   first = await moved({ knife: ['Digit3', '', 'P9'], super: ['KeyF', 'M4', 'P11'], primary: ['Digit1', 'KeyB', ''], inspect: ['KeyJ', '', ''] }),
   second = await moved({ knife: ['KeyZ', '', 'P9'], streak1: ['Digit1', 'KeyB', ''], streak2: ['KeyJ', '', ''], inspect: ['KeyX', '', 'P9'] }, 2),
   all = m => ['primary', 'special', 'heavy', 'streak1', 'streak2', 'knife', 'inspect', 'super'].map(a => m[a].slice(0, 2)).join(' ');
-ok(all(first) === 'Digit1,KeyB Digit2, Digit6, Digit3, Digit4, KeyG, KeyJ, ,', 'keys of the first version: ' + all(first));
-ok(all(second) === 'Digit1, Digit2, Digit6, Digit3,KeyB KeyJ, KeyG, KeyZ, ,', 'keys of the second: ' + all(second));
+ok(all(first) === 'Digit1,KeyB Digit2, Digit6, Digit3, Digit4, KeyF, KeyJ, ,', 'keys of the first version: ' + all(first));
+ok(all(second) === 'Digit1, Digit2, Digit6, Digit3,KeyB KeyJ, KeyF, KeyZ, ,', 'keys of the second: ' + all(second));
 const thrown = m => ['grenade', 'tactical', 'use', 'knife'].map(a => m[a].slice(0, 2)).join(' '),
-  fourth = [
+  later = [
     // only the controller or the second key was changed: the first key moves along
-    [{ grenade: ['KeyQ', 'M3', 'P4'], knife: ['KeyF', '', 'P9'] }, 'KeyE,M3 KeyQ, KeyF, KeyG,'],
+    [{ grenade: ['KeyQ', 'M3', 'P4'], knife: ['KeyF', '', 'P9'] }, 'KeyE,M3 KeyQ, KeyG, KeyF,'],
     // grenade and use had changed places by hand
-    [{ grenade: ['KeyE', '', 'P4'], use: ['KeyQ', '', ''] }, 'KeyE, KeyF, KeyQ, KeyG,'],
+    [{ grenade: ['KeyE', '', 'P4'], use: ['KeyQ', '', ''] }, 'KeyE, KeyG, KeyQ, KeyF,'],
     // the knife on the new key of the grenade, which had none of its own left
     [{ knife: ['KeyE', '', 'P14'], use: ['KeyF', '', ''], grenade: ['KeyQ', '', 'P5'] }, 'KeyG, KeyQ, KeyF, KeyE,'],
     // without a key on purpose
-    [{ use: ['', '', ''], grenade: ['KeyX', '', 'P4'] }, 'KeyX, KeyQ, , KeyG,']
+    [{ use: ['', '', ''], grenade: ['KeyX', '', 'P4'] }, 'KeyX, KeyQ, , KeyF,'],
+    // the fifth had knife and use the other way round
+    [{ knife: ['KeyG', '', 'P9'], use: ['KeyF', 'M3', ''] }, 'KeyE, KeyQ, KeyG,M3 KeyF,', 5]
   ];
-for (const [own, want] of fourth) {
-  const got = thrown(await moved(own, 4));
-  ok(got === want, `keys of the fourth: ${got}`);
+for (const [own, want, version = 4] of later) {
+  const got = thrown(await moved(own, version));
+  ok(got === want, `keys of version ${version}: ${got}`);
 }
 
 // ---------- the match

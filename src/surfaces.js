@@ -13,6 +13,9 @@ float fbm(vec2 p,float per){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*vn(p,per);
 const TEXFRAG = `precision highp float; varying vec2 vUv; uniform int kind; uniform int outp; uniform float strength; ${NOISE}
 vec2 brick(vec2 uv,vec2 n,out vec2 id){vec2 p=uv*n;float r=floor(p.y);p.x+=mod(r,2.)*.5+floor(h21(vec2(r,7.))*2.)*.25;id=vec2(mod(floor(p.x),n.x),r);return fract(p);}
 float edge(vec2 f,vec2 sz,float w){vec2 d=min(f,1.-f)*sz;return smoothstep(0.,w,min(d.x,d.y));}
+float vn2(vec2 p,vec2 per){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(h21(mod(i,per)),h21(mod(i+vec2(1,0),per)),f.x),mix(h21(mod(i+vec2(0,1),per)),h21(mod(i+vec2(1,1),per)),f.x),f.y);}
+float fibre(vec2 uv,vec2 per){return vn2(uv*per,per)*.5+vn2(uv*per*2.+5.,per*2.)*.3+vn2(uv*per*4.+9.,per*4.)*.2;}
 vec4 S(vec2 uv){ // height, tone, roughness, second colour
  uv=fract(uv);float n=fbm(uv*8.,8.),m=fbm(uv*32.+3.,32.),l=fbm(uv*3.+9.,3.);
  if(kind==0){vec2 id;vec2 f=brick(uv,vec2(2.,4.),id);float e=edge(f,vec2(2.,1.),.035+.03*n);float t=h21(id+3.);float pit=smoothstep(.62,.72,m);
@@ -44,7 +47,11 @@ vec4 S(vec2 uv){ // height, tone, roughness, second colour
  if(kind==17){vec2 id;vec2 f=brick(uv,vec2(4.,6.),id);float e=edge(f,vec2(1.,.67),.03+.03*n);float t=h21(id+5.);return vec4(e*.5+n*.2+t*.10,.74+.28*t+.3*(n-.5)-.28*(1.-e),.80+.15*n-.15*e*t,l*.7+t*.3);}
  if(kind==19){vec2 id;vec2 f=brick(uv,vec2(2.,2.),id);float e=edge(f,vec2(2.),.028);float a=abs(fbm(uv*3.+n*1.6+h21(id)*3.,3.)-.5),c=abs(fbm(uv*7.+m*.7,7.)-.5);float ve=smoothstep(.022,.0,a)*.55+smoothstep(.09,.0,a)*.14+smoothstep(.012,.0,c)*.3;
   return vec4(e*.4+n*.03,.90+.08*h21(id+2.)+.1*(l-.5)-.35*(1.-e)-.12*ve,.42+.25*n,clamp(ve,0.,1.));}
- if(kind==20){float r=fbm(vec2(uv.x*22.+n*2.4,uv.y*4.),22.),c=fbm(vec2(uv.x*44.,uv.y*8.+n*3.),44.);return vec4(r*1.1+c*.25,.35+.95*r+.25*(c-.5),.95,smoothstep(.45,.7,l*.6+n*.4));}
+ if(kind==20){ // long plates with furrows between them: how far the two nearest plates are away says where a furrow runs
+  vec2 per=vec2(22.,5.),q=uv*per+vec2((vn(uv*6.,6.)-.5)*.8+(vn(uv*18.,18.)-.5)*.45,(vn(uv*8.+3.,8.)-.5)*.6);float a=9.,b=9.,t=0.;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=floor(q)+vec2(i,j),g=mod(c,per);float d=length(c+.1+.8*vec2(h21(g+3.),h21(g+17.))-q);if(d<a){b=a;a=d;t=h21(g+29.);}else b=min(b,d);}
+  float f=fibre(uv,vec2(56.,7.)),e=smoothstep(.02,.34,b-a+(f-.5)*.12);
+  t*=e;return vec4(e*.55+f*.3+t*.1,.46+.36*e+.12*t+.34*(f-.5),.95,smoothstep(.35,.75,l*.5+t*.4));}
  if(kind==21){float y=uv.y*20.,f=fract(y);float t=h21(vec2(floor(y),4.));return vec4((1.-f)*.42,.90+.06*t+.08*(n-.5)-.38*smoothstep(.10,.0,f)-.12*smoothstep(.86,1.,f),.72+.15*n,l*.5);}
  if(kind==22){vec2 id;vec2 f=brick(uv,vec2(10.,12.),id);float t=h21(id+7.);float g=smoothstep(.0,.05,min(f.x,1.-f.x));return vec4((1.-f.y)*.5*g+t*.12,.62+.36*t+.2*(m-.5)-.4*smoothstep(.12,.0,f.y)-.25*(1.-g),.85,t*.7+l*.3);}
  if(kind==23){vec2 q=uv+vec2(n-.5,m-.5)*.05;float a=1.-abs(vn(q*9.,9.)*2.-1.),b=1.-abs(vn(q*13.+5.,13.)*2.-1.);float web=pow(a,7.)*.7+pow(b,7.)*.5;return vec4(n*.5,.68+.3*web+.2*(l-.5),.06,clamp(web,0.,1.));}
@@ -53,6 +60,7 @@ vec4 S(vec2 uv){ // height, tone, roughness, second colour
  if(kind==25){vec2 p=uv*vec2(72.,8.);float r=floor(p.y),y=fract(p.y);p.x+=h21(vec2(r,1.))*72.;float i=floor(p.x);p.x+=(h21(vec2(mod(i,72.),r+20.))-.5)*.3;i=mod(floor(p.x),72.);float f=fract(p.x),t=h21(vec2(i,r)),c=h21(vec2(i,r+40.)),tall=.62+.24*h21(vec2(floor(i/3.),r+60.))+.05*c;
   float in_=step(y,tall),back=sqrt(max(0.,1.-pow(2.*f-1.,2.))),band=step(.45,t)*(smoothstep(.022,.012,abs(y-tall*.78))+smoothstep(.022,.012,abs(y-tall*.18)));
   return vec4(in_*(.25+.6*back),in_*(.42+.5*t)*(.45+.55*smoothstep(0.,.55,back))+in_*band*.35*back+.05,mix(.95,.62-.2*band,in_),c);}
+ if(kind==26){float a=fibre(uv+vec2(0.,(n-.5)*.03),vec2(6.,72.)),b=fibre(uv+vec2(0.,(l-.5)*.2),vec2(9.,56.));float f=max(a,b);return vec4(f*.8,.52+.75*(f-.2)+.15*(n-.5),.95,b);}
  if(kind==18)return vec4(m*.12,.92+.05*(m-.5),.82+.1*m,.4);
  return vec4(n*.15,.85+.4*(n-.5),.3+.3*m,l);
 }

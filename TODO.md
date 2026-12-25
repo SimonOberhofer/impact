@@ -55,7 +55,7 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 **Mit Freunden ausprobieren (nur mit Bots und Skripten geprüft)**
 
 - **Balance der neuen Sachen:** Bei Bots gewinnen die Überlebenden in Infection etwa 2 von 7 Runden. Stellschrauben sind `speed` und `tough` in `ROLES`, beim Colossus `tough` und `prize`.
-- **Zurückwerfen:** Taste F innerhalb von knapp drei Metern (`CATCH`), alles mit `back: true` in `BLAST`, also Splitter-, Blend- und Rauchgranaten. Zu leicht oder zu schwer?
+- **Zurückwerfen:** Taste G innerhalb von knapp drei Metern (`CATCH`), alles mit `back: true` in `BLAST`, also Splitter-, Blend- und Rauchgranaten. Zu leicht oder zu schwer?
 - **Bomb Squad:** 3,5 s legen, 5 s entschärfen, 35 s bis zur Explosion (oben in `src/game/rules/bomb.js`).
 - **Leistung:** In Software gemessen kostet Rauch 1 %, mitten im Rauch 11 %, Feuer nichts Messbares.
 
@@ -73,7 +73,8 @@ Stand nach dem letzten Paket der Reihe, dem Durchgang durch das ganze Spiel (25.
 - **Dächer:** Mit Doppelsprung kommt man 3 m hoch, vom Geländer im ersten Stock also auf fast jedes Dach. Der Rand der Map muss darüber liegen, `test/climb.mjs` muss „falls 0“ sagen.
 - **Tiefer als der Boden:** Eine Grube braucht `low` in der Map, sonst finden Bots nicht hinein (Foundry).
 - **Ton:** `sounds: 'suburb'` leiht den Hintergrund einer anderen Map. Liegt der eigene in `sound/<map>.mp3`, fällt die Zeile weg.
-- **Podium:** Der Platz wird gesucht, `podium` legt ihn fest (Highvale).
+- **Menü und Podium:** Den Platz der Figuren sucht `src/spot.js` selbst, `podium` legt den fürs Podium fest (Highvale). `test/spot.mjs` prüft, dass dort nichts vor der Kamera hängt.
+- **Rinde und Stroh:** `bark` läuft bei liegenden Stämmen von selbst längs (`grain` in `MATERIALS`), für Ballen und Säcke gibt es `straw`.
 - **Licht zuletzt berechnen:** `node bake.mjs <map> 160`, dauert knapp zwei Minuten.
 - **Leistung:** Nur in Software gemessen, ohne echte Grafikkarte. Ein Bild dauert auf Mill 828 ms, auf Overgrowth 778, auf Citadel 632 und auf Northwatch 617, das sind 20 bis 27 % weniger als vor dem Durchgang. Der größte Rest auf Mill sind Flächen und Pflanzen. Auf echten Rechnern noch zu prüfen.
 
@@ -227,8 +228,8 @@ Das Wichtigste zuerst.
   - [x] Explosionen, Raketen und die Signalfackel haben dasselbe neue Feuer, Feuerbälle werden zu Rauch
   - [x] Feuer und Rauch sind jetzt auch in der Killcam zu sehen
 - [x] Tastenbelegung nach dem Vorbild von Call of Duty (25.12.2026)
-  - [x] Tödliche Granate auf E, taktische auf Q, Benutzen und Zurückwerfen auf F, Streaks auf 3, 4 und 5
-  - [x] Dafür Messer auf G und schwere Waffe auf 6
+  - [x] Tödliche Granate auf E, taktische auf Q, Streaks auf 3, 4 und 5
+  - [x] Messer bleibt auf F, Zurückwerfen und Bombe legen auf G, schwere Waffe auf 6
   - [x] Selbst gewählte Tasten bleiben, alles andere zieht um, und keine Aktion verliert dabei ihre Taste
 - [x] Paket 8: das ganze Spiel geprüft und aufgeräumt (25.12.2026)
   - [x] Sounds von Molotow, Feuer, Rauch und Blendgranate waren in der Live-Version kaputt

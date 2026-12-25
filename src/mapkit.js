@@ -242,7 +242,7 @@ export function makeKit(detail = 1, twin = {}) {
     waters = [];
   const M = new THREE.Matrix4(),
     R = new THREE.Matrix4().makeRotationY(Math.PI);
-  const add = (g, mat, { solid = true, collide = null, sym = true, only, show = true, open = false, wet = false } = {}) => {
+  const add = (g, mat, { solid = true, collide = null, sym = true, only, show = true, open = false, wet = false, along } = {}) => {
     if (mat === 'water' && !wet) throw new Error('water is no colour: use water() or fall(), or another slot for something solid');
     for (let s = 0; s < (sym ? 2 : 1); s++) {
       if (only === 1 - s) continue;
@@ -255,6 +255,7 @@ export function makeKit(detail = 1, twin = {}) {
       if (show) {
         const c = f(g);
         for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'normal') c.deleteAttribute(k);
+        c.userData = { along };
         vis[slot].push(c);
       }
       if (solid) {
@@ -268,6 +269,14 @@ export function makeKit(detail = 1, twin = {}) {
   };
   const xf = (g, x, y, z, ry = 0, rx = 0, rz = 0) =>
     g.applyMatrix4(M.compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1)));
+  /** where a piece points that is much longer than wide */
+  const lengthwise = (size, o) => {
+    const [a, b] = [...size].sort((p, q) => q - p);
+    if (a < b * 1.8) return;
+    return V()
+      .setComponent(size.indexOf(a), 1)
+      .applyEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'));
+  };
   /** box by centre x/z and bottom y */
   const box = (x, y, z, w, h, d, mat, o = {}) => {
     const b = o.b ?? 0.05,
@@ -285,7 +294,7 @@ export function makeKit(detail = 1, twin = {}) {
       c.deleteAttribute('uv');
       c.deleteAttribute('normal');
     }
-    add(g, mat, { ...o, collide: c });
+    add(g, mat, { ...o, collide: c, along: lengthwise([w, h, d], o) });
   };
   /** ramp: start (low) to end (high) along x or z, with carved steps on a smooth collision slab. Open underneath unless `filled`. */
   const ramp = (x0, z0, y0, x1, z1, y1, w, mat = 'stone', o = {}) => {
@@ -326,7 +335,7 @@ export function makeKit(detail = 1, twin = {}) {
       g = mergeVertices((g.deleteAttribute('uv'), g));
     }
     xf(g, x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0);
-    add(g, mat, o);
+    add(g, mat, { ...o, along: lengthwise([r0 * 2, h, r0 * 2], o) });
   };
   const glow = (x, y, z, w, h, d, { mat = 'glow', ...o } = {}) => box(x, y, z, w, h, d, mat, { solid: false, b: 0.008, seg: 3, ...o });
 
@@ -343,7 +352,17 @@ export function makeKit(detail = 1, twin = {}) {
   /** launch pad from a to b; peak = height above the higher end */
   const pad = (a, b, peak = 2.5) => ({ a, b, v: launchVel(a, b, peak), r: 1.05 });
   const finish = () => {
-    const visual = {};
+    const visual = {},
+      lying = []; // long pieces that do not stand upright: [slot, first vertex, how many, where they point: x, z]
+    for (const m of MATS) {
+      let first = 0;
+      for (const { userData, attributes } of vis[m]) {
+        const n = attributes.position.count,
+          { along } = userData;
+        if (along && Math.abs(along.y) < 0.5) lying.push([m, first, n, along.x, along.z]);
+        first += n;
+      }
+    }
     for (const m of MATS)
       if (vis[m].length)
         visual[m] = mergeGeometries(
@@ -361,7 +380,7 @@ export function makeKit(detail = 1, twin = {}) {
         list.map(g => (g.index ? g.toNonIndexed() : g)),
         false
       );
-    return { visual, collide: solid(col), bars: bars.length ? solid(bars) : null, waters };
+    return { visual, collide: solid(col), bars: bars.length ? solid(bars) : null, waters, lying };
   };
   return { detail, add, xf, box, ramp, cyl, glow, water, fall, pad, finish };
 }

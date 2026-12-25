@@ -62,9 +62,9 @@ export default {
       paint3: 'leaves',
       facade: 'shingle',
       accent: 'smooth',
-      paint4: 'bark'
+      paint4: 'straw'
     },
-    sound: { trim: 'wood', accent: 'soft', paint4: 'soft' },
+    sound: { trim: 'wood', accent: 'soft' },
     metal: { copper: 0, dark: 0, trim: 0, paint: 0, paint2: 0, facade: 0, accent: 0 },
     pal: {
       stone: [

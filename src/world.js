@@ -11,7 +11,7 @@ import { Backdrop } from './backdrop.js';
 import { Shade } from './shade.js';
 import { Collider } from './physics.js';
 import { V } from './util.js';
-import { surfaceOf } from './theme.js';
+import { MATERIALS, surfaceOf } from './theme.js';
 const DOWN = V(0, -1, 0),
   /** the light of every map: strength of the sun; what the shade gets of the baked light is in surfaces.js */
   SUN = 0.92;
@@ -27,8 +27,8 @@ function lightBytes(v = '') {
   }
   return a;
 }
-/** texture coordinates by the side a surface faces, four metres to a tile */
-function boxUv(g) {
+/** texture coordinates by the side a surface faces, four metres to a tile. lying: pieces whose grain runs along them, see mapkit.js */
+function boxUv(g, lying = []) {
   const P = g.attributes.position,
     N = g.attributes.normal,
     uv = new Float32Array(P.count * 2);
@@ -53,6 +53,12 @@ function boxUv(g) {
     uv[i * 2] = u / 4;
     uv[i * 2 + 1] = v / 4;
   }
+  for (const [, first, count, x, z] of lying)
+    for (let i = first; i < first + count; i++) {
+      const across = P.getZ(i) * x - P.getX(i) * z;
+      uv[i * 2] = (Math.abs(N.getY(i)) > 0.7 ? across : P.getY(i)) / 4;
+      uv[i * 2 + 1] = (P.getX(i) * x + P.getZ(i) * z) / 4;
+    }
   return uv;
 }
 export class World {
@@ -115,7 +121,7 @@ export class World {
     scene.fog.color.setRGB(...T.fog.col);
     scene.fog.density = T.fog.density;
     this.shine(T.sunCol, map.bounds);
-    this.build(map.visual);
+    this.build(map);
     this.outline(map.visual);
     this.flora = new Flora(this, map);
     this.drift.load(T.drift);
@@ -145,7 +151,7 @@ export class World {
     c.updateProjectionMatrix();
   }
   /** one mesh per material, with texture coordinates and the baked light */
-  build(visual) {
+  build({ visual, lying }) {
     const bytes = lightBytes(LIGHT[this.id]);
     let off = 0,
       total = 0;
@@ -156,7 +162,7 @@ export class World {
       const g = visual[m];
       if (!g) continue;
       const n = g.attributes.position.count;
-      g.setAttribute('uv', new THREE.BufferAttribute(boxUv(g), 2));
+      g.setAttribute('uv', new THREE.BufferAttribute(boxUv(g, MATERIALS[this.theme.tex[m]]?.grain && lying.filter(q => q[0] === m)), 2));
       g.setAttribute('gi', new THREE.BufferAttribute(baked ? bytes.subarray(off * 3, (off + n) * 3) : new Uint8Array(n * 3).fill(120), 3, true));
       off += n;
       const mesh = new THREE.Mesh(g, this.mats[m]);

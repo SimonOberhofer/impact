@@ -51,7 +51,7 @@ export default {
       dark: 'planks',
       trim: 'matte',
       paint: 'smooth',
-      paint2: 'bark',
+      paint2: 'smooth',
       wood: 'planks',
       cloth: 'snow',
       rock: 'grass',
