@@ -1,7 +1,7 @@
 // Orbit: a space station above the cloud tops of a giant planet. A round hub, two laboratories, two landing decks, and gaps between them.
 import * as THREE from 'three';
 import { V } from '../util.js';
-import { parts, spawns, face } from './parts.js';
+import { parts, spawns, face, shell } from './parts.js';
 /** roof level */
 const R = 3.8;
 export default {
@@ -313,11 +313,16 @@ export default {
         box(28.9 + i * 1.84, R - 0.24 + (i - 2.5) * 0.22, z, 0.08, 0.2, 4.7, 'trim', { ...deco, b: 0.01, seg: 3, rz: 0.12, rx: 0.3 });
       box(28.2, R - 0.3, z, 3.4, 0.2, 0.2, 'copper', { ...deco, b: 0.02, seg: 3 });
     }
-    cyl(24.4, R, -13, 0.14, 0.1, 4.4, 8, 'trim', deco);
+    cyl(24.4, R, -13, 0.14, 0.1, 2.3, 12, 'trim', deco);
     {
-      const g = new THREE.SphereGeometry(1.7, 20, 6, 0, Math.PI * 2, 0, 0.95);
-      g.deleteAttribute('uv');
-      add(xf(g.clone(), 24.4, R + 3.2, -13, 0.6, Math.PI - 0.7), 'trim', deco);
+      const g = shell(new THREE.SphereGeometry(1.7, 28, 6, 0, Math.PI * 2, 0, 0.95), 0.05);
+      // the dish sits on top of the mast with its middle, the receiver stands on a rod in front of it
+      for (const [m, q] of [
+        ['trim', g],
+        ['dark', new THREE.CylinderGeometry(0.03, 0.03, 1.36, 8).translate(0, 1.02, 0)],
+        ['dark', new THREE.CylinderGeometry(0.13, 0.09, 0.26, 20).translate(0, 0.36, 0)]
+      ])
+        add(xf(q, 23.78, R + 3.62, -13.9, 0.6, Math.PI - 0.7), m, deco);
     }
     for (const x of [-7, -4.6]) {
       cyl(x, -3.6, -20.1, 1, 1, 4, 20, 'cloth', deco);

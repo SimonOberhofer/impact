@@ -89,15 +89,17 @@ export function plate(keys, { t = 0.01, bevel = 0.006, n = 8, m = 6, sq = 2, sid
     mid = keys[keys.length >> 1],
     len = keys.at(-1)[0] - keys[0][0],
     wide = (mid[6] - mid[5]) * D * ((mid[1] + mid[2]) / 2),
+    // from afar the cloth below has fewer corners: the edge goes deeper, or it would stand off
+    low = detail < 1 ? -1 : -0.3,
     // along both directions: the edge on the body, the edge raised, the start of the flat part
     steps = (k, size) => {
       const b = Math.min(0.3, bevel / size),
         L = [
-          [0, -0.3],
+          [0, low],
           [0, 0.55]
         ];
       for (let i = 0; i <= k; i++) L.push([b + ((1 - 2 * b) * i) / k, 1]);
-      return [...L, [1, 0.55], [1, -0.3]];
+      return [...L, [1, 0.55], [1, low]];
     },
     U = steps(n, wide),
     W = steps(m, len);

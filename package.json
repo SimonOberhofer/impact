@@ -5,7 +5,7 @@
   "type": "module",
   "main": "src/main.js",
   "scripts": {
-    "test": "node build.mjs --dev && node test/sounds.mjs && node test/timing.mjs && node test/geometry.mjs && node test/spawns.mjs && node test/spot.mjs && node test/grass.mjs && node test/avatar.mjs && node test/hands.mjs && node test/motion.mjs && node test/carry.mjs && node test/rules.mjs && node test/streaks.mjs && node test/stairs.mjs && node test/flights.mjs && node test/overlap.mjs && node test/hanging.mjs && node test/water.mjs && node test/scope.mjs && node test/kill.mjs && node test/loading.mjs && node test/botaim.mjs && node test/menu.mjs",
+    "test": "node build.mjs --dev && node test/sounds.mjs && node test/timing.mjs && node test/geometry.mjs && node test/solid.mjs && node test/spawns.mjs && node test/spot.mjs && node test/grass.mjs && node test/avatar.mjs && node test/hands.mjs && node test/motion.mjs && node test/carry.mjs && node test/rules.mjs && node test/streaks.mjs && node test/stairs.mjs && node test/flights.mjs && node test/overlap.mjs && node test/hanging.mjs && node test/water.mjs && node test/scope.mjs && node test/kill.mjs && node test/loading.mjs && node test/botaim.mjs && node test/menu.mjs",
     "build": "node build.mjs",
     "dev": "node build.mjs --dev"
   },

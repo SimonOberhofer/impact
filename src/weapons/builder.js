@@ -96,11 +96,29 @@ function outline(pts, holes = []) {
   s.closePath();
   for (const h of holes) {
     const q = new THREE.Path();
-    h.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y)));
+    // counterclockwise, whichever way round it was written down: otherwise its walls look away from the hole and are not drawn
+    const turn = THREE.ShapeUtils.isClockWise(h.map(([x, y]) => new THREE.Vector2(x, y)));
+    (turn ? [...h].reverse() : h).forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y)));
     q.closePath();
     s.holes.push(q);
   }
   return s;
+}
+/** closes both ends of a bent rod with `n` sides. rings: the number of the last ring, and which point is number i of a ring */
+function closed(g, n, rings) {
+  const P = g.attributes.position,
+    at = (ring, i) => V().fromBufferAttribute(P, rings.of(ring, i)),
+    list = [];
+  for (const [ring, flip] of [
+    [0, 0],
+    [rings.last, 1]
+  ])
+    for (let i = 1; i < n - 1; i++) list.push(at(ring, 0), at(ring, i + flip), at(ring, i + 1 - flip));
+  const c = new THREE.BufferGeometry().setFromPoints(list);
+  c.computeVertexNormals();
+  const whole = g.toNonIndexed();
+  whole.deleteAttribute('uv');
+  return mergeGeometries([whole, c]);
 }
 /** plate of thickness w with rounded edges, centred on z */
 function extrude(s, w, bev, seg = 3) {
@@ -236,14 +254,16 @@ export class Build {
       }
   }
   tor(mat, x, y, f, r, t, o = {}) {
-    const g = new THREE.TorusGeometry(r, t, 8, o.seg || 28, o.arc || Math.PI * 2);
+    const n = o.seg || 28;
+    let g = new THREE.TorusGeometry(r, t, 8, n, o.arc || Math.PI * 2);
+    if (o.arc) g = closed(g, 8, { last: n, of: (ring, i) => i * (n + 1) + ring });
     if (o.rot) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...o.rot)));
     g.translate(x, y, -f);
     return this.add(mat, g);
   }
   tube(mat, pts, r, seg = 16) {
     const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(p[0], p[1], -p[2]))), seg, r, 7);
-    return this.add(mat, g);
+    return this.add(mat, closed(g, 7, { last: seg, of: (ring, i) => ring * 8 + i }));
   }
   /** Picatinny rail on top of a surface */
   rail(y, f0, f1, w = 0.021) {

@@ -160,7 +160,7 @@ export default {
       mass(a, b, -3.62, -3.38, Q - 0.16, Q + 0.03, 'copper', { ...deco, b: 0.02, seg: 3 });
     // ---------- bridges: a stone bridge in the middle, wooden ones at the ends and over the side canals
     const top = Q + 0.72;
-    ramp(0, -5, Q, 0, -2, top, 4, 'floor', { smooth: true });
+    ramp(0, -5, Q, 0, -2, top, 4, 'floor', { smooth: true, under: true });
     box(0, top - 0.36, 0, 4, 0.36, 4.06, 'floor', { ...C, b: 0.03 });
     for (const [x, z, w, d] of [
       [2, 0, 0.35, 4.4],

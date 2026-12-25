@@ -152,6 +152,10 @@ The most important first.
 
 ## Done
 
+- [x] Nothing is see-through from one side any more (25 Dec 2026), `test/solid.mjs` looks for it on every map, weapon, thing and soldier
+  - [x] Vases and globe in Library, satellite dish on Orbit, awnings in Funfair, bridge in Canals, windows in Terminal, wheels of all cars
+  - [x] Weapons and devices: walls of holes (AA-12, Fusion Rifle, Vector), ends of tubes, grip of the Python, knife, rag of the molotov
+  - [x] Textures on round things are no longer smeared, on all maps
 - [x] Grass and leaves no longer pop in: they grow and shrink smoothly with the distance, and get fewer only from 14 m on High instead of 6 m (25 Dec 2026)
 - [x] Stronger Sticky Bomb (25 Dec 2026): it goes off 1 instead of 1.3 s after it sticks, sticks to enemies a little more easily, and also kills at full life when it lands within about a metre of somebody (215 instead of 185 damage, radius 5.4 instead of 4.8 m). The frag grenade keeps the bigger radius, the shorter fuse and the bounce round corners. Bots throw the Sticky Bomb from 6 instead of 5 m on.
 - [x] Menus from one piece (25 Dec 2026), the rules are in the guide under "Interface"

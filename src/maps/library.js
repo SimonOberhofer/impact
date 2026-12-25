@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { V } from '../util.js';
-import { parts, spawns, face } from './parts.js';
+import { parts, spawns, face, shell } from './parts.js';
 /** upper floor and ceiling. Rows of books are half a metre high, so floors lie at multiples of that */
 const U = 4,
   TOP = 9.5;
@@ -476,8 +476,7 @@ export default {
     for (const [m, list] of Object.entries(sides)) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(list, 3));
-      const k = mergeVertices(g);
-      k.computeVertexNormals();
+      const k = shell(g, m === 'copper' ? GR * 0.02 : 0, false); // land has a coast down to the sea
       add(k.rotateZ(0.4).translate(0, GY, 0), m, { ...N, collide: new THREE.IcosahedronGeometry(GR, 2).translate(0, GY, 0) });
     }
     for (const [r, rx, rz] of [
@@ -628,12 +627,14 @@ export default {
       box(x, 1.1, z, 1.05, 0.1, 1.05, 'trim');
       for (const [m, line] of [
         ['copper', [0.25, 0, 0.22, 0.06, 0.11, 0.12]],
-        ['accent', [0.11, 0.12, 0.27, 0.3, 0.37, 0.52, 0.38, 0.72, 0.29, 0.92, 0.15, 1.05]],
-        ['copper', [0.15, 1.05, 0.16, 1.15, 0.26, 1.26]]
+        ['accent', [0.11, 0.12, 0.205, 0.2, 0.3, 0.33, 0.365, 0.5, 0.38, 0.66, 0.35, 0.82, 0.265, 0.96, 0.15, 1.05]],
+        // the lip goes over the edge, and down inside there is a wall as well
+        ['copper', [0.15, 1.05, 0.17, 1.16, 0.26, 1.25, 0.25, 1.265, 0.14, 1.16, 0.13, 1.05]],
+        ['accent', [0.13, 1.05, 0.33, 0.7, 0.01, 0.3]]
       ]) {
         const g = new THREE.LatheGeometry(
           line.flatMap((v, i) => (i % 2 ? [new THREE.Vector2(line[i - 1], v)] : [])),
-          18
+          24
         );
         g.deleteAttribute('uv');
         add(g.translate(x, 1.2, z), m);

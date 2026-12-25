@@ -582,47 +582,17 @@ export class FX {
         });
     }
   }
-  /** p: the middle of the body, at: where the last shot hit, dir: where it was going, most of it flies on that way */
-  death(p, col, crit, dir, at = p) {
+  /**
+   * Somebody goes down: a short bright blow where the last shot hit and dust that flies on with it. No colour of the player,
+   * the pieces are what there is to see. at: where the last shot hit, dir: where it was going
+   */
+  death(at, crit, dir) {
     const k = this.near(at);
-    this.spawn({ p: at, life: 0.13, r: 6, g: 5.6, b: 5, s0: 0.5 * k, s1: 0.08 });
-    this.sparks(at, dir.clone().multiplyScalar(1.6), 16, [6, 5, 3.6], 9, 0.07, k);
-    this.light(p, col[0], col[1], col[2], crit ? 50 : 34, 11, 8);
-    for (let i = 0; i < 40; i++) {
-      const v = V(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1, 5));
-      if (i % 3) v.addScaledVector(dir, rnd(2, 9));
-      this.spawn({
-        p: p.clone().add(V(rnd(-0.3, 0.3), rnd(-0.7, 0.7), rnd(-0.3, 0.3))),
-        v,
-        life: rnd(0.5, 1.5),
-        r: col[0] * 4,
-        g: col[1] * 4,
-        b: col[2] * 4,
-        s0: rnd(0.015, 0.05),
-        s1: 0.004,
-        drag: 2.2,
-        gr: -2.2
-      });
-    }
-    this.spawn({ p: at, life: 0.24, r: col[0] * 2, g: col[1] * 2, b: col[2] * 2, s0: 0.2 * k, s1: 1.25 * k, k: 3 });
-    if (crit) {
-      const h = p.clone().add(V(0, 0.62, 0));
-      for (let i = 0; i < 34; i++)
-        this.spawn({
-          p: h,
-          v: V(rnd(-0.7, 0.7), rnd(3, 9.5), rnd(-0.7, 0.7)),
-          life: rnd(0.25, 0.75),
-          r: 5,
-          g: 5,
-          b: 5.4,
-          s0: 0.1,
-          s1: 0.01,
-          drag: 3,
-          gr: 5
-        });
-      this.spawn({ p: h, life: 0.1, r: 6, g: 6, b: 6.4, s0: 0.7, s1: 0.1 });
-      this.spawn({ p: h, life: 0.26, r: 3, g: 3, b: 3.2, s0: 0.15, s1: 1.05, k: 3 });
-    }
+    this.spawn({ p: at, life: 0.13, r: 6, g: 5.6, b: 5, s0: (crit ? 0.6 : 0.45) * k, s1: 0.08 });
+    this.sparks(at, dir.clone().multiplyScalar(1.6), crit ? 16 : 10, [5, 4.6, 4], 8, 0.06, k);
+    this.light(at, 1, 0.94, 0.85, crit ? 20 : 13, 14, 6);
+    this.smoke(at, dir, 3, 0.3 * k, 0.6, [0.46, 0.44, 0.42], 0.4);
+    if (crit) this.spawn({ p: at, life: 0.2, r: 2, g: 1.95, b: 1.85, s0: 0.12 * k, s1: 0.6 * k, k: 3 });
   }
   spawnIn(p, c) {
     for (let i = 0; i < 26; i++) {
