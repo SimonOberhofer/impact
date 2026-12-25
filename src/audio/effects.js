@@ -30,6 +30,9 @@ const head = (len, loud, { ring, through, blow }) =>
   );
 
 export const EFFECTS = {
+  // the ears after a blast right beside them: this one is a pure tone also in real life, two of them that beat a little
+  tinnitus: () =>
+    make(3, t => (Math.sin(t * 24800) + 0.6 * Math.sin(t * 24836) + 0.25 * Math.sin(t * 34100)) * Math.min(1, t / 0.12) * Math.exp(-t / 0.95), 0.3),
   // something swings past
   whoosh: () => sound(0.2, -20, b => swish(b, 0, 0.19, [420, 1400, 650], 1, { peak: 0.55 })),
   whoosh2: () => sound(0.3, -17, b => swish(b, 0, 0.29, [280, 1150, 420], 1, { peak: 0.5, edge: 0.1 })),

@@ -26,6 +26,8 @@ for (const id of IDS) {
           for (let i = 0; i < n; i++) (NG.world.update(1 / 60), NG.step(1 / 60, true), NG.fx.update(1 / 60), f?.());
         };
       fx.clear();
+      const { chunk, ...brass } = fx.litter.kinds, // without the rubble of a blast
+        cases = Object.values(brass);
       for (const q of G.players.values()) if (q.bot) q.brain.update = () => {};
       L.mv.reset(L.mv.pos.clone().set(-9, 0.05, 34), 0);
       L.yaw = L.pitch = 0;
@@ -57,8 +59,8 @@ for (const id of IDS) {
       });
       r.tilt = (tilt * 180) / Math.PI;
       r.off = (off * 180) / Math.PI;
-      r.lie = Object.values(fx.cases.kinds).flatMap(K => K.L.filter(c => c.on)).length;
-      r.air = Object.values(fx.cases.kinds).flatMap(K => K.L.filter(c => c.on && !(c.still && c.p.y > -0.3 && c.p.y < 0.1))).length;
+      r.lie = cases.flatMap(K => K.L.filter(c => c.on)).length;
+      r.air = cases.flatMap(K => K.L.filter(c => c.on && !(c.still && c.p.y > -0.3 && c.p.y < 0.1))).length;
       return r;
     },
     { id, draw: !!out }

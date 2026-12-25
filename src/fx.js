@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { V, rnd, clamp, lerp, times } from './util.js';
 import { FLASHCOL, WEAPONS } from './weapons/data.js';
-import { FEEL, FLASH, flames } from './weapons/feel.js';
+import { FEEL, FLASH, IMPACTS, flames } from './weapons/feel.js';
+import { surfaceOf } from './theme.js';
+import { Decals } from './decals.js';
+import { RUBBLE } from './litter.js';
 const MAX = 2600,
   UP = V(0, 1, 0);
 export class FX {
   constructor(scene, world, cam) {
     this.scene = scene;
     this.cam = cam;
+    this.world = world;
     this.col = world.col;
     this.n = 0;
     this.p = Array.from({ length: MAX }, () => ({ on: false, p: V(), v: V(), d: V() }));
@@ -43,33 +47,8 @@ export class FX {
     mesh.frustumCulled = false;
     mesh.renderOrder = 5;
     scene.add(mesh);
-    // decals
-    const DM = (this.DM = 140),
-      dg = new THREE.PlaneGeometry(1, 1);
-    this.dt = new THREE.InstancedBufferAttribute(new Float32Array(DM * 3).fill(-99), 3);
-    dg.setAttribute('b', this.dt);
-    this.du = { time: { value: 0 } };
-    this.dec = new THREE.InstancedMesh(
-      dg,
-      new THREE.ShaderMaterial({
-        uniforms: this.du,
-        transparent: true,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -4,
-        polygonOffsetUnits: -4,
-        vertexShader:
-          'attribute vec3 b;varying vec2 u;varying vec3 t;void main(){u=uv*2.-1.;t=b;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
-        fragmentShader: `varying vec2 u;varying vec3 t;uniform float time;void main(){float r=length(u),a=atan(u.y,u.x);float j=.5+.18*sin(a*5.+t.y)+.12*sin(a*11.+t.y*3.);float hole=smoothstep(.26,.18,r);float cr=smoothstep(j,.1,r)*.65;float age=time-t.x;float fade=smoothstep(22.,16.,age);vec3 c=mix(vec3(.07,.05,.045),vec3(5.,1.5,.3)*t.z*exp(-age*2.2),t.z*smoothstep(.34,.1,r)*exp(-age*1.6));gl_FragColor=vec4(c,max(hole,cr)*fade);if(gl_FragColor.a<.01)discard;}`
-      }),
-      DM
-    );
-    this.dec.frustumCulled = false;
-    this.dec.count = DM;
-    this.di = 0;
-    const z = new THREE.Matrix4().makeScale(0, 0, 0);
-    for (let i = 0; i < DM; i++) this.dec.setMatrixAt(i, z);
-    scene.add(this.dec);
+    this.decals = new Decals(scene, world);
+    this.du = { time: this.decals.time };
     this.lights = Array.from({ length: 3 }, () => {
       const l = new THREE.PointLight(0xff8840, 0, 16, 1.7);
       scene.add(l);
@@ -131,10 +110,9 @@ export class FX {
     return clamp(p.distanceTo(this.cam.position) / (0.8 * this.cam.projectionMatrix.elements[5]), 0.1, 1);
   }
   clear() {
-    this.cases?.clear();
+    this.litter?.clear();
     for (const q of this.p) q.on = false;
-    this.dt.array.fill(-99);
-    this.dt.needsUpdate = true;
+    this.decals.clear();
   }
   light(p, r, g, b, v, k = 12, dist = 14) {
     if (this.mute) return;
@@ -264,9 +242,9 @@ export class FX {
           .add(V(rnd(-0.3, 0.3), rnd(1, 1.8), rnd(-0.3, 0.3)))
       );
   }
-  /** a spent case at p with speed v, see weapons/cases.js */
+  /** a spent case at p with speed v, see litter.js */
   dropCase(kind, p, v, q) {
-    if (!this.mute) this.cases?.drop(kind, p, v, q);
+    if (!this.mute) this.litter?.drop(kind, p, v, q);
   }
   smoke(p, n, count, s, life = 0.8, tint = [0.42, 0.41, 0.4], a = 0.35) {
     for (let i = 0; i < count; i++)
@@ -287,30 +265,32 @@ export class FX {
         gr: -0.4
       });
   }
+  /** a bullet hits a wall: what flies off and what stays depends on what it is made of */
   impact(p, n, mat, w = 1) {
-    const metal = mat === 2 || mat === 7,
+    const ground = surfaceOf(this.world.theme, mat),
+      { sparks, dust, bits, tint, splinters } = IMPACTS[ground] || IMPACTS.stone,
+      metal = ground === 'metal',
       k = this.near(p);
-    this.sparks(p, n, Math.round((metal ? 12 : 6) * w), metal ? [6, 3, 1] : [4, 2.2, 0.9], metal ? 8 : 5, 0.05, k);
-    this.spawn({ p: p.clone().addScaledVector(n, 0.02), life: 0.07, r: 4 * k, g: 2 * k, b: 0.8 * k, s0: 0.16 * w * k, s1: 0.05 * k });
-    if (!metal) {
-      this.smoke(p, n, Math.ceil(2 * w), 0.22 * w * k, 0.7);
-      for (let i = 0; i < 3 * w; i++)
-        this.spawn({
-          p,
-          v: V(rnd(-1, 1), rnd(-0.2, 1), rnd(-1, 1)).multiplyScalar(2.4).addScaledVector(n, 2),
-          life: rnd(0.3, 0.7),
-          r: 0.22,
-          g: 0.17,
-          b: 0.13,
-          a: 0.9,
-          s0: 0.022 * k,
-          s1: 0.012 * k,
-          gr: 14,
-          k: 0,
-          col: 1
-        });
-    }
-    this.decal(p, n, 0.13 * Math.min(1.5, w) * rnd(0.85, 1.2) * Math.sqrt(k), k * k);
+    this.sparks(p, n, Math.round(sparks * w), metal ? [6, 3, 1] : [4, 2.2, 0.9], metal ? 8 : 5, 0.05, k);
+    if (sparks) this.spawn({ p: p.clone().addScaledVector(n, 0.02), life: 0.07, r: 4 * k, g: 2 * k, b: 0.8 * k, s0: 0.16 * w * k, s1: 0.05 * k });
+    if (dust) this.smoke(p, n, Math.ceil(dust * w), 0.24 * w * k, 0.8, tint, 0.38);
+    const [r, g, b] = tint.map(c => c * 0.62);
+    for (let i = 0; i < bits * w; i++)
+      this.spawn({
+        p,
+        v: V(rnd(-1, 1), rnd(-0.2, 1), rnd(-1, 1)).multiplyScalar(2.2).addScaledVector(n, rnd(1, 3.4)),
+        life: rnd(0.3, 0.7),
+        r,
+        g,
+        b,
+        a: 0.9,
+        s0: (splinters ? 0.008 : 0.022) * k,
+        s1: (splinters ? 0.005 : 0.012) * k,
+        ...(splinters && { k: 1, len: 0.05 }),
+        gr: 14,
+        col: 1
+      });
+    if (!this.mute) this.decals.hole(p, n, 0.12 * Math.min(1.5, w) * rnd(0.85, 1.2) * Math.sqrt(k), IMPACTS[ground] ? ground : 'stone', k * k);
   }
   /** water thrown up at p; k: 0.4 a bullet, 1 somebody who jumps in, 2 a blast */
   splash(p, k = 1) {
@@ -333,15 +313,6 @@ export class FX {
         col: 1
       });
     }
-  }
-  /** heat: how much the hole glows at first */
-  decal(p, n, s, heat = 1) {
-    const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), rnd(6.28)));
-    this.dec.setMatrixAt(this.di, new THREE.Matrix4().compose(p.clone().addScaledVector(n, 0.004), q, V(s, s, s)));
-    this.dec.instanceMatrix.needsUpdate = true;
-    this.dt.setXYZ(this.di, this.du.time.value, rnd(6.28), heat);
-    this.dt.needsUpdate = true;
-    this.di = (this.di + 1) % this.DM;
   }
   /** a hit on somebody: no gore. The shield throws off a blue ring and splinters, the body puffs of cloth and dust, the head a bright star */
   blood(p, dir, crit, shield) {
@@ -435,38 +406,126 @@ export class FX {
     b.m.material.uniforms.c.value.setRGB(...c);
     b.m.visible = true;
   }
-  explosion(p, r, big) {
-    this.light(p, 1, 0.5, 0.2, 130 * (big ? 2 : 1), 7, r * 4);
-    this.ball(p, r, [2.2, 1.9, 1.6], 0.4);
-    const k = r / 6;
-    this.spawn({ p, life: 0.14, r: 9, g: 5, b: 2, s0: r * 0.75, s1: r * 0.4 });
-    for (let i = 0; i < 16; i++) {
+  /** look: one of BOOMS; wet: in the water, which leaves nothing to see on its ground */
+  explosion(p, r, look, wet) {
+    const k = r / 6,
+      col = this.world.col,
+      up = p.clone().add(V(0, 0.3, 0)),
+      g = !wet && col.ray(up, V(0, -1, 0), 2.6),
+      [clouds, grey] = look.smoke,
+      hot = look.fire > 0;
+    this.light(p, ...(hot ? [1, 0.5, 0.2] : [0.6, 0.8, 1]), 130 * (1 + k * 0.5), 7, r * 4);
+    this.ball(p, r, hot ? [0.7, 0.5, 0.32] : [0.8, 1.1, 1.5], 0.36);
+    if (hot) this.spawn({ p, life: 0.1, r: 9, g: 5, b: 2, s0: r * 0.62, s1: r * 0.3 });
+    for (let i = 0; i < look.fire; i++) {
       const v = V(rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1))
         .normalize()
-        .multiplyScalar(rnd(2, 9) * k);
-      this.spawn({ p, v, life: rnd(0.25, 0.6), r: 3.2, g: rnd(1.3, 2), b: 0.6, a: 0.15, s0: 0.5 * k, s1: 1.5 * k, k: 2, drag: 4 });
+        .multiplyScalar(rnd(3, 14) * k);
+      this.spawn({ p, v, life: rnd(0.3, 0.75), r: 3.6, g: rnd(1.1, 1.9), b: 0.4, a: 0.3, s0: 0.7 * k, s1: rnd(1.6, 2.7) * k, k: 2, drag: 4 });
     }
-    this.smoke(p.clone().add(V(0, 0.3, 0)), UP, 14, 1.5 * k, 1.7, [0.22, 0.22, 0.23], 0.55);
-    this.sparks(p, UP, 46, [7, 3, 0.8], 16, 0.12);
-    const g = this.col.ray(p.clone().add(V(0, 0.3, 0)), V(0, -1, 0), 3);
-    if (g) {
-      this.decal(g.point, g.normal, 1.5 * k);
-      for (let i = 0; i < 22; i++) {
-        const a = (i / 22) * 6.283;
+    this.smoke(up, UP, clouds, 2.3 * k, 2.5, [grey, grey, grey * 1.04], 0.72);
+    this.sparks(p, UP, look.sparks, hot ? [7, 3, 0.8] : [3, 4, 5], 16, 0.12);
+    // embers that sail down slowly
+    for (let i = 0; i < look.fire; i++)
+      this.spawn({
+        p: up,
+        v: V(rnd(-1, 1), rnd(0.4, 1.4), rnd(-1, 1)).multiplyScalar(5 * k),
+        life: rnd(0.9, 2),
+        r: 6,
+        g: 2.4,
+        b: 0.5,
+        s0: rnd(0.014, 0.03),
+        s1: 0.004,
+        gr: 2.2,
+        drag: 1.4
+      });
+    const roof = col.ray(up, UP, 7);
+    if (roof) this.crumble(roof.point, r);
+    if (!g) return;
+    const ground = surfaceOf(this.world.theme, g.mat),
+      { tint } = IMPACTS[ground] || IMPACTS.stone,
+      [cr, cg, cb] = tint,
+      at = g.point.clone().add(V(0, 0.15, 0));
+    // the ground goes up: a column, a ring of dust along the floor and solid pieces
+    for (let i = 0; i < 12 * look.dirt; i++)
+      this.spawn({
+        p: at,
+        v: V(rnd(-3, 3), rnd(5, 15) * Math.sqrt(k), rnd(-3, 3)),
+        life: rnd(0.9, 1.8),
+        r: cr * 0.36,
+        g: cg * 0.36,
+        b: cb * 0.36,
+        a: 0.66,
+        s0: 0.4 * k,
+        s1: rnd(1.3, 2.3) * k,
+        k: 2,
+        drag: 2.6,
+        gr: 5
+      });
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * 6.283;
+      this.spawn({
+        p: at,
+        v: V(Math.cos(a), 0.06, Math.sin(a)).multiplyScalar(13 * k),
+        life: rnd(0.6, 0.95),
+        r: cr * 0.42,
+        g: cg * 0.42,
+        b: cb * 0.42,
+        a: 0.56,
+        s0: 0.4,
+        s1: 1.9 * k,
+        k: 2,
+        drag: 4.5
+      });
+    }
+    if (this.mute) return;
+    for (let i = 0; i < look.chunks; i++) {
+      const a = rnd(6.28),
+        out = rnd(1.5, 6) * Math.sqrt(k);
+      this.litter?.drop(['chunk', rnd(0.5, 2.2)], at, V(Math.cos(a) * out, rnd(3, 8.5), Math.sin(a) * out), null, RUBBLE[ground] || RUBBLE.stone);
+    }
+    // the mark on the ground, and on a wall right beside it
+    const [mark, wide] = look.mark,
+      heat = hot ? 1 : 0;
+    this.decals.burn(g.point, g.normal, r * wide * rnd(0.92, 1.08), mark, heat);
+    for (let i = 0; i < 4; i++) {
+      const d = V(Math.sin((i * Math.PI) / 2), 0, Math.cos((i * Math.PI) / 2)),
+        w = hot && col.ray(up, d, r * 0.3);
+      if (w && Math.abs(w.normal.y) < 0.3) this.decals.burn(w.point, w.normal, r * wide * 0.8, mark, heat * 0.6);
+    }
+  }
+  /** dust and grains come down from a ceiling around p */
+  crumble(p, r) {
+    for (let i = 0; i < 16; i++) {
+      const at = p.clone().add(V(rnd(-0.5, 0.5) * r, -0.04, rnd(-0.5, 0.5) * r));
+      this.spawn({
+        p: at,
+        v: V(0, rnd(-0.9, -0.2), 0),
+        life: rnd(1, 2),
+        r: 0.16,
+        g: 0.155,
+        b: 0.145,
+        a: 0.3,
+        s0: 0.1,
+        s1: rnd(0.4, 0.8),
+        k: 2,
+        gr: 0.7,
+        drag: 0.8
+      });
+      for (let j = 0; j < 3; j++)
         this.spawn({
-          p: g.point.clone().add(V(0, 0.15, 0)),
-          v: V(Math.cos(a), 0.06, Math.sin(a)).multiplyScalar(13 * k),
-          life: 0.55,
+          p: at,
+          v: V(rnd(-0.3, 0.3), 0, rnd(-0.3, 0.3)),
+          life: rnd(0.5, 1.1),
           r: 0.2,
           g: 0.19,
           b: 0.18,
-          a: 0.42,
-          s0: 0.3,
-          s1: 1.3 * k,
-          k: 2,
-          drag: 4.5
+          a: 0.9,
+          s0: rnd(0.008, 0.02),
+          s1: 0.006,
+          gr: 9,
+          col: 1
         });
-      }
     }
   }
   /** p: the middle of the body, at: where the last shot hit, dir: where it was going, most of it flies on that way */
@@ -530,7 +589,7 @@ export class FX {
   }
   update(dt) {
     this.du.time.value += dt;
-    this.cases?.update(dt);
+    this.litter?.update(dt);
     let n = 0;
     const { ip, id, ic, is } = this.a,
       tmp = V();

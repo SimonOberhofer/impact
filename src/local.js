@@ -71,6 +71,8 @@ export class Local {
     this.dip = new Spring(3.6, 0.5);
     this.roll = 0;
     this.fovK = new Spring(5, 0.7);
+    this.quake = 0; // the ground trembles after a blast, slower and longer than the jolt of a shot
+    this.deaf = 0;
     this.rollK = new Spring(4.4, 0.42);
     this.inv = {};
     this.id = DEFAULT_LOADOUT.pri;
@@ -126,6 +128,7 @@ export class Local {
     this.dead = null;
     this.rec = [0, 0];
     this.recT = [0, 0];
+    this.quake = this.deaf = 0;
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
     this.calling = null;
@@ -308,7 +311,8 @@ export class Local {
       this.driveT = 0;
       this.sound.play('driveend', { vol: 0.8, wet: 0.1 });
     }
-    this.sound.setLow(this.dead ? 0.55 : this.lowV * 0.35);
+    this.deaf = Math.max(0, this.deaf - dt * 0.42);
+    this.sound.setLow(this.dead ? 0.55 : Math.max(this.lowV * 0.35, smooth(this.deaf * 1.4) * 0.72));
     if (this.lowV > 0.2 && (this.heart -= dt) < 0) {
       this.heart = 0.75;
       this.sound.play('heart', { vol: this.lowV, wet: 0 });
@@ -470,6 +474,7 @@ export class Local {
     this.rollK.step(dt);
     this.camR = damp(this.camR, clamp(vm.camRoll || 0, -0.05, 0.05), 12, dt);
     this.shake = Math.max(0, this.shake - dt * 2.6);
+    this.quake = Math.max(0, this.quake - dt * 1.15);
     this.roll = damp(this.roll, clamp(-side * 0.0022, -0.02, 0.02) + (mv.sliding ? 0.045 : 0), 9, dt);
     this.sprF = damp(this.sprF, mv.sprinting ? 1 : mv.sliding ? 1.4 : 0, 8, dt);
     this.eyeH = damp(this.eyeH || mv.eye, mv.eye, 30, dt);
@@ -478,11 +483,16 @@ export class Local {
     const sh = this.shake * this.shake * (this.set.shake ?? 1),
       n = f => Math.sin(t * f) * 0.6 + Math.sin(t * f * 1.7 + 2) * 0.4,
       calm = 1 / Math.max(1, this.R.zoom), // a scope would magnify the jolts and pull the picture off the aim
+      deep = this.quake * this.quake * (this.set.shake ?? 1),
+      sway = (f, o) => Math.sin(t * f + o) * 0.65 + Math.sin(t * f * 1.63 + o * 2) * 0.35,
       bob = vm.bobA * (1 - this.ads) * 0.0035;
+    cam.position.y += sway(23, 1) * 0.035 * deep;
     cam.rotation.set(
-      clamp(this.pitch + this.rec[0], -1.55, 1.55) + (n(71) * 0.02 * sh + this.dip.v * 0.0016) * calm + Math.cos(vm.phase * 2) * bob * 0.5,
-      this.yaw + this.rec[1] + n(63) * 0.02 * sh * calm,
-      this.roll + this.camR + this.rollK.x + n(55) * 0.03 * sh + Math.sin(vm.phase) * bob,
+      clamp(this.pitch + this.rec[0], -1.55, 1.55) +
+        (n(71) * 0.02 * sh + sway(19, 0) * 0.011 * deep + this.dip.v * 0.0016) * calm +
+        Math.cos(vm.phase * 2) * bob * 0.5,
+      this.yaw + this.rec[1] + (n(63) * 0.02 * sh + sway(16, 2) * 0.008 * deep) * calm,
+      this.roll + this.camR + this.rollK.x + n(55) * 0.03 * sh + sway(13, 4) * 0.028 * deep + Math.sin(vm.phase) * bob,
       'YXZ'
     );
     this.zoomLag = damp(this.zoomLag, 1, 20, dt);
@@ -548,8 +558,16 @@ export class Local {
   }
 
   shakeAt(p, r) {
-    const d = this.cam.position.distanceTo(p);
-    this.shake = Math.min(1, this.shake + clamp(1.1 - d / (r * 3.2), 0, 0.9));
+    const d = this.cam.position.distanceTo(p),
+      open = this.world.col.los(p.clone().setY(p.y + 0.3), this.cam.position) ? 1 : 0.55,
+      near = clamp(1.1 - d / (r * 1.5), 0, 1) * open;
+    this.shake = Math.min(1, this.shake + clamp(1.1 - d / (r * 3.2), 0, 0.9) * open);
+    this.quake = Math.max(this.quake, clamp(1.15 - d / (r * 4.5), 0, 1) * (0.5 + 0.5 * open));
+    // right beside it the ears ring and everything else sounds dull for a while
+    if (near > 0.25 && !this.dead) {
+      if (near > this.deaf) this.sound.play('tinnitus', { vol: 0.3 * near, wet: 0, vary: 0.02, front: true });
+      this.deaf = Math.max(this.deaf, near);
+    }
     if (d < r) this.flash = Math.max(this.flash, 0.5 * (1 - d / r));
   }
   /** taking damage has to be felt at once: sound, a jolt of the view, colour at the edges, splinters from that side */

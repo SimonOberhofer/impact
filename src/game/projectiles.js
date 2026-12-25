@@ -1,6 +1,7 @@
 // Grenades, 40 mm shells and rockets. Whoever fired one simulates it and reports the blast.
 import { V, rnd, times } from '../util.js';
 import { BLAST, STREAKS } from '../weapons/data.js';
+import { BOOMS } from '../weapons/feel.js';
 import { prop } from '../weapons/props.js';
 import { surfaceOf } from '../theme.js';
 import { chestOf, headOf, raySeg, r3 } from './player.js';
@@ -186,11 +187,25 @@ export const Projectiles = {
     return n;
   },
   boomLook(p, ty) {
-    const big = ty === 's',
-      R = BLAST[ty].r;
-    if (this.world.col.depth(p) > 0) this.fx.splash(this.world.afloat(p), 2.2);
-    this.fx.explosion(p, R * (big ? 0.9 : 0.8), big);
-    this.sound.play(BANG[ty], { pos: p, vol: 1, ref: 12, wet: 0.6 });
+    const R = BLAST[ty].r;
+    const wet = this.world.col.depth(p) > 0,
+      d = p.distanceTo(this.R.camera.position);
+    if (wet) this.fx.splash(this.world.afloat(p), 2.2);
+    this.fx.explosion(p, R * (ty === 's' ? 0.9 : 0.8), BOOMS[ty], wet);
+    // the bang takes its time over a distance
+    this.sound.play(BANG[ty], { pos: p, vol: 1, ref: 12, wet: 0.45 + 0.35 * this.local.roof, delay: Math.max(0, d - 8) / 340 });
+    if (wet || d > 22) return;
+    // and what it threw up patters down again
+    const ground = this.world.ground(p);
+    for (let i = 0; i < 4; i++)
+      this.sound.play('on' + ground, {
+        pos: p.clone().add(V(rnd(-3, 3), 0, rnd(-3, 3))),
+        vol: rnd(0.15, 0.32),
+        rate: rnd(0.7, 1.1),
+        quiet: 24,
+        wet: 0.2,
+        delay: rnd(0.45, 1.2)
+      });
   },
   boomFx(p, ty, by) {
     const big = ty === 's',

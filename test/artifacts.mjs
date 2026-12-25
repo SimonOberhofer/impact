@@ -50,7 +50,7 @@ const r = await p.evaluate(N => {
         L.it.mag = 4;
         NG.input.edge.add('M0');
       }
-      if (f % 7 === 0) NG.fx.explosion(L.cam.position.clone().add({ x: 1, y: -1, z: 1 }), 6);
+      if (f % 7 === 0) G.boomLook(L.cam.position.clone().add({ x: 1, y: -1, z: 1 }), 'r');
       if (f % 5 === 0) NG.vm.play('inspect');
     }
     step(1 + (f % 6));

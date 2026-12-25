@@ -7,7 +7,7 @@ import { HOLD, POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackH
 import { GRIPS } from './grips.js';
 import { WEAPONS, FLASHCOL } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
-import { caseMat, caseShape } from './cases.js';
+import { caseMat, caseShape } from '../litter.js';
 import { clipOf, clipTime, track, Z } from './clips.js';
 import { prop } from './props.js';
 import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';

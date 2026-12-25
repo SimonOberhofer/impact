@@ -8,7 +8,7 @@
 // flash   shape of the muzzle flash, see FLASH; its size is `flash` in data.js
 // gap     metres behind the muzzle where a second flame comes out: the gap of a revolver
 // smoke   how much of it a shot leaves
-// case    what falls out: [shape, size, thrown out by every shot], see CASES
+// case    what falls out: [shape, size, thrown out by every shot], see SHAPES in litter.js
 // tail    how much of the shot rings on between the walls
 // fall    the way a soldier breaks apart, see FALLS
 import { FLASHCOL, WEAPONS } from './data.js';
@@ -174,4 +174,27 @@ const CAUSES = {
 export const fallOf = w => {
   const [force, how] = WEAPONS[w] ? [WEAPONS[w].force, FEEL[w].fall] : CAUSES[w] || [4, 'bullet'];
   return { force, ...FALLS[how], burn: FALLS[how].burn && FLASHCOL[WEAPONS[w].tracer] };
+};
+
+/**
+ * What a blast looks like, by its type in BLAST; `m` is a machine that is shot to pieces.
+ * fire     clouds of flame, sparks: splinters that glow, smoke: [clouds, grey], how dark it is
+ * dirt     how much of the ground goes up in a column, chunks: solid pieces of it
+ * mark     what stays on the ground, see KINDS in decals.js, and its size as a share of the radius
+ */
+export const BOOMS = {
+  g: { fire: 9, sparks: 70, smoke: [10, 0.3], dirt: 0.8, chunks: 16, mark: ['scorch', 0.36] },
+  n: { fire: 14, sparks: 40, smoke: [12, 0.2], dirt: 0.7, chunks: 14, mark: ['scorch', 0.42] },
+  r: { fire: 24, sparks: 46, smoke: [18, 0.1], dirt: 0.8, chunks: 24, mark: ['scorch', 0.42] },
+  a: { fire: 16, sparks: 34, smoke: [14, 0.16], dirt: 1.9, chunks: 26, mark: ['scorch', 0.5] },
+  s: { fire: 0, sparks: 24, smoke: [6, 0.4], dirt: 1.1, chunks: 34, mark: ['crack', 0.36] },
+  m: { fire: 7, sparks: 50, smoke: [9, 0.08], dirt: 0, chunks: 0, mark: ['scorch', 0.5] }
+};
+/** what a bullet knocks out of each ground, see surfaceOf(): glowing sparks, clouds of dust, splinters, and the colour of the dust */
+export const IMPACTS = {
+  stone: { sparks: 5, dust: 2, bits: 5, tint: [0.5, 0.48, 0.45] },
+  metal: { sparks: 14, dust: 0, bits: 0, tint: [0.3, 0.3, 0.3] },
+  wood: { sparks: 1, dust: 1, bits: 8, tint: [0.42, 0.33, 0.24], splinters: true },
+  soft: { sparks: 0, dust: 2, bits: 9, tint: [0.3, 0.25, 0.19] },
+  glass: { sparks: 3, dust: 0, bits: 11, tint: [0.7, 0.75, 0.8], splinters: true }
 };

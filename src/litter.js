@@ -1,8 +1,16 @@
-// Spent cases: the ones that fly past the eye, and all of them on the ground, where they bounce, ring and lie for a while.
+// Small things that fall down in the world, bounce, ring and lie there for a while: spent cases, and rubble after a blast.
 import * as THREE from 'three';
-import { V, rnd } from '../util.js';
-import { surfaceOf } from '../theme.js';
+import { V, rnd } from './util.js';
+import { surfaceOf } from './theme.js';
 
+/** what comes out of the ground when something hits it, by surfaceOf() */
+export const RUBBLE = {
+  stone: [0.4, 0.39, 0.37],
+  metal: [0.17, 0.17, 0.18],
+  wood: [0.34, 0.22, 0.12],
+  soft: [0.17, 0.13, 0.085],
+  glass: [0.62, 0.72, 0.78]
+};
 const BRASS = [0.95, 0.66, 0.24],
   STEEL = [0.75, 0.75, 0.74],
   RED = [0.62, 0.035, 0.03],
@@ -62,7 +70,8 @@ const BRASS = [0.95, 0.66, 0.24],
       ],
       col: STEEL,
       ring: ['m79.casing', 1]
-    }
+    },
+    chunk: { each: 110 }
   },
   EACH = 36,
   LIE = 16,
@@ -75,6 +84,19 @@ const geometry = {};
 /** the case of that shape, lying around its middle */
 export function caseShape(kind) {
   if (geometry[kind]) return geometry[kind];
+  if (kind === 'chunk') {
+    // a stone with corners, a little different on every side
+    const g = new THREE.IcosahedronGeometry(0.03, 0),
+      P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const [x, y, z] = [P.getX(i), P.getY(i), P.getZ(i)],
+        k = 1 + 0.35 * Math.sin(x * 190 + y * 330) + 0.2 * Math.sin(z * 410);
+      P.setXYZ(i, x * k, y * k * 0.7, z * k);
+    }
+    g.computeVertexNormals();
+    g.userData.r = 0.02;
+    return (geometry[kind] = g);
+  }
   const { line, col, then = [99, col] } = SHAPES[kind],
     top = Math.max(...line.map(p => p[1])),
     g = new THREE.LatheGeometry(
@@ -89,16 +111,17 @@ export function caseShape(kind) {
 }
 export const caseMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.36, side: THREE.DoubleSide });
 
-export class Cases {
+export class Litter {
   constructor(scene, world, sound) {
     this.world = world;
     this.sound = sound;
     this.rang = 0;
     this.t = 0;
-    const mat = caseMat();
+    const brass = caseMat(),
+      stone = new THREE.MeshStandardMaterial({ roughness: 0.95 });
     this.kinds = {};
     for (const k in SHAPES) {
-      const mesh = new THREE.InstancedMesh(caseShape(k), mat, EACH);
+      const mesh = new THREE.InstancedMesh(caseShape(k), k === 'chunk' ? stone : brass, SHAPES[k].each || EACH);
       mesh.frustumCulled = false;
       mesh.count = 0;
       mesh.receiveShadow = true;
@@ -106,8 +129,8 @@ export class Cases {
       this.kinds[k] = { mesh, L: [], next: 0, r: caseShape(k).userData.r };
     }
   }
-  /** at p on its way with speed v. A case in the shade does not shine */
-  drop([kind, size], p, v, q) {
+  /** at p on its way with speed v; in the shade nothing shines */
+  drop([kind, size], p, v, q, [r, g, b] = [1, 1, 1]) {
     const K = this.kinds[kind],
       c = (K.L[K.next] ||= { p: V(), v: V(), w: V(), q: new THREE.Quaternion() });
     c.i = K.next;
@@ -117,10 +140,10 @@ export class Cases {
     if (q) c.q.copy(q);
     else c.q.setFromAxisAngle(s1.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), rnd(6));
     Object.assign(c, { t: 0, size, hops: 0, on: true, still: false });
-    K.next = (K.next + 1) % EACH;
+    K.next = (K.next + 1) % K.mesh.instanceMatrix.count;
     K.mesh.count = K.L.length;
     const l = this.world.sunAt(p) ? 1 : 0.42;
-    K.mesh.setColorAt(c.i, new THREE.Color(l, l, l));
+    K.mesh.setColorAt(c.i, new THREE.Color(r * l, g * l, b * l));
     K.mesh.instanceColor.needsUpdate = true;
     this.place(K, c);
   }
@@ -156,7 +179,7 @@ export class Cases {
       const ground = surfaceOf(this.world.theme, h.mat),
         soft = ground === 'soft',
         hit = -c.v.dot(h.normal);
-      if (!c.hops++) this.ring(c, ring, ground, hit);
+      if (!c.hops++ && ring) this.ring(c, ring, ground, hit);
       c.v.addScaledVector(h.normal, hit * (soft ? 1.1 : 1.42)).multiplyScalar(soft ? 0.3 : 0.62);
       c.p.copy(h.point).addScaledVector(h.normal, K.r * c.size);
       c.w.multiplyScalar(0.7);

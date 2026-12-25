@@ -2,6 +2,7 @@
 // They look like a player to everything that aims and hits: position in `s`, health, and `owner` for friend or foe.
 import { V, angDiff, clamp, damp, dirFrom, rnd } from '../util.js';
 import { GADGETS, STREAKS } from '../weapons/data.js';
+import { BOOMS } from '../weapons/feel.js';
 import { prop } from '../weapons/props.js';
 import { POINTS } from './points.js';
 import { chestOf, r2, r3 } from './player.js';
@@ -293,7 +294,7 @@ export const GADGET_EVENTS = {
       this.fx.spawnIn(at, [0.8, 0.9, 1]);
       return;
     }
-    this.fx.explosion(at, 1.8, false);
+    this.fx.explosion(at, 1.8, BOOMS.m);
     this.sound.play('wreck', { pos: at, vol: 0.8, ref: 8 });
     by.earn('wreck', POINTS.wreck);
     if (by.id === this.myId) this.ui.points('Destroyed', g.name, POINTS.wreck);
