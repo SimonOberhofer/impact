@@ -14,6 +14,7 @@ import blossom from './blossom.js';
 import ferry from './ferry.js';
 import orbit from './orbit.js';
 import highvale from './highvale.js';
+import funfair from './funfair.js';
 import range from './range.js';
 import moonwellLight from './moonwell.bake.js';
 import galleryLight from './gallery.bake.js';
@@ -31,6 +32,7 @@ import blossomLight from './blossom.bake.js';
 import ferryLight from './ferry.bake.js';
 import orbitLight from './orbit.bake.js';
 import highvaleLight from './highvale.bake.js';
+import funfairLight from './funfair.bake.js';
 import rangeLight from './range.bake.js';
 /** Smallest first; the menu keeps this order. */
 export const MAPS = [
@@ -40,6 +42,7 @@ export const MAPS = [
   suburb,
   blossom,
   bazaar,
+  funfair,
   overgrowth,
   ferry,
   canals,
@@ -76,5 +79,6 @@ export const LIGHT = {
   ferry: ferryLight,
   orbit: orbitLight,
   highvale: highvaleLight,
+  funfair: funfairLight,
   range: rangeLight
 };

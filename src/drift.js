@@ -5,7 +5,7 @@ import { rng } from './util.js';
 
 /**
  * n: how many in the box, box: its width and height in metres, size: smallest and largest in metres, fall: metres per second downwards, sway: how
- * far it is carried to the sides, wind: metres per second along x and z, shape: 0 soft dot, 1 leaf, 2 petal, 3 flake, spin: turns, glow: shines by itself,
+ * far it is carried to the sides, wind: metres per second along x and z, shape: 0 soft dot, 1 leaf, 2 petal, 3 flake, 4 scrap of paper, spin: turns, glow: shines by itself,
  * sun: only seen where the sun shines on it (0 to 1), roofed: does not fall through roofs
  */
 export const DRIFT = {
@@ -14,6 +14,7 @@ export const DRIFT = {
   pollen: { n: 220, box: [22, 9], size: [0.012, 0.03], fall: 0.03, sway: 1.1, wind: [0.15, 0.1], shape: 0, sun: 0.5, glow: 0.35 },
   leaf: { n: 90, box: [30, 14], size: [0.05, 0.1], fall: 0.75, sway: 0.9, wind: [0.7, 0.3], shape: 1, spin: 1, roofed: true },
   petal: { n: 240, box: [30, 14], size: [0.025, 0.05], fall: 0.55, sway: 0.8, wind: [0.8, 0.25], shape: 2, spin: 1.3, roofed: true },
+  confetti: { n: 60, box: [28, 13], size: [0.03, 0.055], fall: 0.5, sway: 0.7, wind: [0.5, 0.2], shape: 4, spin: 2.2, roofed: true },
   snow: { n: 1300, box: [26, 15], size: [0.014, 0.04], fall: 1.25, sway: 0.5, wind: [0.9, 0.35], shape: 3, roofed: true },
   spray: { n: 260, box: [26, 9], size: [0.008, 0.02], fall: 0.25, sway: 0.5, wind: [2.2, 0.2], shape: 0, sun: 0.3, roofed: true },
   spark: { n: 130, box: [30, 14], size: [0.012, 0.028], fall: -0.35, sway: 1.2, wind: [0.1, 0.1], shape: 0, glow: 1 },
@@ -41,9 +42,9 @@ void main(){
  vC=vec4(tint*(.75+.5*luck.y),seen); }`;
 const FRAG = `uniform float shape,glow; varying vec4 vC; varying vec4 vS;
 void main(){ vec2 p=gl_PointCoord-.5; float a;
- if(shape<.5||shape>2.5)a=smoothstep(.5,shape<.5?.0:.25,length(p));
- else{ p=mat2(vS.x,vS.y,-vS.y,vS.x)*p; p.x/=vS.z; float w=shape<1.5?.24*(1.-4.*p.y*p.y):.30*(1.-4.*p.y*p.y)*(.75+p.y); a=smoothstep(.04,-.02,abs(p.x)-w)*step(abs(p.y),.5);
-  if(shape<1.5)a*=1.-.35*smoothstep(.03,.0,abs(p.x)); }
+ if(shape<.5||(shape>2.5&&shape<3.5))a=smoothstep(.5,shape<.5?.0:.25,length(p));
+ else{ p=mat2(vS.x,vS.y,-vS.y,vS.x)*p; p.x/=vS.z; if(shape>3.5)a=step(abs(p.x),.3)*step(abs(p.y),.4); else{ float w=shape<1.5?.24*(1.-4.*p.y*p.y):.30*(1.-4.*p.y*p.y)*(.75+p.y); a=smoothstep(.04,-.02,abs(p.x)-w)*step(abs(p.y),.5);
+  if(shape<1.5)a*=1.-.35*smoothstep(.03,.0,abs(p.x)); } }
  a*=vC.a; if(a<.01)discard; gl_FragColor=vec4(vC.rgb*a,a*(1.-glow)); }`;
 
 export class Drift {
