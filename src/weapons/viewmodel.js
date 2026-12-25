@@ -6,6 +6,8 @@ import { addReticle } from './reticles.js';
 import { HOLD, POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand } from './hands.js';
 import { GRIPS } from './grips.js';
 import { WEAPONS, FLASHCOL } from './data.js';
+import { FEEL, FLASH, flames } from './feel.js';
+import { caseMat, caseShape } from './cases.js';
 import { clipOf, clipTime, track, Z } from './clips.js';
 import { prop } from './props.js';
 import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';
@@ -13,6 +15,8 @@ import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';
 const D = Math.PI / 180,
   E = new THREE.Euler(0, 0, 0, 'YXZ'),
   CASES = 18,
+  /** where the muzzle is in the picture of a flash from the side */
+  MOUTH = 0.2,
   /** how the weapon is carried on the run, as an offset like in the clips; `one` hand is enough for a revolver */
   RUN = {
     std: { at: [-0.012, -0.05, 0.03, 13, 40, 12] },
@@ -22,30 +26,64 @@ const D = Math.PI / 180,
     knife: { at: [0.0, -0.02, 0.05, 0, 12, 14], one: true }
   },
   PUNCHES = ['melee', 'melee2', 'melee3'];
-function flashTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const x = c.getContext('2d');
-  x.translate(64, 64);
-  const g = x.createRadialGradient(0, 0, 0, 0, 0, 62);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.18, 'rgba(255,246,225,.95)');
-  g.addColorStop(0.4, 'rgba(255,205,140,.4)');
+/** a soft light, wide in one direction */
+function glow(x, X, r, wide, a) {
+  x.save();
+  x.translate(X, 0);
+  x.scale(wide, 1);
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, `rgba(255,255,255,${a})`);
+  g.addColorStop(0.35, `rgba(255,240,212,${a * 0.75})`);
+  g.addColorStop(0.65, `rgba(255,198,130,${a * 0.28})`);
   g.addColorStop(1, 'rgba(255,170,90,0)');
   x.fillStyle = g;
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * 6.283 + (i % 2) * 0.2,
-      L = i % 2 ? 40 : 62;
-    x.beginPath();
-    x.moveTo(Math.cos(a) * L, Math.sin(a) * L);
-    x.lineTo(Math.cos(a + 0.32) * 13, Math.sin(a + 0.32) * 13);
-    x.lineTo(Math.cos(a - 0.32) * 13, Math.sin(a - 0.32) * 13);
-    x.fill();
-  }
+  x.fillRect(-r, -r, 2 * r, 2 * r);
+  x.restore();
+}
+/** a flame from the middle outwards that is thickest a third of the way along */
+function flame(x, angle, len, wide) {
+  x.save();
+  x.rotate(angle);
+  const g = x.createLinearGradient(0, 0, len, 0);
+  g.addColorStop(0, 'rgba(255,255,255,.95)');
+  g.addColorStop(0.35, 'rgba(255,232,190,.8)');
+  g.addColorStop(1, 'rgba(255,160,80,0)');
+  x.fillStyle = g;
   x.beginPath();
-  x.arc(0, 0, 30, 0, 7);
+  x.moveTo(0, -wide * 0.4);
+  x.quadraticCurveTo(len * 0.3, -wide, len, 0);
+  x.quadraticCurveTo(len * 0.3, wide, 0, wide * 0.4);
   x.fill();
-  return new THREE.CanvasTexture(c);
+  x.restore();
+}
+const flashes = {};
+/** the two pictures of a muzzle flash: looking along the barrel, and from the side with the muzzle at the left */
+function flashOf(name) {
+  if (flashes[name]) return flashes[name];
+  const f = FLASH[name],
+    paint = (X, draw) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const x = c.getContext('2d');
+      x.translate(X, 64);
+      x.globalCompositeOperation = 'lighter';
+      draw(x);
+      return new THREE.CanvasTexture(c);
+    };
+  return (flashes[name] = {
+    front: paint(64, x => {
+      flames(f).forEach((a, i) => flame(x, -a, 62 * f.out * (i % 2 ? 0.72 : 1), 62 * f.thin * 0.5));
+      glow(x, 0, 62 * f.core, 1, 1);
+    }),
+    side: paint(MOUTH * 128, x => {
+      const L = 128 * (1 - MOUTH);
+      flame(x, 0, L * f.tongue, 62 * f.fat);
+      flame(x, 0.16, L * f.tongue * 0.7, 40 * f.fat);
+      flame(x, -0.2, L * f.tongue * 0.6, 40 * f.fat);
+      glow(x, 6, Math.min(50, 80 * f.fat), 0.9, 0.9);
+      glow(x, L * f.tongue * 0.4, 62 * f.fat, 1.4, 0.35);
+    })
+  });
 }
 
 export class ViewModel {
@@ -81,13 +119,14 @@ export class ViewModel {
     this.gOff = [...Z];
     this.gPrev = [...Z];
     this.onEvent = () => {};
-    const cg = new THREE.CylinderGeometry(0.0048, 0.0048, 0.022, 8);
+    const brass = caseMat();
     this.cases = Array.from({ length: CASES }, () => {
-      const m = new THREE.Mesh(cg, MAT.brass);
+      const m = new THREE.Mesh(caseShape('rifle'), brass);
       m.visible = false;
       R.vmScene.add(m);
       return { m, v: V(), w: V(), t: 9 };
     });
+    this.onCase = () => {}; // a case leaves the picture and falls on into the world
     this.ci = 0;
     this.drops = {};
     this.set('m4', true);
@@ -105,18 +144,15 @@ export class ViewModel {
   }
   muzzleFlash() {
     this.flash = new THREE.Group();
-    this.fm = new THREE.MeshBasicMaterial({
-      map: flashTexture(),
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    });
-    const g = new THREE.PlaneGeometry(1, 1);
-    [this.f1, this.f2, this.f3] = [0, 1, 2].map(() => new THREE.Mesh(g, this.fm));
+    const mat = () => new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+      g = new THREE.PlaneGeometry(1, 1);
+    this.fm = mat();
+    this.fs = mat();
+    // f1 and the flame at the gap of a revolver are seen along the barrel, the crossed f2 and f3 from the side
+    [this.f1, this.f2, this.f3, this.f4] = [this.fm, this.fs, this.fs, this.fm].map(m => new THREE.Mesh(g, m));
     this.f2.rotation.y = Math.PI / 2;
-    this.f3.rotation.x = Math.PI / 2;
-    this.flash.add(this.f1, this.f2, this.f3);
+    this.f3.rotation.set(Math.PI / 2, 0, -Math.PI / 2);
+    this.flash.add(this.f1, this.f2, this.f3, this.f4);
     this.flash.visible = false;
     this.gun.add(this.flash);
   }
@@ -142,6 +178,14 @@ export class ViewModel {
     this.w = WEAPONS[id];
     this.m.group.visible = true;
     this.flash.position.copy(this.m.muzzle);
+    this.feel = FEEL[id];
+    this.sPos.tune(...this.feel.push);
+    this.sRot.tune(...this.feel.flip);
+    if (this.feel.flash) {
+      const { front, side } = flashOf(this.feel.flash);
+      this.fm.map = front;
+      this.fs.map = side;
+    }
     this.fireC = this.main = null;
     this.fumes = 0;
     this.drumA = this.drumT = 0;
@@ -229,25 +273,31 @@ export class ViewModel {
     const c = clipOf(this.id, 'fire');
     if (c) this.fireC = { c, dur: c.dur, t: 0, ei: 0 };
     if (w.drum) this.drumT += 60;
+    const shape = FLASH[this.feel.flash];
     this.fm.color.setRGB(...col);
-    this.flashT = 0.045;
-    this.flashS = big * rnd(0.85, 1.15);
-    this.flash.rotation.z = rnd(6.28);
+    this.fs.color.setRGB(...col);
+    this.flashT = shape.last;
+    this.flashS = big * rnd(0.82, 1.18);
+    this.f1.rotation.z = Array.isArray(shape.rays) ? rnd(-0.12, 0.12) : rnd(6.28);
+    this.f1.scale.setScalar(Math.random() < 0.5 ? -1 : 1); // no two in a row look alike
     this.fl.color.setRGB(col[0] / 4, col[1] / 4, col[2] / 4);
     this.flP = 5 * big;
     this.heat = Math.min(1.6, this.heat + 0.12 * big);
     this.fumes = Math.min(1.6, this.fumes + 0.13 * big * Math.max(1, 260 / w.rpm)); // what is left in the barrel, slow weapons burn more of it at once
-    if (w.eject) this.eject();
+    if (this.feel.case?.[2]) this.eject();
   }
   /** throws spent cases out of the port, or all of them out of the back of a cylinder or barrel */
   eject(n = 1, back) {
     this.gun.updateMatrixWorld();
+    const [kind, size] = this.feel.case;
     for (let i = 0; i < n; i++) {
       const c = this.cases[this.ci++ % CASES];
       c.t = 0;
       c.m.visible = true;
       c.m.position.copy(this.m.eject).applyMatrix4(this.gun.matrixWorld);
-      c.m.scale.setScalar(this.w.caseScale || this.w.eject || 1);
+      c.m.geometry = caseShape(kind);
+      c.m.scale.setScalar(size);
+      c.case = this.feel.case;
       if (back) c.v.set(rnd(-0.3, 0.1), rnd(-0.1, 0.4), rnd(0.5, 1));
       else c.v.set(rnd(0.9, 1.4), rnd(0.7, 1.3), rnd(-0.1, 0.35));
       c.v.applyQuaternion(this.root.quaternion);
@@ -292,7 +342,6 @@ export class ViewModel {
       else if (kind === 'dropmag') this.dropMag();
       else if (kind === 'case') {
         this.eject(1, this.id === 'm79');
-        this.sound.handle(this.id, 'casing', { vol: 0.5, delay: 0.28 });
       } else this.onEvent(kind);
     }
   }
@@ -561,15 +610,24 @@ export class ViewModel {
   updateFlash(dt, s, pose) {
     const m = this.m,
       ch = s.charge || 0,
-      f = Math.max(0, (this.flashT -= dt) / 0.045);
+      shape = FLASH[this.feel.flash],
+      f = Math.max(0, (this.flashT -= dt) / (shape?.last || 1));
     this.flash.visible = f > 0;
     if (f > 0) {
-      const q = this.flashS * (0.55 + 0.45 * f);
-      this.f1.scale.setScalar(0.2 * q);
-      this.f2.scale.set(0.42 * q, 0.13 * q, 1);
-      this.f3.scale.set(0.13 * q, 0.42 * q, 1);
-      this.f2.position.z = this.f3.position.z = -0.1 * q;
-      this.fm.opacity = f;
+      // it bursts out ahead while it fades
+      const q = this.flashS * (0.6 + 0.4 * f),
+        L = 0.46 * this.flashS * (1.15 - 0.35 * f),
+        gap = this.feel.gap;
+      this.f1.scale.setScalar(0.24 * q * Math.sign(this.f1.scale.x));
+      this.f2.scale.set(L, 0.2 * q, 1);
+      this.f3.scale.copy(this.f2.scale);
+      this.f2.position.z = this.f3.position.z = (MOUTH - 0.5) * L;
+      this.f4.visible = !!gap;
+      if (gap) {
+        this.f4.position.z = gap;
+        this.f4.scale.setScalar(0.17 * q);
+      }
+      this.fm.opacity = this.fs.opacity = Math.sqrt(f);
     }
     this.flP = damp(this.flP, 0, 26, dt);
     this.fl.intensity = this.flP + ch * 0.8;
@@ -608,7 +666,11 @@ export class ViewModel {
       c.m.rotation.z += c.w.z * dt;
       if (c.t > life || hidden) c.m.visible = false;
     };
-    for (const c of this.cases) fall(c, 0.75);
+    for (const c of this.cases) {
+      const on = c.m.visible;
+      fall(c, 0.36);
+      if (on && !c.m.visible) this.onCase(c);
+    }
     for (const id in this.drops) fall(this.drops[id], 0.7);
   }
 }

@@ -9,7 +9,8 @@ import { CAM_DELAY } from './replay.js';
 import { Gunplay } from './local/gunplay.js';
 import { Aim } from './local/aim.js';
 import { LocalStreaks } from './local/streaks.js';
-const D = Math.PI / 180;
+const D = Math.PI / 180,
+  UP = V(0, 1, 0);
 /** hands and weapon while you are dead */
 const UNSEEN = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 1, mag: 1, hidden: true };
 /** sound and camera for what the body does, called with the local player as `this` */
@@ -70,6 +71,7 @@ export class Local {
     this.dip = new Spring(3.6, 0.5);
     this.roll = 0;
     this.fovK = new Spring(5, 0.7);
+    this.rollK = new Spring(4.4, 0.42);
     this.inv = {};
     this.id = DEFAULT_LOADOUT.pri;
     this.gren = 1;
@@ -77,6 +79,7 @@ export class Local {
     this.pick = 0; // tier of the streak the controller uses, as long as that one is ready
     this.dead = null;
     this.vm.onEvent = e => this.vmEvent(e);
+    this.vm.onCase = c => this.fx.dropCase(c.case, c.m.position.clone().add(this.cam.position), c.v.clone().add(this.mv.vel), c.m.quaternion);
     this.killV = 0;
     this.quickT = 0;
     this.camR = 0;
@@ -87,6 +90,7 @@ export class Local {
     this.flash = 0;
     this.sunT = 0;
     this.sun = 1;
+    this.roof = 0; // 1 inside a building
     this.zoomLag = 1; // left-over zoom of the weapon just put away
     this.recHold = this.heart = this.stepD = this.sprF = this.scoped = 0;
   }
@@ -463,6 +467,7 @@ export class Local {
     const { cam, mv, vm, t } = this;
     this.dip.step(dt);
     this.fovK.step(dt);
+    this.rollK.step(dt);
     this.camR = damp(this.camR, clamp(vm.camRoll || 0, -0.05, 0.05), 12, dt);
     this.shake = Math.max(0, this.shake - dt * 2.6);
     this.roll = damp(this.roll, clamp(-side * 0.0022, -0.02, 0.02) + (mv.sliding ? 0.045 : 0), 9, dt);
@@ -477,7 +482,7 @@ export class Local {
     cam.rotation.set(
       clamp(this.pitch + this.rec[0], -1.55, 1.55) + (n(71) * 0.02 * sh + this.dip.v * 0.0016) * calm + Math.cos(vm.phase * 2) * bob * 0.5,
       this.yaw + this.rec[1] + n(63) * 0.02 * sh * calm,
-      this.roll + this.camR + n(55) * 0.03 * sh + Math.sin(vm.phase) * bob,
+      this.roll + this.camR + this.rollK.x + n(55) * 0.03 * sh + Math.sin(vm.phase) * bob,
       'YXZ'
     );
     this.zoomLag = damp(this.zoomLag, 1, 20, dt);
@@ -489,6 +494,7 @@ export class Local {
     if (this.sunT < 0) {
       this.sunT = 0.08;
       this.sun = this.world.sunAt(cam.position);
+      this.roof += ((this.world.col.ray(cam.position, UP, 14) ? 1 : 0) - this.roof) * 0.3;
     }
   }
   /** the round view through a scope, with its shadow and range finder */

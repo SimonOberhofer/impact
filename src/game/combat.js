@@ -1,6 +1,7 @@
 // Hit detection and shooting. The shooter decides what was hit, the host decides what it does.
 import { V, dirFrom, rnd } from '../util.js';
 import { WEAPONS, FLASHCOL, falloff } from '../weapons/data.js';
+import { ringing } from '../weapons/feel.js';
 import { surfaceOf } from '../theme.js';
 import { chestOf, headOf, raySeg, r3 } from './player.js';
 /** how hard a body is thrown by things that are not weapons */
@@ -34,10 +35,11 @@ export const Combat = {
     if (quiet) {
       // one more bolt of the same pull
     } else if (w.mode === 'beam') this.sound.hold(`beam${e.id}`, e.w, { pos: m, vol: 1.2, ref: 6, wet: 0.2, keep: 0.25 });
-    else this.sound.play(e.w, { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: 0.5 });
+    else this.sound.play(e.w, { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: ringing(e.w, this.local.roof) });
     const [r, g, b] = FLASHCOL[w.tracer];
     this.fx.light(m, r / 4, g / 4, b / 4, 16 * w.flash, 22, 8);
-    this.fx.spawn({ p: m, life: 0.05, r, g, b, s0: 0.34 * w.flash, s1: 0.12 });
+    const at = e.h[0];
+    this.fx.flash(m, V(at[0], at[1], at[2]).sub(m).normalize(), e.w);
     const cam = this.R.camera.position;
     e.h.forEach((h, i) => {
       const q = V(h[0], h[1], h[2]);

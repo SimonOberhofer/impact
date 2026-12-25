@@ -53,6 +53,16 @@ export class Spring {
   kick(i) {
     this.v += i;
   }
+  /** a kick that makes it swing out by x */
+  bump(x) {
+    this.v += x / this.swing;
+  }
+  /** how far a kick of 1 makes it swing */
+  get swing() {
+    const { f, z } = this,
+      a = Math.min(z, 0.99);
+    return Math.exp((-a / Math.sqrt(1 - a * a)) * Math.acos(a)) / (f * Math.PI * 2);
+  }
   step(dt) {
     const w = this.f * Math.PI * 2,
       n = Math.max(1, Math.ceil(dt * 240)),
@@ -72,11 +82,18 @@ export class Spring3 {
     this.x = new Spring(f, z);
     this.y = new Spring(f, z);
     this.z = new Spring(f, z);
+    this.first = this.x.swing;
+    this.gain = 1;
+  }
+  /** another rhythm; kicks still swing it out as far as before */
+  tune(f, z) {
+    for (const s of [this.x, this.y, this.z]) Object.assign(s, { f, z });
+    this.gain = this.first / this.x.swing;
   }
   kick(x, y, z) {
-    this.x.kick(x);
-    this.y.kick(y);
-    this.z.kick(z);
+    this.x.kick(x * this.gain);
+    this.y.kick(y * this.gain);
+    this.z.kick(z * this.gain);
   }
   step(dt) {
     this.x.step(dt);

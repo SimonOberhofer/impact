@@ -22,7 +22,6 @@ const r = await p.evaluate(() => {
   out.endless = L.slots.every(s => L.inv[s].res === Infinity || s === 'knife');
   // everybody can be hit from the line
   out.seen = bots.filter(q => {
-    q.s.crouch; // the one who ducks shows the head
     const eye = G.R.camera.position.clone().setZ(34),
       head = q.s.p.clone().setY(q.s.p.y + 1.55 - 0.5 * q.s.crouch);
     return [-6, -3, 0, 3, 6].some(x => G.world.col.los(eye.clone().setX(x), head));

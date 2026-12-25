@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { V, rnd, clamp, lerp, times } from './util.js';
-import { FLASHCOL } from './weapons/data.js';
+import { FLASHCOL, WEAPONS } from './weapons/data.js';
+import { FEEL, FLASH, flames } from './weapons/feel.js';
 const MAX = 2600,
   UP = V(0, 1, 0);
 export class FX {
@@ -130,6 +131,7 @@ export class FX {
     return clamp(p.distanceTo(this.cam.position) / (0.8 * this.cam.projectionMatrix.elements[5]), 0.1, 1);
   }
   clear() {
+    this.cases?.clear();
     for (const q of this.p) q.on = false;
     this.dt.array.fill(-99);
     this.dt.needsUpdate = true;
@@ -224,6 +226,47 @@ export class FX {
       );
     for (const s of [-1, 1])
       if (Math.random() < 0.35 + 0.3 * size) puff(side.clone().multiplyScalar(s * rnd(0.7, 1.5)).addScaledVector(d, 0.4), 0.045 * Math.sqrt(size), 0.28 + 0.2 * hot, 0.8); // prettier-ignore
+  }
+  /** the muzzle flash of somebody else at p along d, in the shape of that weapon; what it throws out, too */
+  flash(p, d, id) {
+    const w = WEAPONS[id],
+      { flash, smoke, case: brass } = FEEL[id],
+      f = FLASH[flash],
+      [r, g, b] = FLASHCOL[w.tracer],
+      far = p.distanceTo(this.cam.position),
+      z = w.flash * rnd(0.85, 1.15),
+      L = 0.26 * z * f.tongue,
+      life = f.last + 0.01;
+    if (far < 1.3) return; // the weapon in the own hands has a better one
+    this.spawn({ p, life, r, g, b, s0: 0.38 * z * (0.45 + f.core), s1: 0.12 });
+    this.spawn({ p: p.clone().addScaledVector(d, L), d, life, r, g, b, s0: 0.16 * z * f.fat, s1: 0.05 * z, len: L, k: 1 });
+    if (far > 24) return; // too small to see
+    const side = V(-d.z, 0, d.x).normalize(),
+      up = side.clone().cross(d),
+      turn = Array.isArray(f.rays) ? 0 : rnd(6.28);
+    for (const a of flames(f).slice(0, 6)) {
+      const way = side
+          .clone()
+          .multiplyScalar(Math.cos(a + turn))
+          .addScaledVector(up, Math.sin(a + turn))
+          .addScaledVector(d, 0.25),
+        l = 0.13 * z * f.out;
+      this.spawn({ p: p.clone().addScaledVector(way, l), d: way, life, r, g, b, s0: 0.12 * z * f.thin, s1: 0.02, len: l, k: 1 });
+    }
+    if (smoke) this.smoke(p.clone().addScaledVector(d, 0.15), d, times(0.5 * smoke), 0.12 + 0.05 * smoke, 0.45 + 0.12 * smoke, [0.6, 0.6, 0.6], 0.14);
+    if (brass?.[2] && far < 14)
+      this.dropCase(
+        brass,
+        p.clone().addScaledVector(d, -0.45),
+        side
+          .clone()
+          .multiplyScalar(rnd(1.2, 2))
+          .add(V(rnd(-0.3, 0.3), rnd(1, 1.8), rnd(-0.3, 0.3)))
+      );
+  }
+  /** a spent case at p with speed v, see weapons/cases.js */
+  dropCase(kind, p, v, q) {
+    if (!this.mute) this.cases?.drop(kind, p, v, q);
   }
   smoke(p, n, count, s, life = 0.8, tint = [0.42, 0.41, 0.4], a = 0.35) {
     for (let i = 0; i < count; i++)
@@ -452,6 +495,7 @@ export class FX {
   }
   update(dt) {
     this.du.time.value += dt;
+    this.cases?.update(dt);
     let n = 0;
     const { ip, id, ic, is } = this.a,
       tmp = V();

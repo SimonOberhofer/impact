@@ -1,0 +1,55 @@
+// How every weapon feels in the hand: how it kicks back, its flash, smoke and spent cases. Nothing here changes what a shot does.
+// The kicks themselves (`vm`, `shake`) are in data.js; a slower spring takes longer over the same way.
+//
+// push    the weapon thrown back into the hands: [swings a second, how fast that dies down]. Few swings are a heavy weapon
+// flip    the same for the muzzle that climbs
+// twist   degrees the view tilts with a shot, to the side the weapon pulls to; it never moves the aim
+// punch   how far the view is pushed open
+// flash   shape of the muzzle flash, see FLASH; its size is `flash` in data.js
+// gap     metres behind the muzzle where a second flame comes out: the gap of a revolver
+// smoke   how much of it a shot leaves
+// case    what falls out: [shape, size, thrown out by every shot], see CASES
+// tail    how much of the shot rings on between the walls
+export const FEEL = {
+  m4: { push: [6.4, 0.5], flip: [5.4, 0.45], twist: 0.16, punch: 1.6, flash: 'star', smoke: 0.7, case: ['rifle', 1, true], tail: 0.4 },
+  mp5: { push: [7.6, 0.58], flip: [6.6, 0.52], twist: 0.1, punch: 0.9, flash: 'puff', smoke: 0.5, case: ['pistol', 1, true], tail: 0.3 },
+  vector: { push: [9, 0.6], flip: [8, 0.6], twist: 0.09, punch: 0.7, flash: 'puff', smoke: 0.45, case: ['pistol', 1.08, true], tail: 0.26 },
+  ak: { push: [4.4, 0.36], flip: [3.9, 0.32], twist: 0.42, punch: 2.9, flash: 'slant', smoke: 1.1, case: ['rifle', 1.06, true], tail: 0.5 },
+  m16: { push: [6, 0.48], flip: [5, 0.46], twist: 0.2, punch: 2, flash: 'star', smoke: 0.75, case: ['rifle', 1, true], tail: 0.48 },
+  fal: { push: [4, 0.44], flip: [3.8, 0.42], twist: 0.55, punch: 4.2, flash: 'prongs', smoke: 1.4, case: ['rifle', 1.18, true], tail: 0.62 },
+  m249: { push: [4.6, 0.62], flip: [4.2, 0.6], twist: 0.3, punch: 2.2, flash: 'tongue', smoke: 1, case: ['rifle', 1, true], tail: 0.5 },
+  python: { push: [4.2, 0.5], flip: [3, 0.5], twist: 0.9, punch: 6.2, flash: 'round', gap: 0.2, smoke: 2, case: ['pistol', 1.5], tail: 0.6 },
+  lever: { push: [3.6, 0.52], flip: [3.3, 0.5], twist: 0.7, punch: 6, flash: 'round', smoke: 2.8, case: ['rifle', 1.12], tail: 0.62 },
+  r870: { push: [3.4, 0.5], flip: [3, 0.48], twist: 1.1, punch: 8.5, flash: 'burst', smoke: 3.4, case: ['hull', 1], tail: 0.6 },
+  aa12: { push: [3.8, 0.66], flip: [3.6, 0.62], twist: 0.5, punch: 4.6, flash: 'burst', smoke: 1.9, case: ['hull', 1, true], tail: 0.45 },
+  awm: { push: [2.9, 0.56], flip: [2.7, 0.55], twist: 1, punch: 9, flash: 'brake', smoke: 3, case: ['rifle', 1.55], tail: 0.8 },
+  m79: { push: [3.1, 0.6], flip: [3, 0.55], twist: 0.8, punch: 6, flash: 'cough', smoke: 3, case: ['can', 1], tail: 0.4 },
+  fusion: { push: [4.2, 0.75], flip: [3.4, 0.72], twist: 0.6, punch: 6.5, flash: 'plasma', smoke: 0, tail: 0.5 },
+  beam: { push: [8, 0.9], flip: [6, 0.9], twist: 0.02, punch: 0.4, flash: 'dot', smoke: 0, tail: 0.2 },
+  rpg: { push: [2.4, 0.6], flip: [2.3, 0.6], twist: 1.4, punch: 10.5, flash: 'cough', smoke: 4, tail: 0.6 },
+  knife: { push: [5.2, 0.42], flip: [4.6, 0.38], twist: 0, punch: 0, smoke: 0, tail: 0.2 }
+};
+/**
+ * Shapes of a muzzle flash, for the hands and for everybody else.
+ * rays     flames to the sides: how many, or their angles in degrees (0 to the right, 90 up) where the muzzle always throws them the same way
+ * out      their length, `thin` their width; core: the ball in the middle; tongue: the flame ahead, `fat` its width. A half is as wide as the picture
+ * last     seconds it stays
+ */
+export const FLASH = {
+  star: { rays: 5, out: 0.92, thin: 0.17, core: 0.42, tongue: 0.72, fat: 0.3, last: 0.042 },
+  puff: { rays: 8, out: 0.6, thin: 0.3, core: 0.56, tongue: 0.36, fat: 0.46, last: 0.034 },
+  slant: { rays: [62, 18, 128, 205, 300], out: 0.98, thin: 0.22, core: 0.4, tongue: 0.85, fat: 0.34, last: 0.05 },
+  prongs: { rays: 3, out: 1, thin: 0.24, core: 0.44, tongue: 1, fat: 0.3, last: 0.05 },
+  tongue: { rays: 6, out: 0.7, thin: 0.2, core: 0.44, tongue: 1, fat: 0.42, last: 0.04 },
+  round: { rays: 9, out: 0.74, thin: 0.4, core: 0.74, tongue: 0.8, fat: 0.62, last: 0.06 },
+  burst: { rays: 11, out: 0.95, thin: 0.3, core: 0.7, tongue: 1, fat: 0.8, last: 0.065 },
+  brake: { rays: [0, 12, -12, 180, 168, 192], out: 1, thin: 0.2, core: 0.4, tongue: 0.5, fat: 0.3, last: 0.06 },
+  cough: { rays: 7, out: 0.45, thin: 0.4, core: 0.6, tongue: 0.45, fat: 0.7, last: 0.05 },
+  plasma: { rays: [90, 210, 330], out: 1, thin: 0.12, core: 0.6, tongue: 0.9, fat: 0.24, last: 0.075 },
+  dot: { rays: 4, out: 0.5, thin: 0.1, core: 0.5, tongue: 0.3, fat: 0.2, last: 0.045 }
+};
+/** the angles of the side flames in radians */
+export const flames = f =>
+  Array.isArray(f.rays) ? f.rays.map(a => (a * Math.PI) / 180) : Array.from({ length: f.rays }, (_, i) => (i / f.rays) * 6.283 + (i % 2) * 0.22);
+/** how a room answers a shot, from 0 under the open sky to 1 under a roof */
+export const ringing = (id, roof) => FEEL[id].tail * (0.75 + 0.95 * roof);

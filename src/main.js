@@ -3,6 +3,7 @@ import { Renderer } from './render.js';
 import { World } from './world.js';
 import { FX } from './fx.js';
 import { Sound } from './audio.js';
+import { Cases } from './weapons/cases.js';
 import { ViewModel } from './weapons/viewmodel.js';
 import { WEAPONS } from './weapons/data.js';
 import { Input } from './input.js';
@@ -64,6 +65,7 @@ async function boot() {
     game = new Game({ ...ctx, ui }),
     local = new Local({ ...ctx, game, hud: null }),
     hud = new Hud({ ...ctx, game, local });
+  fx.cases = new Cases(R.scene, world, sound);
   local.hud = hud;
   game.local = local;
   const icons = silhouettes(R.gl).catch(() => ({})); // the game works without the pictures

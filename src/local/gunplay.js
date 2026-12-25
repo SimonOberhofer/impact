@@ -1,6 +1,7 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd } from '../util.js';
 import { WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, UNMANNED, hipSpread } from '../weapons/data.js';
+import { FEEL, ringing } from '../weapons/feel.js';
 import { chestOf } from '../game/player.js';
 const D = Math.PI / 180;
 
@@ -144,7 +145,7 @@ export const Gunplay = {
           this.boltT = 0;
           this.shot();
           this.kick(1);
-          this.sound.play(this.id, { vol: 0.85 });
+          this.sound.play(this.id, { vol: 0.85, wet: ringing(this.id, this.roof) });
           this.vm.fire();
         }
       } else if (this.charge > 0) {
@@ -284,12 +285,18 @@ export const Gunplay = {
     this.recT[1] += w.kick[1] * D * a * side;
     this.recHold = this.t + 0.045;
     this.shake = Math.min(1, this.shake + 0.24 * w.shake);
-    this.fovK.kick(w.shake * -5);
+    this.jolt(this.id, side);
     if (this.scoped > 0.3) {
       this.sw[1].kick(-1.5 * w.shake);
       this.sw[0].kick(rnd(-0.6, 0.6) * w.shake);
     }
     this.input.rumble(0.35 * w.shake, 0.5 * w.shake, 50 + 40 * w.shake);
+  },
+  /** what the view does with a shot besides the recoil: it opens up and tilts, both without moving the aim */
+  jolt(id, side) {
+    const { punch, twist } = FEEL[id];
+    this.fovK.kick(-punch);
+    this.rollK.bump(twist * D * rnd(0.7, 1.2) * (side < 0 ? 1 : -1));
   },
   /** a barrel that has fired for a while smokes on once the trigger is released, the more the longer it was held */
   smoulder(dt) {
@@ -310,7 +317,7 @@ export const Gunplay = {
           .addScaledVector(d, 0.7)
           .add(V(0, -0.1, 0));
       this.G.launch(this.me, w.shot, o, d.clone().multiplyScalar(w.speed));
-      this.sound.play(id);
+      this.sound.play(id, { wet: ringing(id, this.roof) });
       this.vm.fire();
       this.kick(1);
       this.fx.smoke(o, d.clone().negate(), 6, 0.5, 0.9);
@@ -320,7 +327,7 @@ export const Gunplay = {
     if (w.mode === 'beam') {
       this.beamT = this.t;
       if (this.sound.hold('beam', id, { wet: 0.1, keep: 0.2 })) this.sound.play('beamstart', { wet: 0.1 });
-    } else this.sound.play(id, { vol: 0.95, wet: 0.45, vary: 0.025 });
+    } else this.sound.play(id, { vol: 0.95, wet: ringing(id, this.roof), vary: 0.025 });
     // the magazine runs out: fast weapons sound more and more hollow over its last 40 percent, at most 15 shots, the others click with their last two shots
     if ((w.burstRpm || w.rpm) >= 500) {
       const empty = 1 - this.it.mag / Math.min(15, w.mag * 0.4);
@@ -357,7 +364,7 @@ export const Gunplay = {
     // through a scope the muzzle is out of sight, only a hint of its light and smoke reaches the picture
     const k = through ? this.fx.near(m) : 1;
     this.fx.light(m, r1 / 4, g1 / 4, b1 / 4, (9 * w.shake + 5) * (through ? 0.3 : 1), 24, 9);
-    this.fx.gunsmoke(m, d, (w.shake > 0.8 ? 2.6 : 0.8) * k, Math.min(1, this.vm.fumes / 1.4), this.vm.lit, 1 - 0.45 * this.ads);
+    this.fx.gunsmoke(m, d, FEEL[this.id].smoke * k, Math.min(1, this.vm.fumes / 1.4), this.vm.lit, 1 - 0.45 * this.ads);
     r.ends.forEach(({ s }, i) => {
       if (s.end.distanceTo(o) > 2.5) this.fx.tracer(m, s.end, w.tracer);
       if (!s.hit) this.G.struck(o, s.end, s.wall, w.pellets ? 0.6 : w.fullScope ? 1.6 : 1, i === 0 && [1, 50]);

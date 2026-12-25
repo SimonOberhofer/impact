@@ -3,6 +3,7 @@
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
 import { BLADE_CLIPS, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
+import { FEEL } from './weapons/feel.js';
 import { chestOf, headOf, raySeg } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf, clipTime } from './weapons/clips.js';
@@ -52,6 +53,7 @@ export class Replay {
     this.ghosts = new Map();
     this.kick = new Spring(5, 0.6);
     this.punch = new Spring(5, 0.7);
+    this.twist = new Spring(4.4, 0.42);
     this.clip = null;
     this.reset();
   }
@@ -262,6 +264,7 @@ export class Replay {
     };
     this.kick.reset();
     this.punch.reset();
+    this.twist.reset();
     this.meshes = [];
     this.vmEvent = this.vm.onEvent;
     this.vm.onEvent = e => /^done:reload/.test(e) && (this.eye.full = 1); // a punch in the film hits nobody
@@ -409,7 +412,7 @@ export class Replay {
         way = dirFrom(E.s.yaw, E.s.pitch),
         m = through ? this.cam.position.clone().addScaledVector(way, 0.8) : this.vm.muzzleWorld(this.cam);
       G.shotFx(m, e, again);
-      if (!through) fx.gunsmoke(m, way, w.shake > 0.8 ? 2.6 : 0.8, Math.min(1, this.vm.fumes / 1.4), this.vm.lit, 1 - 0.45 * E.ads);
+      if (!through) fx.gunsmoke(m, way, FEEL[e.w].smoke, Math.min(1, this.vm.fumes / 1.4), this.vm.lit, 1 - 0.45 * E.ads);
     } else if (e.k === 'fire' || (e.k === 'proj' && LAUNCHER[e.ty])) {
       if (e.id === by) {
         this.hand(e);
@@ -472,7 +475,8 @@ export class Replay {
     if (w.mode === 'beam') E.heat -= (1.6 * 60) / w.rpm / w.rampTime;
     else E.bloom = Math.min(w.bloomMax || 0, E.bloom + (w.bloom || 0));
     E.shake = Math.min(1, E.shake + 0.24 * w.shake);
-    this.punch.kick(w.shake * -5);
+    this.punch.kick(-FEEL[id].punch);
+    this.twist.bump(((FEEL[id].twist * Math.PI) / 180) * (E.row % 2 ? 1 : -1));
   }
   hold(id, quiet) {
     const E = this.eye;
@@ -532,6 +536,7 @@ export class Replay {
     u.sw.value.set(0, 0);
     this.kick.step(dt);
     this.punch.step(dt);
+    this.twist.step(dt);
     cam.position.copy(s.p);
     cam.position.y += eyeHeight(s.crouch);
     // leaning, bobbing, jolts and the wider view of a sprint, as in the match
@@ -548,7 +553,7 @@ export class Replay {
     cam.rotation.set(
       clamp(s.pitch + this.kick.x * 0.02 + n(71) * 0.02 + Math.cos(vm.phase * 2) * bob * 0.5, -1.55, 1.55),
       s.yaw + n(63) * 0.02,
-      E.roll + n(55) * 0.03 + Math.sin(vm.phase) * bob,
+      E.roll + this.twist.x + n(55) * 0.03 + Math.sin(vm.phase) * bob,
       'YXZ'
     );
     const wide = 0.07 * E.wide * (1 - E.ads) + this.punch.x * PUNCH * (1 - 0.5 * E.ads);
