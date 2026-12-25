@@ -221,7 +221,6 @@ const ARM = {
       [0.66, -0.2],
       [1, 0]
     ],
-    dur: 1.35,
     path: [
       [0, -0.2, 0.2, -0.3],
       [0.16, -0.24, 0.88, -0.12, 'o'],
@@ -249,7 +248,6 @@ const ARM = {
       [1, 0]
     ],
     look: 0.25,
-    dur: 0.8,
     path: [
       [0, -0.2, 0.2, -0.3],
       [0.32, -0.26, 0.34, -0.36, 'o'],
@@ -278,7 +276,21 @@ export class Action {
     this.lh = { p: V(), q: new THREE.Quaternion(), fingers: [] }; // place, turn and what the fingers do
     this.rh = { p: V(), q: new THREE.Quaternion(), fingers: [] };
     // the free hand and what is in it. q: how it is turned, if the clip says so; one: how far the weapon is left to the other hand
-    this.arm = { p: V(), q: new THREE.Quaternion(), own: false, k: 0, turn: 0, held: '', way: null, fist: false, bend: 0, look: 0, tap: 0, one: 0 };
+    this.arm = {
+      p: V(),
+      q: new THREE.Quaternion(),
+      own: false,
+      k: 0,
+      turn: 0,
+      held: '',
+      way: null,
+      fist: false,
+      bend: 0,
+      look: 0,
+      tap: 0,
+      spot: 0,
+      one: 0
+    };
     this.work = 0;
     this.left = [...Z]; // what an ended clip leaves behind, on its way to nothing
     this.stop();
@@ -409,7 +421,7 @@ export class Action {
       a.p.lerp(at, k);
       a.q.slerp(turn, k);
     }
-    a.tap = f.c?.tap ? track(f.c.tap, t, o)[0] : 0;
+    [a.tap, a.spot] = f.c?.tap ? track(f.c.tap, t, o) : [0, 0];
     a.turn = damp(a.turn, track(wide(f.turn), t, o)[0], 45, dt);
     a.bend = damp(a.bend, f.bend ? track(wide(f.bend), t, o)[0] : 0, 20, dt);
     a.look = damp(a.look, f.look && t < 0.75 ? f.look : 0, 12, dt);

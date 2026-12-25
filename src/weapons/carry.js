@@ -3,7 +3,7 @@
 // Something new needs a line here and a run of `node grips.mjs <name>`; test/carry.mjs says whether the hand has got hold of it.
 import * as THREE from 'three';
 import { GRIPS } from './grips.js';
-import { V } from '../util.js';
+import { V, lerp } from '../util.js';
 
 /**
  * Written down for the left hand, which is the free one. Everything looks to the eyes with +z and stands along +y.
@@ -13,7 +13,7 @@ import { V } from '../util.js';
  * k       size in the hand
  * stand   how the model is turned (degrees) to stand upright in a clip, for those that were made lying down
  * mid     what a clip moves around: this place of the model. Without it the fist itself, which is right for all that is swung and thrown
- * press   a button for the thumb, and the side from which it is pressed: [x, y, z, nx, ny, nz]
+ * press   what the thumb taps on, and the side from which it does: [[x, y, z, nx, ny, nz], ...]. The second number of `tap` in a clip says which
  * hangs   from its handle, which lies along `up`: it always finds down by itself
  * light   [r, g, b, strength] of what shines on the hand; flicker: as a flame does
  */
@@ -33,12 +33,12 @@ export const CARRY = {
   slam: { at: [0, 0.19, 0], up: [1, 0, 0], palm: [0, 0, -1], k: 0.62, light: [1, 0.35, 0.13, 1] },
   case: { at: [0, 0, 0], up: [1, 0, 0], palm: [0, 0, -1], k: 0.62, hangs: true },
   // what is looked at: fingers behind it, the thumb in front
-  phone: { at: [-0.012, -0.034, 0], up: [-0.5, 0.87, 0], palm: [-0.55, -0.3, -0.8], k: 0.95, mid: [0, 0, 0], press: [0, -0.05, 0.007, 0, 0, 1], light: [0.5, 0.8, 1, 0.5] }, // prettier-ignore
-  jammer: { at: [-0.012, -0.034, 0], up: [-0.5, 0.87, 0], palm: [-0.55, -0.3, -0.8], k: 0.95, mid: [0, 0, 0], press: [0, -0.03, 0.011, 0, 0, 1], light: [1, 0.25, 0.2, 0.5] }, // prettier-ignore
-  remote: { at: [-0.048, -0.026, 0], up: [-0.55, 0.83, 0], palm: [-0.55, -0.35, -0.75], k: 0.95, mid: [0, 0, 0], press: [-0.081, 0.024, 0.022, 0, 0, 1], light: [0.8, 0.9, 1, 0.4] }, // prettier-ignore
+  phone: { at: [-0.012, -0.034, 0], up: [-0.5, 0.87, 0], palm: [-0.55, -0.3, -0.8], k: 0.95, mid: [0, 0, 0], press: [[-0.013, -0.016, 0.007, 0, 0, 1], [0.003, -0.031, 0.007, 0, 0, 1], [0.006, -0.052, 0.007, 0, 0, 1]], light: [0.5, 0.8, 1, 0.5] }, // prettier-ignore
+  jammer: { at: [-0.012, -0.034, 0], up: [-0.5, 0.87, 0], palm: [-0.55, -0.3, -0.8], k: 0.95, mid: [0, 0, 0], press: [[-0.012, -0.004, 0.011, 0, 0, 1], [-0.004, -0.018, 0.011, 0, 0, 1], [0.004, -0.038, 0.011, 0, 0, 1]], light: [1, 0.25, 0.2, 0.5] }, // prettier-ignore
+  remote: { at: [-0.048, -0.026, 0], up: [-0.55, 0.83, 0], palm: [-0.55, -0.35, -0.75], k: 0.95, mid: [0, 0, 0], press: [[-0.056, 0.008, 0.0075, 0, 0, 1], [-0.045, -0.016, 0.0075, 0, 0, 1], [-0.081, 0.024, 0.022, 0, 0, 1]], light: [0.8, 0.9, 1, 0.4] }, // prettier-ignore
   pouch: { at: [-0.044, -0.02, 0.004], up: [-0.15, 1, 0], palm: [-0.85, 0, -0.55], k: 0.95, mid: [0, 0, 0], light: [0.4, 1, 0.5, 0.08] },
-  // a grip like that of a joystick, the thumb on top
-  pointer: { at: [0, 0, 0], up: [0, 1, 0], palm: [-1, 0, 0], k: 1, press: [0, 0.0775, -0.004, 0, 1, 0], light: [1, 0.15, 0.1, 0.3] }
+  // a pistol grip: four fingers around it, the thumb over its back onto the button on the inside
+  pointer: { at: [0, -0.02, 0], up: [0, 1, 0], palm: [-1, 0, 0], k: 1, press: [[0.0198, 0.027, -0.004, 1, 0, 0]], light: [1, 0.15, 0.1, 0.03] }
 };
 
 const D = Math.PI / 180,
@@ -61,7 +61,7 @@ export function reach(id) {
 }
 /**
  * Everything about a thing in the hand: `hand` where it is when the thing is at the origin of a clip, `thing` where that is in the
- * hand, both { p, q }; `pose` of the fingers and the two of the thumb above its button and on it
+ * hand, both { p, q }; `pose` of the fingers, and `above` and `down` of the thumb for every spot it taps on
  */
 export function carry(id) {
   if (made[id]) return made[id];
@@ -80,6 +80,12 @@ export function carry(id) {
     light: c.light,
     hangs: c.hangs
   });
+}
+/** the five angles of the thumb: how far it is down, and on which spot; in between it is on its way from one to the next */
+export function thumbOn({ above, down }, tap, spot) {
+  const i = Math.min(above.length - 1, Math.floor(spot)),
+    j = Math.min(above.length - 1, i + 1);
+  return above[i].map((_, n) => lerp(lerp(above[i][n], down[i][n], tap), lerp(above[j][n], down[j][n], tap), spot - i));
 }
 const swing = new THREE.Quaternion(),
   low = V();

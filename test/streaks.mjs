@@ -137,7 +137,7 @@ await p.evaluate(() => {
   NG.input.edge.add('Digit3');
   run(1 / 60);
   const took = T.out();
-  ok(took > 0.3 && took < 0.8, `the second time it is called after ${took.toFixed(2)} s`);
+  ok(took > 1 && took < 1.8, `the second time it is called after ${took.toFixed(2)} s`);
   run(1 / 60);
   ok(!me.got[0] && me.got[1] && me.uavT > G.time && G.radarOf(me) === 'uav', '3 uses the first and only that: the radar shows everybody');
   run(1 / 60);

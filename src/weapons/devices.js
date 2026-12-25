@@ -105,7 +105,7 @@ export function remoteMesh(glow) {
   for (let i = 0; i < 6; i++) b.box('dark', 0.044, 0.02 - i * 0.008, 0.0066, 0.03, 0.0032, 0.0012, 0.0004);
   return lit(bolts(b, 0.0065, square(0.0635, 0.0385)), 'drone');
 }
-/** the pointer that shows the shells the way: a grip for the fist, on top of it the laser and its button */
+/** the pointer that shows the shells the way: a grip for the fist with a button for the thumb, on top of it the laser */
 export function pointerMesh() {
   const b = new Build(glowMat(9, 0.5, 0.3));
   b.box('black', 0, -0.012, 0, 0.031, 0.108, 0.037, 0.009)
@@ -128,8 +128,10 @@ export function pointerMesh() {
     .cyl('steel', 0, 0.056, 0.0772, 0.0172, 0.005, { b: 0.0015, seg: 32, tube: 0.0138 })
     .cyl('glass', 0, 0.056, 0.0772, 0.0122, 0.0018, { b: 0.0004, seg: 32 })
     .cyl('glow', 0, 0.056, 0.0784, 0.0038, 0.0018, { b: 0.0004 })
-    .box('dark', 0, 0.0735, 0.004, 0.02, 0.005, 0.03, 0.0015)
-    .cyl('red', 0, 0.074, 0.004, 0.0068, 0.0045, { axis: 'y', b: 0.001 })
+    .box('dark', 0, 0.0735, 0.004, 0.02, 0.004, 0.03, 0.0015)
+    // the button is where the thumb comes to lie by itself, on the inside of the grip
+    .box('dark', 0.0155, 0.027, 0.004, 0.004, 0.02, 0.024, 0.0015)
+    .cyl('red', 0.0178, 0.027, 0.004, 0.0062, 0.004, { axis: 'x', b: 0.001 })
     .box('glow', 0, 0.074, 0.03, 0.004, 0.003, 0.004, 0.0006);
   // where the fingers lie, and the plates over the works
   for (let i = 0; i < 4; i++) b.box('rubber', 0, 0.012 - i * 0.019, 0.0188, 0.02, 0.008, 0.004, 0.0015);
