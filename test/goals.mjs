@@ -63,6 +63,15 @@ await p.evaluate(() => {
     run(s);
     NG.input.poll = poll;
   };
+  /** how often a sound was played since the last time somebody asked */
+  const played = [],
+    play = G.sound.play.bind(G.sound);
+  G.sound.play = (n, o) => (played.push(n), play(n, o));
+  window.heard = () => {
+    const n = {};
+    for (const x of played.splice(0)) n[x] = (n[x] || 0) + 1;
+    return n;
+  };
   still();
   run(0.6);
   still();
@@ -79,6 +88,7 @@ const TESTS = {
     put(me, tags()[0].p);
     run(0.4);
     check(!tags().length && G.teamScore[me.team] === 1 && me.score >= 1, 'the tag of an enemy is a point');
+    check(heard().tags === 1, 'and it jingles');
     G.kill(
       mate,
       G.roster.find(q => q.team !== me.team && q.alive),
@@ -147,16 +157,21 @@ const TESTS = {
     check(!mate.alive, 'nobody comes back within a round');
     put(me, G.zones[0].p);
     run(0.3);
+    heard();
     hold('use', 2);
     check(G.ms.ph === 'go' && G.ms.who === me.id && L.mv.crouch > 0.5, 'planting takes its time, on one knee');
     run(0.3);
     check(G.ms.who === -1, 'and starts over when the key is let go');
+    check(!heard().armed, 'it does not sound finished then');
     hold('use', 3.8);
     check(G.ms.ph === 'set' && G.bomb && G.left > 33, 'the bomb is planted and ticks');
+    const h = heard();
+    check(h['all.caseopen'] === 1 && h.key === 4 && h.armed === 1 && h.tick >= 1, 'all of it can be heard once: ' + JSON.stringify(h));
     const foe = team(1 - me.team)[0];
     put(foe, V(...G.ms.at));
     run(2.5);
     check(G.ms.who === foe.id, 'a defender beside it begins to defuse');
+    check(heard().screw === 3, 'and can be heard');
     put(foe, V(0, 30, 0));
     run(0.3);
     G.left = 0.2;
@@ -183,6 +198,7 @@ const TESTS = {
     check(!bad().length && !G.enemy(me, bots[0]), 'at first nobody is against anybody');
     run(6.3);
     check(bad().length === 1, 'after a few seconds somebody turns');
+    check(heard().turned === 1, 'with a sound');
     const [x] = bad();
     check(
       x.role === 'infected' &&

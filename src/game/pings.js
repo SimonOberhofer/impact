@@ -87,6 +87,6 @@ export const PING_EVENTS = {
     if (!p) return;
     this.pings = this.pings.filter(m => m.by !== p || !!m.foe !== !!e.t);
     this.pings.push({ by: p, p: V(...e.p), foe: !!e.t, y: e.y, t: 0, T: STAYS[e.t ? 'foe' : 'place'] });
-    this.sound.play('uiok', { vol: 0.55, rate: e.t ? 0.78 : 1.15, wet: 0.1 });
+    this.sound.play(e.t ? 'foe' : 'ping', { vol: 0.6, wet: 0.1, vary: 0 });
   }
 };

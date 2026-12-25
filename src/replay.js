@@ -44,6 +44,8 @@ const slowed = (kind, times) => times.map((at, i) => ({ at, ...(i === times.leng
 /** Bullets bend a little towards their target, so the aim of others is up to half a metre off when they hit. In the film it goes
  *  there: seconds it takes for that, how far beside the hit is good enough, and what is too far to be the aim at all (radians) */
 const DRAWN = { time: 0.3, near: 0.1, most: 0.25 };
+/** seconds until the bass of `slowdown` begins */
+const BREATH = 0.36;
 const pace = (t, slow) => Math.min(...slow.map(s => lerp(1, s.rate, smooth(1 - Math.abs(t - s.at) / s.span))));
 /** seconds a stretch of film takes on the screen */
 function runtime(from, to, slow) {
@@ -485,6 +487,13 @@ export class Replay {
   get ride() {
     return this.clip?.rides.find(r => this.t >= r.from && this.t < r.to);
   }
+  /** the last shot of a match: a sound draws breath, and its bass falls together with the shot */
+  sink(c) {
+    const { at } = c.slow.at(-1);
+    if (c.kind === 'cam' || c.sunk || this.t >= at || at - this.t > BREATH || runtime(this.t, at, c.slow) > BREATH) return;
+    c.sunk = true;
+    this.sound.play('slowdown', { vol: 0.9, wet: 0.1, vary: 0 });
+  }
   /** one step of the replay; true while it holds the camera */
   step(dt, skip) {
     if (this.wait > 0 && (this.wait -= dt) <= 0) {
@@ -496,6 +505,7 @@ export class Replay {
     this.age += dt;
     const step = this.hero ? 0 : dt * pace(this.t, c.slow);
     this.t += step;
+    this.sink(c);
     if (this.t >= c.to || skip) {
       this.stop(this.reel);
       this.roll();

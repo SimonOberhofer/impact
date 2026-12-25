@@ -57,7 +57,7 @@ const BRASS = [0.95, 0.66, 0.24],
       ],
       col: BRASS,
       then: [4, RED],
-      ring: ['r870.casing', 1]
+      ring: ['husk', 1]
     },
     can: {
       line: [

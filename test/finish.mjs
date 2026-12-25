@@ -19,6 +19,12 @@ const shot = async name => {
 };
 await solo(p);
 await run(p, 0.5, '', false);
+await get(() => {
+  const S = NG.game.sound,
+    play = S.play.bind(S);
+  window.heard = [];
+  S.play = (n, o) => (heard.push(n), play(n, o));
+});
 
 // ---------- awards
 const awards = await get(() => {
@@ -183,6 +189,8 @@ ok(await until('G.phase === "play"', left + 1), 'the next match starts');
 ok(await get(up => NG.world.def.id === up.map && NG.game.cfg.mode === up.mode, panel.up), 'the one that was announced');
 ok(await get(() => !NG.game.winners.on && NG.game.players.size > 1), 'the podium is gone');
 ok((await get(() => kinds.join())) === 'final,best', 'nothing was shown twice');
+ok((await get(() => heard.filter(n => n === 'slowdown').length)) === 2, 'each film slows down with a sound');
+ok((await get(() => heard.filter(n => n === 'plate').length)) === panel.awards, 'every award locks in place with one');
 
 // ---------- the last kill is the best one: shown once
 await finish(0);

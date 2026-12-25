@@ -41,6 +41,8 @@ export class Finish {
           `<li class="${a.me ? 'me' : ''}" style="--i:${i}"><b>${AWARDS[a.title].name}</b><span>${swatch(a.color)}${esc(a.name)}</span><small>${AWARDS[a.title].text(a.n)}</small></li>`
       )
       .join('');
+    // each of them locks in place, as they come in style.css
+    stand.awards.forEach((_, i) => this.game.sound.play('plate', { vol: 0.8, delay: 0.25 + i * 0.07, vary: 0.06, wet: 0.1 }));
   }
   plates() {
     const { winners: stand, mode } = this.game,

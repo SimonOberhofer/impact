@@ -85,6 +85,7 @@ export const Calls = {
       this.sound.play('bounce', { pos: at, vol: 0.5, ref: 5 });
       this.fx.sparks(at, UP, 10, [9, 3, 1.2], 3);
     }
+    this.sound.hold(f, 'torch', { pos: m.position, vol: 0.8, quiet: 45, ref: 4, wet: 0.15 });
     const tip = V(0, 0.16, 0).applyQuaternion(m.quaternion).add(m.position),
       k = rnd(0.7, 1.1);
     this.fx.spawn({ p: tip, once: 1, fade: 0, r: 14 * k, g: 3 * k, b: 1.4 * k, s0: 0.16 * k, s1: 0.16 * k });

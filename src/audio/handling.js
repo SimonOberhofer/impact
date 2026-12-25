@@ -135,7 +135,7 @@ const WEAPON = {
     cylclose: [0.9, 'leverUp'],
     casing: [0.9, 'brassBig']
   },
-  r870: { shell: [0.95, 'shell'], pump1: [1, 'pumpBack'], pump2: [0.96, 'pumpShut'], casing: [0.8, 'brassBig'] },
+  r870: { shell: [0.95, 'shell'], pump1: [1, 'pumpBack'], pump2: [0.96, 'pumpShut'] },
   lever: { shell: [1, 'bullet'], levershut: [0.88, 'clack'] },
   python: { cylopen: [0.9, 'hammerSoft'], magin: [1, 'clipIn'], cylclose: [0.9, 'latch'] },
   m79: { cylopen: [0.75, 'latch'], magin: [0.62, 'shellDeep'], cylclose: [0.72, 'heavyShut'], casing: [0.62, 'brassBig'] },

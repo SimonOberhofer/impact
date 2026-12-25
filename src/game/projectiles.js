@@ -175,7 +175,7 @@ export const Projectiles = {
   stick(q, on, at) {
     Object.assign(q, { stuck: true, on, at, fuse: q.fuse < 0 ? BLAST[q.ty].fuse : q.fuse });
     q.v.set(0, 0, 0);
-    if (!on || on.id !== this.myId) this.sound.play('bouncemetal', { pos: q.p, vol: 0.8, rate: 1.3 });
+    if (!on || on.id !== this.myId) this.sound.play('sticky', { pos: q.p, vol: 0.8 });
     else this.local.glued();
   },
   tellStuck(q, { p, at }) {
@@ -285,7 +285,8 @@ export const Projectiles = {
     if (!R || wet || d > 22) return;
     // and what it threw up patters down again
     const ground = this.world.ground(p);
-    for (let i = 0; i < 4; i++)
+    this.sound.play('rubble', { pos: p, vol: 0.5, quiet: 24, ref: 6, wet: 0.2, delay: 0.4, vary: 0.12 });
+    for (let i = 0; i < 2; i++)
       this.sound.play('on' + ground, {
         pos: p.clone().add(V(rnd(-3, 3), 0, rnd(-3, 3))),
         vol: rnd(0.15, 0.32),

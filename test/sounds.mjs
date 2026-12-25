@@ -15,7 +15,7 @@ const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED, ...FO
   db = x => 10 * Math.log10(x + 1e-12);
 /** what the body does: always behind the weapons */
 const SOFT = ['cloth', 'slash', 'unsheath', 'whoosh', 'whoosh2', 'throw', 'jump', 'land', 'slide', 'wind'],
-  LOOPS = ['wind', 'beam', 'drone'];
+  LOOPS = ['wind', 'beam', 'drone', 'torch'];
 
 /** loudest 50 ms, and how much of the energy lies above 3 kHz: without it everything sounds as if under water */
 function measure(b) {
@@ -109,7 +109,14 @@ for (const f of fs.readdirSync(new URL('../src', import.meta.url), { recursive: 
       for (const n of m.slice(1)) if (n && n !== 'on') asked.add(n);
 for (const n of ['stone', 'metal', 'wood', 'soft', 'glass', 'water']) asked.add('on' + n);
 for (const n of ['stone', 'wood', 'soft', 'metal']) asked.add('step' + n);
-for (const n of ['frag', 'boom', 'slam', 'strike', 'bounce']) asked.add(n);
+for (const n of ['frag', 'boom', 'slam', 'strike', 'bounce', 'turned', 'tags']) asked.add(n);
+// lists in the code: the hands at the bomb, the pieces of a soldier, spent cases
+for (const [f, list] of [
+  ['game/rules/bomb', /\[[\d.]+, '([\w.]+)', [\d.]+\]/g],
+  ['game/combat', /: \['([\w.]+)', [\d.]+, [\d.]+\]/g],
+  ['litter', /ring: \['([\w.]+)'/g]
+])
+  for (const [, n] of fs.readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8').matchAll(list)) asked.add(n);
 for (const w in WEAPONS)
   for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'melee', ...ABLE])
     for (const [, kind, n] of clipOf(w, clip)?.ev || []) {

@@ -7,6 +7,8 @@ import { chestOf, headOf, onBody, spotOf, raySeg, r3 } from './player.js';
 const a1 = V();
 /** a bullet that has gone through so many bodies is spent */
 const THROUGH = 4;
+/** the pieces of a soldier that are heard when they hit the ground: [sound, volume, rate]; the chest stands for all of the armour */
+const CLATTER = { gun: ['all.magdrop', 0.55, 0.8], chest: ['pieces', 0.6, 1] };
 
 export const Combat = {
   remoteFire(p, e) {
@@ -25,8 +27,10 @@ export const Combat = {
       crit: e.c,
       world: this.world.col,
       fx: this.fx,
-      // the weapon clatters to the ground
-      drop: p => this.sound.play('all.magdrop', { pos: p, vol: 0.55, rate: 0.8, quiet: 18, ref: 3, vary: 0.1, wet: 0.2 })
+      drop: (piece, p) => {
+        const [name, vol, rate] = CLATTER[piece] || [];
+        if (name) this.sound.play(name, { pos: p, vol, rate, quiet: 18, ref: 3, vary: 0.1, wet: 0.2 });
+      }
     });
   },
   /** a bullet from a ends at b, in a wall or in nothing; water on the way swallows it. heard: volume and reach of the sound, if there is to be one */

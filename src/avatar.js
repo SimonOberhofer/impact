@@ -277,7 +277,7 @@ export class Avatar {
   }
   /**
    * Break into tumbling pieces, after a blink in which the soldier stands still in white: that is where a kill hits home.
-   * how: see fallOf() in weapons/feel.js; at: where the last shot hit; drop: called where the weapon falls
+   * how: see fallOf() in weapons/feel.js; at: where the last shot hit; drop: called for every piece with its name when it first touches the ground
    */
   shatter(dir, how, { at, crit, world, fx, drop }) {
     this.flash = 1;
@@ -828,7 +828,7 @@ export class Avatar {
     if (h && h.normal.y > 0.7) {
       d.on = h.point;
       d.flat = h.normal.clone();
-      if (d.n === 'gun' && !d.rang) D.drop?.(d.p);
+      if (!d.rang) D.drop?.(d.n, d.p);
       d.rang = true;
     } else if (h) d.v.addScaledVector(h.normal, -1.4 * d.v.dot(h.normal)).multiplyScalar(0.8);
     if (!h) d.p.addScaledVector(d.v, dt);

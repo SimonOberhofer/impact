@@ -318,7 +318,7 @@ async function boot() {
         if (me) big('You are the Colossus', 'Every kill is a point');
         else hud.toast(`${p.name} is the Colossus`, 'Bring it down');
       }
-      sound.play('heavy', { vol: 0.6 });
+      sound.play(what === 'last' ? 'heavy' : 'turned', { vol: 0.6 });
     },
     captured({ z, t, by }) {
       const ours = t === game.me?.team;

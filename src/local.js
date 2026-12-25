@@ -207,7 +207,7 @@ export class Local {
     return !THROWS[y] || (!!key && this.bag[key] < 1);
   }
   pickup(k) {
-    this.sound.play(THROWS[k.y]?.ready || 'pickup', { vol: 0.8 });
+    this.sound.play(k.y === 'tag' ? 'tags' : THROWS[k.y]?.ready || 'pickup', { vol: 0.8 });
     if (k.y === 'tag') return;
     if (THROWS[k.y]) {
       for (const key in this.kit) if (this.kit[key] === k.y) this.bag[key] = 1;
@@ -520,7 +520,7 @@ export class Local {
   }
   /** something sticks to us */
   glued() {
-    this.sound.play('bouncemetal', { vol: 1, rate: 1.3, wet: 0 });
+    this.sound.play('sticky', { vol: 1, wet: 0 });
     this.vm.sRot.kick(60, rnd(-40, 40), rnd(-60, 60));
   }
   /** tells everybody, and the own film, about a punch or a swing of the knife (s: see BLADE_CLIPS) */

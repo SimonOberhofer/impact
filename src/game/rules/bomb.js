@@ -12,6 +12,28 @@ const PLANT = 3.5,
   BURNS = 35,
   BREAK = 4.5,
   REACH = 1.9;
+/** what is heard while hands are at it: [when, 0 to 1, sound, volume] */
+const HANDS = {
+  go: [
+    [0, 'all.caseopen', 0.8],
+    [0.24, 'key', 0.8],
+    [0.33, 'key', 0.8],
+    [0.4, 'key', 0.8],
+    [0.5, 'key', 0.8],
+    [0.66, 'm79.cylopen', 0.8], // a catch
+    [0.84, 'armed', 0.7]
+  ],
+  set: [
+    [0, 'all.caseopen', 0.7],
+    [0.14, 'screw', 0.8],
+    [0.26, 'screw', 0.8],
+    [0.38, 'screw', 0.8],
+    [0.5, 'cloth', 0.8],
+    [0.62, 'snip', 0.9],
+    [0.78, 'snip', 0.9],
+    [0.88, 'disarmed', 0.7]
+  ]
+};
 /** what a round won is called for the winners, by how it was won */
 const HOW = { bomb: 'The bomb went off', defused: 'Bomb defused', time: 'The time is up', out: 'Everybody is down' };
 
@@ -91,7 +113,10 @@ export const BOMB = {
     if (ms.ph === 'set' && old && old.ph !== 'set')
       this.ui.news('Bomb planted', mine ? `Guard it at ${LETTERS[ms.i]}` : `Defuse it at ${LETTERS[ms.i]}`);
     if (ms.won && old && !old.won) this.ui.round(ms.won[0], HOW[ms.won[1]]);
-    if (old?.who !== ms.who) this.deedAt = this.time;
+    if (old?.who !== ms.who) {
+      this.deedAt = this.time;
+      this.deedN = 0;
+    }
     this.rule.model.call(this);
   },
   sweep() {
@@ -118,6 +143,7 @@ export const BOMB = {
   },
   step(dt) {
     const { ms } = this;
+    this.rule.hands.call(this);
     if (ms?.ph !== 'set') return;
     // the beeps come faster and faster
     this.beepT = (this.beepT || 0) - dt;
@@ -125,8 +151,17 @@ export const BOMB = {
     const k = Math.min(1, this.left / BURNS);
     this.beepT = 0.12 + 0.9 * k;
     const p = V(...ms.at);
-    this.sound.play('beep', { pos: p, vol: 1, rate: 1.7, ref: 7 });
+    this.sound.play('tick', { pos: p, vol: 1, vary: 0, ref: 7 });
     this.fx.ball(p.add(V(0, 0.28, 0)), 0.16, [7, 0.6, 0.4], 0.12);
+  },
+  /** what whoever is busy with the bomb does, to be heard by everybody around */
+  hands() {
+    const { ms } = this,
+      p = this.players.get(ms?.who),
+      next = p && HANDS[ms.ph]?.[this.deedN];
+    if (!next || (this.time - this.deedAt) / (ms.ph === 'go' ? PLANT : DEFUSE) < next[0]) return;
+    this.deedN++;
+    this.sound.play(next[1], { pos: p.s.p, vol: next[2], quiet: 25, ref: 4, wet: 0.15 });
   },
   // ---------- the bomb
   /** what somebody could do right where they are: 'plant', 'defuse' or nothing */
