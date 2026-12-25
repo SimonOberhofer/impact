@@ -13,6 +13,7 @@
 // force      how hard a kill throws the pieces
 // equip      seconds to take it up
 // shell      rounds go in one by one
+// pierce     share of the damage that is left behind every body the bullet goes through; without it the first one stops it
 // How a weapon kicks in the hand, its flash, smoke and spent cases are in feel.js.
 // How long a reload takes is not written here: it lasts as long as its animation, see `dur` in clips.js.
 export const WEAPONS = {
@@ -56,7 +57,7 @@ export const WEAPONS = {
     name: 'FN FAL', type: 'Battle Rifle', slot: 0, desc: 'One heavy round per pull. Finds its rhythm at range.',
     mode: 'semi', rpm: 260, mag: 20,
     body: 40, crit: 67, r0: 36, r1: 64, min: 0.7, zoom: 1.75, ads: 0.185, spread: 1.4, adsSpread: 0.03, bloom: 0.8, bloomMax: 2.6, magnet: 0.85,
-    kick: [1.45, 0.4], kickRet: 8.5, vm: { z: 0.06, up: 6, roll: 2.6, y: 0.006 }, move: 0.97, shake: 0.66, equip: 0.58,
+    kick: [1.45, 0.4], kickRet: 8.5, vm: { z: 0.06, up: 6, roll: 2.6, y: 0.006 }, move: 0.97, shake: 0.66, equip: 0.58, pierce: 0.6,
     tracer: 'rifle', flash: 1.15, reticle: 'chevron', bot: [23, 0.12], force: 5.5
   },
   // steady: rounds of sustained fire after which spread and recoil are down to `steadyTo`
@@ -71,7 +72,7 @@ export const WEAPONS = {
     name: 'Colt Python', type: 'Revolver', slot: 0, desc: 'Six rounds of .357. Three shots, if one hits the head.',
     mode: 'semi', rpm: 165, mag: 6,
     body: 55, crit: 92, r0: 26, r1: 48, min: 0.55, zoom: 1.45, ads: 0.148, spread: 0.9, adsSpread: 0.02, bloom: 1.5, bloomMax: 3, magnet: 1.15,
-    kick: [2.6, 0.55], kickRet: 7, vm: { z: 0.085, up: 17, roll: 5, y: 0.012 }, move: 1.02, shake: 1, equip: 0.48,
+    kick: [2.6, 0.55], kickRet: 7, vm: { z: 0.085, up: 17, roll: 5, y: 0.012 }, move: 1.02, shake: 1, equip: 0.48, pierce: 0.6,
     tracer: 'pistol', flash: 1.35, drum: true, reticle: 'ring', bot: [17, 0.12], force: 5.5
   },
   // no scope and no spread to speak of: two shots do it if one of them is a headshot. Rounds go in one by one
@@ -79,7 +80,7 @@ export const WEAPONS = {
     name: 'Model 1894', type: 'Lever-Action Rifle', slot: 0, desc: 'Two shots, if one hits the head. The steadiest rifle from the hip.',
     mode: 'semi', rpm: 86, mag: 8, shell: true,
     body: 90, crit: 150, r0: 30, r1: 54, min: 0.7, zoom: 1.65, ads: 0.15, spread: 0.45, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.95,
-    kick: [3.1, 0.5], kickRet: 7, vm: { z: 0.1, up: 9, roll: 3.5, y: 0.012 }, move: 1.03, shake: 1.05, equip: 0.48, bolt: true,
+    kick: [3.1, 0.5], kickRet: 7, vm: { z: 0.1, up: 9, roll: 3.5, y: 0.012 }, move: 1.03, shake: 1.05, equip: 0.48, bolt: true, pierce: 0.7,
     tracer: 'rifle', flash: 1.3, reticle: 'ring', bot: [20, 0.18], force: 6.5
   },
   r870: {
@@ -100,7 +101,7 @@ export const WEAPONS = {
     name: 'AWM', type: 'Sniper Rifle', slot: 1, desc: 'Bolt action. A headshot always ends it.',
     mode: 'semi', rpm: 62, mag: 4, reserve: 4, reserveMax: 10, brick: 3,
     body: 120, crit: 300, r0: 90, r1: 140, min: 0.8, zoom: 4.2, ads: 0.234, spread: 3.4, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.28, aimOnly: true,
-    kick: [4.8, 0.8], kickRet: 5, vm: { z: 0.12, up: 10, roll: 4, y: 0.015 }, move: 0.95, shake: 1.7, equip: 0.64, bolt: true, scoped: true, fullScope: true, glint: true,
+    kick: [4.8, 0.8], kickRet: 5, vm: { z: 0.12, up: 10, roll: 4, y: 0.015 }, move: 0.95, shake: 1.7, equip: 0.64, bolt: true, scoped: true, fullScope: true, glint: true, pierce: 0.85,
     tracer: 'sniper', flash: 1.6, loud: true, reticle: 'dot', bot: [34, 0.3], botUse: [24, 99], force: 8
   },
   m79: {

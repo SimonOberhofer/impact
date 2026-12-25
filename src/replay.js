@@ -10,7 +10,7 @@ import { clipOf, clipTime } from './weapons/clips.js';
 import { FlightCam, along, flies, flightOf, plan } from './flightcam.js';
 import { eyeHeight } from './physics.js';
 import { CLOSE } from './ui/frame.js';
-import { MULTI, skill } from './game/medals.js';
+import { multi, skill } from './game/medals.js';
 import { projMesh } from './game/projectiles.js';
 import { show } from './game/points.js';
 
@@ -338,8 +338,8 @@ export class Replay {
   }
   /** what is special about the kills of a clip, the best first */
   titles(run) {
-    const L = run.flatMap(skill).sort((a, b) => b[1] - a[1]);
-    return [...new Set([MULTI[Math.min(run.length, 6)], ...L.map(m => m[0])])].filter(Boolean);
+    const L = run.flatMap(skill).sort((a, b) => b.points - a.points);
+    return [...new Set([multi(run.length), ...L])].filter(Boolean);
   }
   /** brings hands and weapon to where they were when the film starts */
   warm(c) {

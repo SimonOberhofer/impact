@@ -38,6 +38,7 @@ function weapon(id, w) {
     ['Magazine', w.reserve ? `${w.mag} / ${w.reserve}` : String(w.mag), share(w.mag, 100)],
     ['Reload', seconds(reload), Math.max(0.04, 1 - reload / 5.5)],
     ['Aiming', seconds(w.ads), Math.max(0.04, 1 - w.ads / 0.35)],
+    ...(w.pierce ? [['Goes through', percent(w.pierce), w.pierce]] : []),
     speed(w.move)
   ];
 }

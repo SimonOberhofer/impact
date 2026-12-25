@@ -1,11 +1,12 @@
-// The HUD: score, health, ammunition, abilities, countdown, kill lines with their medals, the replay titles and the kill feed. Canvas parts live in overlay.js.
+// The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { clamp, damp, esc } from '../util.js';
 import { CAUSE, STREAKS, WEAPONS } from '../weapons/data.js';
-import { NEMESIS, medals } from '../game/medals.js';
+import { medals } from '../game/medals.js';
 import { ranking, worth } from '../game/points.js';
 import { CASTS, SLOTS } from '../keys.js';
 import { $, replay } from './dom.js';
 import { icon, iconUrl } from './icons.js';
+import { picture } from './emblems.js';
 import { Overlay } from './overlay.js';
 import { Frame } from './frame.js';
 import { Objective } from './objective.js';
@@ -65,32 +66,22 @@ export class Hud {
     this.overlay.hurt(d, p);
   }
   kill(e, v) {
-    const M = medals(e),
-      big = M.some(m => m[2]);
-    this.overlay.badge(e.c);
-    // the kill itself already says that it was the head
-    if (M.some(m => m[0] !== 'Headshot')) this.sound.play('medal', { vol: big ? 0.55 : 0.4, rate: big ? 1.12 : 1, wet: 0.2, vary: 0, delay: 0.12 });
-    this.award('Eliminated', v.name, worth(e), M);
+    this.overlay.medals.add(medals(e), m => m.why?.(e, v.name) || '');
+    this.award('', v.name, worth(e));
   }
-  /** points under the reticle: what for, whom, and a chip for everything special about it */
-  award(what, whom, points, chips = []) {
+  /** points under the reticle, whom they are for, and what for if it was no kill */
+  award(what, whom, points) {
     if (!(this.t - (this.ptT ?? -9) < 2.4)) {
       this.ptS = this.ptV = 0;
-      $('ptl').innerHTML = $('ptm').innerHTML = '';
+      $('ptl').innerHTML = '';
     }
     this.ptS += points;
     this.ptT = this.t;
     $('points').className = 'on';
     this.last['points.out'] = this.last['points.low'] = false;
     replay($('ptn'), 'go');
-    $('ptl').insertAdjacentHTML('beforeend', `<div class="pt">${esc(what)} <b>${esc(whom)}</b></div>`);
+    $('ptl').insertAdjacentHTML('beforeend', `<div class="pt">${what && esc(what) + ' '}<b>${esc(whom)}</b></div>`);
     while ($('ptl').children.length > 2) $('ptl').firstChild.remove();
-    // the chips belong to the latest kill, so the block never grows into the view
-    if (chips.length)
-      $('ptm').innerHTML = chips
-        .slice(0, 3)
-        .map(m => chip(m[0], m[2]))
-        .join('');
   }
   toast(a, b) {
     $('toast').innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`;
@@ -124,7 +115,7 @@ export class Hud {
     $('dead').hidden = false;
     $('deadT').innerHTML = other ? `Killed by <b>${esc(b.name)}</b>` : e.w === 'fall' ? 'You fell' : 'You killed yourself';
     $('deadW').textContent = other
-      ? `${w}${e.c ? (e.w === 'knife' ? ', in the back' : ', headshot') : ''}${e.hp ? `. ${e.hp} health left` : ''}`
+      ? `${w}${e.c ? (e.w === 'knife' ? ', in the back' : ', headshot') : ''}${e.ds >= 20 ? ` from ${e.ds} m` : ''}. ${e.gh ? 'Was already dead' : `${e.hp} health left`}`
       : e.w === 'fall'
         ? ''
         : w;
@@ -133,7 +124,7 @@ export class Hud {
         his = b.against(me.id);
       $('deadV').innerHTML =
         `<span>You</span><b class="${mine.k > his.k ? 'on' : ''}">${mine.k}</b><b class="${his.k > mine.k ? 'on' : ''}">${his.k}</b><span>${esc(b.name)}</span>` +
-        (his.run >= NEMESIS ? `<small>Nemesis, ${his.run} in a row</small>` : '');
+        (his.run > 1 ? `<small>Killed you ${his.run === 2 ? 'twice' : his.run + ' times'} in a row</small>` : '');
     } else $('deadV').innerHTML = '';
     this.deadAt = this.t;
     this.respawn = e.rs || 3.4;
@@ -155,8 +146,9 @@ export class Hud {
     if (!r) return;
     $('cam').className = r.best ? 'best' : '';
     $('cam').innerHTML = r.best
-      ? `${chip('Play of the Game', 1)}<div><b>${esc(r.name)}</b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 3)].join(', '))}</p><p>${this.skip()}Skip</p></div>`
+      ? `${chip('Play of the Game', 1)}<div><b><span>${esc(r.name)}</span></b><p>${esc([WEAPONS[r.weapon]?.name || CAUSE[r.weapon], ...r.medals.slice(0, 3).map(m => m.name)].join(', '))}</p><p>${this.skip()}Skip</p></div>`
       : chip('Killcam', 1);
+    if (r.best) for (const m of r.medals.slice(0, 3)) $('cam').querySelector('b').append(picture(m.id));
   }
   /** 3, 2, 1, go in the middle of the screen */
   countdown() {
@@ -174,7 +166,8 @@ export class Hud {
   }
   /** no points and medals on top of the final scoreboard */
   hush() {
-    $('ptl').innerHTML = $('ptm').innerHTML = $('points').className = '';
+    this.overlay.medals.clear();
+    $('ptl').innerHTML = $('points').className = '';
     this.ptT = undefined;
   }
   /** wipes everything a match leaves behind */
@@ -188,7 +181,6 @@ export class Hud {
     this.last['hud.off'] = true;
     $('feed').innerHTML = '';
     this.hush();
-    this.overlay.skulls = [];
     this.overlay.clear();
   }
 
@@ -209,6 +201,8 @@ export class Hud {
     this.cls('hud', 'off', !on);
     this.score(me);
     this.death(me);
+    const { busy, end } = this.overlay.medals;
+    this.sty('toast', 'top', busy ? `calc(${Math.round(end)} * var(--u))` : ''); // the medals have the better place
     this.objective.dom();
     this.countdown();
     if (this.ptT !== undefined) {

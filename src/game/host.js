@@ -235,7 +235,7 @@ export const Host = {
     if (t.bot) t.brain.mv.impulse(v);
     else this.emit({ k: 'push', id: t.id, v: r3(v) });
   },
-  /** how: `ns` without the scope, `ai` in the middle of a jump, `p` where it hit, from the feet. Only whoever fired knows that for certain */
+  /** how: `ns` without the scope, `ai` in the middle of a jump, `p` where it hit, from the feet, `s` which bullet if it hit several. Only whoever fired knows that for certain */
   damage(v, by, d, crit, w, q, how) {
     if (v?.gadget) return this.wear(v, by, d);
     if (!v || !v.alive || this.wait || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
@@ -296,7 +296,7 @@ export const Host = {
     if (by && by !== v) {
       if (how.ns && WEAPONS[w]?.fullScope) e.ns = 1;
       if (how.ai) e.ai = 1;
-      this.credit(v, by, e);
+      this.credit(v, by, e, how.s);
       if (this.gunGame) this.climb(v, by, w);
     } else if (!this.mode.team) v.score = Math.max(0, v.score - 1);
     v.dry = v.streak || v.run ? 0 : v.dry + 1;
@@ -320,7 +320,7 @@ export const Host = {
     return best && this.players.get(best.id);
   },
   /** score, streak and assists of a kill, and what the event says about it */
-  credit(v, by, e) {
+  credit(v, by, e, bullet) {
     if (this.roster.every(p => !p.k)) e.fb = 1;
     if (by.dry >= 4) e.cb = 1;
     if (this.mode.team && this.time - v.lastKill < 4) e.av = 1; // that one was one of us, or it was me
@@ -336,7 +336,16 @@ export const Host = {
     e.st = by.streak;
     e.ds = Math.round(by.s.p.distanceTo(v.s.p));
     e.hp = Math.round(by.hp + by.sh);
-    if (v.streak >= TIERS[1]) e.sd = v.streak >= TIERS[2] ? 2 : 1;
+    if (v.streak >= TIERS[1]) {
+      e.sd = v.streak >= TIERS[2] ? 2 : 1;
+      e.sn = v.streak;
+    }
+    // two or more with one bullet
+    if (WEAPONS[e.w]?.pierce && num(bullet)) {
+      const same = by.pierced?.s === bullet && this.time - by.pierced.t < 0.5;
+      by.pierced = { s: bullet, t: this.time, n: same ? by.pierced.n + 1 : 1 };
+      if (same) e.co = by.pierced.n;
+    }
     if (!by.alive) e.gh = 1;
     else if (by.hp <= 25) e.lo = 1;
     if (by.alive) by.sh = 100; // the reward, right for the next one. The health stays as it is

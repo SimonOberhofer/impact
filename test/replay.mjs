@@ -228,7 +228,12 @@ const end = async () => {
       r.runs.clear();
       G.time = t;
       f();
-      out.push(`${r.next.e.b}:${r.next.run.length}:${r.titles(r.next.run).join('/')}`);
+      out.push(
+        `${r.next.e.b}:${r.next.run.length}:${r
+          .titles(r.next.run)
+          .map(m => m.name)
+          .join('/')}`
+      );
     };
     play(() => (kill(A, B, { w: 'awm', ns: 1, c: 1 }), (G.time += 9), kill(B, C, { st: 8, m: 1 })));
     play(() => (kill(A, B, { c: 1 }), kill(B, C), (G.time += 2), kill(B, C), (G.time += 2), kill(B, C)));
@@ -236,7 +241,7 @@ const end = async () => {
     r.best = r.next = null;
     r.runs.clear();
     G.time = t;
-    return [out.join(' '), `${A}:1:No Scope/Headshot ${B}:3:Triple Kill ${B}:2:Double Kill/Airborne`];
+    return [out.join(' '), `${A}:1:No Scope/Headshot Kill ${B}:3:Triple Kill ${B}:2:Double Kill/Airborne`];
   });
   ok(best[0] === best[1], 'a no scope beats a plain kill in a long streak, three kills beat a headshot: ' + best[0]);
   // ---------- best kill

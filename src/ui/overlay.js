@@ -1,16 +1,16 @@
-// Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers, kill badges, radar.
+// Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers, medals, radar.
 import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
 import { BLAST } from '../weapons/data.js';
 import { zoneView } from '../game/zones.js';
 import { AMBER, BLUE, RED, SHIELD, WHITE, font } from './dom.js';
-import { SKULL, SKULL_CRACK, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
+import { iconPath } from './icons.js';
+import { MedalShow } from './medals.js';
 import { Reticle } from './reticle.js';
-import { BOTTOM } from './frame.js';
+import { BOTTOM, TOP } from './frame.js';
 import { Vitals, angleTo } from './vitals.js';
 
-const BONE = [WHITE, '#b4bac3'], // a skull in the light and in the shade
-  ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
 export class Overlay {
   constructor(canvas, { cam, game, local, sound, frame }) {
@@ -21,7 +21,7 @@ export class Overlay {
     this.side = 1; // damage numbers take turns left and right of the target
     this.marks = [];
     this.dirs = [];
-    this.skulls = [];
+    this.medals = new MedalShow(sound);
     this.reticle = new Reticle();
     this.vitals = new Vitals(sound);
     this.theirs = new Vitals(sound); // of whoever a replay is about
@@ -37,7 +37,7 @@ export class Overlay {
     this.nums = [];
     this.marks = [];
     this.dirs = [];
-    this.skulls = [];
+    this.medals.clear();
     this.vitals.splinters.length = 0;
     this.theirs.reset();
   }
@@ -63,11 +63,6 @@ export class Overlay {
     if (!kill && this.marks.some(m => m.kill && m.t < 0.2)) return; // the hit that did it
     this.marks = this.marks.filter(m => !kill && !m.kill && !(base && m.base));
     this.marks.push({ k, w, base, kill, t: 0, T: { kill: 0.5, killc: 0.6, break: 0.34, crit: 0.3 }[k] || 0.22 });
-  }
-  badge(crit) {
-    this.skulls = this.skulls.filter(s => this.t - s.t0 < 3);
-    this.skulls.push({ t0: this.t, c: crit, x: 0 });
-    if (this.skulls.length > 6) this.skulls.shift();
   }
   hurt(d, p) {
     this.vitals.hurt(d, p && angleTo(this.local.yaw, this.cam.position, p));
@@ -124,13 +119,16 @@ export class Overlay {
     }
     this.vitals.drawSplinters(this.x, this.view, dt);
     this.hitMarks(dt);
-    this.badges(dt);
     this.numbers(dt);
     this.direction(dt);
     if (me?.alive && G.phase === 'play') this.grenades(me);
     if (me?.alive && G.phase === 'play') this.vitals.draw(this.x, this.view, me, dt);
     if (me && !this.frame.bars && G.phase === 'play') this.radar(me);
     this.frame.draw(this.x, this.view);
+    // below the score, the zones or the next weapon, and below the black bar once dead
+    const { H, u } = this.view;
+    this.medals.step(dt);
+    this.medals.draw(this.x, this.view, this.d, Math.max((G.zones.length || G.gunGame ? 96 : 62) * u, H * TOP * smooth(this.frame.bars) + 14 * u));
   }
   plates(me) {
     const x = this.x,
@@ -314,59 +312,6 @@ export class Overlay {
       x.stroke();
     }
   }
-  /** one skull per kill of the current run, slammed in from large */
-  badges(dt) {
-    const x = this.x,
-      { cx, u } = this.view;
-    if (this.skulls.length) {
-      const L2 = this.skulls,
-        last = this.t - L2[L2.length - 1].t0,
-        fade = 1 - smooth((last - 1.7) / 0.4),
-        // lower through a scope, where the target falls right below the crosshair
-        y = this.view.cy + this.view.H * (0.118 + 0.09 * this.local.scoped);
-      if (fade <= 0) this.skulls = [];
-      else
-        L2.forEach((s, i) => {
-          const t = this.t - s.t0,
-            big = i === L2.length - 1,
-            tx = (i - (L2.length - 1) / 2) * 42 * u;
-          s.x = t < 0.02 ? tx : damp(s.x, tx, 18, dt);
-          const q = Math.min(1, t / 0.13),
-            z =
-              (big ? lerp(3.1, 1, 1 - Math.pow(1 - q, 3)) * (1 + 0.16 * Math.sin(Math.min(1, Math.max(0, t - 0.13) / 0.16) * Math.PI)) : 1) *
-              1.25 *
-              u;
-          x.save();
-          x.translate(cx + s.x, y);
-          x.globalAlpha = Math.min(1, t / 0.05) * fade;
-          x.scale(z, z);
-          x.lineJoin = 'miter';
-          x.strokeStyle = 'rgba(0,0,0,.8)';
-          x.lineWidth = 2.4;
-          x.stroke(SKULL);
-          const [light, shade] = t < 0.1 ? [RED, RED] : BONE;
-          x.fillStyle = light;
-          x.fill(SKULL);
-          x.fillStyle = shade;
-          x.fill(SKULL_SHADE);
-          x.fillStyle = '#0b0b0c';
-          x.fill(SKULL_FACE);
-          if (s.c && t > 0.1) this.crack(ease((t - 0.1) / 0.12));
-          x.restore();
-        });
-    }
-  }
-  /** a hit to the head: a crack runs down from the top (k: how far) */
-  crack(k) {
-    const x = this.x;
-    x.fillStyle = '#0b0b0c';
-    x.save();
-    x.beginPath();
-    x.rect(-12, -15, 24, 18 * k);
-    x.clip();
-    x.fill(SKULL_CRACK);
-    x.restore();
-  }
   numbers(dt) {
     const x = this.x,
       u = this.view.u;
@@ -381,7 +326,7 @@ export class Overlay {
       x.font = font(n.crit ? 900 : 700, s);
       x.textAlign = 'center';
       x.globalAlpha = a;
-      const px = q[0] + (26 * n.side + n.vx * n.t) * u,
+      const px = q[0] + (48 * n.side + n.vx * n.t) * u,
         py = q[1] - (14 + 62 * (1 - Math.pow(1 - Math.min(1, n.t), 2)) - 26 * n.t * n.t) * u;
       x.lineWidth = 3.5 * u;
       x.strokeStyle = 'rgba(0,0,0,.8)';

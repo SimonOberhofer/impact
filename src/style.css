@@ -507,7 +507,7 @@ body.e #goal,
 }
 #points {
   left: 50%;
-  top: 67%;
+  top: 65%;
   transform: translateX(-50%);
   display: grid;
   justify-items: center;
@@ -571,12 +571,7 @@ body.e #goal,
     opacity: 0;
   }
 }
-/* the slanted plates used for medals and replay titles, dark, or white for the big ones; same cut as the kill feed */
-#ptm {
-  display: flex;
-  gap: calc(4 * var(--u));
-  margin-top: calc(7 * var(--u));
-}
+/* the slanted plate used for replay titles, dark, or white for the big one; same cut as the kill feed */
 .chip {
   display: inline-block;
   padding: calc(3 * var(--u)) calc(15 * var(--u));
@@ -593,12 +588,6 @@ body.e #goal,
   background: var(--white);
   color: var(--black);
   font-weight: 800;
-}
-.chip:nth-child(2) {
-  animation-delay: 0.07s;
-}
-.chip:nth-child(3) {
-  animation-delay: 0.14s;
 }
 #count {
   left: 0;
@@ -660,6 +649,19 @@ body.e #goal,
   line-height: 1.1;
   font-weight: 900;
   font-stretch: 110%;
+}
+#cam div b {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+/* the splinters of the rare ones reach far beyond the plate */
+.medal {
+  height: 1.75em;
+  margin: -0.36em -0.16em;
+}
+#cam div b span {
+  margin-right: 0.3em;
 }
 #cam p {
   color: #d5d8dc;
