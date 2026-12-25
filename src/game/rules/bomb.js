@@ -56,6 +56,12 @@ export const BOMB = {
     }
     this.countdown(3);
   },
+  resume() {
+    this.roundT = 2;
+    this.plan = pick([0, 1]);
+    this.nextRound = this.time + BREAK;
+    this.deedT = 0;
+  },
   lives() {
     return this.ms?.ph === 'go' && this.roundT < 1;
   },

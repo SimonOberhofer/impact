@@ -1,6 +1,7 @@
 // What makes a mode a mode, beyond its numbers in MODES: every one that needs more has a set of rules, called with the game as `this`.
 //   host      begin()          after the start, killed(v, by, e), tick(dt), over() the winner once there is one (undefined: not yet),
 //             lives(p)         may somebody come back now, place(p) where, side(p) the team of somebody who joins,
+//             resume()         took over in the middle of a match: what only the last host knew begins anew,
 //             aim(p, brain)    where a bot goes, undefined: wherever it likes, took(p, k) somebody has picked something up
 //   everybody spots()          the zones on the ground, changed(old) the state has changed, step(dt), clear(),
 //             marks()          [{ p, icon, col, text, up }] in the world, line() what stands below the score, task() the bar in the middle

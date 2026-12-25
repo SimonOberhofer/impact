@@ -73,6 +73,7 @@ export const Handover = {
       if (p.alive) p.respawnAt = 0;
       else p.respawnAt ||= this.time + 1;
     }
+    this.ask('resume');
     this.hold = true;
     this.holdT = WAIT;
   },
