@@ -6,7 +6,7 @@ export default {
   id: 'citadel',
   name: 'Citadel',
   desc: 'Marble fortress in the clouds. Hold the high middle.',
-  players: [4, 8],
+  players: [4, 10],
   view: [
     [31.4, 9, 23.8],
     [0, 1.5, 0]

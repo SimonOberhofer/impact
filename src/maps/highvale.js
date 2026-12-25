@@ -11,7 +11,7 @@ export default {
   id: 'highvale',
   name: 'Highvale',
   desc: 'Large mountain village. Long ways, two brooks and a clock tower in the middle.',
-  players: [6, 8],
+  players: [6, 12],
   view: [
     [-25, 12.5, 24],
     [4, 5, -5]

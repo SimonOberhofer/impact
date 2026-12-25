@@ -1,6 +1,6 @@
 # TRIGGER//IMPACT
 
-Fast arena shooter in the browser, up to eight players, bots, no game server. Plain JavaScript (ES modules) with three.js, bundled by esbuild into one HTML file.
+Fast arena shooter in the browser, up to twelve players, bots, no game server. Plain JavaScript (ES modules) with three.js, bundled by esbuild into one HTML file.
 Simon decides, his friends test. Everything in the project is English: answers, documents, code, comments, commits and the game, also when he writes German.
 
 - What is where, how to build, every test: [README.md](README.md). Open work, ideas and the handover between packages: [TODO.md](TODO.md) and nowhere else.

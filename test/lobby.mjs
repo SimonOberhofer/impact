@@ -30,7 +30,7 @@ ok(
 const draws = await js(() => {
   const G = NG.game,
     out = [];
-  for (let n = 2; n <= 8; n++) {
+  for (let n = 2; n <= 12; n++) {
     come(1);
     const seen = new Set();
     let fits = true;
@@ -52,14 +52,14 @@ ok(
 );
 ok(
   draws.every(d => d.team === (d.n > 3 && d.n % 2 === 0)),
-  'teams only come up for four, six or eight: ' + draws.map(d => `${d.n}:${d.many}`)
+  'teams only come up for even numbers from four on: ' + draws.map(d => `${d.n}:${d.many}`)
 );
 const odd = await js(() => {
   const G = NG.game,
     team = () => G.mode.team;
   while (!team()) G.cfg = { ...G.cfg, ...G.draw(G.cfg) };
   const { mode } = G.cfg;
-  go(7);
+  go(11);
   const now = G.cfg.mode,
     sides = team();
   press('mode', 'tdm');
@@ -68,17 +68,15 @@ const odd = await js(() => {
   come(1);
   return { mode, now, sides, chosen, vs, stays: G.cfg.mode };
 });
-ok(!odd.sides, `one of eight leaves, so ${odd.mode} makes room for ${odd.now}`);
+ok(!odd.sides, `one of twelve leaves, so ${odd.mode} makes room for ${odd.now}`);
 ok(
-  odd.chosen === 'tdm' && odd.stays === 'tdm' && /^(4 against 3|3 against 4)$/.test(odd.vs),
+  odd.chosen === 'tdm' && odd.stays === 'tdm' && /^(6 against 5|5 against 6)$/.test(odd.vs),
   'what the host chooses is played, and the lobby says ' + odd.vs
 );
 const start = await js(() => {
   const G = NG.game,
     seen = [];
-  go(G.roster.at(-1).id);
-  go(G.roster.at(-1).id);
-  go(G.roster.at(-1).id); // five are left
+  while (G.players.size > 5) go(G.roster.at(-1).id);
   press('mode', '');
   for (let i = 0; i < 12; i++) {
     const { mode, map } = G.cfg;
@@ -122,7 +120,7 @@ ok(
   bots.alone === 0 && bots.odd === 1 && bots.sides === '3:3' && bots.even === 0 && bots.again === 1,
   'even teams: a bot only where one is missing ' + JSON.stringify(bots)
 );
-ok(bots.three === 3 && bots.off === '4,5,6,7', 'no more bots than free seats');
+ok(bots.three === 3 && bots.off === '8,9,10,11', 'no more bots than free seats');
 ok(bots.less === '2,2,false' && bots.more === '3,3,3', 'the host sends away the very bot, and calls another one');
 ok(bots.none === '0,false', 'without bots nobody asks how good they are');
 

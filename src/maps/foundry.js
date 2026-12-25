@@ -1,4 +1,4 @@
-// Foundry: a steelworks on a hazy morning, for 4 to 8 players. In the middle hangs the ladle over a sunken casting pit, control house and
+// Foundry: a steelworks on a hazy morning, for 4 to 12 players. In the middle hangs the ladle over a sunken casting pit, control house and
 // furnace stand on either side, catwalks connect them above the rolling lines. The loading bays at both ends are walled off, there people start.
 import * as THREE from 'three';
 import { V } from '../util.js';
@@ -11,7 +11,7 @@ export default {
   id: 'foundry',
   name: 'Foundry',
   desc: 'Steelworks with a casting pit, catwalks and glowing steel.',
-  players: [4, 8],
+  players: [4, 12],
   view: [
     [20.5, 8.6, 11],
     [-3, 2.2, -2.5]

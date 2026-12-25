@@ -1,4 +1,4 @@
-// Mill: a watermill in the woods in autumn, for 4 to 8 players. The brook runs under the house, so there are three ways through the middle:
+// Mill: a watermill in the woods in autumn, for 4 to 12 players. The brook runs under the house, so there are three ways through the middle:
 // in the water, through the rooms, over the footbridges. Barn and terrace on either side, between them trees, walls and stacks of wood.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -12,7 +12,7 @@ export default {
   id: 'mill',
   name: 'Mill',
   desc: 'Watermill in the autumn woods. A brook, a barn and plenty of trees to hide behind.',
-  players: [4, 8],
+  players: [4, 12],
   view: [
     [-0.4, 4.4, -20.6],
     [0.8, 3.9, 0]

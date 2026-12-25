@@ -1,6 +1,6 @@
 # TRIGGER//IMPACT
 
-A fast arena shooter in a single HTML file. Up to eight players, bots for empty seats, no game server:
+A fast arena shooter in a single HTML file. Up to twelve players, bots for empty seats, no game server:
 the players' browsers connect to each other directly.
 
 How everything is built and why is in [docs/guide.md](docs/guide.md), what is still to do in [TODO.md](TODO.md).
@@ -160,5 +160,5 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
 that must not change the game can be checked against the version before it.
 
-`test/mp.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/invite.mjs`, `test/dropin.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
+`test/mp.mjs`, `test/mpfull.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/invite.mjs`, `test/dropin.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
 a PeerServer (9002) and `dist/dev.html` served on port 9003.

@@ -123,7 +123,7 @@ One frame, in this order:
 
 ### Modes
 
-A mode is a line in `MODES` (`src/game/player.js`): numbers and texts. A text that names a number reads it from the same line, so it cannot go stale. What numbers cannot say is a set of hooks in `src/game/rules/`, called by `ask('hook', …)`; `src/game/rules.js` lists them. Gun Game and Zones are parts of their own instead of rule files (`src/game/gungame.js`, `src/game/zones.js`).
+A mode is a line in `MODES` (`src/game/player.js`): numbers and texts. A text that names a number reads it from the same line, so it cannot go stale. `limits` is for a limit that depends on the head count (more kills for more people); it is fixed at the start of a match, and `Game.mode` hands out the line with the number that counts. What numbers cannot say is a set of hooks in `src/game/rules/`, called by `ask('hook', …)`; `src/game/rules.js` lists them. Gun Game and Zones are parts of their own instead of rule files (`src/game/gungame.js`, `src/game/zones.js`).
 
 The own side is always blue and the other red, on every screen (`SIDES`). So nobody has to remember which team they are in, and text must never say "blue team". Without teams players have their own colours.
 
@@ -131,7 +131,7 @@ Special players are lines in `ROLES` (`src/game/roles.js`): speed, size, gear, t
 
 ### Spawns
 
-`src/game/spawns.js` scores every spawn of the map: away from enemies, out of their sight, not beside the last death, in Zones and Hot Zone not beside a point. A duel needs shorter distances than eight players (`WAY`). If an enemy sees or is close to the best of them, random places of the walkable grid are tried as well. `Nav.outlook()` turns the player to where most of the ground is.
+`src/game/spawns.js` scores every spawn of the map: away from enemies, out of their sight, not beside the last death, in Zones and Hot Zone not beside a point. A duel needs shorter distances than a full room (`WAY`). If an enemy sees or is close to the best of them, random places of the walkable grid are tried as well. `Nav.outlook()` turns the player to where most of the ground is.
 
 ### Everything that flies, lies or stands
 
@@ -156,6 +156,7 @@ Special players are lines in `ROLES` (`src/game/roles.js`): speed, size, gear, t
 - **Finding each other:** both sides connect to several public brokers at once (`BROKERS`: MQTT and the PeerJS cloud) under a topic made from a hash of the room code. The handshake is encrypted with a key from the same code. After that all traffic is a direct WebRTC connection between host and guest; guests are not connected to each other. No broker of the list has to work, one is enough.
 - **Version:** `BUILD` is a fingerprint of all source files. Different versions refuse each other, so messages need no compatibility and formats may change freely.
 - **Two channels per link:** `r` is reliable and ordered, for JSON messages with a field `k`; `u` may lose packets, for positions. A lost position is out of date anyway.
+- **How many:** `SEATS` (`src/game/player.js`) is the only place that says how many players fit; lobby, bots, map screen, replays and network read it. `COLORS` has to have at least as many entries, and the seats in the lobby stand in two rows of six (`#roster`). Twelve, because beyond that spawns end up in sight of an enemy on most maps and the simulation gets too heavy for a laptop. A full room takes about 2 Mbit/s of upload from the host (`test/mpfull.mjs`). Which maps have room for how many is `players` in each map; `test/spawns.mjs` checks every map with that number.
 - **Positions:** 25 bytes per player, about 60 times a second, fewer times with many links. Guests send themselves, the host sends everybody. Arrivals are drawn a little late, with a delay that follows the jitter of the line, and interpolated between two known states. `act` packs which clip somebody plays with a small counter, so that the same clip twice in a row is seen as two (`src/game/acts.js`, 5 bits: only append, 32 places).
 - **Waiting for the host would feel bad**, so the shooter shows hit marks and numbers at once (`predict`) and corrects itself when the event arrives.
 - **The host leaves:** once a second it sends `keep` to everybody: who is next (best ping first), clocks, and the fields in `CARRY` (`src/game/player.js`) that only a host knows. If it says goodbye, the next one takes over at once; if it vanishes, `follow()` in `src/room.js` tries the old host briefly and then each heir in turn. Meanwhile the match is on `hold`. **A new field only the host knows belongs in `CARRY`.** A mode gets `resume()` for the same reason.

@@ -10,7 +10,7 @@ import { CATCH } from './projectiles.js';
 import { ranking } from './points.js';
 import { roleOf, shieldOf } from './roles.js';
 import { RULE_REQUESTS } from './rules.js';
-import { COLORS, MODES, Player, SEATS, limitFor, onBody, r2, r3 } from './player.js';
+import { COLORS, MODES, Player, SEATS, freeColor, onBody, r2, r3 } from './player.js';
 
 /** seconds the best three stand there after a match and its films */
 const PODIUM_TIME = 12,
@@ -145,7 +145,7 @@ export const Host = {
       let id = 100;
       while (this.players.has(id)) id++;
       const used = new Set(this.roster.map(p => p.name));
-      const p = this.addPlayer(id, { name: botName(used), color: COLORS[(id - 97) % 10], bot: true, ...randomLoadout() });
+      const p = this.addPlayer(id, { name: botName(used), color: freeColor(this.roster, id - 97), bot: true, ...randomLoadout() });
       p.brain = new (this.practice ? Target : Bot)(this, p);
       bots.push(p);
       this.emit({ k: 'join', p: p.pub() });
@@ -212,7 +212,7 @@ export const Host = {
     this.playedMode = this.cfg.mode;
     this.fillBots(); // evens out the teams, so the mode has to be known
     this.played = [this.cfg.map, ...this.played].slice(0, MAPS.length);
-    if (!this.mode.team) this.cfg.limit = limitFor(this.players.size);
+    this.cfg.limit = MODES[this.cfg.mode]?.limits?.(this.players.size) || 0; // stays the same whoever comes or leaves
     for (const p of this.players.values()) {
       Object.assign(p, { k: 0, d: 0, a: 0, score: 0, streak: 0, alive: false, multi: 0, dry: 0, readyAt: 0, tally: {} }); // the event below clears the rest
     }
@@ -259,7 +259,7 @@ export const Host = {
       this.resume(seat, id, m);
       return this.fillBots();
     }
-    const p = this.addPlayer(id, { name, color: COLORS.includes(m.color) ? m.color : COLORS[id % 10], ...cleanLoadout(m) });
+    const p = this.addPlayer(id, { name, color: COLORS.includes(m.color) ? m.color : freeColor(this.roster, id), ...cleanLoadout(m) });
     this.net.send(id, { ...this.init(), you: id });
     this.net.ready(id);
     this.emit({ k: 'join', p: p.pub() }, id);

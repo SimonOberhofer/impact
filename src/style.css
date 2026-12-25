@@ -1067,6 +1067,19 @@ body:has(#finish:not([hidden])) #chat {
   animation: feed 0.35s var(--slam) backwards;
   animation-delay: calc(0.12s + var(--i) * 70ms);
 }
+/* a room full of people, each of them with a title */
+#awards:has(li:nth-child(9)) {
+  gap: calc(3 * var(--u));
+}
+#awards:has(li:nth-child(9)) li {
+  padding-block: calc(3 * var(--u));
+}
+#awards:has(li:nth-child(9)) b {
+  font-size: calc(15 * var(--u));
+}
+#awards:has(li:nth-child(9)) :is(span, small) {
+  font-size: calc(12 * var(--u));
+}
 #awards .me {
   background: var(--white);
   color: var(--black);
@@ -1853,7 +1866,7 @@ input:not([type='range']):focus {
 /* the seats have to be readable on every map */
 body:has(#lobby:not([hidden])) #shade {
   background:
-    linear-gradient(0deg, rgba(8, 8, 9, 0.88) 0, rgba(8, 8, 9, 0.6) 11%, rgba(8, 8, 9, 0) 22%),
+    linear-gradient(0deg, rgba(8, 8, 9, 0.88) 0, rgba(8, 8, 9, 0.6) 15%, rgba(8, 8, 9, 0) 27%),
     linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.72) 40%, rgba(8, 8, 9, 0) 62%),
     linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.4) 14%, rgba(8, 8, 9, 0) 28%);
 }
@@ -1969,22 +1982,26 @@ body:has(#lobby:not([hidden])) #shade {
   margin-top: min(12px, 1.2vh);
   font-size: clamp(13px, 1.6vh, 16px);
 }
-/* eight seats, in a team four on each side */
+/* all seats in two rows, in a team half of them on each side */
 #roster {
   grid-column: 1 / -1;
   width: 93.2vw;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: end;
   gap: 4px;
 }
+#roster:has(.half) {
+  display: flex;
+}
 .half {
   flex: 1;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
 }
 .half h2 {
-  width: 100%;
+  grid-column: 1 / -1;
   margin: 0;
 }
 .vs {
@@ -2004,8 +2021,7 @@ body:has(#lobby:not([hidden])) #shade {
   font-size: 16px;
 }
 .seat {
-  flex: 1 1 0;
-  height: clamp(38px, 5.6vh, 62px);
+  height: clamp(32px, 4.6vh, 52px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2065,6 +2081,10 @@ button.seat:hover {
   font-weight: 700;
   font-size: clamp(12px, 2.05vh, 23px);
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+/* so many numbers fit into one line */
+#cfg [data-k='bots'] {
+  padding-inline: clamp(8px, 0.62vw, 13px);
 }
 .seg button:hover:not(:disabled) {
   background: rgba(245, 246, 247, 0.32);

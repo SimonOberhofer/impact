@@ -40,6 +40,9 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 - **Leaves on High:** about twice as many are drawn as before 25 Dec, in software 3 to 13 % per frame, not yet measured on a graphics card. The knobs are `near` and `thin` of `SHOWN` in `src/flora.js`.
 - **Performance:** measured in software, smoke costs 1 %, standing in it 11 %, fire about 2 %, right in front of it.
 
+- **Twelve players:** Funfair, Foundry, Mill, Library, Northwatch and Highvale are made for up to 12, Terminal and Citadel for up to 10. Too crowded or too empty? The knob is `players` in the map. Limits with more than eight: `limits` in `MODES` (Team Deathmatch 60, Tag Rush 55 with twelve).
+- **Frame rate with twelve:** not yet measured on a real laptop. The default stays at 5 bots.
+
 **Open edge cases**
 
 - Who joins during the podium sees only the map until the next match.
@@ -152,6 +155,11 @@ The most important first.
 
 ## Done
 
+- [x] Up to twelve players instead of eight (25 Dec 2026)
+  - [x] Lobby with two rows of six seats, up to 11 bots, two more colours, and bots take one that is still free
+  - [x] Large maps suit up to 12 or 10 players, and the maps drawn by chance follow that
+  - [x] Team Deathmatch and Tag Rush need more kills and tags with more than eight players, so a match takes as long as before
+  - [x] New test `test/mpfull.mjs`: a full room of people over the network
 - [x] Final polish pass over the whole game (25 Dec 2026)
   - [x] Soldiers change weapons with both hands: the old one goes down, the next one comes up. Before, the model was swapped at once and the left hand snapped round
   - [x] Feet no longer jump when somebody turns back, jumps twice or lands, and the head follows the sight smoothly
