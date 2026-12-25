@@ -36,6 +36,7 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 - **Molotov and Remington 870:** both are stronger since 25 Dec. Too much? The knobs are `r` and `dmg` of `fire` in `AREAS` and the line `r870` in `WEAPONS` (`src/weapons/data.js`).
 - **Throwing back:** key G within just under three metres (`CATCH`), everything with `back: true` in `BLAST`: frag, flash and smoke. Too easy or too hard?
 - **Bomb Squad:** 3.5 s to plant, 5 s to defuse, 35 s to the explosion (top of `src/game/rules/bomb.js`).
+- **Leaves on High:** about twice as many are drawn as before 25 Dec, in software 3 to 13 % per frame, not yet measured on a graphics card. The knobs are `near` and `thin` of `SHOWN` in `src/flora.js`.
 - **Performance:** measured in software, smoke costs 1 %, standing in it 11 %, fire about 2 %, right in front of it.
 
 **Open edge cases**
@@ -150,6 +151,7 @@ The most important first.
 
 ## Done
 
+- [x] Grass and leaves no longer pop in: they grow and shrink smoothly with the distance, and get fewer only from 14 m on High instead of 6 m (25 Dec 2026)
 - [x] Menus from one piece (25 Dec 2026), the rules are in the guide under "Interface"
   - [x] Settings with the same buttons as the lobby, readable in front of every map
   - [x] Loadout: the equipment fits on one page, a tick marks what is equipped, the bars of the close look have the same width everywhere
