@@ -197,14 +197,14 @@ const random = async () => {
     const { game: G } = NG,
       seen = [];
     let fits = true;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 80; i++) {
       if (i) G.start();
       seen.push(G.cfg.mode);
       const n = [0, 1].map(t => G.roster.filter(q => q.team === t).length),
         { team, limit } = G.mode;
-      fits &&= limit > 0 && G.zones.length === (G.cfg.mode === 'zones' ? 3 : 0) && (!team || Math.abs(n[0] - n[1]) < 2);
+      fits &&= limit > 0 && G.zones.length === ({ zones: 3, hot: 1, bomb: 2 }[G.cfg.mode] || 0) && (!team || Math.abs(n[0] - n[1]) < 2);
     }
-    check(new Set(seen).size === 4, 'a random mode every round, all four come up: ' + seen.slice(0, 8));
+    check(new Set(seen).size === 9, 'a random mode every round, all of them come up: ' + seen.slice(0, 8));
     check(!seen.some((m, i) => i && m === seen[i - 1]), 'never the same one twice in a row');
     check(fits, 'each with its zones, its limit and even teams');
     const last = G.cfg.mode;

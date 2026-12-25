@@ -83,14 +83,24 @@ export class Hud {
     $('ptl').insertAdjacentHTML('beforeend', `<div class="pt">${what && esc(what) + ' '}<b>${esc(whom)}</b></div>`);
     while ($('ptl').children.length > 2) $('ptl').firstChild.remove();
   }
+  /** a short line; a headline has the place to itself, so the line comes after it */
   toast(a, b) {
+    clearTimeout(this.later);
+    if (
+      $('big')
+        .getAnimations()
+        .some(x => x.playState === 'running')
+    ) {
+      this.later = setTimeout(() => this.toast(a, b), 200);
+      return;
+    }
     $('toast').innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`;
     replay($('toast'));
   }
   feed(e, v, b) {
     const me = this.game.me,
       ic = this.icons[e.w],
-      col = p => (p === me ? 'me' : this.game.mode.team ? (p.team === me?.team ? 'al' : 'en') : '');
+      col = p => (p === me ? 'me' : this.game.sided ? (p.team === me?.team ? 'al' : 'en') : '');
     const d = document.createElement('div');
     d.className = 'fi' + (v === me || b === me ? ' mine' : '');
     // who, how (in the air), with what, how (no scope, headshot), whom
@@ -247,7 +257,7 @@ export class Hud {
     this.cls('time', 'hot', s <= 30 && G.phase === 'play');
     if (!me) return;
     let L, R;
-    if (G.mode.team) {
+    if (G.teamWin) {
       const side = (t, own) => ({ n: G.side(t).name, v: G.teamScore[t], c: G.side(t).color, own });
       L = side(me.team, 1);
       R = side(1 - me.team);
@@ -273,7 +283,15 @@ export class Hud {
     const s = Math.max(0, this.respawn - (this.t - this.deadAt)),
       ready = s <= 0.05;
     const cam = this.game.replay.busy ? this.skip() : '',
-      text = me.alive ? '' : !ready ? `${cam && cam + 'Skip. '}Respawn in ${s.toFixed(1)}` : cam ? cam + 'Respawn' : 'Respawning';
+      text = me.alive
+        ? ''
+        : this.game.mode.rounds
+          ? `${cam && cam + 'Skip. '}You are out until the next round`
+          : !ready
+            ? `${cam && cam + 'Skip. '}Respawn in ${s.toFixed(1)}`
+            : cam
+              ? cam + 'Respawn'
+              : 'Respawning';
     const kit = !me.alive && !this.game.gunGame && this.input.hint('loadout');
     this.txt('deadC', text + (kit ? ` <span>${kit} Loadout</span>` : ''), true);
     this.sty('dead', '--p', clamp(1 - s / this.respawn, 0, 1).toFixed(3));

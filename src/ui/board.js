@@ -10,9 +10,9 @@ function columns(G, online) {
     unit = G.mode.unit || 'Kills',
     goal = p => `<b>${p.score}</b>`,
     C = [['Score', p => `<b>${p.pts}</b>`]];
-  if (!G.mode.team && unit !== 'Kills') C.unshift([unit, goal]);
+  if (!G.teamWin && unit !== 'Kills') C.unshift([unit, goal]);
   C.push(
-    ['Kills', G.mode.team || unit !== 'Kills' ? p => p.k : goal],
+    ['Kills', G.teamWin || unit !== 'Kills' ? p => p.k : goal],
     ['Deaths', p => p.d],
     ['Assists', p => p.a],
     ['Damage', p => Math.round(p.dmg)],
@@ -40,7 +40,8 @@ function summary(G, hud) {
 
 /** result: { text, sub } once the match is over */
 export function boardHtml(G, net, hud, result) {
-  const { team, limit } = G.mode,
+  const team = G.teamWin,
+    { limit } = G.mode,
     L = ranking(G),
     C = columns(G, !!net.role),
     best = result && bestPlayer(G),

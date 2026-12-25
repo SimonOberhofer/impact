@@ -131,11 +131,11 @@ export const Awards = {
   },
   /** the best three, or of the team that has won, each with the weapon they killed most with */
   podium(win) {
-    const L = ranking(this).filter(p => !this.mode.team || win < 0 || p.team === win),
+    const L = ranking(this).filter(p => !this.teamWin || win < 0 || p.team === win),
       used = (p, id) => p.tally[`with.${id}`] || 0;
     return L.slice(0, 3).map(p => {
       const id = Object.keys(WEAPONS).reduce((a, b) => (used(p, b) > used(p, a) ? b : a));
-      return [p.id, used(p, id) ? id : this.gunGame ? this.rung(p) : p.pri];
+      return [p.id, used(p, id) ? id : this.gunGame ? this.rung(p) : p.kit.pri];
     });
   }
 };

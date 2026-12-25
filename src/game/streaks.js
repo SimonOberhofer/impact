@@ -2,6 +2,7 @@
 import { V, dirFrom } from '../util.js';
 import { BY_STREAK, HEAVY, MERCY, STREAKS, TIERS } from '../weapons/data.js';
 import { r3 } from './player.js';
+import { shieldOf } from './roles.js';
 
 const UP = V(0, 1, 0);
 
@@ -43,7 +44,7 @@ export const Streaks = {
       p.resistT = this.time + S.dur;
     }
     if (u === 'drive') p.driveT = p.resistT;
-    if (u === 'ammo') p.hp = p.sh = 100;
+    if (u === 'ammo') [p.hp, p.sh] = [100, shieldOf(p)];
     this.emit({ k: 'sup', id: p.id, u, p: at && r3(at) });
     if (u === 'crate') this.addPick('crate', at, S.stay + S.fall, -1, { b: p.id, f: S.fall });
     else if (u === 'sentry' || u === 'drone') this.addGadget(u, p, at, yaw);

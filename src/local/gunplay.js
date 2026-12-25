@@ -390,6 +390,7 @@ export const Gunplay = {
       n = G.now();
     if (G.time < p.safe) d *= 0.2;
     if (G.time < p.resistT) d *= p.resist;
+    if (!p.gadget) d *= G.thick(p);
     d = Math.round(d);
     if (!this.awaits(p)) p.pend = 0;
     const hp = p.hp + p.sh - (p.pend || 0) - d;

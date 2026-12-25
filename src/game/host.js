@@ -8,6 +8,8 @@ import { cleanLoadout, randomLoadout } from './loadout.js';
 import { PRACTICE, Target } from './range.js';
 import { CATCH } from './projectiles.js';
 import { ranking } from './points.js';
+import { roleOf, shieldOf } from './roles.js';
+import { RULE_REQUESTS } from './rules.js';
 import { COLORS, MODES, Player, limitFor, onBody, r2, r3 } from './player.js';
 
 /** seconds the best three stand there after a match and its films */
@@ -19,6 +21,7 @@ const num = x => Number.isFinite(x),
 
 /** what a player may ask for. Everything in `m` comes from the network and is checked here. */
 const REQUESTS = {
+  ...RULE_REQUESTS,
   hit(p, m) {
     if (p.voidT > this.time && CAUSE[m.w]) return; // of a grenade that has been caught
     if (this.phase === 'play' && num(m.d)) this.damage(this.target(m.t), p, clamp(m.d, 0, 420), !!m.c, m.w, vec(m.q) ? m.q : [0, 0, 0], m);
@@ -124,6 +127,7 @@ export const Host = {
     return p;
   },
   pickTeam(p) {
+    if (this.mode.sides) return this.phase === 'play' ? this.ask('side', p) : 0;
     const n = [0, 0];
     for (const q of this.players.values()) if (q !== p) n[q.team]++;
     return n[0] <= n[1] ? 0 : 1;
@@ -194,7 +198,7 @@ export const Host = {
       next: this.nextIn,
       ts: this.teamScore,
       pl: this.roster.map(p => ({ ...p.pub(), uav: Math.max(0, p.uavT - this.time), jam: Math.max(0, p.jamT - this.time) })),
-      pk: [...this.picks.values()].map(k => ({ i: k.i, y: k.y, p: r3(k.p), b: k.by, f: k.fall })),
+      pk: [...this.picks.values()].map(k => ({ i: k.i, y: k.y, p: r3(k.p), b: k.by, tm: k.team, f: k.fall })),
       gd: this.gadgetState(),
       ar: this.areaState(),
       md: this.modeState()
@@ -217,10 +221,12 @@ export const Host = {
     this.gone.clear();
     this.heavyAt = this.gunGame || this.practice ? 0 : 30;
     this.matchT = 0;
+    if (this.mode.sides) for (const p of this.players.values()) if (p.team) this.emit({ k: 'team', id: p.id, t: 0 });
     this.emit({ k: 'start', cfg: this.cfg, left: this.left });
     this.ammoAt = this.gunGame ? [] : this.world.map.ammo.map(() => 4); // the event has loaded the new map
     let i = 0;
     for (const p of this.players.values()) p.respawnAt = this.time + 0.1 + 0.05 * i++;
+    this.ask('begin');
     if (!this.practice) this.countdown(3);
   },
   /** everybody stands still for so many seconds: 3, 2, 1, go */
@@ -270,6 +276,7 @@ export const Host = {
       return;
     if (w === 'melee') d = punch(d, v.hp + v.sh);
     if (v.resistT > this.time) d *= v.resist;
+    d *= this.thick(v);
     if (this.time < (v.safe || 0) && by !== v) d *= 0.2;
     d = Math.round(d);
     if (d <= 0) return;
@@ -318,7 +325,7 @@ export const Host = {
       w,
       c: crit ? 1 : 0,
       q: q.map(r2),
-      rs: this.practice ? PRACTICE.back : this.mode.duel ? 1.5 : this.mode.team ? 3.4 : 2.2
+      rs: this.practice ? PRACTICE.back : this.mode.duel ? 1.5 : this.sided ? 3.4 : 2.2
     };
     if (how.p) e.p = how.p;
     if (by && by !== v) {
@@ -329,7 +336,7 @@ export const Host = {
       if (v.blindT > this.time) e.bl = 1;
       this.credit(v, by, e, how.s);
       if (this.gunGame) this.climb(v, by, w);
-    } else if (!this.mode.team) v.score = Math.max(0, v.score - 1);
+    } else if (!this.teamWin) v.score = Math.max(0, v.score - 1);
     v.dry = v.streak || v.run ? 0 : v.dry + 1;
     v.streak = 0;
     v.dmgBy.clear();
@@ -337,6 +344,7 @@ export const Host = {
     // people get the time to watch the killcam to its end, whoever skips it is back at `readyAt`
     v.respawnAt = v.bot || !by || by === v ? v.readyAt : Math.max(v.readyAt, this.time + camTime(w) + 0.6);
     this.emit(e);
+    this.ask('killed', v, by, e);
     this.scores();
     if (Math.random() < 0.75 && !this.gunGame && !this.practice) {
       const p = this.dropSpot(v.s.p.clone().add(V(rnd(-0.7, 0.7), 0, rnd(-0.7, 0.7))));
@@ -354,11 +362,11 @@ export const Host = {
   credit(v, by, e, bullet) {
     if (this.roster.every(p => !p.k)) e.fb = 1;
     if (by.dry >= 4) e.cb = 1;
-    if (this.mode.team && this.time - v.lastKill < 4) e.av = 1; // that one was one of us, or it was me
+    if (this.sided && this.time - v.lastKill < 4) e.av = 1; // that one was one of us, or it was me
     by.dry = 0;
     by.k++;
     by.score++;
-    if (this.cfg.mode === 'tdm') this.teamScore[by.team]++;
+    if (this.mode.kills) this.teamScore[by.team]++;
     by.streak++;
     if (this.counts(by, e.w)) this.advance(by);
     by.multi = this.time - by.lastKill < 4.2 ? by.multi + 1 : 1;
@@ -379,7 +387,7 @@ export const Host = {
     }
     if (!by.alive) e.gh = 1;
     else if (by.hp <= 25) e.lo = 1;
-    if (by.alive) by.sh = 100; // the reward, right for the next one. The health stays as it is
+    if (by.alive) by.sh = Math.min(shieldOf(by), by.sh + (roleOf(by).prize ?? 100)); // the reward, right for the next one. The health stays as it is
     if (v.blindT > this.time && !v.dmgBy.has(v.blindBy)) v.dmgBy.set(v.blindBy, { d: 0, t: this.time });
     for (const [id, x] of v.dmgBy) {
       const a = id !== by.id && this.time - x.t < 8 && (x.d >= 40 || (v.blindT > this.time && v.blindBy === id)) && this.players.get(id);
@@ -396,13 +404,14 @@ export const Host = {
     });
   },
   checkEnd(byKill) {
-    const { team, limit } = this.mode,
-      [a, b] = this.teamScore,
-      top = team ? Math.max(a, b) : Math.max(...this.roster.map(p => p.score));
-    if (this.phase !== 'play' || (top < limit && this.left > 0)) return;
+    if (this.phase !== 'play') return;
+    const [a, b] = this.teamScore,
+      team = this.teamWin,
+      done = this.left <= 0 || (team ? Math.max(a, b) : Math.max(...this.roster.map(p => p.score))) >= this.mode.limit,
+      win = this.rule.over ? this.ask('over') : !done ? undefined : !team ? ranking(this)[0].id : a === b ? -1 : a > b ? 0 : 1;
+    if (win === undefined) return;
     this.phase = 'end';
-    const s = this.replay.finaleTime(byKill) + PODIUM_TIME + (this.cfg.rot === 2 ? VOTE_TIME : 0),
-      win = team ? (a === b ? -1 : a > b ? 0 : 1) : ranking(this)[0].id;
+    const s = this.replay.finaleTime(byKill) + PODIUM_TIME + (this.cfg.rot === 2 ? VOTE_TIME : 0);
     this.endAt = this.time + s;
     this.emit({ k: 'end', s, win, fk: byKill ? 1 : 0, top: this.podium(win), aw: this.awards() });
     this.planNext();
@@ -416,32 +425,37 @@ export const Host = {
   },
   /** what a player carries into a new life */
   gear(p) {
+    const { gear } = roleOf(p);
+    if (gear) return { ...gear };
     return this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, t1: p.t1, t2: p.t2, ...this.streakGear(p) };
   },
   spawn(p) {
     const post = this.practice && p.bot && this.postOf(p),
-      s = post || this.spawnPoint(p);
+      s = post || this.ask('place', p) || this.spawnPoint(p);
     if (post) p.name = post.name;
-    p.hp = p.sh = 100;
+    this.become(p, this.ask('role', p));
+    p.hp = 100;
+    p.sh = shieldOf(p);
     p.alive = true;
     p.dmgBy.clear();
     p.driveT = 0;
     p.crated = false;
     p.age = 0;
-    this.emit({ k: 'sp', id: p.id, p: r3(s.p), y: r2(this.practice ? s.yaw : this.nav.outlook(s)), ...this.gear(p) });
+    this.emit({ k: 'sp', id: p.id, r: p.role, p: r3(s.p), y: r2(this.practice ? s.yaw : this.nav.outlook(s)), ...this.gear(p) });
   },
   /** health first, what is left goes into the shield */
   mend(p, n) {
     const h = Math.min(n, 100 - p.hp);
     p.hp += h;
-    p.sh = Math.min(100, p.sh + n - h);
+    p.sh = Math.min(shieldOf(p), p.sh + n - h);
   },
   /** healing during Overdrive and after a while without a hit */
   recover(p, dt) {
     if (p.driveT > this.time) this.mend(p, STREAKS.drive.heal * dt);
+    if (roleOf(p).regen === false) return;
     const what = p.hp < 100 ? 'hp' : 'sh',
       { after, rate } = REGEN[what];
-    if (this.time - p.lastHit > after) p[what] = Math.min(100, p[what] + rate * dt);
+    if (this.time - p.lastHit > after) p[what] = Math.min(what === 'hp' ? 100 : shieldOf(p), p[what] + rate * dt);
   },
   tickHost(dt) {
     if (this.phase === 'end') {
@@ -453,14 +467,16 @@ export const Host = {
     }
     if (this.phase !== 'play') return;
     for (const p of this.players.values())
-      if (!p.alive && p.respawnAt && this.time >= p.respawnAt) {
+      if (!p.alive && p.respawnAt && this.time >= p.respawnAt && (this.ask('lives', p) ?? true)) {
         p.respawnAt = 0;
         this.spawn(p);
       }
     if (this.wait) return;
     this.matchT += dt;
     this.left -= dt;
-    if (this.left <= 0) {
+    this.ask('tick', dt);
+    if (this.phase !== 'play') return;
+    if (this.left <= 0 && !this.mode.rounds) {
       this.left = 0;
       this.checkEnd();
       return;

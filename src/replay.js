@@ -198,7 +198,7 @@ export class Replay {
       who = new Map(),
       G = this.game;
     at.forEach((i, k) => data.set(this.data.subarray(i * ROW, (i + 1) * ROW), k * ROW));
-    for (const p of G.players.values()) who.set(p.id, { name: p.name, color: p.color, team: p.team, bot: p.bot, t1: p.t1, t2: p.t2 });
+    for (const p of G.players.values()) who.set(p.id, { name: p.name, color: p.color, team: p.team, bot: p.bot, big: p.s.big, ...p.kit });
     const clip = {
       kind,
       e,
@@ -400,6 +400,7 @@ export class Replay {
       if (id === clip.by && !clip.rides.length && !this.hero) continue; // seen from outside only while the camera is elsewhere
       if (!this.ghosts.has(id)) this.ghosts.set(id, { av: new Avatar(this.world.scene, w.color), s: state() });
       this.ghosts.get(id).av.action.kit = w;
+      this.ghosts.get(id).av.g.scale.setScalar(w.big || 1);
       const p = { ...w, id };
       this.ghosts.get(id).av.setColor(G.colorOf(p));
       this.ghosts.get(id).av.revive();

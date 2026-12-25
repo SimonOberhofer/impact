@@ -6,15 +6,24 @@ import { Player, chestOf, spotOf } from './player.js';
 import { GADGET_EVENTS } from './gadgets.js';
 import { AREA_EVENTS } from './areas.js';
 import { PING_EVENTS } from './pings.js';
+import { RULE_EVENTS } from './rules.js';
+import { ROLE_EVENTS, handsOf, shieldOf } from './roles.js';
 
-/** what a player holds in this life */
-const hands = ({ pri, spe, t1, t2 }) => ({ pri, spe, t1, t2 });
+/** what stands below the crosshair for it */
+const DEEDS = {
+  held: ['Held', 'the zone'],
+  planted: ['Planted', 'the bomb'],
+  defused: ['Defused', 'the bomb'],
+  colossus: ['Brought down', 'the Colossus']
+};
 
 /** called with the game as `this` */
 export const EVENTS = {
   ...GADGET_EVENTS,
   ...AREA_EVENTS,
   ...PING_EVENTS,
+  ...RULE_EVENTS,
+  ...ROLE_EVENTS,
   init(e) {
     // the same seat in the same match: a change of host or a lost connection, so what is on screen may stay
     const same = this.hold && e.you === this.myId && e.ph === this.phase && e.cfg.map === this.world.id;
@@ -35,6 +44,7 @@ export const EVENTS = {
     for (const { p: at, uav, jam, ...o } of e.pl) {
       const q = this.players.get(o.id) || new Player(o.id, o);
       Object.assign(q, o, { brain: null, uavT: this.time + uav, jamT: this.time + jam });
+      this.become(q, q.role);
       q.resync();
       if (o.id !== this.myId || !same) q.s.p.set(...at);
       if (!q.alive && q.av) q.av.g.visible = false;
@@ -122,7 +132,22 @@ export const EVENTS = {
     this.clearMatch();
     this.setZones();
     for (const p of this.players.values()) {
-      Object.assign(p, { k: 0, d: 0, a: 0, score: 0, pts: 0, from: {}, dmg: 0, alive: false, run: 0, got: [null, null, null], uavT: 0, jamT: 0 });
+      Object.assign(p, {
+        k: 0,
+        d: 0,
+        a: 0,
+        score: 0,
+        pts: 0,
+        from: {},
+        dmg: 0,
+        alive: false,
+        role: '',
+        using: false,
+        run: 0,
+        got: [null, null, null],
+        uavT: 0,
+        jamT: 0
+      });
       p.vs.clear();
       if (p.av) p.av.g.visible = false;
     }
@@ -144,11 +169,12 @@ export const EVENTS = {
     const p = this.players.get(e.id);
     if (!p) return;
     p.alive = true;
-    p.hp = p.sh = 100;
+    this.become(p, e.r);
+    p.hp = 100;
+    p.sh = shieldOf(p);
     p.pend = p.resistT = p.preK = p.glowT = 0;
     p.blindT = 0;
-    if (e.spe) Object.assign(p, hands(e)); // in Gun Game the own loadout waits
-    this.setStreaks(p, e);
+    this.equipped(p, e);
     p.run = 0;
     p.s.p.set(...e.p);
     p.s.v.set(0, 0, 0);
@@ -158,7 +184,6 @@ export const EVENTS = {
     p.s.sliding = false;
     p.buf = [];
     p.raw = null;
-    p.s.weapon = e.pri;
     p.spAt = this.now();
     p.safe = this.time + this.wait + 1.2;
     if (p.bot && this.isHost) p.brain.spawn(p.s.p, e.y, e.pri);
@@ -169,14 +194,24 @@ export const EVENTS = {
       this.fx.spawnIn(p.s.p, this.rgb(p));
     }
   },
+  /** p has done something for the goal of the match; w: what, see POINTS */
+  held(e) {
+    const p = this.players.get(e.id),
+      n = POINTS[e.w] || POINTS.held;
+    p?.earn('capture', n);
+    if (e.id === this.myId) this.ui.points(...(DEEDS[e.w] || DEEDS.held), n);
+  },
+  /** something everybody has to know about somebody */
+  news(e) {
+    const p = this.players.get(e.id);
+    if (p) this.ui.tell(e.w, p);
+  },
   /** another loadout before the match has begun */
   kit(e) {
     const p = this.players.get(e.id);
     if (!p) return;
-    Object.assign(p, hands(e));
-    this.setStreaks(p, e);
-    p.s.weapon = e.pri;
-    if (e.id === this.myId) this.local.arm(e);
+    this.equipped(p, e);
+    if (e.id === this.myId) this.local.arm(p.kit);
   },
   gun(e) {
     const p = this.players.get(e.id);
@@ -335,6 +370,10 @@ export const EVENTS = {
     if (e.b === this.myId) this.local.pickup(k);
     else if (b && k.by === this.myId && this.enemy(this.me, b)) this.ui.note(`${b.name} stole your ${STREAKS.crate.name}`);
     else if (b && (k.y === 'heavy' || k.y === 'crate')) this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
+    if (b && k.y === 'tag') {
+      b.earn('capture', POINTS.tag);
+      if (e.b === this.myId) this.ui.points(k.team === b.team ? 'Saved' : 'Took', `${this.players.get(k.by)?.name || 'a'}'s tag`, POINTS.tag);
+    }
     if (b) this.fx.spawnIn(k.p, k.y === 'brick' ? [0.3, 0.9, 0.4] : [0.8, 0.9, 1]);
   },
   end(e) {
@@ -343,7 +382,7 @@ export const EVENTS = {
     this.wait = 0;
     this.replay.finale(e.fk);
     this.winners.gather(e.top, e.aw);
-    if (!this.mode.team && this.players.has(e.win)) this.players.get(e.win).w++;
+    if (!this.teamWin && this.players.has(e.win)) this.players.get(e.win).w++;
     this.ui.onEnd(e.win);
   },
   chat(e) {

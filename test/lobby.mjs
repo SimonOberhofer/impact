@@ -60,14 +60,15 @@ const odd = await js(() => {
   while (!team()) G.cfg = { ...G.cfg, ...G.draw(G.cfg) };
   const { mode } = G.cfg;
   go(7);
-  const now = G.cfg.mode;
+  const now = G.cfg.mode,
+    sides = team();
   press('mode', 'tdm');
   const chosen = G.cfg.mode,
     vs = document.querySelector('.vs p').textContent;
   come(1);
-  return { mode, now, chosen, vs, stays: G.cfg.mode };
+  return { mode, now, sides, chosen, vs, stays: G.cfg.mode };
 });
-ok(['ffa', 'gun'].includes(odd.now), `one of eight leaves, so ${odd.mode} makes room for ${odd.now}`);
+ok(!odd.sides, `one of eight leaves, so ${odd.mode} makes room for ${odd.now}`);
 ok(
   odd.chosen === 'tdm' && odd.stays === 'tdm' && /^(4 against 3|3 against 4)$/.test(odd.vs),
   'what the host chooses is played, and the lobby says ' + odd.vs

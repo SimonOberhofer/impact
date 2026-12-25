@@ -32,7 +32,7 @@ export const Spawns = {
   spawnPoint(p) {
     const foes = this.roster.filter(q => q.alive && this.enemy(p, q)),
       others = this.roster.filter(q => q.alive && q !== p),
-      mates = this.mode.team ? others.filter(q => q.team === p.team) : [],
+      mates = this.sided ? others.filter(q => q.team === p.team) : [],
       eyes = foes.map(({ s }) => ({ at: s.p, head: V(s.p.x, s.p.y + 1.6 - 0.6 * (s.crouch || 0), s.p.z) }));
     for (const g of this.gadgets.values()) if (g.y === 'sentry' && this.enemy(p, g)) eyes.push({ at: g.s.p, head: V(g.s.p.x, g.s.p.y + 1, g.s.p.z) });
     const { x, z } = this.world.map.bounds,

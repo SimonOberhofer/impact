@@ -1646,7 +1646,7 @@ h2 {
   font-weight: 700;
 }
 #kit img {
-  height: 5vh;
+  height: min(5vh, 2.8vw);
   display: block;
   filter: invert(1);
 }
@@ -2332,8 +2332,8 @@ button.eq:hover {
   line-height: 1.3;
 }
 #kit .ic {
-  width: 5vh;
-  height: 5vh;
+  width: min(5vh, 2.8vw);
+  height: min(5vh, 2.8vw);
 }
 /* up close: the thing has the screen to itself, its name is the headline */
 body.near #shade {

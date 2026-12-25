@@ -51,8 +51,9 @@ export class Finish {
       if (!c) continue;
       const [x, y] = stand.plate(i, (this.at ||= c.p.clone()));
       P[i].style.transform = `translate(${(x * innerWidth).toFixed(1)}px, ${(y * innerHeight).toFixed(1)}px) translate(-50%, -50%)`;
-      const n = mode.team ? c.pts : c.score,
-        unit = mode.team ? 'points' : mode.unit === 'Kills' ? (n === 1 ? 'kill' : 'kills') : mode.unit.toLowerCase();
+      const team = this.game.teamWin,
+        n = team ? c.pts : c.score,
+        unit = team ? 'points' : mode.unit === 'Kills' ? (n === 1 ? 'kill' : 'kills') : mode.unit.toLowerCase();
       this.hud.txt(`plate${i}`, `<i>${i + 1}</i><b>${esc(c.name)}</b><small>${unit === 'weapon' ? `${unit} ${n}` : `${n} ${unit}`}</small>`, true);
     }
   }

@@ -8,6 +8,7 @@ import { NAME } from './logo.js';
 import { Shards } from './shards.js';
 import { Controls } from './controls.js';
 import { HEADING, Loadout, picture } from './loadout.js';
+import { WEAPONS } from '../weapons/data.js';
 import { Maps } from './maps.js';
 import { buildSettings, drawPace, padRows } from './options.js';
 import { reportButtons } from './report.js';
@@ -168,11 +169,11 @@ export class Menu {
   refresh() {
     const S = this.set,
       kit = kitOf(S);
-    // weapons with their names, streaks as icons
-    $('kit').innerHTML = PARTS.map(({ key, info, streak }) => {
+    // weapons with their names, all the rest as icons
+    $('kit').innerHTML = PARTS.map(({ key, info }) => {
       const { name } = info[kit[key]],
         img = picture(kit[key], this.hud.icons);
-      return streak ? `<div title="${name}">${img}</div>` : `<div>${img}<span>${name}</span></div>`;
+      return info === WEAPONS ? `<div>${img}<span>${name}</span></div>` : `<div title="${name}">${img}</div>`;
     }).join('');
     const cycle = (k, label, list) => {
       const i = Math.max(

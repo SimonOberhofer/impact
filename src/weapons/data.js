@@ -204,7 +204,7 @@ export const GADGETS = {
  *  full. A kill fills it at once, which makes that the fast way */
 export const REGEN = { hp: { after: 4, rate: 40 }, sh: { after: 8, rate: 20 } };
 /** what can end a life besides the weapons */
-export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t]) => !t.slot).map(([id, t]) => [id, t.name])), melee: 'Melee', slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', fall: 'Fall' };
+export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t]) => !t.slot).map(([id, t]) => [id, t.name])), melee: 'Melee', slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', bomb: 'Bomb', fall: 'Fall' };
 /**
  * What lies in the match for a while and does something to whoever is in it. dur: seconds, r: metres;
  * dmg: every `every` seconds, hides: nobody sees through it
@@ -236,7 +236,8 @@ export const BLAST = {
   n: { r: 4.2, dmg: 130, direct: 80, cause: 'm79', gravity: 13, reach: 0.55 },
   r: { r: 7, dmg: 290, cause: 'rpg', gravity: 0, reach: 0.75 },
   s: { r: STREAKS.slam.r, dmg: STREAKS.slam.dmg, cause: 'slam', gravity: 0, reach: 0 },
-  a: { r: 5, dmg: 170, cause: 'strike', gravity: 0, reach: 0.6 }
+  a: { r: 5, dmg: 170, cause: 'strike', gravity: 0, reach: 0.6 },
+  bomb: { r: 11, dmg: 520, cause: 'bomb', gravity: 0, reach: 0 }
 };
 /** what fires a projectile, by its type; the others come out of a hand or the sky */
 export const LAUNCHER = { r: HEAVY, n: 'm79' };

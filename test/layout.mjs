@@ -76,11 +76,11 @@ const PAGES = {
   kit: () => NG.menu.row('loadout'),
   loadout: () => (NG.menu.go('loadout'), NG.menu.loadout.open(0)),
   special: () => NG.menu.loadout.open(1),
-  streaks: () => NG.menu.loadout.open(2),
-  gear: () => NG.menu.loadout.open(3),
+  streaks: () => NG.menu.loadout.open(3),
+  gear: () => NG.menu.loadout.open(2),
   // up close, with the longest lists of figures and another one equipped
   nearKnife: () => NG.menu.loadout.inspect('knife'),
-  nearStreak: () => (NG.menu.back(), NG.menu.loadout.open(2), NG.menu.loadout.inspect('sentry')),
+  nearStreak: () => (NG.menu.back(), NG.menu.loadout.open(3), NG.menu.loadout.inspect('sentry')),
   nearGun: () => (NG.menu.back(), NG.menu.loadout.open(0), NG.menu.loadout.inspect('vector')),
   mapsHome: () => (NG.show('home'), NG.menu.go('maps')),
   sett: () => (NG.show('home'), NG.menu.go('sett')),
@@ -152,6 +152,22 @@ const PAGES = {
     NG.input.k.add('Tab');
     window.__raf = true;
     window.__f && requestAnimationFrame(window.__f);
+  },
+  // a line below the score, two places and a toast
+  bomb() {
+    NG.input.k.clear();
+    NG.game.cfg = { ...NG.game.cfg, mode: 'bomb', anyMode: false };
+    NG.game.start();
+    NG.game.wait = 0;
+    NG.show(null);
+    for (let i = 0; i < 20; i++) NG.frame(1 / 60);
+  },
+  colossus() {
+    NG.game.cfg = { ...NG.game.cfg, mode: 'colossus', anyMode: false };
+    NG.game.start();
+    NG.game.wait = 0;
+    NG.show(null);
+    for (let i = 0; i < 20; i++) NG.frame(1 / 60);
   },
   end() {
     NG.input.k.clear();

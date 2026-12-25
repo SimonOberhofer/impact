@@ -3,6 +3,7 @@ import { Mover } from './physics.js';
 import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, ABILITIES, THROWS } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
+import { roleOf } from './game/roles.js';
 import { clipTime, reloadSteps, reloadTime } from './weapons/clips.js';
 import { BotArm } from './botarm.js';
 const NAMES = [
@@ -118,10 +119,19 @@ export class Bot {
     this.rel = this.burst = 0;
     this.letGo();
   }
+  /** another life all of a sudden, see roles.js */
+  arm(kit) {
+    this.w = kit.pri;
+    for (const w in this.ammo) this.ammo[w] = WEAPONS[w].mag;
+    this.t1 = this.t2 = 1;
+    this.rel = this.burst = this.heavy = 0;
+    this.hide = this.path = null;
+    this.letGo();
+  }
   got(y) {
-    if (THROWS[y]) this[this.p.t1 === y ? 't1' : 't2'] = 0;
-    else if (y !== 'brick') this.heavy = 1;
-    else this.res = Math.min(8, this.res + 3);
+    if (THROWS[y]) this[this.p.kit.t1 === y ? 't1' : 't2'] = 0;
+    else if (y === 'heavy' || y === 'crate') this.heavy = 1;
+    else if (y === 'brick') this.res = Math.min(8, this.res + 3);
     this.path = null;
   }
   goal() {
@@ -130,6 +140,8 @@ export class Bot {
       me = this.mv.pos;
     if (this.call && (G.time > this.call.till || this.call.p.distanceTo(me) < 2.5)) this.call = null;
     if (this.call) return this.call.p;
+    const at = G.ask('aim', p, this); // what the mode is about
+    if (at) return at;
     if (G.zones.length && !(this.mem && this.mem.p.distanceTo(me) < 12)) return this.zoneGoal();
     let best = null,
       bs = -1;
@@ -140,7 +152,7 @@ export class Bot {
         best = pos;
       }
     };
-    for (const k of G.picks.values()) c(k.p, k.y !== 'brick' ? (THROWS[k.y] ? (G.fits(p, k) ? 20 : 0) : 60) : this.res < 3 ? 14 : 4);
+    for (const k of G.picks.values()) c(k.p, !G.fits(p, k) ? 0 : k.y !== 'brick' ? (THROWS[k.y] ? 20 : 60) : this.res < 3 ? 14 : 4);
     // look where somebody was last seen, but do not wait around once there
     if (this.mem && (G.time - this.mem.t > 7 || this.mem.p.distanceTo(me) < 1.8)) this.mem = null;
     if (this.mem) c(this.mem.p, 40);
@@ -235,6 +247,11 @@ export class Bot {
     const look = T ? this.fight(dt, T, eye, inp, go, node) : this.roam(dt, inp),
       aim = this.flare(eye) || look;
     inp.ads = this.sights(T, eye);
+    if (this.kneel) {
+      // busy with something on the ground
+      go.x = go.z = 0;
+      Object.assign(inp, { jump: false, sprint: false, crouch: true, ads: false });
+    }
     this.slam(dt);
     this.swingArm(dt, eye);
     if (this.toss <= 0) this.reload(dt, T);
@@ -309,6 +326,12 @@ export class Bot {
   route(to) {
     this.path = this.G.nav.path(this.mv.pos, to);
     this.pi = 1;
+  }
+  /** a place within r metres of p */
+  around(p, r) {
+    const a = rnd(6.283),
+      k = rnd(0.2, 1) * r;
+    return p.clone().add(V(Math.cos(a) * k, 0, Math.sin(a) * k));
   }
   somewhere() {
     const n = pick(this.G.nav.good);
@@ -571,7 +594,7 @@ export class Bot {
     inp.x = go.x * cs - go.z * sn;
     inp.z = go.x * sn + go.z * cs;
     inp.sprint &&= inp.z <= -0.5;
-    mv.speedMul = WEAPONS[this.w].move * (p.driveT > G.time ? STREAKS.drive.speed : 1);
+    mv.speedMul = WEAPONS[this.w].move * (p.driveT > G.time ? STREAKS.drive.speed : 1) * (roleOf(p).speed || 1);
     const moved = mv.advance(inp, dt);
     mv.ev.length = 0;
     const pad = mv.launch(G.world.map.pads);
@@ -589,8 +612,8 @@ export class Bot {
   choose() {
     if (this.G.gunGame) return;
     const d = this.tgt ? this.tgt.s.p.distanceTo(this.mv.pos) : 15,
-      S = this.p.spe;
-    let w = this.p.pri;
+      { pri, spe: S } = this.p.kit;
+    let w = pri;
     // empty in front of somebody's nose: the blade is faster than a magazine
     if (this.tgt && d < (this.w === 'knife' ? 7 : 4.5) && this.ammo[w] <= 0 && this.cd < 0.1) {
       if (this.w === 'knife') return;
@@ -602,7 +625,7 @@ export class Bot {
       return;
     }
     if (this.heavy > 0 && this.tgt && d > 6) w = HEAVY;
-    else if (this.res > 0 && this.ammo[S] > 0) {
+    else if (S && this.res > 0 && this.ammo[S] > 0) {
       const [from, to] = WEAPONS[S].botUse;
       if (d > from && d < to) w = S;
     }

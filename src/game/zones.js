@@ -6,7 +6,8 @@ import { clamp, damp } from '../util.js';
 const ZONE = { r: 3.2, take: 3.5, crew: 0.5, most: 3, fade: 7, every: 2, worth: 2 };
 export const LETTERS = ['A', 'B', 'C'];
 
-const inside = (z, p) => p.alive && Math.hypot(p.s.p.x - z.p.x, p.s.p.z - z.p.z) < ZONE.r && p.s.p.y > z.p.y - 1 && p.s.p.y < z.p.y + 2.4;
+/** is p in the circle, on the same floor? */
+export const within = (z, p) => p.alive && Math.hypot(p.s.p.x - z.p.x, p.s.p.z - z.p.z) < ZONE.r && p.s.p.y > z.p.y - 1 && p.s.p.y < z.p.y + 2.4;
 
 let geo;
 const shapes = () =>
@@ -16,8 +17,11 @@ const shapes = () =>
     wall: new THREE.CylinderGeometry(ZONE.r, ZONE.r, 1.1, 72, 1, true).translate(0, 0.55, 0)
   });
 
+/** who of the two teams is in it */
+export const crewOf = (G, z) => [0, 1].map(t => G.roster.filter(p => p.team === t && within(z, p)));
+
 /**
- * zones[i]: p centre, o owner (-1 nobody, 0 or 1 a team), c hold from -1 (all team 0) to 1 (all team 1), x contested.
+ * zones[i]: p centre, l letter, o owner (-1 nobody, 0 or 1 a team), c hold from -1 (all team 0) to 1 (all team 1), x contested.
  * Everybody has them; only the host changes them.
  */
 export const Zones = {
@@ -25,7 +29,8 @@ export const Zones = {
   setZones() {
     this.dropZones();
     this.zoneT = 0; // seconds since the last point
-    if (this.cfg.mode === 'zones') this.zones = this.world.map.zones.map(p => ({ p, o: -1, c: 0, x: 0, ...this.zoneMesh(p) }));
+    const L = this.cfg.mode === 'zones' ? this.world.map.zones.map((p, i) => ({ p, l: LETTERS[i] })) : this.ask('spots') || [];
+    this.zones = L.map(z => ({ o: -1, c: 0, x: 0, ...z, ...this.zoneMesh(z.p) }));
   },
   dropZones() {
     for (const z of this.zones || []) {
@@ -58,20 +63,23 @@ export const Zones = {
   },
   /** what a new host or a late guest needs to know */
   modeState() {
-    return { z: this.zones.map(z => [z.o, Math.round(z.c * 100) / 100, z.x]), t: this.zoneT };
+    return { z: this.zones.map(z => [z.o, Math.round(z.c * 100) / 100, z.x]), t: this.zoneT, ms: this.ms };
   },
   setModeState(m) {
+    if (m?.ms) this.setRuleState(m.ms, true);
     m?.z?.forEach((s, i) => this.zones[i] && ([this.zones[i].o, this.zones[i].c, this.zones[i].x] = s));
     this.zoneT = m?.t || 0;
   },
   // ---------- rules (host)
   tickZones(dt) {
     if (!this.zones.length) return;
-    this.zones.forEach((z, i) => this.tickZone(z, i, dt));
-    this.zoneT += dt;
-    if (this.zoneT >= ZONE.every) {
-      this.zoneT -= ZONE.every;
-      for (const z of this.zones) if (z.o >= 0) this.teamScore[z.o]++;
+    if (this.cfg.mode === 'zones') {
+      this.zones.forEach((z, i) => this.tickZone(z, i, dt));
+      this.zoneT += dt;
+      if (this.zoneT >= ZONE.every) {
+        this.zoneT -= ZONE.every;
+        for (const z of this.zones) if (z.o >= 0) this.teamScore[z.o]++;
+      }
     }
     this.zoneSend = (this.zoneSend || 0) - dt;
     if (this.zoneSend <= 0) {
@@ -84,9 +92,8 @@ export const Zones = {
     this.checkEnd();
   },
   tickZone(z, i, dt) {
-    const crew = [[], []];
-    for (const p of this.players.values()) if (inside(z, p)) crew[p.team].push(p);
-    const n = crew.map(c => c.length);
+    const crew = crewOf(this, z),
+      n = crew.map(c => c.length);
     z.x = n[0] && n[1] ? 1 : 0;
     if (z.x) return;
     if (!n[0] && !n[1]) {
@@ -119,10 +126,10 @@ export const Zones = {
       z.fill = damp(z.fill || 0, Math.abs(z.c), 10, dt);
       z.disc.scale.setScalar(Math.max(0.001, z.fill));
       z.mat.opacity = z.x ? 0.5 + 0.35 * Math.sin(this.time * 14) : 0.85;
-      z.mine = !!me && inside(z, me);
+      z.mine = !!me && within(z, me);
     }
   }
 };
 /** letter, colour and hold of every zone, for HUD and radar */
 export const zoneView = G =>
-  G.zones.map((z, i) => ({ z, l: LETTERS[i], own: z.o < 0 ? '#f5f6f7' : G.side(z.o).color, to: G.side(z.c > 0 ? 1 : 0).color, k: Math.abs(z.c) }));
+  G.zones.map(z => ({ z, l: z.l, own: z.o < 0 ? '#f5f6f7' : G.side(z.o).color, to: G.side(z.c > 0 ? 1 : 0).color, k: Math.abs(z.c) }));

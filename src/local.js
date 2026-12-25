@@ -3,7 +3,8 @@ import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
 import { Mover, STEP } from './physics.js';
 import { WEAPONS, HEAVY, ABILITIES, BLAST, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, THROWS, UNMANNED, punch } from './weapons/data.js';
 import { loudness, ownStep } from './steps.js';
-import { chestOf } from './game/player.js';
+import { chestOf, headOf } from './game/player.js';
+import { roleOf } from './game/roles.js';
 import { PRACTICE } from './game/range.js';
 import { setAct } from './game/acts.js';
 import { ABLE } from './weapons/clips.js';
@@ -201,11 +202,13 @@ export class Local {
   /** is there room for what lies there? */
   wants(y) {
     if (y === 'brick') return this.needsAmmo();
+    if (y === 'tag') return true;
     const key = THROWS[y] && Object.keys(this.kit).find(k => this.kit[k] === y);
     return !THROWS[y] || (!!key && this.bag[key] < 1);
   }
   pickup(k) {
     this.sound.play(THROWS[k.y]?.ready || 'pickup', { vol: 0.8 });
+    if (k.y === 'tag') return;
     if (THROWS[k.y]) {
       for (const key in this.kit) if (this.kit[key] === k.y) this.bag[key] = 1;
     } else if (k.y === 'brick') {
@@ -250,6 +253,9 @@ export class Local {
     // after the match and during the countdown you can still look around
     if (G.wait) I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py, ads: I.ads, adsEdge: I.adsEdge, slot: I.slot, swap: I.swap };
     else if (G.phase !== 'play') I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py };
+    const deed = !!(I.use && !this.catch && G.ask('deed', me) && !G.catchable(me));
+    if (deed !== this.deed) this.req({ k: 'use', on: +(this.deed = deed) });
+    if (deed) I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py, crouch: true }; // on one knee, both hands on it
     const S = this.set;
     let act = this.tied;
     if (I.adsEdge && S.adsToggle && this.w.mode !== 'blade') this.adsOn = !this.adsOn;
@@ -394,7 +400,7 @@ export class Local {
   walk(dt, inp) {
     const mv = this.mv,
       map = this.world.map;
-    mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1);
+    mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1) * (roleOf(this.me).speed || 1);
     const moved = mv.advance(inp, dt, h => {
       if (this.superT <= 0) return;
       this.superT -= h;
@@ -562,7 +568,7 @@ export class Local {
     this.sprF = damp(this.sprF, mv.sprinting ? 1 : mv.sliding ? 1.4 : 0, 8, dt);
     this.eyeH = damp(this.eyeH || mv.eye, mv.eye, 30, dt);
     cam.position.lerpVectors(mv.prev, mv.pos, mv.acc / STEP);
-    cam.position.y += this.eyeH + this.dip.x * 0.09 * (1 - 0.5 * this.ads);
+    cam.position.y += this.eyeH * (this.me.s.big || 1) + this.dip.x * 0.09 * (1 - 0.5 * this.ads);
     const sh = this.shake * this.shake * (this.set.shake ?? 1),
       n = f => Math.sin(t * f) * 0.6 + Math.sin(t * f * 1.7 + 2) * 0.4,
       calm = 1 / Math.max(1, this.R.zoom), // a scope would magnify the jolts and pull the picture off the aim
@@ -690,8 +696,19 @@ export class Local {
     if (skip && d.t > 0.4) d.cam = 'over';
     if (!d.cam && d.t > CAM_DELAY) d.cam = this.G.replay.killcam(d.e, d.at) ? 'on' : 'over';
     if (d.cam !== 'over') return;
+    if (this.G.mode.rounds) return void this.follow(skip);
     d.went = true;
     this.req({ k: 'go' });
+  }
+  /** no way back in this round: the camera goes to somebody of the own team, a jump or a click changes to the next one */
+  follow(next) {
+    const d = this.dead,
+      L = this.G.roster.filter(p => p.alive && p.team === this.me.team);
+    if (d.t < 1.4) return;
+    if (!d.mate?.alive || (next && this.t - d.since > 0.3)) {
+      d.mate = L[(L.indexOf(d.mate) + 1) % L.length];
+      d.since = this.t;
+    }
   }
   /** a replay has given the camera back */
   unwatch() {
@@ -711,6 +728,28 @@ export class Local {
       return;
     }
     d.t += dt;
+    if (d.mate?.alive) {
+      // over the shoulder
+      const s = d.mate.s,
+        head = headOf(s),
+        way = dirFrom(s.yaw, clamp(s.pitch, -0.6, 0.5)),
+        eye = head
+          .clone()
+          .addScaledVector(way, -2.6)
+          .add(V(way.z * -0.5, 0.35, way.x * 0.5)),
+        from = eye.clone().sub(head),
+        L = from.length(),
+        wall = this.world.col.ray(head, from.normalize(), L + 0.2);
+      if (wall) eye.copy(head).addScaledVector(from, Math.max(0.1, wall.dist - 0.25));
+      const cut = d.since === this.t || !d.eye;
+      d.eye = cut ? eye : d.eye.lerp(eye, 1 - Math.exp(-14 * dt));
+      c.position.copy(d.eye);
+      c.up.set(0, 1, 0);
+      c.lookAt(d.look.copy(head).addScaledVector(way, 12));
+      this.R.setFov(1);
+      c.updateMatrixWorld();
+      return this.sound.listener(c.position, way);
+    }
     const k = smooth(d.t / 1.2),
       back = V(d.dir.x, 0, d.dir.z)
         .normalize()

@@ -10,7 +10,9 @@ export const SIDES = [
   { name: 'Your team', color: '#3e8bff' },
   { name: 'Enemy team', color: '#e5484d' }
 ];
-/** unit is what the score counts, time the length of a match in seconds. Chance only picks a mode for at least `from` players, and
+/** team: two even teams. sides: two that are not even, see roles.js; solo: and everybody still plays for themselves.
+ *  kills: every kill is a point for the team, point: match point is worth a word, rounds: `time` is that of a round.
+ *  unit is what the score counts, time the length of a match in seconds. Chance only picks a mode for at least `from` players, and
  *  a map for it that is made for up to `room` of them or more */
 export const MODES = {
   ffa: { name: 'Free for All', from: 2, limit: 20, team: false, time: 360, unit: 'Kills', desc: '' },
@@ -23,7 +25,18 @@ export const MODES = {
     unit: 'Weapon',
     desc: 'Every kill brings a new weapon. Melee sets others back.'
   },
-  tdm: { name: 'Team Deathmatch', short: 'Team', from: 4, limit: 40, team: true, time: 480, unit: 'Kills', desc: 'First team to 40 kills wins.' },
+  tdm: {
+    name: 'Team Deathmatch',
+    short: 'Team',
+    from: 4,
+    limit: 40,
+    team: true,
+    kills: true,
+    point: true,
+    time: 480,
+    unit: 'Kills',
+    desc: 'First team to 40 kills wins.'
+  },
   zones: {
     name: 'Zones',
     from: 4,
@@ -33,6 +46,60 @@ export const MODES = {
     time: 480,
     unit: 'Points',
     desc: 'Hold the zones A, B and C. First team to 250 points wins.'
+  },
+  hot: {
+    name: 'Hot Zone',
+    from: 4,
+    room: 8,
+    limit: 150,
+    team: true,
+    time: 480,
+    unit: 'Points',
+    desc: 'One zone that moves every 45 seconds. First team to 150 points wins.'
+  },
+  tags: {
+    name: 'Tag Rush',
+    short: 'Tags',
+    from: 4,
+    limit: 35,
+    team: true,
+    point: true,
+    time: 480,
+    unit: 'Tags',
+    desc: 'Pick up the tags of the enemy, save those of your team. First team to 35 wins.'
+  },
+  bomb: {
+    name: 'Bomb Squad',
+    short: 'Bomb',
+    from: 4,
+    room: 6,
+    limit: 4,
+    team: true,
+    point: true,
+    rounds: true,
+    time: 100,
+    unit: 'Rounds',
+    desc: 'Plant the bomb or stop it, one life a round. First team to 4 rounds wins.'
+  },
+  infection: {
+    name: 'Infection',
+    from: 4,
+    limit: 8,
+    sides: true,
+    names: ['Survivors', 'Infected'],
+    time: 180,
+    unit: 'Players',
+    desc: 'Whoever goes down turns. Survive for three minutes.'
+  },
+  colossus: {
+    name: 'Colossus',
+    from: 4,
+    limit: 15,
+    sides: true,
+    solo: true,
+    time: 420,
+    unit: 'Points',
+    desc: 'All against the Colossus. Bring it down and be the next one. First to 15 points wins.'
   }
 };
 /** kills needed in a free-for-all, by head count */
@@ -56,6 +123,7 @@ export const CARRY = [
   'crated',
   'blindT',
   'blindBy',
+  'using',
   'age',
   'tally'
 ];
@@ -99,12 +167,14 @@ export class Player {
         run: 0, // kills of this life that count for the streaks in `str`, which come at `need`; see streaks.js
         need: [],
         str: [],
+        role: '', // see roles.js
         got: [null, null, null], // earned and not used yet, by tier
         ...DEFAULT_LOADOUT
       },
       o
     );
     this.s = zero();
+    this.kit = { ...DEFAULT_LOADOUT }; // what the hands hold in this life
     this.buf = [];
     this.off = null;
     this.jit = 20;
@@ -143,8 +213,8 @@ export class Player {
     this.from[source] = (this.from[source] || 0) + n;
   }
   pub() {
-    const { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, run, need, str, got } = this;
-    return { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, run, need, str, got, ...cleanLoadout(this), p: r3(this.s.p) };
+    const { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, run, need, str, got, role, kit } = this;
+    return { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, run, need, str, got, role, kit, ...cleanLoadout(this), p: r3(this.s.p) };
   }
 }
 export function headOf(s, out = V()) {
@@ -154,13 +224,14 @@ export function headOf(s, out = V()) {
     th = -lean + s.pitch * 0.35,
     y = 0.92 - 0.42 * cr - 0.1 * sl + 0.09,
     z = 0.02 + 0.1 * cr + 0.58 * Math.sin(th);
-  return out.set(s.p.x + z * Math.sin(s.yaw), s.p.y + y + 0.58 * Math.cos(th), s.p.z + z * Math.cos(s.yaw));
+  const k = s.big || 1; // see roles.js
+  return out.set(s.p.x + k * z * Math.sin(s.yaw), s.p.y + k * (y + 0.58 * Math.cos(th)), s.p.z + k * z * Math.cos(s.yaw));
 }
-export const chestOf = (s, out = V()) => out.set(s.p.x, s.p.y + 1.22 - 0.47 * s.crouch - 0.1 * (s.sliding ? 1 : 0), s.p.z);
+export const chestOf = (s, out = V()) => out.set(s.p.x, s.p.y + (s.big || 1) * (1.22 - 0.47 * s.crouch - 0.1 * (s.sliding ? 1 : 0)), s.p.z);
 /** the place of a hit on somebody, written down from their feet, or the chest where nobody knows better */
 export const spotOf = (s, at) => (at ? V(...at).add(s.p) : chestOf(s));
 /** a place of a hit that came over the network: on the body and nowhere else */
-export const onBody = at => [clamp(at[0], -0.8, 0.8), clamp(at[1], 0, 2), clamp(at[2], -0.8, 0.8)].map(r2);
+export const onBody = at => [clamp(at[0], -0.8, 0.8), clamp(at[1], 0, 2.5), clamp(at[2], -0.8, 0.8)].map(r2);
 const b1 = V(),
   c1 = V(),
   w0 = V();

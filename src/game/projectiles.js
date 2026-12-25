@@ -17,7 +17,8 @@ const BANG = {
   n: ['boom'],
   r: ['boom'],
   s: ['slam'],
-  a: ['strike']
+  a: ['strike'],
+  bomb: ['strike', 1.1, 0.8]
 };
 /** metres from the body in which a grenade can be caught, for whoever throws it back; the host is less strict because of the way there */
 export const CATCH = { reach: 2.8, host: 5 };

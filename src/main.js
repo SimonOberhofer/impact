@@ -186,6 +186,7 @@ async function boot() {
   // ---------- what the match tells the interface
   const big = (t, s) => {
     $('big').innerHTML = `${esc(t)}<small>${esc(s || '')}</small>`;
+    $('toast').className = '';
     replay($('big'));
   };
   Object.assign(ui, {
@@ -250,29 +251,31 @@ async function boot() {
     },
     onEnd(w) {
       const m = game.me,
-        team = game.mode.team,
+        team = game.teamWin,
         won = team ? w === m?.team : w === game.myId;
+      const said = game.mode.names && team ? `${game.mode.names[w]} win` : '';
       const winner = team ? '' : game.players.get(w)?.name || '';
       result =
         team && w < 0
           ? { text: 'DRAW', sub: 'Nobody wins' }
           : won
-            ? { text: 'VICTORY', sub: 'You win' }
-            : { text: 'DEFEAT', sub: team ? 'Your team loses' : `${winner} wins` };
+            ? { text: 'VICTORY', sub: said || 'You win' }
+            : { text: 'DEFEAT', sub: said ? said : team ? 'Your team loses' : `${winner} wins` };
       if (!sound.tune(won ? 'victory' : 'defeat')) sound.play(won ? 'win' : 'lose', { vol: 0.9 });
       $('dead').hidden = true;
       hud.hush();
-      $('toast').className = ''; // the headline takes its place
+      $('toast').className = $('big').className = ''; // the headline takes their place
+      clearTimeout(hud.later);
       menu.announce(result.text);
     },
     score() {
       const last = game.mode.limit - 1;
       if (game.phase !== 'play' || matchPoint) return;
       let who;
-      if (game.cfg.mode === 'tdm') {
-        const t = game.teamScore.indexOf(last);
+      if (game.teamWin) {
+        const t = game.mode.point ? game.teamScore.indexOf(last) : -1;
         if (t >= 0) who = t === game.me?.team ? 'We need one more' : 'They need one more';
-      } else if (!game.mode.team) {
+      } else {
         const [t] = ranking(game);
         if (t?.score === last) who = t.id === game.myId ? 'One more!' : `${t.name} needs one more`;
       }
@@ -292,6 +295,28 @@ async function boot() {
       const foe = game.me && game.enemy(game.me, p);
       ui.note(`${foe ? 'Enemy' : 'Friendly'} ${what}`);
       if (foe) sound.play('beep', { vol: 0.8, rate: 0.75, wet: 0.2 });
+    },
+    /** something about the goal of the match, in a line and with a sound */
+    news(title, sub) {
+      hud.toast(title, sub);
+      sound.play('captured', { vol: 0.4, wet: 0.2, vary: 0 });
+    },
+    /** a round is over; t: the team that has won it */
+    round(t, how) {
+      const ours = t === game.me?.team;
+      big(ours ? 'Round won' : 'Round lost', how);
+      sound.play(ours ? 'captured' : 'lost', { vol: 0.6, wet: 0.2, vary: 0 });
+    },
+    tell(what, p) {
+      const me = p === game.me;
+      if (what === 'infected')
+        big(me ? 'You are infected' : `${p.name} is infected`, me ? 'Get them all with your knife' : 'Stay away and stay together');
+      if (what === 'last') big(me ? 'You are the last one' : `${p.name} is the last one`, me ? 'Hold out until the time is up' : '');
+      if (what === 'colossus') {
+        if (me) big('You are the Colossus', 'Every kill is a point');
+        else hud.toast(`${p.name} is the Colossus`, 'Bring it down');
+      }
+      sound.play('heavy', { vol: 0.6 });
     },
     captured({ z, t, by }) {
       const ours = t === game.me?.team;

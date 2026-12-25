@@ -4,6 +4,7 @@ import { WEAPONS } from '../weapons/data.js';
 import { LADDER, nextGun } from '../game/gungame.js';
 import { zoneView } from '../game/zones.js';
 import { font } from './dom.js';
+import { iconPath } from './icons.js';
 
 /** slanted box like the ones around the scores */
 function slab(x, cx, cy, w, h) {
@@ -32,21 +33,26 @@ export class Objective {
             (next
               ? `<span>Next</span><img src="${this.hud.icons[next] || ''}" alt=""><span>${WEAPONS[next].name}</span>`
               : '<span>Last weapon</span>')
-        : '',
+        : (G.phase === 'play' && G.ask('line')) || '',
       true
     );
   }
   /** canvas part: x context, view from the overlay */
   draw(x, view, o) {
     const { game: G } = this.hud;
-    if (!G.zones.length || G.phase !== 'play') return;
+    if (G.phase !== 'play') return;
+    this.marks(x, view, o);
+    this.task(x, view);
+    if (!G.zones.length) return;
     const u = view.u,
-      L = zoneView(G);
-    L.forEach((q, i) => this.chip(x, q, view.cx + (i - 1) * 46 * u, 74 * u, 34 * u, 26 * u));
+      L = zoneView(G),
+      under = G.ask('under');
+    L.forEach((q, i) => this.chip(x, q, view.cx + (i - (L.length - 1) / 2) * 46 * u, 74 * u, 34 * u, 26 * u));
+    if (under) this.words(x, under, view.cx, 104 * u, 13 * u);
     // the zone you stand in gets a large bar until it is yours
     const me = G.me,
       at = me?.alive && L.find(q => q.z.mine);
-    if (at && (at.z.o !== me.team || at.z.x || at.k < 1)) this.bar(x, at, view, me);
+    if (at && !G.ms && (at.z.o !== me.team || at.z.x || at.k < 1)) this.bar(x, at, view, me);
     if (!me?.alive) return;
     for (const q of L) {
       if (q.z.mine) continue;
@@ -63,9 +69,71 @@ export class Objective {
       x.globalAlpha = 1;
     }
   }
+  words(x, text, cx, cy, size) {
+    x.font = font(700, size);
+    x.textAlign = 'center';
+    x.fillStyle = '#f5f6f7';
+    x.shadowColor = 'rgba(0,0,0,.8)';
+    x.shadowBlur = 4;
+    x.fillText(text, cx, cy);
+    x.shadowBlur = 0;
+  }
+  /** what else the mode marks in the world: an icon or a letter on a plate, with the distance or a text below it */
+  marks(x, view, o) {
+    const { game: G } = this.hud,
+      u = view.u;
+    if (!G.me?.alive) return;
+    for (const m of G.ask('marks') || []) {
+      const s = this.place(o, m.p, view, m.up),
+        far = m.p.distanceTo(o.cam.position),
+        k = m.small ? 0.72 : 1;
+      if (!s || (m.near && far < 9)) continue;
+      x.globalAlpha = s[2];
+      slab(x, s[0], s[1], 28 * u * k, 24 * u * k);
+      x.fillStyle = 'rgba(0,0,0,.6)';
+      x.fill();
+      x.fillStyle = m.col || '#f5f6f7';
+      if (m.icon) {
+        x.save();
+        x.translate(s[0], s[1]);
+        x.scale(0.8 * u * k, 0.8 * u * k);
+        x.translate(-12, -12);
+        x.fill(iconPath(m.icon), 'evenodd');
+        x.restore();
+      } else {
+        x.font = font(900, 17 * u);
+        x.textAlign = 'center';
+        x.fillText(m.letter, s[0], s[1] + 6 * u);
+      }
+      if (!m.small) this.words(x, m.text || `${Math.round(far)} m`, s[0], s[1] + 27 * u, 12 * u);
+      x.globalAlpha = 1;
+    }
+  }
+  /** what the hands are doing for the mode, or could do right here */
+  task(x, view) {
+    const { game: G, input } = this.hud,
+      t = G.ask('task'),
+      u = view.u;
+    if (!t) return;
+    const y = view.cy + 118 * u;
+    this.words(x, t.key ? `Hold ${input.keys.name(input.keys.of(t.key), true)} ${t.text}` : t.text, view.cx, y - 9 * u, 16 * u);
+    if (!t.key) this.fill(x, view.cx, y, u, clamp(t.k, 0, 1), t.col);
+  }
+  fill(x, cx, y, u, k, col) {
+    const w = 220 * u,
+      h = 7 * u;
+    slab(x, cx, y, w, h);
+    x.fillStyle = 'rgba(0,0,0,.55)';
+    x.fill();
+    x.save();
+    x.clip();
+    x.fillStyle = col;
+    x.fillRect(cx - w / 2, y - h, w * k, h * 2);
+    x.restore();
+  }
   /** where a marker goes on the screen; faded near the crosshair, so that it never covers a target */
-  place(o, p, view) {
-    const q = o.project(p.clone().add(V(0, 2.7, 0)));
+  place(o, p, view, up = 2.7) {
+    const q = o.project(p.clone().add(V(0, up, 0)));
     if (!q || q[0] < 0 || q[0] > view.W) return null;
     const y = clamp(q[1], 120 * view.u, view.H - 60 * view.u),
       d = Math.hypot(q[0] - view.cx, y - view.cy) / view.u;
@@ -94,24 +162,9 @@ export class Objective {
   }
   bar(x, { z, to, k, l }, view, me) {
     const u = view.u,
-      w = 220 * u,
-      h = 7 * u,
       y = view.cy + 118 * u,
       mine = z.o === me.team;
-    x.font = font(800, 16 * u);
-    x.textAlign = 'center';
-    x.fillStyle = '#f5f6f7';
-    x.shadowColor = 'rgba(0,0,0,.8)';
-    x.shadowBlur = 4;
-    x.fillText(z.x ? `${l} contested` : mine ? `Securing ${l}` : `Taking ${l}`, view.cx, y - 9 * u);
-    x.shadowBlur = 0;
-    slab(x, view.cx, y, w, h);
-    x.fillStyle = 'rgba(0,0,0,.55)';
-    x.fill();
-    x.save();
-    x.clip();
-    x.fillStyle = z.x ? '#f5f6f7' : to;
-    x.fillRect(view.cx - w / 2, y - h, w * k, h * 2);
-    x.restore();
+    this.words(x, z.x ? `${l} contested` : mine ? `Securing ${l}` : `Taking ${l}`, view.cx, y - 9 * u, 16 * u);
+    this.fill(x, view.cx, y, u, k, z.x ? '#f5f6f7' : to);
   }
 }

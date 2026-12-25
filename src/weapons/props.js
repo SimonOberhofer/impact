@@ -3,6 +3,7 @@
 import { crateMesh, droneMesh, sentryMesh } from './gadgets.js';
 import { caseMesh, flareMesh, jammerMesh, phoneMesh, pointerMesh, pouchMesh, remoteMesh, torchMesh } from './devices.js';
 import { glowMat } from './materials.js';
+import { bombMesh, tagMesh } from './objects.js';
 import { ammoMesh, grenadeMesh, rocketMesh, shellMesh } from './projectiles.js';
 import { driveMesh, jamMesh, slamMesh, uavMesh } from './streaks.js';
 import { daggerMesh, flashMesh, molotovMesh, smokeMesh, stickyMesh } from './throwables.js';
@@ -17,6 +18,9 @@ const MODELS = {
     smoke: smokeMesh,
     shell: shellMesh,
     rocket: rocketMesh,
+    // what modes are about
+    tag: tagMesh,
+    bomb: bombMesh,
     // streaks, by their id
     uav: uavMesh,
     jam: jamMesh,

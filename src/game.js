@@ -20,6 +20,8 @@ import { Calls } from './game/calls.js';
 import { Planes } from './game/planes.js';
 import { GunGame } from './game/gungame.js';
 import { Zones } from './game/zones.js';
+import { Rules } from './game/rules.js';
+import { Roles } from './game/roles.js';
 import { Vote } from './game/vote.js';
 import { Awards } from './game/awards.js';
 import { Handover } from './game/handover.js';
@@ -63,6 +65,7 @@ export class Game {
     this.picks = new Map();
     this.gadgets = new Map(); // sentries and drones, see gadgets.js
     this.zones = [];
+    this.ms = null; // state of the mode, see rules.js
     this.pid = 1; // running numbers for projectiles and pickups
     this.pkid = 1;
     this.voided = new Map(); // grenades that have been caught, by owner and number: their blast does not count
@@ -96,7 +99,15 @@ export class Game {
   enemy(a, b) {
     a = a.owner || a;
     b = b.owner || b;
-    return a !== b && (!this.mode.team || a.team !== b.team);
+    return a !== b && (!this.sided || a.team !== b.team);
+  }
+  /** are there two teams right now? Where they are uneven, only once the match runs */
+  get sided() {
+    return !!this.mode.team || (!!this.mode.sides && this.phase !== 'lobby');
+  }
+  /** does a team win, and not somebody alone? */
+  get teamWin() {
+    return this.sided && !this.mode.solo;
   }
   /** the team at this machine */
   get own() {
@@ -104,10 +115,12 @@ export class Game {
   }
   /** name and colour of team 0 or 1 as seen from this machine */
   side(t) {
-    return SIDES[t === this.own ? 0 : 1];
+    const side = SIDES[t === this.own ? 0 : 1],
+      { names } = this.mode;
+    return names ? { ...side, name: names[t] } : side;
   }
   colorOf(p) {
-    return this.mode.team ? this.side(p.team).color : p.color;
+    return this.sided ? this.side(p.team).color : p.color;
   }
   /** the same as numbers, for effects */
   rgb(p) {
@@ -159,6 +172,7 @@ export class Game {
     for (const k of this.picks.values()) this.world.scene.remove(k.m);
     this.picks.clear();
     this.clearAreas();
+    this.clearRules();
     this.clearGadgets();
     this.clearPlanes();
     this.dropZones();
@@ -174,7 +188,6 @@ export class Game {
   avatar(p) {
     if (!p.av) {
       p.av = new Avatar(this.world.scene, this.colorOf(p));
-      p.av.action.kit = p; // which grenades are in its hand
     }
     return p.av;
   }
@@ -201,6 +214,7 @@ export class Game {
       this.stepAreas(dt, visual);
       this.stepPicks(dt);
       this.stepPings(dt);
+      this.ask('step', dt);
       this.stepGadgets(dt);
       if (visual) (this.stepPlanes(), this.stepCalls(dt), this.showZones(dt));
       this.replay.film();
@@ -245,7 +259,7 @@ export class Game {
       ground = this.world.ground(s.p),
       loud = landed ? hard : slid ? 0.8 : loudness(speed, s.crouch, ground);
     if (s.p.distanceTo(ear) > reach(loud)) return;
-    const o = otherStep(loud, s.p, ear, this.world.col.los(chestOf(s), ear), this.local.roof, this.mode.team && p.team === this.me?.team);
+    const o = otherStep(loud, s.p, ear, this.world.col.los(chestOf(s), ear), this.local.roof, this.sided && p.team === this.me?.team);
     if (slid) this.sound.play('slide', o);
     else this.sound.step(ground, o);
   }
@@ -255,6 +269,8 @@ export class Game {
     const av = this.avatar(p),
       s = p.s;
     if (p.alive && av.debris) av.revive();
+    av.action.kit = p.kit; // which grenades are in its hand
+    av.g.scale.setScalar(s.big || 1);
     av.update(dt, s, p.alive);
     if (!p.alive) return;
     const speed = Math.hypot(s.v.x, s.v.z),
@@ -292,6 +308,8 @@ for (const part of [
   Calls,
   GunGame,
   Zones,
+  Rules,
+  Roles,
   Replication,
   Handover,
   Vote,

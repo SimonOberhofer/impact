@@ -165,6 +165,7 @@ const CAUSES = {
   melee: [13, 'fist'],
   slam: [9, 'blast'],
   strike: [9, 'blast'],
+  bomb: [13, 'blast'],
   grenade: [9, 'blast'],
   sticky: [10, 'blast'],
   fire: [2, 'light'],
@@ -194,6 +195,7 @@ export const BOOMS = {
   smoke: { size: 1.2, fire: 0, sparks: 10, smoke: [8, 0.7], dirt: 0, chunks: 0, mark: ['scorch', 0.14] },
   n: { fire: 14, sparks: 40, smoke: [12, 0.2], dirt: 0.7, chunks: 14, mark: ['scorch', 0.42] },
   r: { fire: 24, sparks: 46, smoke: [18, 0.1], dirt: 0.8, chunks: 24, mark: ['scorch', 0.42] },
+  bomb: { fire: 24, sparks: 50, smoke: [22, 0.18], dirt: 2.6, chunks: 40, mark: ['scorch', 0.75] },
   a: { fire: 16, sparks: 34, smoke: [14, 0.16], dirt: 1.9, chunks: 26, mark: ['scorch', 0.5] },
   s: { fire: 0, sparks: 24, smoke: [6, 0.4], dirt: 1.1, chunks: 34, mark: ['crack', 0.36] },
   m: { fire: 7, sparks: 50, smoke: [9, 0.08], dirt: 0, chunks: 0, mark: ['scorch', 0.5] }

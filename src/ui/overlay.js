@@ -131,7 +131,12 @@ export class Overlay {
     // below the score, the zones or the next weapon, and below the black bar once dead
     const { H, u } = this.view;
     this.medals.step(dt);
-    this.medals.draw(this.x, this.view, this.d, Math.max((G.zones.length || G.gunGame ? 96 : 62) * u, H * TOP * smooth(this.frame.bars) + 14 * u));
+    this.medals.draw(
+      this.x,
+      this.view,
+      this.d,
+      Math.max((G.zones.length ? (G.ms ? 112 : 96) : G.gunGame || G.mode.sides ? 96 : 62) * u, H * TOP * smooth(this.frame.bars) + 14 * u)
+    );
   }
   plates(me) {
     const x = this.x,

@@ -1,4 +1,4 @@
-// bots only, many minutes of simulated play per mode: node test/bots.mjs ffa|gun|tdm|zones minutes skill map
+// bots only, many minutes of simulated play per mode: node test/bots.mjs ffa|gun|tdm|zones|hot|tags|bomb|infection|colossus minutes skill map
 import { open, solo } from './_page.mjs';
 const [, , mode = 'ffa', min = '4', skill = '1', map = ''] = process.argv;
 const { b, p } = await open({ w: 320, h: 180, settings: { name: 'S', mode, bots: 7, skill: +skill, map } });
@@ -19,6 +19,10 @@ const r = await p.evaluate(min => {
     if (e.k === 'cap') st.caps++;
     if (e.k === 'proj') st.thrown[e.ty] = (st.thrown[e.ty] || 0) + 1;
     if (e.k === 'grab') st.back++;
+    if (e.k === 'held' || e.k === 'news') st.goal = { ...st.goal, [e.w || 'held']: (st.goal?.[e.w || 'held'] || 0) + 1 };
+    if (e.k === 'pk-' && G.picks.get(e.i)?.y === 'tag')
+      st.goal = { ...st.goal, [e.b < 0 ? 'lost' : 'tag']: (st.goal?.[e.b < 0 ? 'lost' : 'tag'] || 0) + 1 };
+    if (e.k === 'ms' && e.s.won && (st.rounds ||= []).at(-1) !== e.s) st.rounds.push(`${e.s.won[0] === e.s.atk ? 'atk' : 'def'} ${e.s.won[1]}`);
     if (e.k === 'blind') st.blind++;
     if (e.k === 'sup') st.streaks[e.u] = (st.streaks[e.u] || 0) + 1;
     if (e.k === 'start') began = G.time;
@@ -33,7 +37,11 @@ const r = await p.evaluate(min => {
     prev = new Map();
   const t0 = performance.now();
   for (let i = 0; i < N; i++) {
-    if (G.me.alive) {
+    if (G.mode.rounds || G.mode.sides) {
+      // in the way of these rules somebody who cannot die would be: out of it
+      Object.assign(G.me, { alive: false, respawnAt: 0 });
+      if (G.mode.names && G.roster.some(q => q.bot && q.team)) G.me.team = 1;
+    } else if (G.me.alive) {
       G.me.hp = 100;
       NG.local.mv.pos.set(0, 25, 0);
       NG.local.mv.vel.set(0, 0, 0);

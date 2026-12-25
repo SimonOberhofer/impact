@@ -4,6 +4,7 @@ import { V, rnd } from '../util.js';
 import { HEAVY, STREAKS, THROWS } from '../weapons/data.js';
 import { weaponModel } from '../weapons/models.js';
 import { prop } from '../weapons/props.js';
+import { shieldOf } from './roles.js';
 import { r3 } from './player.js';
 
 const FLARE = 0.7; // seconds until a flare lies there, about
@@ -32,12 +33,13 @@ export const Pickups = {
     if (k.y === 'heavy') this.heavyAt = this.matchT + 70;
     if (k.y === 'heavy' || k.y === 'crate') p.crated = k.y === 'crate';
     this.emit({ k: 'pk-', i, b: p.id });
-    if (k.y === 'crate') p.hp = p.sh = 100;
+    if (k.y === 'crate') [p.hp, p.sh] = [100, shieldOf(p)];
+    this.ask('took', p, k);
     if (p.bot) p.brain.got(k.y);
   },
-  /** a grenade that lies there is only for somebody who carries this kind */
+  /** a grenade that lies there is only for somebody who carries this kind, and who has no weapons of their own cannot use what is for them */
   fits(p, { y }) {
-    return !THROWS[y] || p.t1 === y || p.t2 === y;
+    return y === 'tag' || (THROWS[y] ? p.kit.t1 === y || p.kit.t2 === y : !p.role);
   },
   mkPick(e) {
     const g = new THREE.Group();
@@ -46,12 +48,12 @@ export const Pickups = {
       m = weaponModel(HEAVY).group;
       m.scale.setScalar(1.25);
       m.rotation.z = 0.3;
-    } else m = prop(e.y === 'brick' ? 'ammo' : e.y);
+    } else m = prop(e.y === 'brick' ? 'ammo' : e.y, e.tm !== undefined && e.tm !== this.own);
     if (THROWS[e.y]) m.rotation.set(-1.1, rnd(6.28), 0); // it sticks in the ground
     g.add(m);
     g.position.copy(this.world.afloat(V(...e.p)));
     this.world.scene.add(g);
-    this.picks.set(e.i, { i: e.i, y: e.y, p: V(...e.p), m: g, in: m, t: rnd(5), ask: 0, by: e.b, fall: e.f || 0 });
+    this.picks.set(e.i, { i: e.i, y: e.y, p: V(...e.p), m: g, in: m, t: rnd(5), ask: 0, by: e.b, team: e.tm, fall: e.f || 0 });
   },
   /** a Supply Drop on its way down; true once it lies there */
   landed(k, dt) {

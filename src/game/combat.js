@@ -75,14 +75,14 @@ export const Combat = {
       if (!p.alive || p === from || past?.has(p) || !this.enemy(from, p)) continue;
       const h = headOf(p.s, a1.clone()),
         hh = raySeg(o, d, h, h.clone().add(V(0, 0.02, 0)));
-      if (hh.t > 0 && hh.dist < 0.19 && hh.t - 0.19 < L && (!best || hh.t < best.t || best.near)) {
+      if (hh.t > 0 && hh.dist < 0.19 * (p.s.big || 1) && hh.t - 0.19 < L && (!best || hh.t < best.t || best.near)) {
         best = { p, t: hh.t - 0.12, crit: true, pt: o.clone().addScaledVector(d, hh.t - 0.12) };
         continue;
       }
       const lo = p.s.p.clone().add(V(0, 0.22, 0)),
         hi = h.clone().add(V(0, -0.26, 0)),
         b = raySeg(o, d, lo, hi);
-      if (b.t > 0 && b.dist < 0.29 && b.t - 0.29 < L) {
+      if (b.t > 0 && b.dist < 0.29 * (p.s.big || 1) && b.t - 0.29 < L) {
         if (!best || b.t < best.t || best.near) best = { p, t: b.t - 0.2, crit: false, pt: o.clone().addScaledVector(d, b.t - 0.2) };
         continue;
       }

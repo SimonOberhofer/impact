@@ -1,6 +1,7 @@
 // The radar in the corner: walls, buildings and cover around the player as seen from above, friends, loud enemies, zones and pickups.
 import { V, clamp } from '../util.js';
 import { zoneView } from '../game/zones.js';
+import { roleOf } from '../game/roles.js';
 import { BLUE, RED, WHITE, font } from './dom.js';
 
 /** radius on the screen at size 1, which the style sheet knows as well, and how many metres it covers: more on a large map */
@@ -190,7 +191,8 @@ export class Radar {
       } else x.arc(px, py, s, 0, 7);
       x.fill();
     };
-    for (const k of G.picks.values()) if (k.y !== 'brick' && k.p.distanceTo(me.s.p) < R * 1.6) pt(k.p, WHITE, 3 * u, 0);
+    for (const k of G.picks.values())
+      if (k.y !== 'brick' && k.p.distanceTo(me.s.p) < R * 1.6) pt(k.p, k.y === 'tag' ? G.side(k.team).color : WHITE, 3 * u, 0);
     for (const q of zoneView(G)) {
       pt(q.z.p, q.own, 7.5 * u, 0);
       const { x: zx, y: zy } = pt;
@@ -231,10 +233,10 @@ export class Radar {
         }
         if (seen === 'jam') continue;
         // walking stays off the radar, sprinting, sliding, jumping and shooting do not
-        const loud = seen || Math.hypot(p.s.v.x, p.s.v.z) > 6.8 || Math.abs(p.s.v.y) > 3 || n - p.spotT < 900;
+        const loud = seen || roleOf(p).marked || Math.hypot(p.s.v.x, p.s.v.z) > 6.8 || Math.abs(p.s.v.y) > 3 || n - p.spotT < 900;
         if (loud) p.rad = n;
         const a = 1 - (n - (p.rad || 0)) / 900;
-        if (a > 0 && (seen || d < R)) {
+        if (a > 0 && (seen || roleOf(p).marked || d < R)) {
           x.globalAlpha = a;
           pt(p.s.p, RED, 4 * u, p.s.p.y - me.s.p.y);
           x.globalAlpha = 1;

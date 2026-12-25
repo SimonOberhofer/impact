@@ -70,7 +70,7 @@ export const BotArm = {
       ['t2', 'prime2'],
       ['t1', 'prime']
     ]) {
-      const T = THROWS[this.p[key]];
+      const T = THROWS[this.p.kit[key]];
       if (!T || this[key] > 0) continue;
       const at = this.aimFor(T, BLAST[T.ty]);
       if (!at) continue;
