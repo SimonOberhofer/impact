@@ -44,7 +44,7 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 
 - Who joins during the podium sees only the map until the next match.
 - Picture and flow are checked with scripts and pictures, not yet by real players in a round with friends.
-- The intro of the Play of the Game and five maps have no sounds of their own yet, see [Sounds for ChatGPT](#sounds-for-chatgpt).
+- The intro of the Play of the Game has no sound of its own yet, see [Sounds for ChatGPT](#sounds-for-chatgpt).
 
 ### Larger maps
 
@@ -94,22 +94,9 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 
 Sounds without a good free recording. Each gets a line with purpose, length and finished prompt. Simon makes them, Claude builds them in.
 
-**For the five backgrounds there are real recordings on BigSoundBank**, all CC0. The site does not want an AI to load the files, so Simon fetches them: free [account](https://bigsoundbank.com/account/), mark the sounds below with the heart, then "Download favorites" as WAV and the zip into the chat. Claude mixes the backgrounds from them. Whoever prefers ChatGPT takes the prompt.
-
-- **Highvale:** [mountain brook](https://bigsoundbank.com/s2754.html), [bells of a herd](https://bigsoundbank.com/s3220.html)
-- **Mill:** [watermill](https://bigsoundbank.com/s2768.html), [wind in trees](https://bigsoundbank.com/s0904.html), [crows](https://bigsoundbank.com/s3464.html)
-- **Foundry:** [metal factory](https://bigsoundbank.com/s0749.html), [fire in a boiler](https://bigsoundbank.com/s1127.html)
-- **Library:** [grandfather clock](https://bigsoundbank.com/s1567.html), [edge of a wood with birds](https://bigsoundbank.com/s0905.html)
-- **Funfair:** [flag in the wind](https://bigsoundbank.com/s1632.html), [hum of neon tubes](https://bigsoundbank.com/s2118.html), [squeaking swing](https://bigsoundbank.com/s1817.html) as a big wheel far away
-
-| Purpose                                                                                | Length     | Prompt                                                                                                                                                                                                                                                                                                                                                                            |
-| -------------------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Intro of the Play of the Game, the player stands in the picture. So far a deep whoosh. | 3.4 s      | An epic sports broadcast sting of exactly 3.4 seconds, one heavy low drum hit with a tight brass and synth stab, a second lighter hit after 1.6 seconds, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail                                                                                        |
-| Background for Highvale: mountain village. So far the one of Suburb.                   | 30 s, loop | Background ambience of an alpine mountain village on a clear summer morning. A fast shallow brook, light wind in spruce trees, a few mountain birds, very rarely cowbells far away in the valley, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                           |
-| Background for Funfair: fairground without visitors. So far the one of Bazaar.         | 30 s, loop | Background ambience of an empty fairground in the evening. Light wind in striped canvas and bunting, a faint electric hum of many light bulbs, a big wheel creaking softly far away, evening birds, no organ and no melody, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam |
-| Background for Foundry: steelworks. So far the one of Depot.                           | 30 s, loop | Background ambience of a large steelworks hall. Deep steady furnace roar in the distance, low hum of machines, soft hiss of hot metal, wide reverberant room, very rarely a chain moving far away, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                          |
-| Background for Library: library. So far the one of Gallery.                            | 30 s, loop | Background ambience of a large old library with a glass roof. Warm quiet room tone, a slow wall clock very far away, old wood settling now and then, faint garden birds through the windows, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                                |
-| Background for Mill: watermill. So far the one of Overgrowth.                          | 30 s, loop | Background ambience of a watermill in an autumn forest. A steady brook, water dripping from a slow wooden wheel, wind in dry leaves, a few crows far away, calm and even, nothing sudden, nothing like footsteps, shots or voices, clear like a field recording, no hiss, no music, stereo, loops without a seam                                                                  |
+| Purpose                                                                                | Length | Prompt                                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Intro of the Play of the Game, the player stands in the picture. So far a deep whoosh. | 3.4 s  | An epic sports broadcast sting of exactly 3.4 seconds, one heavy low drum hit with a tight brass and synth stab, a second lighter hit after 1.6 seconds, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail |
 
 ## Loose ideas
 

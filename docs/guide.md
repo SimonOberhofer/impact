@@ -360,7 +360,7 @@ Before and after any effect look at the frame rate; the software renderer of the
 | `designed.js`              | blasts, streaks, knife, body, menu                                    | made with ChatGPT           |
 | `found.js`                 | everything else that is free                                          | CC0 recordings              |
 | `effects.js`, `synth.js`   | hit signals, chords, wind                                             | synthesised at start-up     |
-| `tracks.js`, `sound/*.mp3` | background of each map and music                                      | loaded from the website     |
+| `tracks.js`, `sound/*.mp3` | background of each map (recordings) and music (ChatGPT)               | loaded from the website     |
 
 - All tables are merged into `BANK` and one name exists once. **A later table wins**, that is how a recording replaces a synthesised sound.
 - `play(name, {pos, vol, rate, delay, wet, front})`: with `pos` it is in the world (HRTF, quieter and duller with distance, `dull` through walls), without it belongs to the own head. `handle(weapon, name)` takes the own sound of a weapon or the common one, `step(ground)` the ground, `hold(who, name)` one that goes on as long as it is asked for again and again (beam, drone, fire).
@@ -369,6 +369,8 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Interface:** only `ui('move' | 'press' | 'equip' | 'page')`, table `UI` in `src/audio.js`. All of them are about equally loud and one click makes one sound: what it did, or else the plain click.
 - Footsteps: `loudness()` from speed, crouching and ground, `otherStep()` for others with walls and floors in between, `ownStep()` quieter than those of others, because hearing somebody else is the information.
 - Each value in the tables is seconds and peak: levels are set when packing, not at the place that plays it. `test/sounds.mjs` finds dull, clipped and clicking ones.
+- **Backgrounds:** 30 s loops from real recordings, mixed by `/mnt/project-files/sounds/backgrounds/mix.py` (table `MAPS`; sources in the README beside it), then `recordings.mjs`. They stay calm: no single event in them, or it is taken for a step. Too much hiss gets a soft fixed high cut and never a noise reduction, because that leaves holes and warbling that are heard as soon as it is quiet.
+- The music of the menu plays alone, also at the podium: `hush()` takes the background and the wind away under it.
 - The MP3 files are missing in the single HTML file without a connection; then there is wind and a few chords.
 
 ## 15 Replays and the end of a match
@@ -454,7 +456,7 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Size:** 130000 points at most, checked by `test/nav.mjs`. `detail` above 1 saves points, thin parts need no bevel (see `box` at the start of `build` in Mill).
 - **Roofs:** a double jump reaches 3 m, so from a railing on the first floor almost every roof. The edge of the map has to be higher, `test/climb.mjs` must say "falls 0".
 - **Below the ground:** a pit needs `low` in the map, else bots do not find into it (Foundry).
-- **Sound:** `sounds: 'suburb'` borrows the background of another map. Once its own lies in `sound/<map>.mp3`, that line goes.
+- **Sound:** `sounds: 'suburb'` borrows the background of another map. Its own is a line in `mix.py` (see 14) and lies in `sound/<map>.mp3`, then that line is not needed.
 - **Menu and podium:** `src/spot.js` finds the place for the soldiers, `podium` fixes the one for the podium (Highvale). `test/spot.mjs` checks that nothing hangs in front of the camera.
 - **Grass:** nothing grows under what visibly lies on the meadow (`lids` in `src/flora.js`), also if it is not solid, like a path. Checked by `test/grass.mjs`.
 - **Bark and straw:** `bark` runs lengthwise on lying trunks by itself (`grain` in `MATERIALS`), for bales and sacks there is `straw`.
