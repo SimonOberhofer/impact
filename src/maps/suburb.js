@@ -43,18 +43,18 @@ export default {
     tex: {
       stone: 'siding',
       floor: 'pavers',
-      copper: 'smooth',
-      dark: 'smooth',
+      copper: 'enamel',
+      dark: 'render',
       rock: 'grass',
       cloth: 'asphalt',
-      trim: 'matte',
+      trim: 'board',
       paint: 'siding',
       paint2: 'siding',
       facade: 'shingle',
       accent: 'bark',
-      paint3: 'matte'
+      paint3: 'sheet',
+      paint4: 'sheet'
     },
-    sound: { paint3: 'metal', paint4: 'metal' }, // the bus and a car
     metal: { copper: 0.3, dark: 0.1, trim: 0, paint: 0, paint2: 0, facade: 0 },
     pal: {
       stone: [

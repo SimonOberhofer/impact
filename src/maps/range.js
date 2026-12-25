@@ -34,7 +34,7 @@ export default {
     land: 'mountains',
     fog: { col: [0.64, 0.67, 0.7], density: 0.0022 },
     glowCol: [3.4, 1.5, 0.4],
-    tex: { stone: 'concrete', floor: 'concrete', copper: 'plate', rock: 'rock', leaf: 'grass', paint: 'matte', dark: 'cast', cloth: 'smooth' },
+    tex: { stone: 'concrete', floor: 'concrete', copper: 'plate', rock: 'rock', leaf: 'grass', paint: 'gypsum', dark: 'cast', cloth: 'fabric' },
     metal: { copper: 0.5, paint: 0 },
     pal: {
       stone: [

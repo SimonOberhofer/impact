@@ -40,7 +40,7 @@ export default {
       ['dust', [1.1, 1.1, 1.1], 1.5],
       ['sand', [0.8, 0.8, 0.8], 0.5]
     ],
-    tex: { stone: 'marble', floor: 'asphalt', copper: 'smooth', dark: 'cast', trim: 'smooth', paint: 'smooth', water: 'pool' },
+    tex: { stone: 'marble', floor: 'asphalt', copper: 'enamel', dark: 'cast', trim: 'enamel', paint: 'enamel', water: 'pool' },
     metal: { copper: 0.4, trim: 0.3, paint: 0.15 },
     pal: {
       stone: [

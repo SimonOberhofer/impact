@@ -37,7 +37,7 @@ export default {
       ['dust', [1.0, 0.85, 0.65], 1.4],
       ['sand', [0.55, 0.5, 0.45], 0.4]
     ],
-    tex: { stone: 'concrete', floor: 'asphalt', copper: 'ribbed', dark: 'smooth', trim: 'smooth' },
+    tex: { stone: 'concrete', floor: 'asphalt', copper: 'ribbed', dark: 'enamel', trim: 'enamel', accent: 'sheet' },
     metal: { copper: 0.3, trim: 0.25 },
     pal: {
       stone: [

@@ -51,16 +51,15 @@ export default {
     tex: {
       stone: 'plaster',
       floor: 'pavers',
-      copper: 'smooth',
-      dark: 'smooth',
-      trim: 'matte',
+      copper: 'enamel',
+      dark: 'enamel',
+      trim: 'board',
       paint: 'siding',
       paint2: 'siding',
       paint3: 'siding',
       facade: 'shingle',
-      accent: 'matte'
+      accent: 'board'
     },
-    sound: { trim: 'wood', accent: 'wood', copper: 'metal' },
     metal: { copper: 0.3, dark: 0.1, trim: 0, paint: 0, paint2: 0, facade: 0 },
     pal: {
       stone: [

@@ -54,16 +54,15 @@ export default {
       floor: 'grass',
       copper: 'siding',
       dark: 'bark',
-      cloth: 'snow',
-      trim: 'matte',
+      cloth: 'pavers',
+      trim: 'board',
       paint: 'leaves',
       paint2: 'leaves',
       paint3: 'leaves',
       facade: 'shingle',
-      accent: 'smooth',
+      accent: 'fabric',
       paint4: 'straw'
     },
-    sound: { trim: 'wood', accent: 'soft' },
     metal: { copper: 0, dark: 0, trim: 0, paint: 0, paint2: 0, facade: 0, accent: 0 },
     pal: {
       stone: [
@@ -236,15 +235,21 @@ export default {
     /** fallen leaves, a flat heap */
     const heap = (x, z, r, m = 'paint', y = 0) => blob(x, y - 0.04, z, r, 0.16, r * 0.85, m, 0.25, { fine: 1 });
 
-    // ---------- ground on both sides of the brook, paths of trodden earth
+    // ---------- ground on both sides of the brook, paved ways from ramp to stairs to gate
     mass(3.2, 34, -24, 24, -1.2, 0, 'floor', { b: 0, seg: 1.25 });
     pool(-3.2, 3.2, -24, 24, { deep: 0.55, bank: 1.1, banks: ['x0', 'x1'], seg: 0.65, sym: false });
-    const path = (x0, x1, z0, z1, i = 0, y = 0) => mass(x0, x1, z0, z1, y, y + 0.014 + i * 0.006, 'cloth', { ...deco, b: 0, seg: 1.6 });
-    path(4.6, 27.4, 1, 3.6);
-    path(25.4, 28.6, -8.6, 20.6, 1);
-    path(8.4, 11, 3.4, 13.8, 2);
-    path(4.8, 14, 12.2, 14.2, 3);
-    path(13, 14.6, 9, 14, 4);
+    // Pieces of one height that touch and never overlap, or grass shows between them. Each ends as wide as what it leads to
+    const path = (x0, x1, z0, z1, y = 0) => mass(x0, x1, z0, z1, y - 0.06, y + 0.014, 'cloth', { ...deco, b: 0, seg: 1.6 });
+    path(8.4, 25.4, 0.4, 4.2); // the road, from the steps of the mill
+    path(25.4, 28.6, -4.22, 20.6);
+    path(28.6, 31.2, -4.22, -2.2); // foot of the wide ramp
+    path(13.4, 18.1, -4.62, -3.1); // foot of the other one
+    path(13.4, 15.9, -3.1, 0.4);
+    path(20.4, 23.2, 4.2, 7.02); // the gates of the barn
+    path(24.58, 25.4, 12.2, 15.2);
+    path(11, 13.63, 9.4, 14.3);
+    path(8.4, 11, 4.2, 12.1);
+    path(5.7, 11, 12.1, 14.3); // to the footbridge
     for (const [x, z, r] of [
       [3.5, -20.5, 0.8],
       [3.7, -14.6, 0.6],
@@ -410,8 +415,12 @@ export default {
       [26.5, -7.9]
     ])
       blob(x, 0.2, z, 0.7, 0.9, 1.2, 'rock', 0.25, { fine: 2, solid: true });
-    path(15.2, 18, -13.2, -9.1, 0, T);
-    path(12.6, 28.6, -13.2, -11.4, 1, T);
+    // they reach a little over the ramps
+    path(12.55, 30, -13.2, -11.4, T);
+    path(17.8, 20.2, -14, -13.2, T); // to the door of the cottage
+    path(12.55, 15.1, -11.4, -9.5, T); // from the deck of the mill
+    path(15.1, 18.1, -11.4, -8.95, T);
+    path(27.6, 31.2, -11.4, -8.95, T);
     const [cx0, cx1, cz0, cz1] = [16.6, 24.4, -20, -14],
       C = { mat: 'stone', frame: 'trim', seg: 1.4 };
     facade(
@@ -633,7 +642,7 @@ export default {
       [12.4, 7.4, 0.7],
       [24.6, 17.4, 0.8],
       [12, -7.4, 0.7],
-      [30.8, -3, 0.9],
+      [32.2, -1.6, 0.9],
       [31.4, 10.6, 0.9],
       [22.8, 21.4, 0.9]
     ])

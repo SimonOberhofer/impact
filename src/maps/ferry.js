@@ -43,17 +43,16 @@ export default {
     glowCol: [3.5, 3.2, 2.6],
     land: null,
     tex: {
-      stone: 'smooth',
+      stone: 'enamel',
       floor: 'plate',
-      copper: 'smooth',
-      dark: 'smooth',
-      trim: 'smooth',
-      paint: 'smooth',
-      paint2: 'smooth',
+      copper: 'enamel',
+      dark: 'enamel',
+      trim: 'enamel',
+      paint: 'enamel',
+      paint2: 'enamel',
       rock: 'rock',
-      cloth: 'matte'
+      cloth: 'felt'
     },
-    sound: { stone: 'metal', copper: 'metal', dark: 'metal', trim: 'metal', paint: 'metal', paint2: 'metal' }, // a ship and its cars
     metal: { copper: 0.1, floor: 0.2, dark: 0.1, trim: 0.05, paint: 0.1, paint2: 0.1 },
     pal: {
       stone: [

@@ -55,16 +55,15 @@ export default {
       stone: 'plaster',
       floor: 'grass',
       copper: 'brick',
-      dark: 'smooth',
+      dark: 'enamel',
       cloth: 'pavers',
-      trim: 'matte',
+      trim: 'board',
       paint: 'plaster',
       paint2: 'plaster',
       facade: 'shingle',
       accent: 'bark',
       paint3: 'grass'
     },
-    sound: { trim: 'wood' },
     metal: { copper: 0, dark: 0.1, trim: 0, paint: 0, paint2: 0, facade: 0 },
     pal: {
       stone: [
@@ -156,7 +155,7 @@ export default {
     // ---------- ground: square, lawns, two brooks, the terraces in opposite corners
     flat(-13, 13, -12, 12, 0, 1.5, 'cloth', C);
     flat(-13, 13, -31, -12, 0, 1.5, 'floor');
-    flat(-2.4, 3.4, -23, -12.05, 0.03, 0.4, 'cloth', { b: 0.02 });
+    flat(-2.4, 3.4, -23, -11.95, 0.03, 0.4, 'cloth', { b: 0.02 });
     pool(13, 17, -31, 31, { bank: 0.95, banks: ['x0', 'x1'], seg: 0.65 });
     flat(17, 46.5, -6.5, 2.6, 0, 1.5, 'cloth');
     flat(17, 21, -31, -6.5, 0, 1.5, 'cloth');

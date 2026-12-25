@@ -2,7 +2,6 @@
 // finished map when it is loaded, take light and colour from where they are rooted, and nothing in the game knows about them.
 import * as THREE from 'three';
 import { MATERIALS, MATS } from './theme.js';
-import { Collider } from './physics.js';
 import { V, rng } from './util.js';
 
 /** plants per square metre, the reach of one beyond its root, and the metres over which it shrinks into the ground, for grass and what lies there */
@@ -88,23 +87,6 @@ function leaf() {
 }
 const SHAPES = { blades: tuft, leaves: sprig, fallen: leaf };
 
-/** the upper sides of everything drawn on which nothing grows. Paths and the like are not solid, so the collider of the map does not know them */
-function lids({ theme, map }) {
-  const pos = [];
-  for (const slot of MATS) {
-    const g = map.visual[slot];
-    if (!g || slot === 'water' || MATERIALS[theme.tex[slot]]?.grows) continue;
-    const { position: P, normal: N } = g.attributes,
-      I = g.index.array;
-    for (let t = 0; t < I.length; t += 3)
-      if (N.getY(I[t]) + N.getY(I[t + 1]) + N.getY(I[t + 2]) > 0.9)
-        for (let k = t; k < t + 3; k++) pos.push(P.getX(I[k]), P.getY(I[k]), P.getZ(I[k]));
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  return pos.length ? new Collider(g) : null;
-}
-
 export class Flora {
   constructor() {
     this.plots = [];
@@ -140,9 +122,15 @@ export class Flora {
       r = rng(17),
       plants = [],
       fallen = [],
+      // a path or a slab, solid or only drawn, on which nothing grows
+      lid = (x, y, z) => {
+        const from = u.set(x, y + 0.25, z);
+        for (let h; (h = col.skin.ray(from, DOWN, from.y - y - 0.003)); from.y = h.point.y - 0.001)
+          if (!MATERIALS[theme.tex[MATS[h.own]]]?.grows) return true; // else a heap of leaves, look below it
+        return false;
+      },
       [a, b, c] = [V(), V(), V()],
-      [p, n, u, v] = [V(), V(), V(), V()],
-      over = grows === 'blades' && lids(world);
+      [p, n, u, v] = [V(), V(), V(), V()];
     let left = 0; // small triangles save up until there is enough for a plant
     for (let t = 0; t < I.length; t += 3) {
       if (!(t % 96)) yield;
@@ -164,7 +152,7 @@ export class Flora {
           grows === 'blades' &&
           (col.depth(p) > 0 ||
             col.ray(u.copy(p).setY(p.y + 0.6), DOWN, 0.588) ||
-            (over && AROUND.some(([x, z]) => over.ray(u.set(p.x + x, p.y + 0.25, p.z + z), DOWN, 0.247))) ||
+            AROUND.some(([x, z]) => lid(p.x + x, p.y, p.z + z)) ||
             pads.some(q => Math.hypot(q.a.x - p.x, q.a.z - p.z) < 1.35 && Math.abs(q.a.y - p.y) < 1))
         )
           continue;

@@ -50,8 +50,8 @@ export default {
     tex: {
       stone: 'plaster',
       floor: 'pavers',
-      copper: 'smooth',
-      dark: 'smooth',
+      copper: 'render',
+      dark: 'enamel',
       rock: 'brick',
       paint: 'plaster',
       paint2: 'plaster',
@@ -59,7 +59,7 @@ export default {
       trim: 'pavers',
       cloth: 'planks',
       accent: 'leaves',
-      paint3: 'smooth'
+      paint3: 'render'
     },
     metal: { trim: 0, copper: 0, dark: 0.2, paint: 0, paint2: 0 },
     pal: {

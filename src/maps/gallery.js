@@ -38,19 +38,18 @@ export default {
     grade: { lo: [0.96, 0.99, 1.05], hi: [1.025, 1.0, 0.965] },
     glowCol: [3.6, 3.4, 3.1],
     tex: {
-      stone: 'matte',
+      stone: 'gypsum',
       floor: 'marble',
-      copper: 'smooth',
-      dark: 'smooth',
-      paint: 'matte',
-      paint2: 'matte',
-      leaf: 'matte',
-      cloth: 'matte',
-      rock: 'matte',
-      paint3: 'matte',
-      trim: 'smooth'
+      copper: 'enamel',
+      dark: 'render',
+      paint: 'gypsum',
+      paint2: 'gypsum',
+      leaf: 'gypsum',
+      cloth: 'gypsum',
+      rock: 'gypsum',
+      paint3: 'gypsum',
+      trim: 'enamel'
     },
-    sound: { cloth: 'stone', leaf: 'stone' }, // painted walls
     metal: { copper: 0.4, paint: 0, paint2: 0, paint3: 0, trim: 0.8 },
     pal: {
       stone: [

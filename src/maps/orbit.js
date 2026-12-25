@@ -43,11 +43,12 @@ export default {
       floor: 'deck',
       copper: 'ribbed',
       dark: 'cast',
-      trim: 'smooth',
-      paint: 'smooth',
-      paint2: 'matte',
+      trim: 'enamel',
+      paint: 'enamel',
+      paint2: 'sheet',
       rock: 'cast',
-      cloth: 'matte'
+      cloth: 'felt',
+      accent: 'sheet'
     },
     metal: { stone: 0.1, floor: 0.2, copper: 0.5, dark: 0.4, trim: 0.2, paint: 0.1, paint2: 0.1 },
     pal: {

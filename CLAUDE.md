@@ -35,7 +35,7 @@ A really good arena shooter for quick matches, with more depth for those who wan
 - Rules come from data, not from special cases. A new weapon, material or streak has to work by its numbers, also for bots.
 - Balance is in `src/weapons/data.js`. Change it only when Simon asks for it.
 - Only the host decides (`src/game/host.js`); everybody else sees events (`src/game/events.js`). Whatever comes from the network is checked.
-- Materials are one table, `MATERIALS` in `src/theme.js`: look, transparency, sound. `water` is never a colour, only `water()` and `fall()` make it.
+- Materials are one table, `MATERIALS` in `src/theme.js`: look, transparency, sound. Choose the one the thing is made of, its sound comes with it; never one that only has the right colour. `water` is never a colour, only `water()` and `fall()` make it.
 - `MATS` is stored in the baked light in this order: only append, and bake maps again whose geometry or slots change (`node bake.mjs <map> 160`).
 - Rooms and squares on a map are furnished with a system, never at random: [Furnishing](docs/guide.md#furnishing).
 - Nothing is built for the first time in the middle of a match. Models, materials and shaders are made ready at the start (`src/stock.js`), maps behind the cover before a match (`src/game/arrival.js`), in small steps with `yield`. `node test/stalls.mjs` finds what was forgotten.
