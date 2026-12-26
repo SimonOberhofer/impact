@@ -1894,7 +1894,13 @@ input:not([type='range']):focus {
   overflow: hidden;
   pointer-events: none;
 }
-/* the seats have to be readable on every map */
+/* the sentences on the last card of a row have to be readable on every map, */
+body:has(#loadout:not([hidden])) #shade {
+  background:
+    linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.78) 52%, rgba(8, 8, 9, 0) 72%),
+    linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.5) 22%, rgba(8, 8, 9, 0) 40%);
+}
+/* and so do the seats */
 body:has(#lobby:not([hidden])) #shade {
   background:
     linear-gradient(0deg, rgba(8, 8, 9, 0.88) 0, rgba(8, 8, 9, 0.6) 15%, rgba(8, 8, 9, 0) 27%),

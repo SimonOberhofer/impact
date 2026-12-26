@@ -203,7 +203,7 @@ const out = await p.evaluate(() => {
   me.sh = 10;
   G.damage(me, B, 60, false, 'm4', [0, 0, 1]);
   is(me.hp === 50, 'but not again at once: ' + me.hp);
-  is(plateTime(me) < 0.7 * PLATES.time, 'plates go in faster');
+  is(plateTime(me) < 0.9 * PLATES.time, 'plates go in faster');
   run(1); // the weapon is up
   me.sh = 0;
   keys.plate = true;

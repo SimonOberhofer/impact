@@ -77,7 +77,7 @@ await get(() => {
   G.replay.best = G.replay.next = null;
   G.left = 0.001;
 });
-await run(p, 1.5, '', false);
+await run(p, 2.5, '', false); // whoever leaps for a Shockwave has to land first
 ok(await get(() => NG.game.phase === 'end'), 'the match is over');
 const end = await bots();
 ok(end.n && end.speed < 0.05 && end.way < 0.02, `everybody stands still: ${end.speed.toFixed(2)} m/s, ${end.way.toFixed(2)} m`);

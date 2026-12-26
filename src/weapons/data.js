@@ -285,7 +285,7 @@ export const PERKS = {
 export const BONUS = {
   red: { name: 'Bloodrush', desc: 'A kill gives you all plates, a full magazine and a burst of speed. You cannot put plates in by hand.', does: { kill: 4, help: 0, hand: false, load: true, rush: 1.12 } },
   blue: { name: 'Overwatch', desc: 'Whoever you hit shows through walls for three seconds. If they die meanwhile, you get three plates.', does: { mark: 3, owed: 3 } },
-  green: { name: 'Bulwark', desc: 'Your last plate takes the rest of the hit that breaks it. Plates go in a third faster.', does: { soak: 6, pace: 0.67 } }
+  green: { name: 'Bulwark', desc: 'Your last plate takes the rest of the hit that breaks it. Plates go in a fifth faster.', does: { soak: 6, pace: 0.8 } }
 };
 export const RUSH = 3;
 /** one of them in every loadout, it bends a rule. both: the second weapon may be a primary one */

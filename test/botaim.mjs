@@ -4,6 +4,7 @@ import { Bot } from '../src/bots.js';
 import { BLAST, STREAKS, WEAPONS } from '../src/weapons/data.js';
 import { clipOf, clipTime } from '../src/weapons/clips.js';
 import { actOf } from '../src/game/acts.js';
+import { traitsOf } from '../src/game/perks.js';
 import { V } from '../src/util.js';
 let bad = 0;
 const ok = (good, text) => (console.log(good ? 'ok  ' : 'FAIL', text), (bad += !good));
@@ -49,7 +50,7 @@ for (const spe of ['newLauncher', 'm79', 'awm']) {
   const b = bot(1);
   Object.assign(b.G, { time: 0 });
   Object.assign(b, {
-    p: { kit: { pri: 'm4', spe }, s: {} },
+    p: { kit: { pri: 'm4', spe }, s: {}, traits: traitsOf({}) },
     mv: { pos: V(0, 0, spe === 'awm' ? 15 : 0) },
     w: 'm4',
     heavy: 0,
