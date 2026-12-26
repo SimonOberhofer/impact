@@ -5,13 +5,13 @@
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import { SR, Filter } from './src/audio/synth.js';
-import { pack, samplesOf as samplesIn } from './src/audio/recorded.js';
+import { pack, samplesOf } from './src/audio/recorded.js';
 const OUT = n => `src/audio/${n}.bake.js`;
 // the code reads the files that are made here
 for (const n of ['recordings', 'shots', 'movement', 'designed', 'found'])
   if (!fs.existsSync(OUT(n))) fs.writeFileSync(OUT(n), "export default '';\n");
 const { CUTS, lengthOf } = await import('./src/audio/handling.js'),
-  { SHOTS, samplesOf } = await import('./src/audio/guns.js'),
+  { SHOTS } = await import('./src/audio/guns.js'),
   { MOVES } = await import('./src/audio/movement.js'),
   { DESIGNS } = await import('./src/audio/designed.js'),
   { FOUND } = await import('./src/audio/found.js'),
@@ -50,18 +50,19 @@ if (!only)
       return pack(x);
     })
   );
-for (const [folder, list, length] of [
-  ['shots', SHOTS, samplesOf],
-  ['movement', MOVES, n => samplesIn(MOVES[n])],
-  ['designed', DESIGNS, n => samplesIn(DESIGNS[n])],
-  ['found', FOUND, n => samplesIn(FOUND[n])]
+for (const [folder, list] of [
+  ['shots', SHOTS],
+  ['movement', MOVES],
+  ['designed', DESIGNS],
+  ['found', FOUND]
 ].filter(([n]) => !only || n === only))
   save(
     folder,
     Object.keys(list).map(n => {
-      const x = read(`${folder}/${n}.wav`, list[n][3]);
-      if (Math.abs(x.length - length(n)) > 1) throw Error(`${n} has ${x.length} samples instead of ${length(n)}`);
-      return pack(Float32Array.from({ length: length(n) }, (_, i) => x[i] || 0));
+      const x = read(`${folder}/${n}.wav`, list[n][3]),
+        length = samplesOf(list[n]);
+      if (Math.abs(x.length - length) > 1) throw Error(`${n} has ${x.length} samples instead of ${length}`);
+      return pack(Float32Array.from({ length }, (_, i) => x[i] || 0));
     })
   );
 if (only) process.exit();

@@ -1,4 +1,4 @@
-// The page for the keys: a table of all actions, and the wait for the next key.
+// The tab for the keys in the settings: a table of all actions, and the wait for the next key.
 import { esc } from '../util.js';
 import { ACTIONS, PAD_ONLY, RESERVED } from '../keys.js';
 import { $ } from './dom.js';

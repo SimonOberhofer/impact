@@ -1,5 +1,5 @@
 // The room before a match. The headline is the mode that comes next, below it the rules, which only the host can change. At the bottom
-// all seats, at the top right the way in for friends.
+// all seats, at the top right the way in for friends, which the pause menu shows as well.
 import { esc } from '../util.js';
 import { SEATS } from '../game/player.js';
 import { EVEN } from '../game/vote.js';
@@ -24,7 +24,7 @@ export class Lobby {
       this.invite();
     };
     this.copies($('codeC'), () => net.code);
-    for (const id of ['linkC', 'bInvite']) this.copies($(id), () => inviteLink(net.code));
+    this.copies($('linkC'), () => inviteLink(net.code));
     $('cfg').onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -39,6 +39,11 @@ export class Lobby {
   }
   get open() {
     return !!this.net.code && this.shown === this.net.code;
+  }
+  /** the code is covered again */
+  cover() {
+    this.shown = '';
+    this.invite();
   }
   /** a button that copies something and says so itself */
   copies(b, text) {

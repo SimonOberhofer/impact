@@ -25,7 +25,7 @@ const state = () =>
     const G = NG.game;
     return JSON.stringify([G.time, G.left, G.me.hp, NG.local.t, [...G.players.values()].map(q => [q.k, ...q.s.p.toArray()])]);
   });
-for (const s of ['pause', 'sett', 'help', 'loadout']) {
+for (const s of ['pause', 'sett', 'loadout']) {
   await p.evaluate(s => (s === 'pause' ? NG.show(s) : NG.menu.go(s)), s);
   const was = await state();
   await run(p, 1, '', false);

@@ -119,7 +119,7 @@ async function boot() {
   const pause = () => {
     capture.release();
     $('click').hidden = true;
-    $('bInvite').hidden = !net.role;
+    lobby.cover(); // whoever pauses may be streaming
     $('bToLobby').hidden = !game.isHost || game.practice;
     menu.show('pause');
   };

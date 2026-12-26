@@ -46,7 +46,7 @@ const clicks = await p.evaluate(async () => {
   S.ui = k => said.push(k);
   const was = M.screen,
     o = {};
-  for (const s of ['loadout', 'maps', 'sett', 'help']) {
+  for (const s of ['loadout', 'maps', 'sett']) {
     M.show(s);
     await wait(50);
     o[s] = await count(() => pass(`#${s}`));
@@ -116,8 +116,17 @@ ok(!hands.length, 'the soldier in the menu holds every weapon in both hands: ' +
 // ---------- settings
 await p.evaluate(() => (NG.menu.go('sett'), NG.frame(0.5)));
 const rows = await p.evaluate(() => {
-  const shown = [...document.querySelectorAll('#setl .set')].filter(e => e.offsetParent);
-  return { n: shown.length, pad: shown.some(e => /Controller/.test(e.textContent)), empty: shown.some(e => !e.querySelector('input, .seg .on')) };
+  // every tab once, with the key that leads to the next one
+  const shown = new Set();
+  for (const _ of document.querySelectorAll('[data-tab]')) {
+    for (const e of document.querySelectorAll('#setl .set')) if (e.offsetParent) shown.add(e);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true }));
+  }
+  return {
+    n: shown.size,
+    pad: [...shown].some(e => /Controller/.test(e.textContent)),
+    empty: [...shown].some(e => !e.querySelector('input, .seg .on'))
+  };
 });
 ok(rows.n === 18 && !rows.pad && !rows.empty, `${rows.n} settings, none for a controller that is not there`);
 await picture('settings');
@@ -129,7 +138,7 @@ await p.evaluate(() => {
 });
 const report = () =>
   p.evaluate(() => {
-    [...document.querySelectorAll('[data-bug]')].find(e => e.offsetParent).click();
+    document.getElementById('bBug').click();
     const u = new URL(window.__url[0]);
     return { at: u.origin + u.pathname, body: u.searchParams.get('body'), title: u.searchParams.get('title'), rest: window.__url.slice(1).join() };
   });
