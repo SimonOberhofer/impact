@@ -678,7 +678,7 @@ export class Bot {
       this.w = 'knife';
       this.rel = 0;
       this.letGo();
-      this.cd = 0.35 * this.p.traits.raise;
+      this.cd = WEAPONS.knife.equip * this.p.traits.raise;
       setAct(this.p.s, '');
       return;
     }
@@ -694,7 +694,7 @@ export class Bot {
     }
     if (w !== this.w && this.rel <= 0 && this.cd < 0.1) {
       this.w = w;
-      this.cd = 0.5 * this.p.traits.raise;
+      this.cd = WEAPONS[w].equip * this.p.traits.raise;
       this.letGo();
     }
   }

@@ -2,27 +2,13 @@
 import { V, clamp, damp, lerp, smooth } from '../util.js';
 import { chestOf, headOf } from '../game/player.js';
 import { BLAST, PLATES } from '../weapons/data.js';
-import { tagged } from '../game/perks.js';
-import { AMBER, BLUE, RED, SHIELD, WHITE, font } from './dom.js';
+import { AMBER, BLUE, ORANGE, RED, SHIELD, WHITE, font } from './dom.js';
 import { iconPath } from './icons.js';
 import { MedalShow } from './medals.js';
 import { Reticle } from './reticle.js';
 import { BOTTOM, TOP } from './frame.js';
 import { Vitals, angleTo } from './vitals.js';
 import { Radar } from './radar.js';
-
-/** the outline of somebody behind a wall: which bones a stroke goes through, and how thick it is (metres) */
-const LIMBS = [
-  [0.1, 'shL', 'thL', 'pelvis', 'thR', 'shR'],
-  [0.1, 'ftL', 'shL'],
-  [0.1, 'ftR', 'shR'],
-  [0.26, 'pelvis', 'chest'],
-  [0.22, 'chest', 'neck'],
-  [0.09, 'hdL', 'faL', 'uaL', 'uaR', 'faR', 'hdR'],
-  [0.21, 'neck', 'head']
-];
-/** seconds before the end in which it fades */
-const FADES = 0.4;
 
 const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
@@ -141,7 +127,6 @@ export class Overlay {
     this.direction(dt);
     if (me?.alive && G.phase === 'play') {
       this.grenades(me);
-      this.watched();
     }
     if (me?.alive && G.phase === 'play') this.vitals.draw(this.x, this.view, me, dt, this.local.going());
     if (me && !this.frame.bars && G.phase === 'play') this.radar.draw(this.x, this.view, me);
@@ -205,35 +190,11 @@ export class Overlay {
       x.globalAlpha = 1;
     }
   }
-  /** what a perk shows through walls: whoever was hit as an outline, and the grenades and machines of the enemy as their icon */
+  /** what a perk shows through walls: the grenades and machines of the enemy as their icon. Soldiers do it themselves, see Avatar.through() */
   behind(me) {
     const { x, game: G } = this,
-      { u, H } = this.view,
-      eye = this.cam.position,
-      metre = H / 2 / Math.tan((this.cam.fov * Math.PI) / 360); // pixels for a metre at a distance of one
-    if (me.traits.mark)
-      for (const p of G.players.values()) {
-        if (!p.alive || !tagged(G, me, p) || !p.av.g.visible || G.inSight(eye, chestOf(p.s))) continue;
-        const at = n => this.project(p.av.b[n].getWorldPosition(V())),
-          size = metre / Math.max(1, headOf(p.s).distanceTo(eye));
-        x.globalAlpha = clamp((me.tags.get(p.id) - G.time) / FADES, 0, 1);
-        x.lineCap = x.lineJoin = 'round';
-        for (const [edge, col] of [
-          [3 * u, 'rgba(0,0,0,.55)'],
-          [0, RED]
-        ]) {
-          x.strokeStyle = col;
-          for (const [thick, ...bones] of LIMBS) {
-            const L = bones.map(at);
-            if (L.includes(null)) continue;
-            x.beginPath();
-            for (const q of L) x.lineTo(...q);
-            x.lineWidth = Math.max(1.5 * u, thick * size) + edge;
-            x.stroke();
-          }
-        }
-        x.globalAlpha = 1;
-      }
+      { u } = this.view,
+      eye = this.cam.position;
     if (!me.traits.spot) return;
     const show = (p, id) => {
       const q = !G.inSight(eye, p) && this.project(p);
@@ -252,26 +213,6 @@ export class Overlay {
     };
     for (const q of G.projs) if (BLAST[q.ty].last && G.enemy(me, G.players.get(q.id) || me)) show(q.p, BLAST[q.ty].cause);
     for (const g of G.gadgets.values()) if (G.enemy(me, g)) show(g.s.p.clone().add(V(0, 0.6, 0)), g.y);
-  }
-  /** somebody aims at us, and nobody can say from where: an eye over the crosshair that opens and beats */
-  watched() {
-    const { x, local: L } = this,
-      { cx, cy, u } = this.view,
-      left = L.sensed - L.t;
-    if (!(left > 0)) return;
-    const s = 1.5 * u * (1 + 0.12 * Math.sin(L.t * 16));
-    x.save();
-    x.globalAlpha = clamp(left / 0.25, 0, 1);
-    x.translate(cx, cy - 92 * u);
-    x.scale(s, s);
-    x.translate(-12, -12);
-    x.lineJoin = 'round';
-    x.lineWidth = 2.4;
-    x.strokeStyle = 'rgba(0,0,0,.6)';
-    x.stroke(iconPath('sense'));
-    x.fillStyle = AMBER;
-    x.fill(iconPath('sense'), 'evenodd');
-    x.restore();
   }
   heavy() {
     const x = this.x,
@@ -531,36 +472,41 @@ export class Overlay {
     x.fillStyle = WHITE;
     x.fillText(name, X, Y + 6 * u);
   }
-  /** red wedges towards whoever is shooting at us */
+  /** wedges towards whoever hurts us, in red, and in orange towards whoever aims at us from where we cannot see them */
   direction(dt) {
-    const x = this.x,
-      L = this.local,
-      { cx, cy, u } = this.view;
+    for (const [p, w] of this.local.watched) {
+      w.t += dt;
+      this.wedge(p.s.p, w.t, (w.till - this.local.t) / 0.25, 1, ORANGE);
+    }
     for (const d of this.dirs) {
       d.t += dt;
-      const a = 1 - d.t / 1.3;
-      if (a <= 0) continue;
-      const slam = 1 - Math.pow(1 - Math.min(1, d.t / 0.09), 3);
-      x.save();
-      x.translate(cx, cy);
-      x.rotate(-angleTo(L.yaw, this.cam.position, d.p));
-      x.globalAlpha = Math.min(1, a * 1.5);
-      // a broad wedge pointing at the attacker, knocked outwards by the hit
-      const r = (84 + 40 * slam) * u,
-        h = 15 * d.w * u,
-        w = 0.34 * Math.sqrt(d.w);
-      x.beginPath();
-      x.arc(0, 0, r, -Math.PI / 2 - w, -Math.PI / 2 + w);
-      x.lineTo(0, -r - h * 2.1);
-      x.closePath();
-      x.lineWidth = 3 * u;
-      x.strokeStyle = 'rgba(0,0,0,.55)';
-      x.stroke();
-      x.fillStyle = RED;
-      x.fill();
-      x.restore();
+      this.wedge(d.p, d.t, (1 - d.t / 1.3) * 1.5, d.w, RED);
     }
     this.dirs = this.dirs.filter(d => d.t < 1.3);
-    x.globalAlpha = 1;
+  }
+  /** t: seconds since it came, a: how clearly it shows, big: how large it is */
+  wedge(p, t, a, big, col) {
+    if (a <= 0) return;
+    const { x } = this,
+      { cx, cy, u } = this.view,
+      slam = 1 - Math.pow(1 - Math.min(1, t / 0.09), 3);
+    x.save();
+    x.translate(cx, cy);
+    x.rotate(-angleTo(this.local.yaw, this.cam.position, p));
+    x.globalAlpha = Math.min(1, a);
+    // broad, and knocked outwards as it comes
+    const r = (84 + 40 * slam) * u,
+      h = 15 * big * u,
+      w = 0.34 * Math.sqrt(big);
+    x.beginPath();
+    x.arc(0, 0, r, -Math.PI / 2 - w, -Math.PI / 2 + w);
+    x.lineTo(0, -r - h * 2.1);
+    x.closePath();
+    x.lineWidth = 3 * u;
+    x.strokeStyle = 'rgba(0,0,0,.55)';
+    x.stroke();
+    x.fillStyle = col;
+    x.fill();
+    x.restore();
   }
 }

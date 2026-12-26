@@ -91,7 +91,7 @@ export class Local {
     this.stock();
     this.mel = 1;
     this.putT = this.putSh = 0; // see pending()
-    this.sensed = 0;
+    this.watched = new Map(); // who aims at us from out of view: seconds since then, and until when it is shown
     this.catch = ''; // a grenade out of the air that is about to fly back
     this.useT = this.glare = this.glareN = 0;
     this.pick = 0; // tier of the streak the controller uses, as long as that one is ready
@@ -154,7 +154,8 @@ export class Local {
     this.quake = this.deaf = 0;
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
-    this.useT = this.glare = this.putT = this.sensed = 0;
+    this.useT = this.glare = this.putT = 0;
+    this.watched.clear();
     this.stock();
     this.sprintLock = this.meleeCd = 0;
     this.arm(e);

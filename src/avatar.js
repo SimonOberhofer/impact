@@ -99,6 +99,9 @@ const STANDS = 0.5;
 /** what bends has a shader of its own in the shadows too. three.js would share one material with everything stiff, and set it up anew for each */
 const SHADOW = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 
+/** somebody seen through a wall: only where something is in front of them, all in one colour, so nobody shoots at the wall by mistake */
+const THROUGH = new THREE.MeshBasicMaterial({ color: '#ff2a2a', depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false });
+
 export class Avatar {
   constructor(scene, color) {
     const G = geos();
@@ -207,6 +210,30 @@ export class Avatar {
     for (const [k, m] of this.meshes) {
       k.geometry = G[m][this.broken ? 'torn' : 'whole'];
       if (!this.broken) k.boundingSphere.copy(WHOLE);
+    }
+  }
+  /** shows the soldier through walls: every solid piece has a twin in one colour. The twins are drawn after the map and before the soldier
+      itself, who covers them wherever it is in the open */
+  through(on) {
+    if (!on && !this.shown) return;
+    this.shown = on;
+    const L = [];
+    this.g.traverse(o => o.isMesh && o.material !== THROUGH && !o.material.transparent && L.push(o));
+    for (const o of L) {
+      o.renderOrder = on ? 2 : 0;
+      let k = o.userData.twin;
+      if (!k) {
+        if (!on) continue;
+        k = o.userData.twin = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, THROUGH) : new THREE.Mesh(o.geometry, THROUGH);
+        if (o.isSkinnedMesh) {
+          k.bind(this.skeleton, new THREE.Matrix4());
+          k.boundingSphere = WHOLE;
+        }
+        k.renderOrder = 1;
+        o.add(k);
+      }
+      k.geometry = o.geometry; // simpler from afar
+      k.visible = on;
     }
   }
   get springs() {
