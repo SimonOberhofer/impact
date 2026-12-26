@@ -1,11 +1,11 @@
-// node test/lobby.mjs [pics]   the lobby: what chance may draw for how many players, bots only where the host wants them, seats, and nothing moves under the pointer; pics: -> /tmp/lobby_*.jpg
+// node test/lobby.mjs [pics]   the lobby: what chance may draw for how many players, bots only where the host wants them, seats, and nothing moves under the pointer or while a room opens; pics: -> /tmp/lobby_*.jpg
 import { ok, open } from './_page.mjs';
 const { b, p } = await open({ w: 1440, h: 810, settings: { quality: 'medium', roomBots: 0, mode: '', map: '', mapVote: false } });
 const js = (f, a) => p.evaluate(f, a);
 await js(() => {
   NG.R.draw = NG.R.render;
   NG.R.render = () => {};
-  NG.net.host = async () => ((NG.net.role = 'host'), (NG.net.sig = { up: true }), (NG.net.code = 'K7PQ2M')); // a room without the network
+  NG.net.host = async () => ((NG.net.role = 'host'), (NG.net.sig = { up: true, close() {} }), (NG.net.code = 'K7PQ2M')); // a room without the network
 });
 await p.click('#bHost');
 await p.waitForSelector('#lobby:not([hidden])');
@@ -196,5 +196,59 @@ if (process.argv.includes('pics'))
     await js(() => (NG.R.draw(0.01), (window.__raf = true), window.__f && requestAnimationFrame(window.__f)));
     await p.screenshot({ path: `/tmp/lobby_${name}.jpg`, type: 'jpeg', quality: 85 });
   }
+// ---------- opening a room: the code and every broker that answers draw the page once more
+for (const [mode, bots] of [
+  ['tdm', 5],
+  ['ffa', -1]
+]) {
+  const moved = await js(
+    async ([mode, bots]) => {
+      document.getElementById('bLeave').click();
+      Object.assign(NG.S, { mode, roomBots: bots });
+      const wait = ms => new Promise(r => setTimeout(r, ms)),
+        N = NG.net;
+      N.host = async () => {
+        N.role = 'host';
+        N.sig = { up: false, close() {} };
+        await wait(100);
+        return (N.code = 'K7PQ2M');
+      };
+      document.getElementById('bHost').click();
+      const out = new Set(),
+        first = {},
+        t = performance.now();
+      for (let calls = 0, ms = 0; ms < 900; ms = performance.now() - t) {
+        if (ms > 250 * (calls + 1)) {
+          N.sig.up = true;
+          N.onSignal(true);
+          calls++;
+        }
+        [...document.querySelectorAll('#lobby *, #invite *')].forEach((e, i) => {
+          if (e.closest('#codeB, svg') || !e.checkVisibility()) return;
+          const { x, y, width } = e.getBoundingClientRect(),
+            at = [x, y, width].map(Math.round).join();
+          if ((first[i] ??= at) !== at) out.add(`${e.closest('[id]').id} ${e.className || e.tagName} ${first[i]} > ${at}`);
+        });
+        await new Promise(requestAnimationFrame);
+      }
+      return [...out];
+    },
+    [mode, bots]
+  );
+  ok(!moved.length, `nothing moves while a room opens, ${mode}: ${moved.slice(0, 4).join('; ')}`);
+}
+const slide = await js(async () => {
+  const now = () => [...document.querySelectorAll('.seat.in')].map(e => +e.dataset.p),
+    before = now(),
+    old = [...NG.game.players.keys()];
+  await new Promise(r => setTimeout(r, 100));
+  come(1);
+  NG.game.setRules({ bots: 4 });
+  return { before, came: now(), want: [...NG.game.players.keys()].filter(id => !old.includes(id)) };
+});
+ok(
+  !slide.before.length && slide.want.length > 1 && `${slide.came}` === `${slide.want}`,
+  'only whoever is new slides into a seat: ' + JSON.stringify(slide)
+);
 ok(!p.errors.length, 'no errors');
 await b.close();

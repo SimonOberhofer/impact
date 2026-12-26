@@ -1927,6 +1927,7 @@ input:not([type='range']):focus {
   padding: 17vh 0 max(4.4vh, 34px);
   overflow: hidden;
   pointer-events: none;
+  animation: none; /* it fills the whole window, and all of it would bounce */
 }
 /* the seats have to be readable on every map */
 body:has(#lobby:not([hidden])) #shade {
@@ -1951,7 +1952,6 @@ body:has(#lobby:not([hidden])) #shade {
   display: flex;
   align-items: center;
   gap: 4px;
-  animation: land 0.34s var(--slam);
 }
 #codeB {
   display: flex;
@@ -2041,7 +2041,7 @@ body:has(#lobby:not([hidden])) #shade {
   margin-top: min(30px, 2.8vh);
 }
 #bStart {
-  min-width: 11.4em;
+  min-width: 13.4em; /* for the longer of its two texts, so nothing beside it moves */
   text-align: center;
 }
 #menu #lstat {
@@ -2099,7 +2099,7 @@ body:has(#lobby:not([hidden])) #shade {
   background: var(--panel);
   clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }
-.seat:not(.free) {
+.seat.in {
   animation: feed 0.25s var(--slam);
 }
 .seat b {
