@@ -34,7 +34,7 @@ Very strict routers can refuse it, there is no fallback server.
 
 The build also takes a picture of every map for the map screen, the lobby and the vote (`pictures.mjs`). It needs the browser of Playwright
 for that, once: `npx playwright install --only-shell chromium`. Only maps that changed are taken again. Where the camera stands is the `view` of a map.
-The place for the podium is found by itself; `podium` in a map sets it by hand.
+The place for the podium is found by itself; `podium` in a map sets it by hand, `steps` says what it is built of.
 
 After changing a map, bake its light again: `node bake.mjs <map id> 160`.
 How a map gets its look, from the screenshot to the finished map: [docs/map-overhaul.md](docs/map-overhaul.md).
@@ -75,7 +75,7 @@ It also makes the MP3 files in `sound/`: the background of every map and the mus
 | `src/game/spawns.js`                                                    | where a life starts: out of sight, away from enemies and in Domination and Hardpoint away from the points                                                                                                                                                                          |
 | `pictures.mjs`, `src/ui/mapcard.js`, `src/ui/maps.js`                   | the picture of every map, the card that shows it everywhere, and the map screen                                                                                                                                                                                                    |
 | `src/game/vote.js`, `src/ui/lobby.js`                                   | what is played next: drawing a mode and a map that suits it and everybody who is there, bots, the vote; the page that shows it                                                                                                                                                     |
-| `src/podium.js`, `src/spot.js`, `src/ui/finish.js`                      | the best three after a match, where they stand on each map, and the panels beside them                                                                                                                                                                                             |
+| `src/podium.js`, `src/plinths.js`, `src/spot.js`, `src/ui/finish.js`    | the best three after a match, what they stand on, where on each map, and the panels beside them                                                                                                                                                                                             |
 | `src/game/awards.js`                                                    | one title for everybody after a match: a new one is a line in `AWARDS`, what is counted is in `COUNT`                                                                                                                                                                              |
 | `src/ui/emblems.js`, `src/ui/medals.js`                                 | the badges, drawn in code: a new medal is a line in `MEDALS` (`src/game/medals.js`) and one in `LOOK`; how they come and go on the screen                                                                                                                                          |
 | `src/ui/logo.js`                                                        | the name of the game and the logo, for the menu and the loading screen                                                                                                                                                                                                             |
@@ -114,7 +114,8 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/steps.mjs              # footsteps: louder with speed, by ground, walls and floors in between
     node test/streaks.mjs            # all nine streaks: earning, calling, breaking off, shooting them down; `out/s_` for pictures
     node test/spawns.mjs             # every spawn: the view leads over the map, no enemy in sight, a way to go to every point
-    node test/spot.mjs               # menu and podium on every map: nothing hides the soldiers or fills the picture right in front of the camera
+    node test/spot.mjs               # menu and podium on every map: nothing hides the soldiers or fills the picture right in front of the camera, no step of the podium over an edge
+    node test/podium.mjs blossom     # the podium: of what the map is built of, with its light, gone without a trace; a picture in `/tmp/p_<map>.jpg`
     node test/materials.mjs          # textures repeat without a seam, every ground has its sounds, feet hear the path and not the grass below
     node test/grass.mjs              # no grass comes up through paths, slabs and the like
     node test/botaim.mjs             # bots aim and use sights by the numbers of a weapon, also of ones that do not exist yet, and how long their hands are busy

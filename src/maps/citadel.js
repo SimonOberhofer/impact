@@ -12,6 +12,7 @@ export default {
     [0, 1.5, 0]
   ],
   detail: 1.12,
+  steps: { body: 'stone', top: 'copper' },
   theme: {
     sun: [0.62, 0.52, 0.36],
     sunCol: [2.7, 2.2, 1.65],

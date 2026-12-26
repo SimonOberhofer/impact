@@ -32,6 +32,7 @@ import { Replication } from './game/replication.js';
 import { Replay } from './replay.js';
 import { Podium } from './podium.js';
 import { spots } from './spot.js';
+import { plinths } from './plinths.js';
 
 /** events a replay needs besides the positions; blasts and the own shots are noted where they happen */
 const FILMED = new Set(['fire', 'proj', 'kill', 'dmg', 'slap']);
@@ -77,6 +78,7 @@ export class Game {
     this.voided = new Map(); // grenades that have been caught, by owner and number: their blast does not count
     this.nav = new Nav(this.world.col, this.world.map);
     this.nav.spots = finish(spots(this.world, this.nav));
+    finish(plinths(this.world, this.nav.spots.winners));
     this.coming = null; // the map that is being worked out, see setMap()
     this.patient = true; // gets everything ready behind a cover before a match, see arrival.js
     this.loading = null;
@@ -176,6 +178,7 @@ export class Game {
       nav = yield* Nav.parts(next.col, next.map);
     c.at = 0.9;
     nav.spots = yield* spots(next, nav);
+    yield* plinths(next, nav.spots.winners);
     c.at = 0.97;
     yield true;
     yield* this.world.surf.ahead(next.theme);
