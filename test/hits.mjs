@@ -123,6 +123,28 @@ const r = await p.evaluate(draw => {
     step(40);
     out.falls[w].gone = !foe.av.g.visible;
   }
+  // every own hit has the same marker and tone, whatever it came from
+  const say = (sh, w, c = false) => {
+    fresh();
+    foe.sh = sh;
+    foe.safe = 0;
+    const heard = [],
+      play = L.sound.play;
+    L.sound.play = (n, o = {}) => !o.pos && heard.push([n, o.vol, o.rate?.toFixed(2)].join());
+    NG.hud.overlay.marks = [];
+    if (w === 'm4') L.predict(foe, 12, w, c);
+    G.damage(foe, G.me, 12, c, w, [0, 0, -1]);
+    L.sound.play = play;
+    return [...heard.sort(), NG.hud.overlay.marks.map(m => m.k)].join(' ');
+  };
+  out.same = {};
+  for (const w of ['m4', 'sentry', 'drone', 'fire']) out.same[w] = [say(0, w), say(60, w)];
+  // and so has a machine of the enemy
+  const { id } = G.addGadget('sentry', foe, foe.s.p, 0) || [...G.gadgets.values()].pop(),
+    foes = G.gadgets.get(id);
+  NG.hud.overlay.marks = [];
+  G.damage(foes, G.me, 12, false, 'fire', [0, 0, -1]);
+  out.machine = NG.hud.overlay.marks.map(m => m.k).join();
   return { ...out, shots };
 }, !!out);
 ok(
@@ -145,6 +167,8 @@ for (const w in r.falls) {
 const bits = Object.values(r.falls).map(f => f.bits);
 ok(Math.min(...bits) > 5 && Math.max(...bits) < 200, `every death throws something out, none of them too much: ${bits} particles`);
 ok(r.falls.mp5.way < r.falls.python.way && r.falls.r870.way > r.falls.ak.way, 'heavy weapons throw further');
+for (const w in r.same) ok(r.same[w].join() === r.same.m4.join() && /body/.test(r.same.m4[0]), `an own hit by ${w}: ${r.same[w].join(' | ')}`);
+ok(r.machine === 'body', `fire marks a hit on a sentry: ${r.machine}`);
 if (out) {
   await p.setViewportSize({ width: 1600, height: 1200 });
   await p.evaluate(shots => {

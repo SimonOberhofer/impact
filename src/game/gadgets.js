@@ -111,12 +111,12 @@ export const Gadgets = {
     for (const g of [...this.gadgets.values()]) this.rmGadget(g);
   },
   /** host: damage to one of them */
-  wear(g, by, d) {
+  wear(g, by, d, w) {
     if (!g.alive || this.wait || this.phase !== 'play' || !this.enemy(by, g)) return;
     d = Math.round(d);
     if (d <= 0) return;
     const hp = Math.max(0, g.hp - d);
-    this.emit({ k: 'gd', i: g.id, b: by.id, d, hp });
+    this.emit({ k: 'gd', i: g.id, b: by.id, d, hp, w });
     if (hp <= 0) this.emit({ k: 'gx', i: g.id, b: by.id });
   },
 
@@ -224,7 +224,7 @@ export const Gadgets = {
         .normalize(),
       s = this.scan(g, eye, d, 0, G.range * 1.4);
     this.emit({ k: 'gf', i: g.id, h: [...r3(s.end), s.hit ? -1 : s.wall ? s.wall.mat : -1] });
-    if (s.hit) this.damage(s.hit.p, g.owner, G.dmg, false, g.y, d.toArray());
+    if (s.hit) this.damage(s.hit.p, g.owner, G.dmg, false, g.y, d.toArray(), { p: s.end.clone().sub(s.hit.p.s.p).toArray() });
   },
   /** towards the nearest enemy along the ways people take, a little above their heads; keeps its distance once it sees somebody */
   flyDrone(g, dt) {
@@ -312,7 +312,7 @@ export const GADGET_EVENTS = {
     const g = this.gadgets.get(e.i);
     if (!g) return;
     g.hp = e.hp;
-    if (e.b === this.myId) g.pend = Math.max(0, (g.pend || 0) - e.d);
+    if (e.b === this.myId) this.local.confirm(e, g);
     else this.fx.sparks(chestOf(g.s), V(0, 1, 0), 5, [4, 2.6, 1.2], 5);
   },
   /** b: who shot it down, -1 when its time is up */

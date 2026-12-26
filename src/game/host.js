@@ -277,7 +277,7 @@ export const Host = {
   },
   /** how: `ns` without the scope, `ai` in the middle of a jump, `p` where it hit, from the feet, `s` which bullet if it hit several. Only whoever fired knows that for certain */
   damage(v, by, d, crit, w, q, how) {
-    if (v?.gadget) return this.wear(v, by, d);
+    if (v?.gadget) return this.wear(v, by, d, w);
     if (!v || !v.alive || this.wait || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
       return;
     if (this.time < (v.safe || 0) && by !== v) d *= 0.2;

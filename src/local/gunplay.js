@@ -1,10 +1,9 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd } from '../util.js';
-import { AREAS, CAUSE, THROWS, WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, QUICK, UNMANNED, hipSpread } from '../weapons/data.js';
+import { CAUSE, THROWS, WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, QUICK, UNMANNED, hipSpread } from '../weapons/data.js';
 import { FEEL, ringing } from '../weapons/feel.js';
-import { chestOf } from '../game/player.js';
-const D = Math.PI / 180,
-  BURNS = new Set(Object.values(AREAS).map(a => a.cause));
+import { chestOf, spotOf } from '../game/player.js';
+const D = Math.PI / 180;
 
 export const Gunplay = {
   equip(id) {
@@ -399,32 +398,40 @@ export const Gunplay = {
       p.pendT = n;
     }
     const sh = p.sh > (G.isHost ? 0 : p.pend - d),
-      left = clamp(hp / 200, 0, 1),
       at = pt || chestOf(p.s),
       v = dir || this.dir();
-    this.hud.hit(p, Math.round(d), crit, at, sh);
-    if (sh && crit) this.sound.play('shieldhit', { vol: 0.4, wet: 0, vary: 0.02 }); // the head, but the shield still held
-    this.sound.play(crit ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: crit ? 0.9 : 0.62, rate: 1 - 0.23 * left, wet: 0, vary: hp > 0 ? 0.015 : 0 });
+    this.showHit(p, d, crit, at, sh, hp);
     p.av?.hit(sh, crit, v, d, at);
     this.fx.blood(at, v, crit, sh);
-    this.input.rumble(0, crit ? 0.5 : 0.25, 40);
     // on a client the kill is certain once the damage adds up, so react now instead of one round trip later
     if (hp <= 0 && !p.gadget && !G.isHost && !(n - (p.preK || 0) < 900)) {
       p.preK = n;
       this.killFeel(crit, this.G.time - (this.lastK ?? -9) < 4.2 ? (this.runK || 0) + 1 : 0);
     }
   },
+  /** marker, number and tone of an own hit, the same wherever it came from: weapon, fire, sentry or drone. sh: it met a shield, hp: health and shield it left */
+  showHit(p, d, crit, at, sh, hp) {
+    this.hud.hit(p, Math.round(d), crit, at, sh);
+    if (sh && crit) this.sound.play('shieldhit', { vol: 0.4, wet: 0, vary: 0.02 }); // the head, but the shield still held
+    this.sound.play(crit ? 'crit' : sh ? 'shieldhit' : 'hit', {
+      vol: crit ? 0.9 : 0.62,
+      rate: 1 - 0.23 * clamp(hp / 200, 0, 1),
+      wet: 0,
+      vary: hp > 0 ? 0.015 : 0
+    });
+    this.input.rumble(0, crit ? 0.5 : 0.25, 40);
+  },
   /** damage dealt to p that the host has not confirmed yet */
   awaits(p) {
     return p.pend > 0 && this.G.now() - p.pendT <= 600;
   },
+  /** the host says that p, a player or a gadget, was hit */
   confirm(e, p) {
-    // nobody could foretell this one: whoever stands in the fire
-    if (BURNS.has(e.w)) {
-      this.hud.hit(p, e.d, false, chestOf(p.s), e.sh > 0);
-      this.sound.play('hit', { vol: 0.35, rate: 1.25, wet: 0 });
-    }
+    const { sh = 0 } = e,
+      { replay, winners } = this.G;
     if (!UNMANNED.includes(e.w)) p.pend = Math.max(0, (p.pend || 0) - e.d);
+    // nobody could foretell this one. Not into a film, there it would look like a hit of the one who is shown
+    else if (!replay.clip && !winners.on) this.showHit(p, e.d, !!e.c, spotOf(p.s, e.p), sh > 0 || !!e.br, e.hp + sh);
     if (e.br) {
       this.hud.mark('break', e.br > 1 ? 1 : 0.55);
       this.input.rumble(0.2, 0.4, 60);
