@@ -6,6 +6,7 @@
 //   dur    seconds. This is the only place that says how long a reload takes: the weapon is ready when its animation is over, and
 //          bots, the loadout page, the sounds and what others see all go by it, see clipTime() and reloadTime()
 // Without an ease a key is passed without stopping, see curve().
+//   vest   [t, x, y, z, rx, ry, rz, ease]   the edge of one's own vest, below the picture without it
 //   ev     [t, kind, value, volume]  s sound, k knock, ammo, dropmag, case ... The time of a sound is the one at which something touches,
 //          not the one at which the recording begins: cues.js works that out, and finds the exact moment where a part of the weapon arrives
 import { clamp, smooth } from '../util.js';
@@ -20,6 +21,8 @@ import { LEVER_CLIPS } from './lever.js';
 import { AA12_CLIPS } from './aa12.js';
 
 export const ease = { s: smooth, i: t => t * t, i3: t => t * t * t, o: t => 1 - (1 - t) * (1 - t), l: t => t, b: t => { const c = 2.2; t -= 1; return 1 + (c + 1) * t * t * t + c * t * t; } };
+/** where one's own vest is as long as nothing is put into it: below the picture */
+export const WORN = [-.05, -.32, -.24, 40, 0, 0];
 /** how fast those begin and end, compared with going straight */
 const SPEED = { s: [0, 0], i: [0, 2], i3: [0, 3], o: [2, 0], l: [1, 1], b: [5.2, 0] };
 const same = (a, b) => (a * b > 0 ? Math.sign(a) * Math.min(Math.abs(a), 3 * Math.abs(b)) : 0);
@@ -199,20 +202,24 @@ export const COMMON = {
   // a pouch full of magazines, tipped over the weapon: twice, then everything is full
   ammo: { dur: 1.5, back: .86, hold: ['pouch', 0, .86], gun: [[0, ...Z], [.2, -.01, -.03, .02, 6, 14, 10, 'o'], [.36, -.012, -.028, .02, 7, 15, 11], [.42, -.01, -.045, .024, 3, 14, 9, 'i'], [.5, -.012, -.028, .02, 8, 15, 12, 'o'], [.56, -.01, -.045, .024, 3, 14, 9, 'i'], [.66, -.01, -.026, .02, 6, 12, 10, 'o'], [1, ...Z]], cam: [[0, -.26, -.42, -.22, 10, -10, 10], [.22, -.13, -.05, -.36, -4, 6, 4, 's'], [.34, -.125, -.03, -.36, -6, 6, 10], [.42, -.085, -.04, -.37, -10, 4, -34, 'i'], [.49, -.1, -.03, -.365, -10, 4, -26, 'o'], [.56, -.08, -.045, -.37, -12, 4, -42, 'i'], [.68, -.13, -.06, -.36, -8, 6, -10, 'o'], [.86, -.27, -.52, -.2, 10, -10, 10]], view: [[0, 0], [.22, .5], [.42, -.4], [.49, .3], [.56, -.7], [1, 0]], ev: [[.03, 's', 'cloth'], [.13, 's', 'pouch', .8], [.42, 's', 'magin', .7], [.42, 'k', .25], [.56, 's', 'magin'], [.56, 'release'], [.56, 'k', .45]] }
 };
-// A plate for the armour: out of the pouch, a look at it, then down behind the edge of the vest until it clicks. `plate` is the moment from
-// which it counts. The weapon stays down for the next one, plate2, which begins at `back`, so that one clicks every
-// PLATES.time. They are the only ones of these clips that a shot breaks off
+// A plate for the armour. It comes up close to the eyes, over the edge of the vest, slides in from above until it sticks, and the
+// hand on top of it drives it home. `plate` is the moment from which it counts. Vest and weapon stay where they are for the next
+// one, plate2, which begins at `back`, so that one clicks every PLATES.time. They are the only ones of these clips that a shot breaks off
 {
-  const { time } = PLATES, clip = (dur, at, low) => { // at: seconds until it clicks, low: the weapon is down already
-    const c = at / dur, q = k => c * k, end = Math.min(1, (at + .1 * time) / dur);
-    return { dur, back: end, hold: ['plate', 0, +(c + .012).toFixed(4)],
-      gun: [...(low ? [[0, .054, -.074, .045, -8, -13, -14]] : [[0, ...Z], [q(.3), .055, -.075, .045, -9, -13, -15, 'o']]), [q(.68), .052, -.07, .045, -8, -12, -14], [c, .058, -.086, .05, -11, -14, -17, 'i'], [end, .054, -.074, .045, -8, -13, -14, 'o'], [1, ...Z]],
-      cam: [[0, -.24, -.5, -.2, 14, 16, 14], [q(.37), -.1, -.085, -.36, -6, 18, 7, 's'], [q(.52), -.092, -.08, -.352, -9, 14, 4], [q(.67), -.06, -.095, -.3, -4, 8, 1], [q(.87), -.045, -.265, -.27, 12, 3, 0], [c, -.045, -.325, -.265, 16, 2, 0, 'i'], [(c + end) / 2, -.05, -.31, -.265, 14, 3, -2, 'o'], [end, -.16, -.44, -.22, 14, 10, 6], [1, -.24, -.5, -.2, 14, 16, 14]],
-      view: [[0, 0], [q(.37), .4], [c, -.7, 0, 0, 0, 0, 0, 'i'], [1, 0]],
-      ev: [[.03, 's', 'cloth'], [c, 's', 'platein', 1], [c, 'plate'], [c, 'k', .4]] };
-  };
-  COMMON.plate = clip(1.15 * time, .8 * time);
-  COMMON.plate2 = clip(1.15 * time, .9 * time, true);
+  const { time } = PLATES, tilt = 24, vest = [-.05, -.098, -.28],
+    // where the plate is when it still has `s` metres to go
+    over = (s, x = 0, rx = 0, ry = 0, rz = 0) => { const a = tilt * Math.PI / 180, l = s - .112; return [vest[0] + x, vest[1] + l * Math.cos(a), vest[2] - .002 + l * Math.sin(a), tilt + rx, ry, rz]; },
+    clip = low => { // low: weapon and vest are in their place already
+      const dur = 1.25 * time, c = .8 * time / dur, q = k => c * k, after = k => c + k * time / dur, end = after(.2), worn = (y, rx = 0) => [vest[0], vest[1] + y, vest[2], tilt + rx, 0, 0];
+      return { dur, back: end, hold: ['plate', 0, +after(.045).toFixed(4)],
+        gun: [...(low ? [[0, .075, -.09, .05, -9, -15, -18]] : [[0, ...Z], [q(.3), .076, -.092, .05, -10, -15, -19, 'o']]), [q(.6), .073, -.087, .05, -9, -14, -18], [q(.86), .07, -.082, .048, -8, -13, -17], [c, .08, -.108, .056, -12, -16, -21, 'i'], [end, .075, -.09, .05, -9, -15, -18, 'o'], [1, ...Z]],
+        cam: [[0, -.24, -.5, -.2, 14, 16, 14], [q(.27), -.075, -.006, -.236, 12, 16, 9, 's'], [q(.42), ...over(.23, .002, 1, 7, 3)], [q(.5), ...over(.205, 0, 2, 2, 1)], [q(.61), ...over(.108, 0, 0, 0, -2)], [q(.69), ...over(.104, .005, 1, -3, 6)], [q(.77), ...over(.118, -.004, 0, 3, -5)], [q(.89), ...over(.15, 0, 0, 0, 1)], [c, ...over(0), 'i'], [after(.05), ...over(.008), 'o'], [after(.09), -.1, -.2, -.26, -12, 0, 5], [end, -.24, -.5, -.3, -20, 16, 14, 'l'], [1, -.24, -.5, -.3, -20, 16, 14]],
+        vest: [...(low ? [[0, ...worn(0)]] : [[0, ...WORN], [q(.16), ...WORN], [q(.44), ...worn(.004), 's']]), [q(.55), ...worn(.002)], [q(.61), ...worn(-.01, 2)], [q(.7), ...worn(-.001)], [q(.89), ...worn(.011, -2)], [c, ...worn(-.034, 7), 'i'], [end, ...worn(0), 'o'], [1, ...WORN, 'i']],
+        view: [[0, 0], [q(.4), .4], [q(.62), -.2], [q(.88), .5], [c, -1.3, 0, 0, 0, 0, 0, 'i'], [1, 0]],
+        ev: [[.03, 's', 'cloth'], [q(.6), 's', 'pouch', .6], [q(.6), 'k', .2], [c, 's', 'platein', 1], [c, 'plate'], [c, 'k', .8]] };
+    };
+  COMMON.plate = clip();
+  COMMON.plate2 = clip(true);
 }
 // the same for the other grenade, which has its own key; what is in the hand depends on the loadout
 COMMON.prime2 = { ...COMMON.prime, next: 'throw2', hold: ['t2', 0, 2] };

@@ -2573,6 +2573,14 @@ body.sum #shade {
 .card.on {
   color: var(--black);
 }
+/* worn as well, in another slot: seen at a glance, but the slot this page is about stays the brightest */
+.card.too {
+  background: rgba(245, 246, 247, 0.32);
+}
+.card.too .look small,
+.card.too .eq {
+  color: var(--white);
+}
 .look {
   flex: 1;
   min-height: 0;
