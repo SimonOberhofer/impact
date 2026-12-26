@@ -21,11 +21,11 @@ const stop = p =>
 await stop(C);
 await H.click('#bStart');
 await H.waitForFunction(() => NG.game.loading?.done, null, { timeout: 40000 });
-await H.waitForTimeout(1500);
+const said = await H.waitForFunction(() => document.getElementById('veilT').textContent, null, { timeout: 15000 });
 const cid = await C.evaluate(() => NG.game.myId);
 let h = await state(H, cid);
 ok(is(h, { phase: 'lobby', loading: true, map: 'highvale' }), 'the host is ready and waits: ' + JSON.stringify(h));
-ok((await H.evaluate(() => document.getElementById('veilT').textContent)) === 'Waiting for the others', 'and says so');
+ok((await said.jsonValue()) === 'Waiting for the others', 'and says so');
 await H.evaluate(() => (NG.game.loading.till = 0));
 await H.waitForFunction(() => NG.game.phase === 'play' && !NG.game.wait && NG.game.me.alive, null, { timeout: 20000 });
 h = await state(H, cid);

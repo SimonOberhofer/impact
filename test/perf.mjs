@@ -1,12 +1,12 @@
 // node test/perf.mjs [map,map]   where the time of a picture goes in a match with twelve: milliseconds on the processor, and what the graphics card gets to
-// do. Fails when that is a quarter more than in USUAL. The matches are always the same ones, and several, because one alone depends on where I stand. But the milliseconds depend on the machine: compare them only with
-// another version on the same one and with nothing else running
+// do. Fails when that is a quarter more than in USUAL. I stand at every marked place of the map in turn, or the numbers would depend on where chance leads me. The milliseconds depend on the machine: compare
+// them only with another version on the same one and with nothing else running
 import { open, ok } from './_page.mjs';
 const [, , maps = 'depot,mill'] = process.argv,
   SEC = 8,
   MATCHES = 5,
   /** for each picture: draw calls, corners in thousands, uploads and rubbish in KB. Mill is the heaviest map, Depot one of the lightest */
-  USUAL = { depot: [142, 1076, 41, 546], mill: [389, 3165, 57, 605] };
+  USUAL = { depot: [167, 1280, 41, 575], mill: [274, 2460, 60, 635] };
 const init = () => {
   const P = WebGL2RenderingContext.prototype,
     C = (window.COUNT = { calls: 0, corners: 0, uploads: 0 }),
@@ -54,6 +54,7 @@ for (const map of maps.split(',')) {
           ms[k].push(performance.now() - t);
         };
       const sum = { calls: 0, corners: 0, uploads: 0 };
+      let stop = 0; // the places so far, each of them with another way to look
       for (let k = 1; k <= matches; k++) {
         s = k * 7919;
         if (G.phase !== 'menu') G.clear();
@@ -77,6 +78,12 @@ for (const map of maps.split(',')) {
           time('display', () => hud.draw(1 / 60));
           rubbish += Math.max(0, heap() - was);
           was = heap();
+          if (i % 25 === 20 && G.me?.alive) {
+            const S = world.map.spawns;
+            local.mv.reset(S[stop % S.length].p.clone(), 0);
+            local.yaw = ((stop + Math.floor(stop / S.length)) * Math.PI) / 2;
+            stop++;
+          }
           if (i % 25) continue; // drawing is slow without a graphics card
           R.vmVisible = !!G.me?.alive;
           time('picture', () => R.render(1 / 60));
