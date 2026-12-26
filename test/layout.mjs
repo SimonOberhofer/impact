@@ -214,7 +214,7 @@ const PAGES = {
   },
   endBoard: () => NG.input.k.add('Tab'),
   // two teams have headlines of their own
-  endTeams: () => (NG.game.cfg = { ...NG.game.cfg, mode: 'tdm', limit: 0 })
+  endTeams: () => (NG.game.cfg = { ...NG.game.cfg, mode: 'tdm', heads: 0 })
 };
 const run = async size => {
   const [w, h] = size.split('x').map(Number),

@@ -5,7 +5,7 @@ import { loudness, otherStep, reach } from './steps.js';
 import { Avatar } from './avatar.js';
 import { Nav } from './nav.js';
 import { MAPS, mapOf } from './maps/index.js';
-import { MODES, SIDES, chestOf } from './game/player.js';
+import { MODES, SIDES, chestOf, forHeads } from './game/player.js';
 import { EVENTS } from './game/events.js';
 import { Host } from './game/host.js';
 import { Spawns } from './game/spawns.js';
@@ -94,17 +94,18 @@ export class Game {
   get roster() {
     return [...this.players.values()];
   }
-  /** the line of the mode, with the limit for so many players; two of them for themselves are a duel */
+  /** the line of the mode, with limit and time for so many players; two of them for themselves are a duel */
   get mode() {
     if (this.practice) return RANGE_MODE;
     const m = MODES[this.cfg.mode];
     if (!m?.limits) return m;
-    const limit = this.cfg.limit || m.limits(this.players.size);
-    if (this.mc?.of !== m || this.mc.limit !== limit) {
-      // the texts of the line read the limit from here
-      this.mc = Object.assign(Object.create(m), { of: m, limit });
+    const heads = this.cfg.heads || this.players.size;
+    if (this.mc?.of !== m || this.mc.heads !== heads) {
+      // the texts of the line read limit and time from here
+      const limit = forHeads(m.limits, heads);
+      this.mc = Object.assign(Object.create(m), { of: m, heads, limit }, m.times && { time: forHeads(m.times, heads) });
       if (this.cfg.mode === 'ffa') {
-        const duel = limit === m.limits(2);
+        const duel = heads <= 2;
         Object.assign(this.mc, { duel, desc: `First to ${limit} kills wins.` }, duel && { name: 'Duel', back: 2.5 });
       }
     }

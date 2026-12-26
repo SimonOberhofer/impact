@@ -1,7 +1,6 @@
 // What the match asks for: the three zones or the next weapon under the score and zone markers in the world.
 import { V, clamp } from '../util.js';
 import { WEAPONS } from '../weapons/data.js';
-import { LADDER, nextGun } from '../game/gungame.js';
 import { zoneView } from '../game/zones.js';
 import { WHITE, font } from './dom.js';
 import { iconPath } from './icons.js';
@@ -24,12 +23,12 @@ export class Objective {
   dom() {
     const { game: G } = this.hud,
       me = G.me,
-      next = G.gunGame && me ? nextGun(me) : null;
+      next = G.gunGame && me && me.score + 1 < G.mode.limit ? G.gunAt(me.score + 1) : null;
     this.hud.cls('hud', 'gun', G.gunGame);
     this.hud.txt(
       'goal',
       G.gunGame && me
-        ? `<b>${Math.min(me.score + 1, LADDER.length)}<i> / ${LADDER.length}</i></b>` +
+        ? `<b>${Math.min(me.score + 1, G.mode.limit)}<i> / ${G.mode.limit}</i></b>` +
             (next
               ? `<span>Next</span><img src="${this.hud.icons[next] || ''}" alt=""><span>${WEAPONS[next].name}</span>`
               : '<span>Last weapon</span>')

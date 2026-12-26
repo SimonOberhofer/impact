@@ -131,7 +131,7 @@ export const EVENTS = {
   lobby() {
     this.arrived();
     this.phase = 'lobby';
-    this.cfg = { ...this.cfg, limit: 0 };
+    this.cfg = { ...this.cfg, heads: 0 };
     this.vote = this.upNext = null;
     this.clearMatch();
     for (const p of this.players.values()) {

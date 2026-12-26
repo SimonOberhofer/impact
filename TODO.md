@@ -42,7 +42,7 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 - **Leaves on High:** they cost 3 to 13 % of a frame in software, not yet measured on a graphics card. The knobs are `near` and `thin` of `SHOWN` in `src/flora.js`.
 - **Performance:** measured in software, smoke costs 1 %, standing in it 11 %, fire about 2 %, right in front of it.
 - **Furnished maps:** is cover missing somewhere, does something stand in the way?
-- **Twelve players:** Funfair, Foundry, Mill, Library, Northwatch and Highvale are made for up to 12, Terminal and Citadel for up to 10. Too crowded or too empty? The knob is `players` in the map. Limits with more than eight: `limits` in `MODES` (Team Deathmatch 60, Kill Confirmed 55 with twelve).
+- **Twelve players:** Funfair, Foundry, Mill, Library, Northwatch and Highvale are made for up to 12, Terminal and Citadel for up to 10. Too crowded or too empty? The knob is `players` in the map. Matches too long or too short? `limits` in `MODES`.
 - **Frame rate with twelve:** not yet measured on a real laptop. After a match "Report a bug" says under `Pace` how it ran and whether the processor or the graphics card holds it up. The default stays at 5 bots.
 
 **Open edge cases**

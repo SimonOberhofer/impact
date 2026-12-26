@@ -62,7 +62,7 @@ const room = await H.evaluate(() => {
   };
 });
 ok(
-  room.n === seats && room.colors === seats && room.sides === '6:6' && room.limit === 60,
+  room.n === seats && room.colors === seats && room.sides === '6:6' && room.limit === 70,
   'as many colours as people, even teams, a longer match: ' + JSON.stringify(room)
 );
 await H.click('#bStart');

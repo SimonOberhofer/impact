@@ -197,10 +197,10 @@ const TESTS = {
     run(0.4);
     check(G.ms.won?.join() === `${me.team},time`, 'without a bomb the time is on the side of the defenders');
     next();
-    G.teamScore[me.team] = 3;
+    G.teamScore[me.team] = G.mode.limit - 1;
     for (const q of team(1 - me.team)) G.kill(q, me, 'm4', false);
     run(2);
-    check(G.phase === 'end' && G.teamScore[me.team] === 4, 'the fourth round ends the match');
+    check(G.phase === 'end' && G.teamScore[me.team] === G.mode.limit, 'the last round that is needed ends the match');
   },
   infection: () => {
     const { game: G, local: L } = NG,

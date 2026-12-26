@@ -1,5 +1,6 @@
-// node test/modes.mjs   Gun Game, Zones, team colours, a random mode every round and edges, stepped by hand
+// node test/modes.mjs   what a win takes with so many players, Gun Game, Domination, team colours, a random mode every round and edges, stepped by hand
 import { open, ok, solo } from './_page.mjs';
+import { MODES, SEATS, forHeads } from '../src/game/player.js';
 const start = async (mode, map, bots = 3) => {
   const o = await open({ w: 480, h: 270, settings: { mode, map, bots }, init: () => (window.Worker = undefined) });
   await solo(o.p);
@@ -192,6 +193,50 @@ const moves = async () => {
   });
   await done(o);
 };
+/** the limit goes by the head count at the start: with two of them, and then somebody comes and goes */
+const few = async () => {
+  const all = Object.entries(MODES),
+    up = ([id, { limits }]) => {
+      const L = limits ? Array.from({ length: SEATS - 1 }, (_, i) => forHeads(limits, i + 2)) : [];
+      return id === 'bomb' || L.every((x, i) => Number.isInteger(x) && x >= (L[i - 1] || 1));
+    };
+  ok(all.every(up), 'more players never need less for a win');
+  ok(
+    ['ffa', 'tdm', 'tags', 'gun'].every(id => forHeads(MODES[id].limits, 2) === 10),
+    'two players need ten'
+  );
+  ok(forHeads(MODES.tdm.limits, 7) === 45 && forHeads(MODES.tags.limits, 3) === 13, 'between two numbers of the table lies what is in the middle');
+  const o = await start('gun', 'depot', 1);
+  await o.p.evaluate(() => {
+    const { game: G, local: L } = NG,
+      { me } = G,
+      foe = G.roster.find(q => q.bot),
+      goal = () => document.getElementById('goal').textContent,
+      way = Array.from({ length: 12 }, (_, i) => G.gunAt(i));
+    check(
+      G.mode.limit === 10 && new Set(way).size === 10 && way[0] === 'mp5' && way[9] === 'knife',
+      'with two the ladder is shorter: ' + way.slice(0, 10)
+    );
+    G.kill(foe, me, 'mp5', false);
+    run(0.6);
+    check(L.id === way[1] && goal().startsWith('2 / 10Next'), 'a kill brings the next one of it: ' + goal());
+    for (const id of [7, 8]) G.addPlayer(id, { name: 'Late' });
+    check(G.mode.limit === 10 && G.rung(me) === way[1], 'and stays as it is when others come');
+    for (const id of [7, 8]) G.players.delete(id);
+    me.score = 9;
+    run(0.1);
+    check(goal() === '10 / 10Last weapon', 'the last one is told: ' + goal());
+    if (!foe.alive) G.spawn(foe);
+    G.kill(foe, me, 'knife', false);
+    check(G.phase === 'end', 'and wins');
+    const time = n => {
+      G.cfg = { ...G.cfg, mode: 'infection', heads: n };
+      return [G.mode.time, G.mode.limit, G.mode.desc.match(/\d[\d.]*/)[0]].join();
+    };
+    check(time(4) === '90,4,1.5' && time(8) === '180,8,3', `Infection is shorter with four: ${time(4)} ${time(8)}`);
+  });
+  await done(o);
+};
 const random = async () => {
   const o = await start('', 'terminal'); // Zones only come up on maps for eight
   await o.p.evaluate(() => {
@@ -216,4 +261,4 @@ const random = async () => {
   });
   await done(o);
 };
-await Promise.all([gun(), zones(), sides(), moves(), random()]);
+await Promise.all([gun(), zones(), sides(), moves(), random(), few()]);

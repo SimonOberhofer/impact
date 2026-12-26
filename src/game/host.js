@@ -214,12 +214,12 @@ export const Host = {
   decide() {
     this.decided = true;
     const next = this.phase === 'lobby' ? this.cfg : this.upNext || this.draw();
-    if (!this.practice) this.cfg = { ...this.cfg, ...this.redraw(next), limit: 0 }; // somebody may have left since the draw
+    if (!this.practice) this.cfg = { ...this.cfg, ...this.redraw(next), heads: 0 }; // somebody may have left since the draw
     if (this.cfg.rot === 2 && this.vote) this.cfg.map = this.countVotes();
     this.playedMode = this.cfg.mode;
     this.fillBots(); // evens out the teams, so the mode has to be known
     this.played = [this.cfg.map, ...this.played].slice(0, MAPS.length);
-    this.cfg.limit = MODES[this.cfg.mode]?.limits?.(this.players.size) || 0; // stays the same whoever comes or leaves
+    this.cfg.heads = this.players.size; // limit and time go by it, and stay the same whoever comes or leaves
   },
   start() {
     if (!this.decided) this.decide();

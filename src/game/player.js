@@ -30,24 +30,15 @@ export const SIDES = [
  *  kills: every kill is a point for the team, point: match point is worth a word, rounds: `time` is that of a round.
  *  desc reads its numbers from here. unit is what the score counts, time the length of a match in seconds,
  *  back: seconds until somebody who was killed can be back, long enough that a kill opens a gap: least in a duel, most where a zone is held. Chance only picks a mode for at least `from` players, and
- *  a map for it that is made for up to `room` of them or more. limits: where the limit depends on the head count, so that a match takes
- *  as long with many as with a few */
+ *  a map for it that is made for up to `room` of them or more. limits and times: limit and time by the number of players, bots
+ *  included, see forHeads(). They come from measured matches of bots and make one of about five minutes in every mode, with two as well as
+ *  with twelve */
 export const MODES = {
-  ffa: {
-    name: 'Free for All',
-    from: 2,
-    limit: 20,
-    limits: n => (n <= 2 ? 10 : n <= 4 ? 15 : 20),
-    team: false,
-    time: 360,
-    back: 3.5,
-    unit: 'Kills',
-    desc: ''
-  },
+  ffa: { name: 'Free for All', from: 2, limits: { 2: 10, 4: 12, 6: 20, 8: 20, 12: 25 }, team: false, time: 360, back: 3.5, unit: 'Kills', desc: '' },
   gun: {
     name: 'Gun Game',
     from: 2,
-    limit: LADDER.length,
+    limits: { 2: 10, 4: LADDER.length }, // so many weapons of the ladder
     team: false,
     time: 540,
     back: 3.5,
@@ -58,8 +49,7 @@ export const MODES = {
     name: 'Team Deathmatch',
     short: 'Team',
     from: 4,
-    limit: 40,
-    limits: n => 5 * Math.max(8, n),
+    limits: { 2: 10, 4: 25, 6: 35, 8: 50, 12: 70 },
     team: true,
     kills: true,
     point: true,
@@ -87,7 +77,7 @@ export const MODES = {
     name: 'Hardpoint',
     from: 4,
     room: 8,
-    limit: 150,
+    limits: { 2: 75, 4: 100, 6: 100, 8: 125, 12: 150 },
     team: true,
     time: 480,
     back: 5,
@@ -100,8 +90,7 @@ export const MODES = {
   tags: {
     name: 'Kill Confirmed',
     from: 4,
-    limit: 35,
-    limits: n => 35 + 5 * Math.max(0, n - 8),
+    limits: { 2: 10, 4: 15, 6: 20, 8: 30, 12: 40 },
     team: true,
     point: true,
     time: 480,
@@ -116,7 +105,7 @@ export const MODES = {
     short: 'S&amp;D',
     from: 4,
     room: 6,
-    limit: 4,
+    limits: { 6: 5, 8: 4 },
     team: true,
     point: true,
     rounds: true,
@@ -130,11 +119,10 @@ export const MODES = {
   infection: {
     name: 'Infection',
     from: 4,
-    limit: 8,
-    limits: n => n, // only for the bars at the top: everybody is still there
+    limits: { 2: 2, 12: 12 }, // only for the bars at the top: everybody is still there
     sides: true,
     names: ['Survivors', 'Infected'],
-    time: 180,
+    times: { 4: 90, 5: 120, 6: 180 }, // with four, nobody was ever left after three minutes
     back: 4.5,
     unit: 'Players',
     get desc() {
@@ -154,6 +142,17 @@ export const MODES = {
       return `All against the Juggernaut. Bring it down and be the next one. First to ${this.limit} points wins.`;
     }
   }
+};
+/** a number from a table by head count: what stands there for so many players, below and above it the first and the last one, and between
+ *  two of them what lies in the middle, a multiple of five where the numbers are large */
+export const forHeads = (table, n) => {
+  const L = Object.keys(table).map(Number),
+    k = clamp(n, L[0], L.at(-1)),
+    to = L.find(x => x >= k),
+    from = L.findLast(x => x <= k);
+  if (to === from) return table[k];
+  const v = table[from] + ((table[to] - table[from]) * (k - from)) / (to - from);
+  return v < 15 ? Math.round(v) : 5 * Math.round(v / 5);
 };
 /** a colour that nobody has yet, looking from the given one on */
 export const freeColor = (roster, from) => {
