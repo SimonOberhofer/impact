@@ -29,7 +29,9 @@ export const WHITE = '#f5f6f7',
   BLUE = '#5aa2ff',
   SHIELD = '#8fd0ff',
   /** a hit to the head */
-  AMBER = '#ffc04a';
+  AMBER = '#ffc04a',
+  /** somebody aims at us: between a warning and a hit */
+  ORANGE = '#ff8f1f';
 export const FONT = 'Anybody';
 /** canvas font string: weight, size in px, width in percent */
 export const font = (w, s) => `${w} ${s}px ${FONT}`;

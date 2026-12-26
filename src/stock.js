@@ -29,6 +29,7 @@ export class Stock {
     for (const id in WEAPONS) {
       vm.model(id);
       soldier.setGun(id);
+      soldier.through(true);
       yield;
     }
     for (const id of PROPS)

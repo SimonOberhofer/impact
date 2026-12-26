@@ -146,6 +146,7 @@ await p.evaluate(() => {
     const e = T.bots[0],
       was = [e.s.p.clone(), e.s.v.clone(), e.spotT, me.uavT, e.alive];
     e.alive = true; // the kills above were his
+    e.traits = { ...e.traits, ghost: false }; // whatever wildcard this bot has drawn
     e.s.p.copy(me.s.p).x += 8;
     e.s.v.set(v, 0, 0);
     e.spotT = -1e9;

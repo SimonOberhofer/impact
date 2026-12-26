@@ -21,35 +21,35 @@ export const WEAPONS = {
     name: 'M4A1', type: 'Assault Rifle', slot: 0, desc: 'Steady, accurate, good at everything.',
     mode: 'auto', rpm: 650, mag: 30,
     body: 19, crit: 28, r0: 22, r1: 42, min: 0.55, zoom: 1.5, ads: 0.156, spread: 1.15, adsSpread: 0.1, bloom: 0.22, bloomMax: 1.6, magnet: 1,
-    kick: [0.42, 0.22], kickRet: 9, vm: { z: 0.026, up: 2.3, roll: 1.4, y: 0.002 }, move: 1, shake: 0.34, equip: 0.51,
+    kick: [0.42, 0.22], kickRet: 9, vm: { z: 0.026, up: 2.3, roll: 1.4, y: 0.002 }, move: 1, shake: 0.34, equip: 0.71,
     tracer: 'rifle', flash: 0.8, reticle: 'cross', bot: [14, 0], force: 4
   },
   mp5: {
     name: 'MP5', type: 'Submachine Gun', slot: 0, desc: 'Fast hands, fast feet. Rules close quarters.',
     mode: 'auto', rpm: 800, mag: 30,
     body: 16, crit: 21, r0: 13, r1: 28, min: 0.45, zoom: 1.35, ads: 0.115, spread: 0.8, adsSpread: 0.2, bloom: 0.13, bloomMax: 1.2, magnet: 1.15,
-    kick: [0.24, 0.17], kickRet: 11, vm: { z: 0.018, up: 1.5, roll: 1.1, y: 0.001 }, move: 1.07, shake: 0.24, equip: 0.4,
+    kick: [0.24, 0.17], kickRet: 11, vm: { z: 0.018, up: 1.5, roll: 1.1, y: 0.001 }, move: 1.07, shake: 0.24, equip: 0.56,
     tracer: 'pistol', flash: 0.6, reticle: 'cross', bot: [9, 0], force: 4
   },
   vector: {
     name: 'KRISS Vector', type: 'Submachine Gun', slot: 0, desc: 'Nothing kills faster up close, and nothing is empty sooner.',
     mode: 'auto', rpm: 1100, mag: 25,
     body: 15, crit: 18, r0: 9, r1: 21, min: 0.5, zoom: 1.3, ads: 0.11, spread: 0.95, adsSpread: 0.3, bloom: 0.09, bloomMax: 1.3, magnet: 1.3,
-    kick: [0.13, 0.2], kickRet: 12, vm: { z: 0.012, up: 0.8, roll: 1, y: 0.001 }, move: 1.06, shake: 0.2, equip: 0.42,
+    kick: [0.13, 0.2], kickRet: 12, vm: { z: 0.012, up: 0.8, roll: 1, y: 0.001 }, move: 1.06, shake: 0.2, equip: 0.59,
     tracer: 'pistol', flash: 0.55, reticle: 'cross', bot: [6, 0], force: 3.5
   },
   ak: {
     name: 'AK-47', type: 'Assault Rifle', slot: 0, desc: 'Hits like a truck and kicks like one.',
     mode: 'auto', rpm: 540, mag: 30,
     body: 23, crit: 35, r0: 26, r1: 50, min: 0.6, zoom: 1.45, ads: 0.192, spread: 1.65, adsSpread: 0.1, bloom: 0.36, bloomMax: 2.4, magnet: 0.9,
-    kick: [0.95, 0.42], kickRet: 6.5, vm: { z: 0.042, up: 4.4, roll: 2.6, y: 0.004 }, move: 0.97, shake: 0.58, equip: 0.59,
+    kick: [0.95, 0.42], kickRet: 6.5, vm: { z: 0.042, up: 4.4, roll: 2.6, y: 0.004 }, move: 0.97, shake: 0.58, equip: 0.83,
     tracer: 'rifle', flash: 1.05, reticle: 'cross', bot: [16, 0.02], force: 5
   },
   m16: {
     name: 'M16A4', type: 'Burst Rifle', slot: 0, desc: 'Three rounds per pull, best through the ACOG.',
     mode: 'burst', burst: 3, burstRpm: 950, rpm: 156, mag: 30,
     body: 23, crit: 34, r0: 34, r1: 58, min: 0.6, zoom: 2.1, ads: 0.179, spread: 1.1, adsSpread: 0.05, bloom: 0.3, bloomMax: 1.8, magnet: 0.85,
-    kick: [0.62, 0.2], kickRet: 8, vm: { z: 0.032, up: 3.4, roll: 1.6, y: 0.003 }, move: 0.98, shake: 0.42, equip: 0.56, scoped: true,
+    kick: [0.62, 0.2], kickRet: 8, vm: { z: 0.032, up: 3.4, roll: 1.6, y: 0.003 }, move: 0.98, shake: 0.42, equip: 0.78, scoped: true,
     tracer: 'rifle', flash: 0.85, reticle: 'chevron', bot: [24, 0], force: 4
   },
   // semi-automatic: as fast as the finger, but every shot has to come back down first
@@ -57,7 +57,7 @@ export const WEAPONS = {
     name: 'FN FAL', type: 'Battle Rifle', slot: 0, desc: 'One heavy round per pull. Finds its rhythm at range.',
     mode: 'semi', rpm: 260, mag: 20,
     body: 40, crit: 67, r0: 36, r1: 64, min: 0.7, zoom: 1.75, ads: 0.185, spread: 1.4, adsSpread: 0.03, bloom: 0.8, bloomMax: 2.6, magnet: 0.85,
-    kick: [1.45, 0.4], kickRet: 8.5, vm: { z: 0.06, up: 6, roll: 2.6, y: 0.006 }, move: 0.97, shake: 0.66, equip: 0.58, pierce: 0.6,
+    kick: [1.45, 0.4], kickRet: 8.5, vm: { z: 0.06, up: 6, roll: 2.6, y: 0.006 }, move: 0.97, shake: 0.66, equip: 0.81, pierce: 0.6,
     tracer: 'rifle', flash: 1.15, reticle: 'chevron', bot: [23, 0.12], force: 5.5
   },
   // steady: rounds of sustained fire after which spread and recoil are down to `steadyTo`
@@ -65,14 +65,14 @@ export const WEAPONS = {
     name: 'M249', type: 'Light Machine Gun', slot: 0, desc: 'A hundred rounds. The longer it fires, the steadier it gets.',
     mode: 'auto', rpm: 720, mag: 100, steady: 14, steadyTo: 0.35,
     body: 18, crit: 25, r0: 28, r1: 54, min: 0.65, zoom: 1.5, ads: 0.29, spread: 3.2, adsSpread: 0.75, bloom: 0, bloomMax: 0, magnet: 0.9,
-    kick: [0.72, 0.42], kickRet: 8, vm: { z: 0.032, up: 2.2, roll: 2, y: 0.003 }, move: 0.88, shake: 0.44, equip: 0.8,
+    kick: [0.72, 0.42], kickRet: 8, vm: { z: 0.032, up: 2.2, roll: 2, y: 0.003 }, move: 0.88, shake: 0.44, equip: 1.12,
     tracer: 'rifle', flash: 1.1, reticle: 'cross', bot: [18, 0], force: 4.5
   },
   python: {
     name: 'Colt Python', type: 'Revolver', slot: 0, desc: 'Six rounds of .357. Three shots, if one hits the head.',
     mode: 'semi', rpm: 165, mag: 6,
     body: 55, crit: 92, r0: 26, r1: 48, min: 0.55, zoom: 1.45, ads: 0.148, spread: 0.9, adsSpread: 0.02, bloom: 1.5, bloomMax: 3, magnet: 1.15,
-    kick: [2.6, 0.55], kickRet: 7, vm: { z: 0.085, up: 17, roll: 5, y: 0.012 }, move: 1.02, shake: 1, equip: 0.48, pierce: 0.6,
+    kick: [2.6, 0.55], kickRet: 7, vm: { z: 0.085, up: 17, roll: 5, y: 0.012 }, move: 1.02, shake: 1, equip: 0.67, pierce: 0.6,
     tracer: 'pistol', flash: 1.35, drum: true, reticle: 'ring', bot: [17, 0.12], force: 5.5
   },
   // no scope and no spread to speak of: two shots do it if one of them is a headshot. Rounds go in one by one
@@ -80,56 +80,56 @@ export const WEAPONS = {
     name: 'Model 1894', type: 'Lever-Action Rifle', slot: 0, desc: 'Two shots, if one hits the head. The steadiest rifle from the hip.',
     mode: 'semi', rpm: 86, mag: 8, shell: true,
     body: 90, crit: 150, r0: 30, r1: 54, min: 0.7, zoom: 1.65, ads: 0.15, spread: 0.45, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.95,
-    kick: [3.1, 0.5], kickRet: 7, vm: { z: 0.1, up: 9, roll: 3.5, y: 0.012 }, move: 1.03, shake: 1.05, equip: 0.48, bolt: true, pierce: 0.7,
+    kick: [3.1, 0.5], kickRet: 7, vm: { z: 0.1, up: 9, roll: 3.5, y: 0.012 }, move: 1.03, shake: 1.05, equip: 0.67, bolt: true, pierce: 0.7,
     tracer: 'rifle', flash: 1.3, reticle: 'ring', bot: [20, 0.18], force: 6.5
   },
   r870: {
     name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. Two good hits, up to twelve metres.',
     mode: 'semi', rpm: 80, mag: 5, reserve: 4, reserveMax: 12, brick: 4, shell: true,
     body: 15, crit: 16, pellets: 12, cone: 2.4, adsCone: 1.9, r0: 11, r1: 21, min: 0.12, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
-    kick: [4.6, 0.9], kickRet: 6, vm: { z: 0.13, up: 13, roll: 5, y: 0.02 }, move: 1, shake: 1.6, equip: 0.51, pump: true,
+    kick: [4.6, 0.9], kickRet: 6, vm: { z: 0.13, up: 13, roll: 5, y: 0.02 }, move: 1, shake: 1.6, equip: 0.71, pump: true,
     tracer: 'pellet', flash: 1.5, loud: true, reticle: 'spread', bot: [5, 0.1], botUse: [0, 12], force: 8
   },
   aa12: {
     name: 'AA-12', type: 'Automatic Shotgun', slot: 1, desc: 'Hold the trigger and walk forward.',
     mode: 'auto', rpm: 300, mag: 8, reserve: 8, reserveMax: 24, brick: 8,
     body: 8, crit: 10, pellets: 8, cone: 3.3, adsCone: 2.8, r0: 6, r1: 14, min: 0.12, zoom: 1.2, ads: 0.19, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.2,
-    kick: [1.5, 0.6], kickRet: 7, vm: { z: 0.07, up: 4, roll: 2.6, y: 0.008 }, move: 0.95, shake: 0.9, equip: 0.61,
+    kick: [1.5, 0.6], kickRet: 7, vm: { z: 0.07, up: 4, roll: 2.6, y: 0.008 }, move: 0.95, shake: 0.9, equip: 0.85,
     tracer: 'pellet', flash: 1.3, loud: true, reticle: 'spread', bot: [4, 0.05], botUse: [0, 7], force: 7
   },
   awm: {
     name: 'AWM', type: 'Sniper Rifle', slot: 1, desc: 'Bolt action. A headshot ends it.',
     mode: 'semi', rpm: 62, mag: 4, reserve: 4, reserveMax: 10, brick: 3,
     body: 120, crit: 300, r0: 90, r1: 140, min: 0.8, zoom: 4.2, ads: 0.234, spread: 3.4, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.28, aimOnly: true,
-    kick: [4.8, 0.8], kickRet: 5, vm: { z: 0.12, up: 10, roll: 4, y: 0.015 }, move: 0.95, shake: 1.7, equip: 0.64, bolt: true, scoped: true, fullScope: true, glint: true, pierce: 0.85,
+    kick: [4.8, 0.8], kickRet: 5, vm: { z: 0.12, up: 10, roll: 4, y: 0.015 }, move: 0.95, shake: 1.7, equip: 0.9, bolt: true, scoped: true, fullScope: true, glint: true, pierce: 0.85,
     tracer: 'sniper', flash: 1.6, loud: true, reticle: 'dot', bot: [34, 0.3], botUse: [24, 99], force: 8
   },
   m79: {
     name: 'M79', type: 'Grenade Launcher', slot: 1, desc: 'Lobs a 40 mm grenade. Aim high, stay clear.',
     mode: 'launch', shot: 'n', speed: 34, rpm: 60, mag: 1, reserve: 4, reserveMax: 8, brick: 3,
     body: 150, crit: 150, r0: 99, r1: 99, min: 1, zoom: 1.25, ads: 0.17, spread: 0.3, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0,
-    kick: [3.4, 0.7], kickRet: 6, vm: { z: 0.12, up: 10, roll: 4, y: 0.016 }, move: 1, shake: 1.2, equip: 0.53,
+    kick: [3.4, 0.7], kickRet: 6, vm: { z: 0.12, up: 10, roll: 4, y: 0.016 }, move: 1, shake: 1.2, equip: 0.74,
     tracer: '', flash: 1.2, reticle: 'arc', bot: [13, 0.3], botUse: [9, 20], force: 9
   },
   fusion: {
     name: 'Fusion Rifle', type: 'Prototype', slot: 1, desc: 'Hold to charge, then seven plasma bolts at once.',
     mode: 'charge', charge: 0.7, rpm: 90, mag: 4, reserve: 4, reserveMax: 12, brick: 4,
     body: 36, crit: 36, pellets: 7, boltGap: 0.024, cone: 2.3, adsCone: 0.95, r0: 17, r1: 32, min: 0.35, zoom: 1.45, ads: 0.156, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
-    kick: [3.4, 0.8], kickRet: 6, vm: { z: 0.11, up: 8, roll: 4, y: 0.016 }, move: 0.98, shake: 1.3, equip: 0.53,
+    kick: [3.4, 0.8], kickRet: 6, vm: { z: 0.11, up: 8, roll: 4, y: 0.016 }, move: 0.98, shake: 1.3, equip: 0.74,
     tracer: 'fusion', flash: 1.3, reticle: 'charge', bot: [12, 0.2], botUse: [4, 17], force: 5.5
   },
   beam: {
     name: 'Beam Rifle', type: 'Prototype', slot: 1, desc: 'A constant beam that burns hotter the longer it stays on target.',
     mode: 'beam', rpm: 720, mag: 60, reserve: 40, reserveMax: 180, brick: 50,
     body: 12, crit: 16, ramp: 0.75, rampTime: 1.1, r0: 24, r1: 34, min: 0.35, zoom: 1.5, ads: 0.17, spread: 0.12, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
-    kick: [0.05, 0.05], kickRet: 10, vm: { z: 0.004, up: 0.2, roll: 0.2, y: 0 }, move: 0.98, shake: 0.08, equip: 0.53,
+    kick: [0.05, 0.05], kickRet: 10, vm: { z: 0.004, up: 0.2, roll: 0.2, y: 0 }, move: 0.98, shake: 0.08, equip: 0.74,
     tracer: 'beam', flash: 0.45, reticle: 'beam', bot: [14, 0], botUse: [4, 24], force: 4
   },
   rpg: {
     name: 'RPG-7', type: 'Rocket Launcher', slot: 2, desc: 'One rocket. Clears rooms, including yours.',
     mode: 'launch', shot: 'r', speed: 44, rpm: 50, mag: 1, reserve: 0,
     body: 260, crit: 260, r0: 99, r1: 99, min: 1, zoom: 1.3, ads: 0.234, spread: 0.3, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0,
-    kick: [5.5, 1.2], kickRet: 5, vm: { z: 0.17, up: 9, roll: 6, y: 0.02 }, move: 0.92, shake: 2.1, equip: 0.8,
+    kick: [5.5, 1.2], kickRet: 5, vm: { z: 0.17, up: 9, roll: 6, y: 0.02 }, move: 0.92, shake: 2.1, equip: 1.12,
     tracer: '', flash: 1.9, loud: true, reticle: 'corners', bot: [16, 0.4], force: 9
   },
   // always with you, on a key of its own. body: quick slash, crit: the same from behind; the reach is r0
@@ -137,7 +137,7 @@ export const WEAPONS = {
     name: 'Combat Knife', type: 'Blade', slot: 3, desc: 'Light on your feet. One stab in the back is enough.',
     mode: 'blade', rpm: 143, mag: 1, stab: { dmg: 130, back: 250, reach: 2.6, every: 0.95 },
     body: 70, crit: 100, r0: 2.75, r1: 3, min: 1, zoom: 1, ads: 0.2, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0,
-    kick: [0, 0], kickRet: 9, vm: { z: 0, up: 0, roll: 0, y: 0 }, move: 1.1, shake: 0, equip: 0.3,
+    kick: [0, 0], kickRet: 9, vm: { z: 0, up: 0, roll: 0, y: 0 }, move: 1.1, shake: 0, equip: 0.42,
     tracer: '', flash: 0, reticle: 'blade', bot: [1.5, 0.12], force: 6
   }
 };
@@ -206,7 +206,7 @@ export const REGEN = { after: 4, rate: 40 };
 /**
  * The shield: `n` plates of `hp` each, which only come back plate by plate. time: seconds for each one put in by hand. TRAITS says what changes that
  */
-export const PLATES = { n: 4, hp: 25, time: 1 };
+export const PLATES = { n: 4, hp: 25, time: 1.4 };
 /** what can end a life besides the weapons */
 export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t]) => !t.slot).map(([id, t]) => [id, t.name])), melee: 'Melee', slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', bomb: 'Bomb', fall: 'Fall' };
 /**
@@ -283,7 +283,7 @@ export const PERKS = {
   suit: { col: 'green', name: 'Blast Suit', desc: 'Explosions and fire do less damage to you.', does: { blast: 0.65 } }
 };
 export const BONUS = {
-  red: { name: 'Bloodrush', desc: 'A kill gives you all plates, a full magazine and a burst of speed. You cannot put plates in by hand.', does: { kill: 4, help: 0, hand: false, load: true, rush: 1.12 } },
+  red: { name: 'Bloodrush', desc: 'A kill gives you all plates, a full magazine and a burst of speed. You cannot put plates in by hand.', does: { kill: PLATES.n, help: 0, hand: false, load: true, rush: 1.12 } },
   blue: { name: 'Overwatch', desc: 'Whoever you hit shows through walls for three seconds. If they die meanwhile, you get three plates.', does: { mark: 3, owed: 3 } },
   green: { name: 'Bulwark', desc: 'Your last plate takes the rest of the hit that breaks it. Plates go in a fifth faster.', does: { soak: 6, pace: 0.8 } }
 };

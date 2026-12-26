@@ -12,7 +12,7 @@ await p.hover('[data-r=join]');
 await shot('join');
 await p.hover('[data-r=loadout]');
 await shot('kit');
-for (const s of ['loadout', 'maps', 'sett', 'help']) {
+for (const s of ['loadout', 'maps', 'sett']) {
   await p.evaluate(s => NG.menu.go(s), s);
   await shot(s);
   await p.click(`#${s} [data-back]`);

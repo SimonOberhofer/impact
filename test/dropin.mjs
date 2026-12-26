@@ -1,4 +1,4 @@
-// node test/dropin.mjs   a match against bots is a room as well: its code can be seen in the lobby, a friend joins in the middle of the match, and a menu then no longer stops it (servers as in mp.mjs)
+// node test/dropin.mjs   a match against bots is a room as well: its code can be seen in the pause menu and in the lobby, a friend joins in the middle of the match, and a menu then no longer stops it (servers as in mp.mjs)
 import { ok } from './_page.mjs';
 import { closeAll, enter, join } from './_room.mjs';
 const [H, C] = await Promise.all([join('Host'), join('Guest')]);
@@ -8,8 +8,19 @@ const code = await H.evaluate(() => NG.net.code);
 ok(/^[A-Z0-9]{6}$/.test(code), 'a match against bots has a code');
 await H.evaluate(() => {
   document.getElementById('click').hidden = true;
-  NG.show('pause');
+  NG.input.onKey({ code: 'Escape' });
 });
+const shown = () => H.evaluate(() => document.getElementById('codeB').textContent);
+ok((await shown()) !== code, 'the pause menu has the code covered');
+await H.click('#codeB');
+ok((await shown()) === code, 'a click shows it');
+await H.evaluate(() => (NG.menu.go('sett'), NG.menu.back()));
+ok((await shown()) === code, 'still after a look at the settings');
+await H.evaluate(() => NG.menu.resume());
+await H.waitForTimeout(300);
+await H.evaluate(() => NG.input.onKey({ code: 'Escape' }));
+await H.waitForFunction(() => NG.menu.screen === 'pause', null, { timeout: 5000 });
+ok((await shown()) !== code, 'and covered again at the next pause');
 const time = p => p.evaluate(() => NG.game.time);
 const still = await time(H);
 await H.waitForTimeout(600);
@@ -26,7 +37,7 @@ await H.evaluate(() => document.getElementById('bToLobby').click());
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 8000 });
 ok(await H.evaluate(() => !document.getElementById('lobby').hidden && !document.getElementById('codeC').disabled), 'back in the lobby');
 await H.click('#codeB');
-ok((await H.evaluate(() => document.getElementById('codeB').textContent)) === code, 'a click shows the code');
+ok((await shown()) === code, 'a click shows the code');
 ok(!H.errors.length && !C.errors.length, 'no errors');
 await closeAll();
 process.exit(process.exitCode);

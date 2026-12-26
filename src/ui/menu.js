@@ -1,4 +1,4 @@
-// Menu screens and the way between them: home, loadout, maps, pause, settings, controls.
+// Menu screens and the way between them: home, loadout, maps, pause, settings.
 import { COLORS, MODES, SEATS } from '../game/player.js';
 import { mapOf } from '../maps/index.js';
 import { PARTS, kitOf } from '../game/loadout.js';
@@ -6,15 +6,14 @@ import { $, replay } from './dom.js';
 import { icon } from './icons.js';
 import { NAME } from './logo.js';
 import { Shards } from './shards.js';
-import { Controls } from './controls.js';
 import { HEADING, Loadout, picture } from './loadout.js';
 import { WEAPONS } from '../weapons/data.js';
 import { Maps } from './maps.js';
-import { buildSettings, drawSettings } from './options.js';
-import { reportButtons } from './report.js';
+import { Settings } from './options.js';
+import { reportButton } from './report.js';
 
 /** the one of the lobby is the mode that comes next, see lobby.js */
-const TITLES = { home: NAME, lobby: '', loadout: HEADING, maps: 'MAPS', pause: 'PAUSED', sett: 'SETTINGS', help: 'CONTROLS' };
+const TITLES = { home: NAME, lobby: '', loadout: HEADING, maps: 'MAPS', pause: 'PAUSED', sett: 'SETTINGS' };
 /** [id, name] of every mode, for the pickers */
 export const MODE_LIST = Object.entries(MODES).map(([k, m]) => [k, m.short || m.name]);
 /** how many bots one can ask for */
@@ -38,13 +37,12 @@ const ROWS = [
   ],
   ['loadout', 'Loadout', 'loadout', '<div id="kit"></div><button class="btn" data-go="loadout">Change</button>'],
   ['maps', 'Maps', 'map', '<button class="btn" data-go="maps">Open</button>'],
-  ['sett', 'Settings', 'settings', '<button class="btn" data-go="sett">Open</button>'],
-  ['help', 'Controls', 'controls', '<button class="btn" data-go="help">Open</button>']
+  ['sett', 'Settings', 'settings', '<button class="btn" data-go="sett">Open</button>']
 ];
 
 export class Menu {
   constructor(ctx) {
-    Object.assign(this, ctx); // set, save, sound, game, world, local, hud, stage, input, R, pace, capture, resume
+    Object.assign(this, ctx); // set, save, sound, net, game, world, local, hud, stage, input, R, pace, capture, resume
     this.screen = 'home';
     this.from = {}; // screen: the one it was opened from
     this.titles = { ...TITLES };
@@ -52,9 +50,8 @@ export class Menu {
     this.home();
     this.who();
     $('verT').textContent = RELEASE;
-    reportButtons(this);
-    buildSettings(this);
-    this.controls = new Controls(this);
+    reportButton(this);
+    this.settings = new Settings(this);
     this.loadout = new Loadout(this);
     this.maps = new Maps(this);
     for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => this.back();
@@ -99,11 +96,12 @@ export class Menu {
       quick = s === 'loadout' && this.from.loadout === null;
     if (was === 'loadout' && s !== was) this.loadout.leave();
     if (was === 'maps' && s !== was) this.maps.leave();
+    if (was === 'sett' && s !== was) this.settings.leave();
     this.screen = s;
-    this.controls.show(s === 'help');
     for (const q in TITLES) $(q).hidden = q !== s;
     $('tag').hidden = s !== 'home';
-    $('ver').hidden = s !== 'home' && s !== 'lobby';
+    $('ver').hidden = !['home', 'lobby', 'pause'].includes(s);
+    $('invite').hidden = s !== 'lobby' && !(s === 'pause' && this.net.role);
     $('show').hidden = s !== 'loadout';
     $('mapB').hidden = s !== 'maps';
     document.body.classList.toggle('m', !!s);
@@ -112,7 +110,7 @@ export class Menu {
       if (s === 'home') this.refresh();
       if (s === 'loadout') this.loadout.enter(quick);
       if (s === 'maps') this.maps.enter();
-      if (s === 'sett') drawSettings(this);
+      if (s === 'sett') this.settings.enter();
     } else if (this.banner) this.title.set(this.banner); // back to the result of the match
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
       replay($('wipe'), s ? 'go' : 'go out');
@@ -155,9 +153,10 @@ export class Menu {
     this.sound.ui('move');
   }
   keys(e) {
-    if (e.target.tagName === 'INPUT' || e.repeat) return;
+    if ((e.target.tagName === 'INPUT' && e.target.type !== 'range') || e.repeat) return;
     if (this.screen === 'loadout' && this.loadout.key(e)) return this.back();
     if (this.screen === 'maps') return this.maps.key(e);
+    if (this.screen === 'sett') return this.settings.key(e);
     if (this.screen !== 'home' || !/^Arrow(Up|Down)$/.test(e.key)) return;
     const L = ROWS.map(r => r[0]),
       i = (L.indexOf(this.on) + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length;
