@@ -413,7 +413,7 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 
 | File                       | Content                                                               | Kind                        |
 | -------------------------- | --------------------------------------------------------------------- | --------------------------- |
-| `guns.js`                  | one shot per weapon id                                                | recordings, two synthesised |
+| `guns.js`                  | several takes of the shot of every weapon, echoes, the bolt           | recordings, two synthesised |
 | `handling.js`              | every movement of a weapon: `m4.magin`, or `all.magin` if it has none | recordings, cut             |
 | `movement.js`              | steps and hits by ground                                              | recordings                  |
 | `designed.js`              | blasts, streaks, knife, body, menu                                    | made with ChatGPT           |
@@ -423,6 +423,11 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 
 - All tables are merged into `BANK` and one name exists once. **A later table wins**, that is how a recording replaces a synthesised sound.
 - `play(name, {pos, vol, rate, delay, wet, front})`: with `pos` it is in the world (HRTF, quieter and duller with distance, `dull` through walls), without it belongs to the own head. `handle(weapon, name)` takes the own sound of a weapon or the common one, `step(ground)` the ground, `hold(who, name)` one that goes on as long as it is asked for again and again (beam, drone, fire).
+- **Shots** are put together while they are fired (`layers()` in `src/audio.js`), because one recording again and again is what tires. Every weapon has a line in `SHOTS` (takes) and one in `LAYERS` (what comes with it):
+  - the shot itself: one of 4 to 7 takes by chance, never one of the last few (`pick()`), each time with a slightly different level, pitch and treble;
+  - the echo: a real one out of the pool of its class (`echo.small`, `echo.rifle`, `echo.heavy`), another one in each ear for one's own shots. It answers sooner and softer between walls (`stand()`, told by `src/local.js`: roof and mean distance of the walls), gives way to the reverb under a roof (`ringing()`), and makes up more of the sound from afar. The next shot of the same shooter (`who`) pushes it down, so that only the last one of a burst rings out;
+  - the bolt, only in the hands that fire.
+  - In a long burst the shots get a little softer and lose treble, and recover within half a second. The first shot is always the strongest.
 - **When:** a sound of a movement is an event `ev` in the clip, never a timer (see 9). Code that starts a clip does not play a sound of its own for it, or it is heard twice. The same events are heard from other soldiers within `HANDS` metres (`listenTo()` in `src/game.js`), live and in replays, so a new clip is heard by everybody without a line of its own. `TOLD` names what has its own event or is too soft. A sound of the world is played in the handler of the event, so that everybody hears it.
 - **Footsteps** follow one rule for everybody, bots too (`src/steps.js`): `loudness()` from speed, crouching and ground, `reach()` turns it into metres. A sprint is heard about four times as far as sneaking. Behind walls it gets dull, from above heavy, from below thin with an echo, and the own team is quieter.
 - Chain: voices → `dry` (goes down for a moment under `duck()`) → `muffle` (low health) → compressor. `front` goes past both: hit marks and the interface are always heard. More than 54 voices at once are not started.
@@ -566,7 +571,8 @@ A piece is repeated turned by 180 degrees. A room in the middle of the map there
 ### New sounds
 
 - **How loud** (loudest 50 ms as the ear weighs it, what `test/sounds.mjs` measures is close to it): shots -14 to -9 dB by the weight of the weapon, the shotgun at the top; hits -15; what the hands do on the weapon -20 to -14, by movement in `LOUD`; steps and cloth below -23; interface about -25 with its volume. A new sound goes where its neighbours are.
-- **Shotguns:** `mix.py` in the project folder under `sounds/schuesse/shotgun` lays three things on one instant: a short crack, the body and bass of a second 12 gauge, and the tail that all weapons of the game have. Fewer mids and a sharper top is what makes a shot heavy, not more volume.
+- **Takes of the shots:** `shots.py` in the project folder under `sounds/schuesse/takes` makes all takes and echoes from the recordings, then `node recordings.mjs <…/aufnahmen-cc0> shots`. The approved shot of each weapon lies in `approved/` beside it and is the measure: every take is another pair of real shots drawn towards its tone, its fall and its loudness, with its bass. Two real shots of one gun differ too little to be noticed, so each take also has a mixture and a colour of its own. None has more between 2 and 5 kHz than the approved one, that is what hurts in the long run. The numbers it prints go into `SHOTS`.
+- **Shotguns:** fewer mids and a sharper top is what makes a shot heavy, not more volume. Their approved shots come from `sounds/schuesse/shotgun/mix.py`: a short crack, the body and bass of a second 12 gauge, and a tail.
 - `build.mjs` packs every `*.bake.js` in `src/audio` by itself and stops if one is missing. After new sounds always run `npm run build` and `test/release.mjs` too: a missing pack still sounds right in the test version.
 - Free recordings (`src/audio/found.js`): the recordings, their origin and `mix.py`, which makes the finished sounds, are in the project folder under `sounds/aufnahmen-cc0/found`. Then `node recordings.mjs <…/aufnahmen-cc0> found`. Claude loads nothing from OpenGameArt and BigSoundBank, both do not want that. Free sounds come from npm and Ubuntu packages with a licence per file.
 

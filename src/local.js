@@ -111,6 +111,8 @@ export class Local {
     this.sunT = 0;
     this.sun = 1;
     this.roof = 0; // 1 inside a building
+    this.walls = 12; // metres to them, on average all around
+    this.turn = 0;
     this.zoomLag = 1; // left-over zoom of the weapon just put away
     this.recHold = this.heart = this.foot = this.sprF = this.scoped = 0;
   }
@@ -606,6 +608,10 @@ export class Local {
       this.sunT = 0.08;
       this.sun = this.world.sunAt(cam.position);
       this.roof += ((this.world.col.ray(cam.position, UP, 14) ? 1 : 0) - this.roof) * 0.3;
+      // one look at a time, each in another direction
+      this.turn += 2.4;
+      this.walls += ((this.world.col.ray(cam.position, V(Math.sin(this.turn), 0.08, Math.cos(this.turn)), 40)?.dist ?? 40) - this.walls) * 0.12;
+      this.sound.stand(this.roof, clamp((this.walls - 4) / 20, 0, 1));
     }
   }
   /** the round view through a scope, with its shadow and range finder */

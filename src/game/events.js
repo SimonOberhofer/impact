@@ -321,7 +321,7 @@ export const EVENTS = {
     this.addProj(e.ty, e.id, e.n, V(...e.p), V(...e.v), this.isHost && !!p?.bot, !!e.bk);
     if (p) p.safe = 0;
     if (p && LAUNCHER[e.ty]) {
-      this.sound.play(LAUNCHER[e.ty], { pos: p.s.p, vol: 1, ref: 9 });
+      this.sound.play(LAUNCHER[e.ty], { pos: p.s.p, vol: 1, ref: 9, who: e.id });
       p.av?.shoot();
     }
   },

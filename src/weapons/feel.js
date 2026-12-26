@@ -135,8 +135,8 @@ export const FLASH = {
 /** the angles of the side flames in radians */
 export const flames = f =>
   Array.isArray(f.rays) ? f.rays.map(a => (a * Math.PI) / 180) : Array.from({ length: f.rays }, (_, i) => (i / f.rays) * 6.283 + (i % 2) * 0.22);
-/** how a room answers a shot, from 0 under the open sky to 1 under a roof */
-export const ringing = (id, roof) => FEEL[id].tail * (0.75 + 0.95 * roof);
+/** how a room answers a shot, from 0 under the open sky, where the echo of the shot does it, to 1 under a roof */
+export const ringing = (id, roof) => FEEL[id].tail * (0.45 + 1.25 * roof);
 
 /**
  * How a soldier falls into pieces. All of them are thrown along the shot with the `force` of the weapon in data.js.

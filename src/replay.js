@@ -686,7 +686,7 @@ export class Replay {
       } else if (g?.av.g.visible) {
         g.av.shoot();
         if (e.k === 'fire') G.shotFx(g.av.debris ? chestOf(g.s) : g.av.muzzle(), e);
-        else sound.play(LAUNCHER[e.ty], { pos: g.s.p, vol: 1, ref: 9 });
+        else sound.play(LAUNCHER[e.ty], { pos: g.s.p, vol: 1, ref: 9, who: e.id });
       }
     } else if (e.k === 'slap') {
       if (e.id === by) this.hand(e);
