@@ -266,9 +266,10 @@ export const TRAITS = {
   plates: PLATES.n, kill: 2, help: 1, hand: true, pace: 1, run: false, load: false, rush: 1, mark: 0, owed: 0, soak: 0, spare: 0, blade: 1, raise: 1, ads: 1,
   sense: false, spot: false, supply: 0, jolt: 1, dazzle: 1, blast: 1, ghost: false
 };
-/** three of them in a loadout; all three of one colour bring its bonus on top, see BONUS. does: what changes in TRAITS */
+/** three of them in a loadout; all three of one colour bring its bonus on top, see BONUS. does: what changes in TRAITS, bars: what
+    the loadout may not hold beside it */
 export const PERKS = {
-  butcher: { col: 'red', name: 'Butcher', desc: 'A kill with the knife gives you a throwing knife. You run faster with the blade out.', does: { spare: 1, blade: 1.08 } },
+  butcher: { col: 'red', name: 'Butcher', desc: 'A knife kill gives you a throwing knife, the only way to get one. You run faster with the blade out.', bars: ['dagger'], does: { spare: 1, blade: 1.12 } },
   quickdraw: { col: 'red', name: 'Quickdraw', desc: 'Your weapon is ready sooner after a sprint and when you change it.', does: { raise: 0.6 } },
   snap: { col: 'red', name: 'Snap Aim', desc: 'You aim down the sight faster.', does: { ads: 0.75 } },
   sense: { col: 'blue', name: 'Sixth Sense', desc: 'Warns you when somebody you cannot see aims at you.', does: { sense: true } },

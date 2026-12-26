@@ -3,7 +3,7 @@
 // and streaks show up by themselves.
 // The same page opens from the menu and over the running match, where a single key picks a loadout and leads straight back.
 import { esc } from '../util.js';
-import { EXTRAS, NAME_LENGTH, PARTS, cleanLoadout, groupsOf, idsOf, kitOf, sameLoadout, withPart } from '../game/loadout.js';
+import { EXTRAS, NAME_LENGTH, PARTS, barOf, cleanLoadout, groupsOf, kitOf, sameLoadout, withPart } from '../game/loadout.js';
 import { figures } from '../game/figures.js';
 import { colourOf } from '../game/perks.js';
 import { BONUS, PERKS, WEAPONS, WILDS } from '../weapons/data.js';
@@ -78,15 +78,19 @@ export class Loadout {
     const part = PARTS[this.slot];
     return part ? [part, ...EXTRAS.filter(p => p.on === part.key)] : [];
   }
+  /** everything on it, also what a perk bars: one sees why it is not there to take */
   get ids() {
-    return this.parts.flatMap(p => idsOf(p, this.kit));
+    return this.parts.flatMap(p => this.shown(p));
+  }
+  shown(part) {
+    return groupsOf(part, this.kit).flatMap(g => g.ids);
   }
   /** the page of a perk is wide: its cards say everything, and beside each colour stands what three of it bring */
   get rows() {
     return PARTS[this.slot]?.info === PERKS;
   }
   partOf(id) {
-    return this.parts.find(p => idsOf(p, this.kit).includes(id));
+    return this.parts.find(p => this.shown(p).includes(id));
   }
 
   // ---------- the way through the page
@@ -188,7 +192,7 @@ export class Loadout {
   }
   equip(id) {
     const { key } = this.partOf(id);
-    if (!key || this.kit[key] === id) return;
+    if (!key || this.kit[key] === id || barOf(id, this.kit)) return;
     Object.assign(this.kit, withPart(this.kit, key, id));
     this.changed();
   }
@@ -276,8 +280,10 @@ export class Loadout {
     const on = !!key && this.kit[key] === id,
       name = esc(info[id].name),
       // it is in another slot already, and the two would change places
-      other = !on && alike && PARTS.find(p => p.alike === alike && this.kit[p.key] === id);
-    return `<div class="card${on ? ' on' : other ? ' too' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${on ? `<i class="eq">${icon('check')}</i>` : other ? `<i class="eq">${other.name}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
+      other = !on && alike && PARTS.find(p => p.alike === alike && this.kit[p.key] === id),
+      bar = !!key && barOf(id, this.kit),
+      say = on ? icon('check') : other ? other.name : bar ? 'Not with ' + bar : '';
+    return `<div class="card${on ? ' on' : other ? ' too' : bar ? ' off' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}${bar ? ' aria-disabled="true"' : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${say ? `<i class="eq">${say}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
   }
   kits() {
     const guns = PARTS.filter(p => p.info === WEAPONS);
@@ -332,7 +338,7 @@ export class Loadout {
     $('shC').textContent = rival ? `${part.info[own].name}, equipped` : '';
     const { ids } = this;
     $('vN').textContent = `${ids.indexOf(id) + 1} / ${ids.length}`;
-    $('vEq').hidden = !part.key;
+    $('vEq').hidden = !part.key || !!barOf(id, this.kit);
     $('vEq').disabled = own === id;
     $('vEq').textContent = own === id ? 'Equipped' : 'Equip';
   }

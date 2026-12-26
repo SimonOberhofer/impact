@@ -29,7 +29,7 @@ export const EXTRAS = [
 /** the things to choose from for a part of m, in groups that share a heading: [{ name, ids, col }] */
 export function groupsOf(part, m) {
   if (part.info === PERKS) return Object.keys(BONUS).map(col => ({ col, ids: part.ids.filter(id => PERKS[id].col === col) }));
-  const more = idsOf(part, m).length > part.ids.length;
+  const more = opened(part, m);
   return [{ name: more ? part.name : '', ids: part.ids }, ...(more ? [{ name: part.moreName, ids: part.more }] : [])];
 }
 /** what everybody starts with: a mixed one, one for every colour, and another mixed one */
@@ -81,7 +81,7 @@ const KITS = [
     name: 'Duelist',
     pri: 'python',
     spe: 'beam',
-    t1: 'dagger',
+    t1: 'grenade',
     t2: 'smoke',
     p1: 'butcher',
     p2: 'spotter',
@@ -94,15 +94,23 @@ const KITS = [
 ];
 export const NAME_LENGTH = 12;
 
-/** what there is to choose from for a part of m, with the wildcard that opens it also its `more` */
-export const idsOf = ({ key, ids, more }, m) => (more && WILDS[m?.wild]?.opens === key ? [...ids, ...more] : ids);
+const opened = ({ key, more }, m) => !!more && WILDS[m?.wild]?.opens === key,
+  /** what decides about the others */
+  RULES = PARTS.filter(p => p.info === WILDS || p.info === PERKS);
+/** the name of the perk in m that does not allow `id` beside it, if there is one */
+export const barOf = (id, m) => PERKS[RULES.map(({ key }) => m?.[key]).find(k => PERKS[k]?.bars?.includes(id))]?.name;
+/** what there is to choose from for a part of m: with the wildcard that opens it also its `more`, without what a perk bars */
+export const idsOf = (part, m) => (opened(part, m) ? [...part.ids, ...part.more] : part.ids).filter(id => !barOf(id, m));
 /** only the parts of a loadout, unknown ones and whatever is there twice replaced; for everything from the network or from storage */
 export function cleanLoadout(m) {
-  const kit = {},
-    rule = { wild: Object.hasOwn(WILDS, m?.wild) ? m.wild : DEFAULT_LOADOUT.wild }; // it decides what the others may hold
-  for (const part of PARTS) {
-    const ids = idsOf(part, rule).filter(id => !PARTS.some(q => part.alike && q.alike === part.alike && kit[q.key] === id));
-    kit[part.key] = [m?.[part.key], DEFAULT_LOADOUT[part.key], ...ids].find(id => ids.includes(id));
+  const kit = {};
+  for (const part of new Set([...RULES, ...PARTS])) {
+    const alike = PARTS.filter(q => part.alike && q.alike === part.alike && q !== part),
+      ids = idsOf(part, kit).filter(id => !alike.some(q => kit[q.key] === id)),
+      own = m?.[part.key],
+      // something of the same sort comes in its place, and rather nothing that another part asks for
+      rest = [DEFAULT_LOADOUT[part.key], ...(part.more?.includes(own) ? part.more : []), ...ids];
+    kit[part.key] = [own, ...rest.filter(id => !alike.some(q => m?.[q.key] === id)), ...rest].find(id => ids.includes(id));
   }
   return kit;
 }

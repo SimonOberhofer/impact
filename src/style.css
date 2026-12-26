@@ -2601,6 +2601,11 @@ body.sum #shade {
 .card.too {
   background: rgba(245, 246, 247, 0.32);
 }
+/* a perk does not allow it */
+.card.off .look {
+  opacity: 0.35;
+  cursor: default;
+}
 .card.too .look small,
 .card.too .eq {
   color: var(--white);
@@ -2720,6 +2725,11 @@ body.sum #shade {
 }
 .eq .ic {
   transform: none !important; /* only the picture moves under the pointer */
+}
+/* above, the name may need the whole width below */
+:is(.too, .off) .eq {
+  top: calc(7 * var(--m));
+  bottom: auto;
 }
 .say .eq {
   top: calc(7 * var(--m));
