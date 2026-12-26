@@ -74,9 +74,9 @@ window.check = (ids, states) => {
         s = { p: V(), v: V(), yaw: 0, pitch: 0, grounded: true, sliding: false, sprint: false, ads: false, crouch: 0, act: 0, weapon, ...o };
       if (o.go) s.v.set(o.go[0], o.vy || 0, -o.go[1]);
       const worst = { L: 0, R: 0, head: 0, floor: 0, neck: 0, bend: 0, sight: 0, empty: 0 };
-      for (let i = 0; i < 150; i++) {
+      for (let i = 0; i < 180; i++) {
         a.update(1 / 60, s);
-        if (i < 60) continue; // settled
+        if (i < 90) continue; // the weapon is drawn, which takes its `equip`, and everything has settled
         if (o.shoot && i % 40 === 0) a.shoot();
         worst.L = Math.max(worst.L, a.gapL);
         worst.R = Math.max(worst.R, a.gapR);
