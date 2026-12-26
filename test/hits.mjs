@@ -98,7 +98,6 @@ const r = await p.evaluate(draw => {
     ['python', 0, [0.2, 1.3, 0.1]],
     ['r870', 0, [0, 1.25, 0.12]],
     ['knife', 0, null],
-    ['melee', 0, null],
     ['grenade', 0, null],
     ['fusion', 0, [0, 1.25, 0.12]]
   ]) {

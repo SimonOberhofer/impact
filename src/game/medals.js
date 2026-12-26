@@ -28,7 +28,6 @@ export const MEDALS = {
   longshot: { name: 'Longshot', points: 50, tier: 1, why: e => `From ${e.ds} metres` },
   blade: { name: 'Blade Work', points: 25, tier: 1 },
   airborne: { name: 'Airborne', points: 25, tier: 1 },
-  knockout: { name: 'Knockout', points: 25, tier: 1 },
   sentback: { name: 'No Thanks', points: 75, tier: 2, why: () => 'With their own grenade' },
   bullseye: { name: 'Bullseye', points: 50, tier: 1 },
   attached: { name: 'Attached', points: 50, tier: 1 },
@@ -79,7 +78,6 @@ export function skill(e) {
   add(e.ds >= 38 && e.w !== 'fall', 'longshot');
   add(e.sd, e.sd > 1 ? 'shutdown2' : 'shutdown');
   add(e.ai, 'airborne');
-  add(e.w === 'melee', 'knockout');
   add(e.bk, 'sentback');
   add(e.w === 'dagger', 'bullseye');
   add(e.on, 'attached');

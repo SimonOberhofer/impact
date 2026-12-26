@@ -1,6 +1,6 @@
 // node test/hands.mjs                                  checks every clip of every weapon
 // node test/hands.mjs out.jpg <kind> [weapon ...]     film strips of the first-person weapon, time runs from left to right
-// kinds: any clip by its name (draw, reload, reloadE, inspect, fire, melee, throw ...), grenade, swap, sprint, walk, slide, jump, aim, or rows for film() as code
+// kinds: any clip by its name (draw, reload, reloadE, inspect, fire, throw ...), grenade, swap, sprint, walk, slide, jump, aim, or rows for film() as code
 import esbuild from 'esbuild';
 import { chromium } from 'playwright';
 import fs from 'fs';
@@ -49,9 +49,7 @@ if (process.argv.length < 3) {
       const w = WEAPONS[g];
       return [
         ...(w.mode === 'blade' ? BLADE_CLIPS.slice(1).map(n => [n]) : w.shell ? [] : [['reload'], ['reloadE']]),
-        ...['melee', 'melee', 'melee', 'prime', 'throw', 'super', 'boost', 'uav', 'jam', 'ammo', 'strike', 'crate', 'sentry', 'drone', 'inspect'].map(
-          n => [n]
-        ),
+        ...['prime', 'throw', 'super', 'boost', 'uav', 'jam', 'ammo', 'strike', 'crate', 'sentry', 'drone', 'inspect'].map(n => [n]),
         ['draw']
       ].map(q => [g, ...q]);
     }),

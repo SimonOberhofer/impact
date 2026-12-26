@@ -248,7 +248,6 @@ Order in `Local.update()`: pain â†’ a replay or the podium may take the camera â
 | `TRAITS`, `PERKS`, `BONUS`, `WILDS` | what perks, three of a colour and wildcards change, see chapter 3                                                           |
 | `STREAKS`                           | the nine streaks by tier; `GADGETS` the numbers of sentry and drone                                                         |
 | `CAUSE`                             | every cause of death that is no weapon, with its name; keys are the ids of icons                                            |
-| `ABILITIES`                         | the fist                                                                                                                    |
 
 - Damage is meant against 200, health and plates together. `test/arsenal.mjs` prints seconds and shots to a kill for every weapon.
 - Reload times are not in the table; they are the length of the clips. Whoever makes a reload longer changes the balance.
@@ -295,7 +294,7 @@ A clip is plain data: how long it takes (`dur`) and for each thing that moves a 
 | `ev`           | things that happen: a sound, `ammo` (the magazine is in), `release` (it leaves the hand) |
 
 - Eases: `s` smooth at both ends, `i` and `i3` speeding up, `o` slowing down, `l` steady, `b` overshoots and settles. **A key without an ease is passed through smoothly**, which is what makes a movement of several keys one movement instead of stops and starts.
-- Every weapon has `reload` and `reloadE` (empty) or the shell-by-shell set `rin`, `rshell`, `rout`, `routp`, and `inspect`, `fire`, `draw`. `COMMON` has what every hand can do: melee, throwing, and one clip per streak. `magReload()` in `moves.js` writes the reload of a weapon with a magazine from a few numbers.
+- Every weapon has `reload` and `reloadE` (empty) or the shell-by-shell set `rin`, `rshell`, `rout`, `routp`, and `inspect`, `fire`, `draw`. `COMMON` has what every hand can do: throwing, plates, and one clip per streak. `magReload()` in `moves.js` writes the reload of a weapon with a magazine from a few numbers.
 - **Clips are the clock of the game.** `reloadTime()`, `callTime()`, `THROW` and `clipTime()` are read by gunplay, bots, host and tests. There is no second number anywhere.
 - An event belongs to the moment one sees it. For a sound that is the moment of contact, not the start of the recording: `cues()` in `src/weapons/cues.js` starts it as much earlier as its loudest point lies inside. For magazines, bolts, pumps, lids and thumbs it finds the exact moment itself, at the key where the part arrives, if the written time is within 5 % of the clip. So change `dur` or move keys freely and never shift a sound by hand; `node test/timing.mjs` says what has lost its movement. A new kind of movement is a line in `MOMENT`.
 

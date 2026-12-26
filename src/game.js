@@ -37,7 +37,7 @@ import { spots } from './spot.js';
 const FILMED = new Set(['fire', 'proj', 'kill', 'dmg', 'slap']);
 /** metres at which one hears what the hands of others do, and what has its own event in game/events.js or is too soft */
 const HANDS = 15,
-  TOLD = new Set(['cloth', 'leap', 'miss', 'slash']);
+  TOLD = new Set(['cloth', 'leap', 'slash']);
 
 export class Game {
   constructor(ctx) {

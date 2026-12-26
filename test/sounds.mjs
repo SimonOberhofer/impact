@@ -118,7 +118,7 @@ for (const [f, list] of [
 ])
   for (const [, n] of fs.readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8').matchAll(list)) asked.add(n);
 for (const w in WEAPONS)
-  for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'melee', ...ABLE])
+  for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', ...ABLE])
     for (const [, kind, n] of clipOf(w, clip)?.ev || []) {
       const name = kind === 's' ? n : { case: 'casing', dropmag: 'magdrop' }[kind];
       if (name) asked.add([`${w}.${name}`, `all.${name}`].find(x => BANK[x]) || name);

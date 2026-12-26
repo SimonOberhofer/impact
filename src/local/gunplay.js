@@ -80,7 +80,6 @@ export const Gunplay = {
       m.addScaledVector(d, -0.35);
       this.fx.smoke(m, V(0, 1, 0), 5, 0.09, 0.9, [0.5, 0.52, 0.55], 0.22);
     } else if (e === 'plate') this.plated();
-    else if (e === 'strike') this.strike();
     else if (e === 'cut') this.cut();
     else if (e === 'light') this.G.ignite(this.vm.thingWorld(this.cam, 'torch', 0, 0.1, 0));
     else if (e === 'release' && !/^throw/.test(this.vm.busy)) this.calling && this.callIn();
@@ -467,7 +466,6 @@ export const Gunplay = {
       this.sound.play('all.dry', { vol: 0.5, rate: 0.8 });
     }
     if (rush !== 1) this.fovK.kick(12);
-    if (e.w === 'melee') this.mel = Math.min(1, this.mel + 0.5);
     if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + QUICK.dur;
   }
 };

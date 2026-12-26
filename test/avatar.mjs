@@ -8,7 +8,7 @@ import { WEAPON_IDS } from '../src/weapons/data.js';
 const [, , out = '/tmp/avatar.jpg', kind = 'hold', ...ids] = process.argv,
   guns = ids.length ? ids : WEAPON_IDS;
 const CALLS = ['uav', 'jam', 'drone', 'ammo', 'strike', 'mark', 'crate', 'sentry', 'super', 'boost', 'prime', 'throw', 'prime2', 'throw2'];
-const FREE = [...CALLS.slice(0, 12), 'melee', 'melee2', 'melee3'];
+const FREE = CALLS.slice(0, 12);
 /** what the sheets show; `guns` ones have a row per weapon, the others a row per situation */
 const each = (g, state, views, more = '') => views.map(v => `{s:{weapon:'${g}',${state}},view:'${v}'${more}}`),
   SHEETS = {

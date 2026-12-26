@@ -50,11 +50,11 @@ const gun = async () => {
     check(me.score === 1 && L.id === 'm4' && L.it.mag === 30, 'a kill brings the next weapon: ' + L.id);
     G.spawn(A);
     G.kill(A, B, 'mp5', false);
-    G.kill(B, me, 'melee', false);
+    G.kill(B, me, 'm4', false);
     run(0.6);
-    check(B.score === 0 && me.score === 2 && L.id === 'r870', 'melee sends the victim one back');
+    check(B.score === 1 && me.score === 2 && L.id === 'r870', 'whoever dies keeps the weapon they have reached');
     G.spawn(B);
-    check(B.brain.w === 'mp5', 'the victim comes back with the weapon before: ' + B.brain.w);
+    check(B.brain.w === 'm4', 'and comes back with it: ' + B.brain.w);
     NG.input.edge.add('Digit4');
     NG.input.edge.add('KeyE');
     run(0.2);

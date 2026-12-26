@@ -32,8 +32,7 @@ await p.evaluate(() => {
 });
 
 // ---------- defaults
-ok((await poll('I.edge.add("KeyV")')).melee, 'V is melee');
-for (const c of ['KeyE', 'M3', 'M4']) ok(!(await poll(`I.edge.add("${c}")`)).melee, c + ' is not melee any more');
+ok((await poll('I.edge.add("KeyF")')).slot === 2, 'F is the knife');
 for (const i of [0, 1, 2]) ok((await poll(`I.edge.add("Digit${i + 1}")`)).vote === i, i + 1 + ' votes for map ' + (i + 1));
 await p.evaluate(() => (window.__raf = true));
 
@@ -42,23 +41,23 @@ await p.evaluate(() => NG.menu.go('sett'));
 await p.locator('[data-tab=keys]').click();
 await p.waitForTimeout(700);
 await shot('page');
-await field('melee').click();
-ok((await text('melee')) === 'Press key', 'the field waits for a key');
+await field('knife').click();
+ok((await text('knife')) === 'Press key', 'the field waits for a key');
 await shot('wait');
 await p.keyboard.press('KeyE');
-ok((await text('melee')) === 'E', 'a key: melee on E');
-await field('melee').click();
+ok((await text('knife')) === 'E', 'a key: knife on E');
+await field('knife').click();
 await p.keyboard.press('KeyR');
-ok((await text('melee')) === 'R' && (await text('reload')) === 'E', 'a key in use changes places: ' + (await say()));
+ok((await text('knife')) === 'R' && (await text('reload')) === 'E', 'a key in use changes places: ' + (await say()));
 await shot('swap');
-await field('melee', 1).click();
+await field('knife', 1).click();
 await p.mouse.down({ button: 'middle' });
 await p.mouse.up({ button: 'middle' });
-ok((await text('melee', 1)) === 'Middle mouse', 'a mouse button as second key');
+ok((await text('knife', 1)) === 'Middle mouse', 'a mouse button as second key');
 await field('grenade').click();
 await p.mouse.down();
 await p.mouse.up();
-ok((await text('grenade')) === 'Left mouse' && (await text('fire')) === 'V', 'left mouse on a field binds it and does not press the field again');
+ok((await text('grenade')) === 'Left mouse' && (await text('fire')) === 'F', 'left mouse on a field binds it and does not press the field again');
 await p.waitForTimeout(100);
 await field('inspect').click();
 await p.mouse.wheel(0, -100);
@@ -85,13 +84,13 @@ await p.keyboard.press('Delete');
 ok((await text('chat')) === 'None', 'an action without a key says so');
 // the plate for two buttons of the controller
 await p.evaluate(() => __press());
-await field('melee', 2).click();
+await field('knife', 2).click();
 await frames(4);
 await p.evaluate(() => __press(3));
 await frames(4);
 await p.evaluate(() => __press());
 await frames(4);
-ok((await text('melee', 2)) === 'Y' && (await text('next', 2)) === 'RB', 'a controller button changes places');
+ok((await text('knife', 2)) === 'Y' && (await text('next', 2)) === 'D-pad left', 'a controller button changes places');
 await field('inspect', 2).click();
 await frames(4);
 await p.evaluate(() => __press(6));
@@ -108,7 +107,7 @@ ok((await p.evaluate(() => NG.menu.screen)) === 'home', 'back home');
 
 // ---------- stored, and safe against nonsense
 const stored = await p.evaluate(() => JSON.parse(localStorage.getItem('impact')).keys);
-ok(stored.melee.join() === 'KeyR,M1,P3' && !stored.crouch, 'only what differs is stored');
+ok(stored.knife.join() === 'KeyR,M1,P3' && !stored.crouch, 'only what differs is stored');
 const load = keys =>
   p.evaluate(keys => {
     const K = NG.input.keys,
@@ -120,7 +119,7 @@ const load = keys =>
     K.resolve();
     return m;
   }, keys);
-ok((await load({ melee: ['Digit2', '', ''] })).special[0] === '', 'a default gives way to the choice of the player');
+ok((await load({ knife: ['Digit2', '', ''] })).special[0] === '', 'a default gives way to the choice of the player');
 
 // what older versions have stored: the player's own choice stays, the rest moves on
 const moved = (own, version) => (moveKeys(own, version), load(own)),
@@ -153,17 +152,14 @@ await p.evaluate(() => (NG.input.usingPad = false));
 await p.evaluate(() => (NG.game.me.got[1] = 'strike'));
 await run(p, 0.3);
 const tile = id => p.locator(`#${id} kbd`).textContent();
-ok(
-  (await tile('ag')) === 'LMB' && (await tile('am')) === 'R' && (await tile('st0')) === '3' && (await tile('st1')) === '4',
-  'the plates of the abilities'
-);
+ok((await tile('ag')) === 'LMB' && (await tile('st0')) === '3' && (await tile('st1')) === '4', 'the plates of the abilities');
 await shot('hud');
 let I = await poll('I.mb[0] = 1; I.edge.add("M0")');
 ok(I.grenade && I.grenadeEdge && !I.fire, 'left mouse readies a grenade');
 I = await poll('');
 ok(I.grenade && !I.grenadeEdge, 'and holds it');
-I = await poll('I.mb[0] = 0; I.k.add("KeyV"); I.edge.add("KeyV")');
-ok(I.fire && I.fireEdge && !I.grenade, 'V shoots');
+I = await poll('I.mb[0] = 0; I.k.add("KeyF"); I.edge.add("KeyF")');
+ok(I.fire && I.fireEdge && !I.grenade, 'F shoots');
 I = await poll('I.k.clear(); I.edge.add("WU")');
 ok(I.inspect && I.swap === 0, 'the wheel inspects');
 const wheel = await p.evaluate(() => {
@@ -192,7 +188,7 @@ ok(
 );
 ok(wheel[2] === 'true,WU', 'the wheel also works while Shift is held');
 ok(wheel[3] === 'false', 'menus still scroll');
-ok((await p.evaluate(() => NG.hud.skip())) === '<kbd>Space</kbd> or <kbd>V</kbd>: ', 'the keys that skip a replay');
+ok((await p.evaluate(() => NG.hud.skip())) === '<kbd>Space</kbd> or <kbd>F</kbd>: ', 'the keys that skip a replay');
 await p.evaluate(() => {
   NG.input.keys.bind('streak2', 0, 'KeyY');
   NG.local.earned(1);
@@ -203,12 +199,12 @@ await p.evaluate(() => NG.input.keys.set.labels = { KeyY: 'z' }); // prettier-ig
 ok((await p.evaluate(() => ((NG.input.keys.layout = null), NG.input.press('streak2')))) === 'Press Z', 'the letter printed on a German keyboard');
 await p.evaluate(() => __press(3));
 await run(p, 0.05);
-ok((await tile('am')) === 'Y' && (await tile('st1')) === 'LB+RB', 'with a controller in hand the plates show its buttons');
+ok((await tile('ag')) === 'LB' && (await tile('st1')) === 'LB+RB', 'with a controller in hand the plates show its buttons');
 await shot('pad');
 I = await p.evaluate(() => (__press(), NG.input.poll(), __press(3), NG.input.poll()));
-ok(I.melee && I.swap === 0, 'Y on the controller is melee');
+ok(I.slot === 2 && I.swap === 0, 'Y on the controller is the knife');
 I = await p.evaluate(() => (__press(4, 5), NG.input.poll()));
-ok(I.super && I.swap === 1 && I.grenade, 'LB and RB together use the streak');
+ok(I.super && I.grenade, 'LB and RB together use the streak');
 await p.evaluate(() => (window.__pad = null));
 
 // ---------- back to normal
@@ -222,7 +218,7 @@ await p.evaluate(() => {
 await p.waitForTimeout(600);
 await shot('back');
 await p.locator('#bKeys').click();
-ok((await text('melee')) === 'V' && (await p.evaluate(() => Object.keys(NG.S.keys).length)) === 0, 'reset');
+ok((await text('knife')) === 'F' && (await p.evaluate(() => Object.keys(NG.S.keys).length)) === 0, 'reset');
 if (p.errors.length) process.exitCode = 1;
 console.log(process.exitCode ? 'FAILED' : 'keys ok');
 await b.close();

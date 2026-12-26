@@ -9,7 +9,7 @@ const LIMIT = {
     first: { jump: 135, turn: 40, still: 0.3 },
     soldier: { jump: 260, turn: 56, still: 0.5 }
   },
-  CLIPS = ['melee', 'prime', 'super', 'boost', 'uav', 'jam', 'ammo', 'strike', 'crate', 'sentry', 'drone', 'inspect', 'reloadE'],
+  CLIPS = ['prime', 'super', 'boost', 'uav', 'jam', 'ammo', 'strike', 'crate', 'sentry', 'drone', 'inspect', 'reloadE'],
   NEXT = { prime: [1, 'throw'], strike: [1.2, 'mark'] },
   GUNS = ['m4', 'vector', 'awm', 'python', 'knife', 'rpg'],
   play = (n, g) => (g ? `a.action.play('${g}','${n}')` : `vm.play('${n}')`),
@@ -44,9 +44,7 @@ const LIMIT = {
     // the ground slam cannot be broken off
     for (const c of CLIPS.filter(c => c !== 'super'))
       for (const t of [0.15, 0.45, 0.9]) {
-        const then = g
-          ? { draw: play('draw', 'm4'), end: 'a.action.release()', melee: play('melee', 'm4') }
-          : { swap: "vm.set('python')", stop: 'vm.stop()', melee: play('melee') };
+        const then = g ? { draw: play('draw', 'm4'), end: 'a.action.release()' } : { swap: "vm.set('python')", stop: 'vm.stop()' };
         for (const n in then) list.push(['m4', `${c}, ${n} after ${t}`, [[0, play(c, g && 'm4')], [t, then[n]]], 1.8]); // prettier-ignore
       }
     // from one weapon to the next, also when it changes its mind on the way

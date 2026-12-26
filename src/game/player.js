@@ -52,7 +52,7 @@ export const MODES = {
     time: 540,
     back: 3.5,
     unit: 'Weapon',
-    desc: 'Every kill brings a new weapon. Melee sets others back.'
+    desc: 'Every kill brings a new weapon.'
   },
   tdm: {
     name: 'Team Deathmatch',

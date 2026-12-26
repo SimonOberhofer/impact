@@ -21,13 +21,12 @@ export const DESIGNS = {
   beamstart: [1, 0.3, 0.74],
   beam: [1, 6, 0.54, 4],
   beamstop: [1, 0.4, 0.71],
-  // knife, fist and grenade
+  // knife and grenade
   slash: [1, 0.15, 0.26],
   cut: [1, 0.19, 0.96],
   stab: [1, 0.16, 0.96],
   clang: [1, 0.13, 0.9],
   unsheath: [1, 0.22, 0.26],
-  miss: [1, 0.18, 0.6],
   pin: [1, 0.11, 0.52],
   throw: [1, 0.14, 0.55],
   bounce: [1, 0.11, 0.96],

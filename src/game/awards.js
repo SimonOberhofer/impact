@@ -14,7 +14,7 @@ export const AWARDS = {
   head: { name: 'Most Headshots', of: (p, t) => t.head, min: 2, text: n => `${n} headshot${s(n)}`, rare: 1.2 },
   far: { name: 'Longest Kill', of: (p, t) => t.far, min: 30, text: n => `From ${n} metres` },
   falls: { name: 'Most Falls', of: (p, t) => t.falls, min: 1, text: n => `Fell off the map ${times(n)}`, rare: 1.2 },
-  hands: { name: 'Up Close', of: (p, t) => t.hands, min: 2, text: n => `${n} kills with knife and fist`, rare: 1.2 },
+  hands: { name: 'Up Close', of: (p, t) => t.hands, min: 2, text: n => `${n} kills with the knife`, rare: 1.2 },
   blast: { name: 'Demolition', of: (p, t) => t.blast, min: 3, text: n => `${n} kills with explosives` },
   double: { name: 'Two Birds', of: (p, t) => t.double, min: 2, text: n => `${n} kills with one bullet`, rare: 1.5 },
   multi: { name: 'Fastest Hands', of: (p, t) => t.multi, min: 3, text: n => `${n} kills in a row`, rare: 1.1 },
@@ -44,7 +44,6 @@ export const AWARDS = {
 /** so many titles are shown; bots only get one while there is room */
 const PLACES = 6;
 const EXPLOSIVE = new Set(Object.values(BLAST).flatMap(b => (b.r ? b.cause : []))),
-  HANDS = new Set(['knife', 'melee']),
   HAND = new Set(Object.values(THROWS).map(t => t.ty));
 
 const add = (p, k, n = 1) => p && (p.tally[k] = (p.tally[k] || 0) + n),
@@ -58,9 +57,9 @@ const COUNT = {
     if (e.w === 'fall') add(v, 'falls');
     if (!b || b === v) return;
     add(b, `with.${e.w}`); // the weapon that is carried on the podium
-    if (e.c && !HANDS.has(e.w)) add(b, 'head');
+    if (e.c && e.w !== 'knife') add(b, 'head');
     if (e.w !== 'fall') most(b, 'far', e.ds);
-    if (HANDS.has(e.w)) add(b, 'hands');
+    if (e.w === 'knife') add(b, 'hands');
     if (EXPLOSIVE.has(e.w)) add(b, 'blast');
     if (e.ai) add(b, 'air');
     if (e.rv) add(b, 'back');

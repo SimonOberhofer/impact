@@ -57,24 +57,7 @@ const r = await p.evaluate(
         ['jam', 'strike', 'drone'],
         ['ammo', 'crate', 'drive']
       ],
-      edges = [
-        'KeyR',
-        'KeyR',
-        'KeyQ',
-        'KeyE',
-        'KeyF',
-        'KeyV',
-        'KeyX',
-        'Space',
-        'Space',
-        'Digit1',
-        'Digit2',
-        'Digit3',
-        'Digit4',
-        'Digit5',
-        'KeyG',
-        'M0'
-      ];
+      edges = ['KeyR', 'KeyR', 'KeyQ', 'KeyE', 'KeyF', 'KeyX', 'Space', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'KeyG', 'M0'];
     let turn = 0;
     const trail = [];
     for (let i = 0; i < +sec * 60 && G.phase === 'play'; i++) {

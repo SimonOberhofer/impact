@@ -351,13 +351,12 @@ export class Avatar {
     this.action.play(this.gid, 'fire');
     if (this.gid === HEAVY) this.spent = 1.8;
   }
-  /** a punch with the free hand, or a swing of the knife: `s` as in a `slap` event */
-  punch(s) {
+  /** a swing of the knife: `s` as in a `slap` event */
+  slash(s) {
     if (this.next) this.setGun(this.next);
-    if (s && this.gid === 'knife') {
-      this.action.play('knife', BLADE_CLIPS[s]);
-      this.hot = 0.8;
-    } else this.action.play(this.gid, 'melee');
+    if (this.gid !== 'knife') return;
+    this.action.play('knife', BLADE_CLIPS[s]);
+    this.hot = 0.8;
   }
   muzzle(out = V()) {
     this.gun.group.updateWorldMatrix(true, false);
@@ -875,7 +874,7 @@ export class Avatar {
       }
       // where the elbow hangs: below the hand, and out to the side when that is above the shoulder
       const hang = to => elbow.lerp(V(w * 0.55, -1, 0.12).lerp(V(w, -0.35, 0.35), smooth((to.y - sh.y) / 0.2)), A.arm.k),
-        // away from the weapon: punching and throwing. Without `dir` the hand continues the forearm
+        // away from the weapon, as for throwing. Without `dir` the hand continues the forearm
         go = (k, to, post, dir) => {
           if (k < 0.01) return;
           p.lerp(to, k);

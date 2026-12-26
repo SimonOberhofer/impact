@@ -1,4 +1,4 @@
-// What the local player is aiming at: reticle target, controller aim assist, melee target and scope glints.
+// What the local player is aiming at: reticle target, controller aim assist, who is in reach of the knife and scope glints.
 import { V, clamp, smooth, angDiff, dirFrom } from '../util.js';
 import { WEAPONS } from '../weapons/data.js';
 import { chestOf, headOf } from '../game/player.js';

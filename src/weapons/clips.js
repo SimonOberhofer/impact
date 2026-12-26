@@ -167,10 +167,6 @@ const CLIPS = {
 // soldier others see (avatar/action.js). Without anything in it the track moves the hand itself, thumb up and pointing ahead.
 // From `back` on it returns to the weapon, without it the hand stays there. view: roll of the picture
 export const COMMON = {
-  // three punches with the free hand that take turns: straight, hook, uppercut
-  melee: { dur: .45, fist: 1, back: 0.5, gun: [[0, ...Z], [.14, .02, .008, -.01, 4, 10, -6, 'o'], [.32, .05, -.03, .05, -5, -16, -12, 'i'], [.6, .035, -.02, .03, -3, -9, -7], [1, ...Z]], cam: [[0, -.2, -.2, -.24, 10, 0, -20], [.16, -.23, -.13, -.17, 14, 6, -10, 'o'], [.31, .0, -.022, -.53, 4, -16, -88, 'i3'], [.4, .012, -.026, -.545, 4, -18, -94, 'o'], [.7, -.12, -.12, -.34, 6, 0, -50], [1, -.16, -.2, -.3, 0, 0, -20]], view: [[0, 0], [.14, .7, 0, 0, 0, 0, 0, 'o'], [.32, -1.6, 0, 0, 0, 0, 0, 'i'], [1, 0]], ev: [[.22, 's', 'miss', .9], [.3, 'strike']] },
-  melee2: { dur: .45, fist: 1, back: 0.52, gun: [[0, ...Z], [.14, .02, .004, -.004, 2, 12, 5, 'o'], [.32, .06, -.03, .04, -4, -20, -16, 'i'], [.6, .04, -.02, .03, -2, -11, -9], [1, ...Z]], cam: [[0, -.26, -.18, -.24, 0, 0, -30], [.17, -.33, -.03, -.27, 0, 10, -60, 'o'], [.31, -.01, .0, -.44, 0, -62, -84, 'i'], [.42, .13, -.015, -.38, 0, -92, -88, 'o'], [.72, -.02, -.14, -.34, 0, -50, -60], [1, -.12, -.2, -.3, 0, 0, -20]], view: [[0, 0], [.15, 1, 0, 0, 0, 0, 0, 'o'], [.34, -2.2, 0, 0, 0, 0, 0, 'i'], [1, 0]], ev: [[.22, 's', 'miss', .9], [.3, 'strike']] },
-  melee3: { dur: .45, fist: 1, back: 0.52, gun: [[0, ...Z], [.15, .01, -.02, .0, -6, 6, 4, 'o'], [.32, .04, .01, .04, 8, -10, -14, 'i'], [.6, .03, .0, .03, 3, -6, -8], [1, ...Z]], cam: [[0, -.16, -.24, -.26, 10, 0, 40], [.17, -.17, -.26, -.24, 0, 0, 70, 'o'], [.31, -.03, .0, -.44, 62, -10, 60, 'i'], [.42, -.01, .06, -.4, 84, -10, 54, 'o'], [.72, -.08, -.1, -.34, 40, 0, 30], [1, -.12, -.2, -.3, 0, 0, 0]], view: [[0, 0], [.15, -.5, 0, 0, 0, 0, 0, 'o'], [.34, 1.3, 0, 0, 0, 0, 0, 'i'], [1, 0]], ev: [[.22, 's', 'miss', .9], [.3, 'strike']] },
   // hold: what the free hand has in it (see carry.js), from and until when
   // t1 and t2 are the two grenades of the loadout, see inHand()
   // a grenade in two halves: up with it and out with the pin, where the clip waits (`stay`) until the key is let go, then the throw
@@ -221,7 +217,7 @@ COMMON.throw2 = { ...COMMON.throw, hold: ['t2', 0, .34] };
 COMMON.prime3 = { ...COMMON.prime, next: 'throw3', hold: ['dagger', 0, 2] };
 COMMON.throw3 = { ...COMMON.throw, hold: ['dagger', 0, .3] };
 /** names of the clips above: the hands or the whole body are busy with something that nothing else may interrupt */
-export const ABLE = new Set(Object.keys(COMMON).filter(n => !/^(melee.|plate)/.test(n)));
+export const ABLE = new Set(Object.keys(COMMON).filter(n => !/^plate/.test(n)));
 /** seconds from the key until the call for streak `u` goes out, and until the hands are free again */
 export const callTime = u => { const c = COMMON[u], m = COMMON[c.next], out = q => q.dur * q.ev.find(e => e[1] === 'release' || e[1] === 'plate')[0]; return m ? [c.dur + out(m), c.dur + m.dur] : [out(c), c.dur]; };
 /** the device streak `u` is called with, as it looks when it comes out; undefined for those that are used without one */

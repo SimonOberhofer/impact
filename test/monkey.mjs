@@ -36,7 +36,6 @@ const r = await p.evaluate(
       edges = [
         'Space',
         'KeyR',
-        'KeyV',
         'KeyQ',
         'KeyF',
         'KeyE',

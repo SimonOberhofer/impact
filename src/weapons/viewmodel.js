@@ -30,7 +30,6 @@ const D = Math.PI / 180,
     python: { at: [0.0, -0.05, 0.05, 28, 14, 10], one: true },
     knife: { at: [0.0, -0.02, 0.05, 0, 12, 14], one: true }
   },
-  PUNCHES = ['melee', 'melee2', 'melee3'],
   /** which of the six numbers of a track are degrees */
   TURNS = [0, 0, 0, 1, 1, 1],
   /** the left shoulder below the eyes, and the chest the arm stays out of */
@@ -134,7 +133,7 @@ export class ViewModel {
     this.ease = new THREE.Quaternion();
     this.stash = null; // what it still has to put away, because something else came up
     this.shown = '';
-    this.phase = this.sprint = this.slide = this.bobA = this.pump = this.punch = this.freeze = 0;
+    this.phase = this.sprint = this.slide = this.bobA = this.pump = this.freeze = 0;
     // the weapon that is being put away while the next one is on its way up
     this.old = new THREE.Group();
     this.root.add(this.old);
@@ -263,13 +262,12 @@ export class ViewModel {
   }
   /** pace: less than 1 is faster */
   play(name, pace = 1, then) {
-    const key = name === 'melee' ? PUNCHES[this.punch++ % PUNCHES.length] : name,
-      c = clipOf(this.id, key);
+    const c = clipOf(this.id, name);
     const on = this.main?.c.next === name; // the second half of what it is doing, with the same thing in the hand
     if (!on) this.putBy();
     this.cut(c.fist ? 34 : 24);
     if (c.hold && !on) this.goL.cut(32, 480); // a quick grab, so that it is below the picture before the clip lifts what it got
-    this.main = { ...this.start(c, clipTime(this.id, key) * pace), name, pace, then, on };
+    this.main = { ...this.start(c, clipTime(this.id, name) * pace), name, pace, then, on };
   }
   /** something else comes up while the free hand holds a thing: it goes back where it came from, and does not vanish */
   putBy() {
@@ -280,7 +278,7 @@ export class ViewModel {
     const thrown = c.hold && inHand(heldAt(c.hold, 0), this.kit);
     return { c, dur, t: 0, ei: 0, ev: cues(c, dur, name => this.sound.lead(this.id, name), thrown) };
   }
-  /** a punch lands: the fist stops dead for a moment and the shock runs through the arms */
+  /** the knife lands: the blade stops dead for a moment and the shock runs through the arms */
   impact() {
     this.freeze = 0.05;
     this.sPos.kick(rnd(-0.3, 0.3), 0.3, 1.6);

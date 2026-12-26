@@ -1,6 +1,6 @@
 // The rules. Only the host runs this: roster, requests, damage, kills, spawns and the clock.
 import { V, clamp, rnd, pick } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, BLAST, CAUSE, LATE, REGEN, STREAKS, TIERS, punch } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, BLAST, CAUSE, LATE, REGEN, STREAKS, TIERS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
 import { MAPS } from '../maps/index.js';
@@ -62,13 +62,9 @@ const REQUESTS = {
   ping(p, m) {
     this.ping(p, { t: m.t, i: m.i, at: vec(m.p) ? V(...m.p) : null });
   },
-  /** s: which swing of the knife, none for the fist */
+  /** s: which swing of the knife */
   slap(p, m) {
-    this.emit({ k: 'slap', id: p.id, ...(num(m.s) && BLADE_CLIPS[m.s] && { s: m.s }) }, p.id);
-  },
-  push(p, m) {
-    const t = this.players.get(m.t);
-    if (t?.alive && vec(m.v) && this.enemy(p, t) && t.s.p.distanceTo(p.s.p) < 8) this.pushPlayer(t, V(...m.v.map(x => clamp(x, -14, 14))));
+    if (num(m.s) && BLADE_CLIPS[m.s]) this.emit({ k: 'slap', id: p.id, s: m.s }, p.id);
   },
   sup(p, m) {
     if (this.phase === 'play' && Object.hasOwn(STREAKS, m.u)) this.castStreak(p, m.u, vec(m.p) ? V(...m.p) : null, num(m.y) ? m.y : 0);
@@ -279,16 +275,11 @@ export const Host = {
     this.awaited.add(id);
     if (this.phase === 'play') p.respawnAt = this.time + 0.6;
   },
-  pushPlayer(t, v) {
-    if (t.bot) t.brain.mv.impulse(v);
-    else this.emit({ k: 'push', id: t.id, v: r3(v) });
-  },
   /** how: `ns` without the scope, `ai` in the middle of a jump, `p` where it hit, from the feet, `s` which bullet if it hit several. Only whoever fired knows that for certain */
   damage(v, by, d, crit, w, q, how) {
     if (v?.gadget) return this.wear(v, by, d);
     if (!v || !v.alive || this.wait || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
       return;
-    if (w === 'melee') d = punch(d, v.hp + v.sh);
     if (this.time < (v.safe || 0) && by !== v) d *= 0.2;
     const left = this.worn(v, d, w);
     d = left.d;
@@ -338,7 +329,7 @@ export const Host = {
       if (how.on) e.on = 1; // it stuck to them
       if (v.blindT > this.time) e.bl = 1;
       this.credit(v, by, e, how.s);
-      if (this.gunGame) this.climb(v, by, w);
+      if (this.gunGame) this.climb(by);
     } else if (!this.teamWin) v.score = Math.max(0, v.score - 1);
     v.dry = v.streak || v.run ? 0 : v.dry + 1;
     v.streak = 0;

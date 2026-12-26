@@ -141,7 +141,7 @@ export const WEAPONS = {
     tracer: '', flash: 0, reticle: 'blade', bot: [1.5, 0.12], force: 6
   }
 };
-/** animations of the knife by the number in a `slap` event; 0 is a punch with the free hand */
+/** animations of the knife by the number in a `slap` event, which begins at 1 */
 export const BLADE_CLIPS = ['', 'slash', 'slash2', 'stab'];
 export const WEAPON_IDS = Object.keys(WEAPONS);
 const inSlot = n => WEAPON_IDS.filter(id => WEAPONS[id].slot === n);
@@ -164,12 +164,6 @@ export const THROWS = {
   flash: { ty: 'flash', slot: 1, name: 'Flashbang', type: 'Tactical', cd: 16, speed: 21, lift: 3, ready: 'pin', bot: [7, 22], desc: 'Blinds and deafens whoever looks at it, you too.' },
   smoke: { ty: 'smoke', slot: 1, name: 'Smoke Grenade', type: 'Tactical', cd: 20, speed: 18, lift: 3, ready: 'pin', bot: [4, 30], desc: 'A thick cloud. Nobody sees through it, bots and sentries neither.' }
 };
-export const ABILITIES = {
-  /** a finisher: whoever has no more than `dmg` left goes down, somebody untouched only takes the share `fresh` of it. base: before it is charged again */
-  melee: { name: 'Melee', cd: 10, dmg: 60, base: 40, fresh: 0.5, range: 3.6 }
-};
-/** what a punch of d damage does to somebody with that much life, shield included */
-export const punch = (d, life) => d * (1 - (1 - ABILITIES.melee.fresh) * Math.min(1, Math.max(0, life - d) / (200 - d)));
 /** kills in one life, or zones taken, that earn a streak; one is chosen per tier. A duel stops after the first */
 export const TIERS = [3, 6, 9];
 /** kills for the first one after so many lives without any */
@@ -208,7 +202,7 @@ export const REGEN = { after: 4, rate: 40 };
  */
 export const PLATES = { n: 4, hp: 25, time: 1.4 };
 /** what can end a life besides the weapons */
-export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t]) => !t.slot).map(([id, t]) => [id, t.name])), melee: 'Melee', slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', bomb: 'Bomb', fall: 'Fall' };
+export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t]) => !t.slot).map(([id, t]) => [id, t.name])), slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', bomb: 'Bomb', fall: 'Fall' };
 /**
  * What lies in the match for a while and does something to whoever is in it. dur: seconds, r: metres;
  * dmg: every `every` seconds, hides: nobody sees through it
