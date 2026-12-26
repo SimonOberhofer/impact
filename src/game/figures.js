@@ -37,7 +37,7 @@ function weapon(id, w) {
       : [damage('Damage', w.body, w.pellets), damage('Headshot', w.crit, w.pellets), range(w.r0), rate(roundsPerMinute(w))]),
     ['Magazine', w.reserve ? `${w.mag} / ${w.reserve}` : String(w.mag), share(w.mag, 100)],
     ['Reload', seconds(reload), Math.max(0.04, 1 - reload / 5.5)],
-    ['Aiming', seconds(w.ads), Math.max(0.04, 1 - w.ads / 0.35)],
+    ['Aiming', seconds(w.ads), Math.max(0.04, 1 - w.ads / 0.41)],
     ...(w.pierce ? [['Goes through', percent(w.pierce), w.pierce]] : []),
     speed(w.move)
   ];

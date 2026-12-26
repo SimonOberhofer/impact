@@ -843,6 +843,7 @@ export class Replay {
       vz: s.v.x * sin + s.v.z * cos,
       grounded: s.grounded,
       sprint: s.sprint,
+      raise: E.traits.raise,
       sliding: s.sliding,
       dx: clamp(E.dy * rate, -8, 8),
       dy: clamp(E.dp * rate, -8, 8),

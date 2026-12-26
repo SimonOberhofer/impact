@@ -121,8 +121,8 @@ export const Gunplay = {
       press = this.trig > this.t;
     if (act) return;
     if (w.mode === 'blade') return this.blade(I);
-    if (press && this.vm.passed('ammo'))
-      this.trig = this.t + 0.14; // the magazine is in: the shot waits for the hands
+    if (press && (this.vm.passed('ammo') || this.vm.sprint))
+      this.trig = this.t + 0.14; // the magazine is in or the weapon is on its way up: the shot waits for the hands
     else if (it.mag > 0 && press && busy && busy !== 'draw') {
       if (w.shell && ['rin', 'rshell'].includes(busy)) {
         if (!this.empty) {
@@ -131,7 +131,7 @@ export const Gunplay = {
       } else if (busy !== 'routp') this.cancelReload();
     }
     const free = !this.vm.busy || (this.vm.busy === 'draw' && this.t >= this.next) || this.vm.busy === 'rout';
-    const ready = free && this.t >= this.next && this.vm.sprint < 0.4;
+    const ready = free && this.t >= this.next && !this.vm.sprint;
     if (held || press) this.sprintLock = this.t + 0.18;
     if (press && it.mag <= 0 && ready && !this.burst) {
       this.trig = 0;
