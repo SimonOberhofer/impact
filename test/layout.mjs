@@ -82,7 +82,7 @@ const PAGES = {
   loadout: () => NG.menu.go('loadout'),
   red: () => NG.menu.loadout.choose(1),
   primary: () => NG.menu.loadout.open(0),
-  gear: () => NG.menu.loadout.open(2),
+  gear: () => (NG.menu.loadout.open(7), NG.menu.loadout.equip('more'), NG.menu.loadout.open(3)),
   perks: () => NG.menu.loadout.open(5),
   wild: () => (NG.menu.loadout.open(7), NG.menu.loadout.equip('both')),
   special: () => NG.menu.loadout.open(1),
@@ -128,6 +128,8 @@ const PAGES = {
     const G = NG.game,
       [me, o, q] = G.roster;
     me.got = ['jam', 'strike', null];
+    NG.local.kit.spare = 'dagger';
+    NG.local.bag.spare = 1;
     me.run = 6;
     NG.hud.kill({ w: 'm4', c: 1, m: 6, st: 5, rv: 3 }, o);
     NG.hud.award('Captured', 'Zone A', 100);

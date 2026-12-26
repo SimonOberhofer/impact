@@ -2,19 +2,15 @@
 import { BONUS, DEFAULT_LOADOUT, HEAVY, PERKS, PRIMARY, SPECIAL, STREAKS, THROWS, TIERS, WEAPONS, WILDS } from '../weapons/data.js';
 import { pick } from '../util.js';
 
+const thrown = slot => Object.keys(THROWS).filter(id => THROWS[id].slot === slot);
 /** The parts of a loadout in the order of the menu: key in every message and setting, heading, what there is to choose from
     and where that is described. life: it counts for a whole life, and everybody has to know it. alike: parts with the same
-    word never hold the same thing. A new part is one more line here; menu, storage, network and bots go through this list. */
+    word never hold the same thing. more: what a wildcard lets in as well, and what that is called. A new part is one more line here; menu, storage, network and bots go through this list. */
 export const PARTS = [
   { key: 'pri', name: 'Primary', ids: PRIMARY, info: WEAPONS, life: true, alike: 'gun' },
-  { key: 'spe', name: 'Special', ids: SPECIAL, more: PRIMARY, info: WEAPONS, life: true, alike: 'gun' },
-  ...['Lethal', 'Tactical'].map((name, i) => ({
-    key: 't' + (i + 1),
-    name,
-    ids: Object.keys(THROWS).filter(id => THROWS[id].slot === i),
-    info: THROWS,
-    life: true
-  })),
+  { key: 'spe', name: 'Special', ids: SPECIAL, more: PRIMARY, moreName: 'Primary', info: WEAPONS, life: true, alike: 'gun' },
+  { key: 't1', name: 'Lethal', ids: thrown(0), info: THROWS, life: true, alike: 'throw' },
+  { key: 't2', name: 'Tactical', ids: thrown(1), more: thrown(0), moreName: 'Lethal', info: THROWS, life: true, alike: 'throw' },
   ...[1, 2, 3].map(n => ({ key: 'p' + n, name: 'Perk ' + n, ids: Object.keys(PERKS), info: PERKS, life: true, alike: 'perk' })),
   { key: 'wild', name: 'Wildcard', ids: Object.keys(WILDS), info: WILDS, life: true },
   ...TIERS.map((kills, i) => ({
@@ -32,9 +28,9 @@ export const EXTRAS = [
 ];
 /** the things to choose from for a part of m, in groups that share a heading: [{ name, ids, col }] */
 export function groupsOf(part, m) {
-  if (part.info === PERKS) return Object.entries(BONUS).map(([col, { name }]) => ({ name, col, ids: part.ids.filter(id => PERKS[id].col === col) }));
+  if (part.info === PERKS) return Object.keys(BONUS).map(col => ({ col, ids: part.ids.filter(id => PERKS[id].col === col) }));
   const more = idsOf(part, m).length > part.ids.length;
-  return [{ name: more ? part.name : '', ids: part.ids }, ...(more ? [{ name: 'Primary', ids: part.more }] : [])];
+  return [{ name: more ? part.name : '', ids: part.ids }, ...(more ? [{ name: part.moreName, ids: part.more }] : [])];
 }
 /** what everybody starts with: a mixed one, one for every colour, and another mixed one */
 const KITS = [
@@ -44,7 +40,7 @@ const KITS = [
     pri: 'vector',
     spe: 'fusion',
     t1: 'fire',
-    t2: 'flash',
+    t2: 'grenade',
     p1: 'butcher',
     p2: 'quickdraw',
     p3: 'snap',
@@ -72,7 +68,7 @@ const KITS = [
     pri: 'ak',
     spe: 'aa12',
     t1: 'grenade',
-    t2: 'flash',
+    t2: 'fire',
     p1: 'move',
     p2: 'unshaken',
     p3: 'suit',
@@ -98,13 +94,14 @@ const KITS = [
 ];
 export const NAME_LENGTH = 12;
 
-/** what there is to choose from for a part of m: with the right wildcard the second weapon may be a primary one */
-export const idsOf = ({ ids, more }, m) => (more && WILDS[m?.wild]?.both ? [...ids, ...more] : ids);
+/** what there is to choose from for a part of m, with the wildcard that opens it also its `more` */
+export const idsOf = ({ key, ids, more }, m) => (more && WILDS[m?.wild]?.opens === key ? [...ids, ...more] : ids);
 /** only the parts of a loadout, unknown ones and whatever is there twice replaced; for everything from the network or from storage */
 export function cleanLoadout(m) {
-  const kit = {};
+  const kit = {},
+    rule = { wild: Object.hasOwn(WILDS, m?.wild) ? m.wild : DEFAULT_LOADOUT.wild }; // it decides what the others may hold
   for (const part of PARTS) {
-    const ids = idsOf(part, m).filter(id => !PARTS.some(q => part.alike && q.alike === part.alike && kit[q.key] === id));
+    const ids = idsOf(part, rule).filter(id => !PARTS.some(q => part.alike && q.alike === part.alike && kit[q.key] === id));
     kit[part.key] = [m?.[part.key], DEFAULT_LOADOUT[part.key], ...ids].find(id => ids.includes(id));
   }
   return kit;

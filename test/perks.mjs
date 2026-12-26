@@ -111,6 +111,9 @@ const out = await p.evaluate(() => {
   const lethal = L.bag.t1;
   G.damage(A, me, 400, false, 'knife', [0, 0, 1]);
   is(L.bag.spare === 1 && G.haste(me, 'knife') > 1, 'Butcher: a throwing knife for a kill with the knife');
+  NG.hud.draw(0.016);
+  const tile = id => document.getElementById(id).className;
+  is(!/none/.test(tile('ak')) && /under/.test(tile('ag')), 'it lies above the grenade, which waits');
   run(1);
   NG.input.edge.add(NG.input.keys.of('grenade'));
   let thrown = '';
@@ -218,12 +221,21 @@ const out = await p.evaluate(() => {
   is(hurt(three('suit', 'sense', 'snap')) < hurt(three('butcher', 'sense', 'snap')), 'Blast Suit: explosions do less');
 
   // ---------- wildcards
-  life(me, { wild: 'more' });
-  is(L.bag.t1 === 2 && L.bag.t2 === 1, 'Grenadier: two lethal grenades');
+  life(me, { wild: 'more', t1: 'grenade', t2: 'sticky' });
+  run(1);
+  NG.input.edge.add(NG.input.keys.of('tactical'));
+  thrown = '';
+  run(1.2, () => (thrown ||= G.projs.map(q => q.ty).join()));
+  is(
+    L.kit.t1 === 'grenade' && thrown === 'sticky' && L.bag.t2 < 1 && L.bag.t1 === 1,
+    'Grenadier: a second lethal grenade on the other key: ' + thrown
+  );
+  is(rules.withPart(me.kit, 't1', 'sticky').t2 === 'grenade', 'never the same one twice');
+  is(rules.withPart(me.kit, 'wild', 'ghost').t2 === 'flash', 'and with another wildcard it is a tactical one again');
   life(me, { wild: 'both', spe: 'ak' });
   is(L.slots[1] === 'ak' && L.inv.ak.res === Infinity && !L.needsAmmo(), 'Gunrunner: a second primary weapon');
   life(me, { wild: 'ghost', spe: 'ak' });
-  is(L.slots[1] !== 'ak' && L.bag.t1 === 1, 'without it there is none');
+  is(L.slots[1] !== 'ak', 'without it there is none');
   me.s.v.set(0, 0, 0);
   me.spotT = 0;
   const still = G.unseen(me);

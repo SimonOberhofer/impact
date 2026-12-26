@@ -107,7 +107,6 @@ export class Bot {
       sightT: 0,
       lone: 0, // until it thinks of its plates, see plating()
       spare: 0, // throwing knives out of kills
-      more: this.p.traits.more, // grenades on top of the first
       calm: Math.random(),
       mind: false, // whether it feels like throwing or launching something, and until when, see keen()
       mindTill: 0,
@@ -134,7 +133,7 @@ export class Bot {
     for (const w in this.ammo) this.ammo[w] = WEAPONS[w].mag;
     this.t1 = this.t2 = 1;
     this.rel = this.burst = this.heavy = 0;
-    this.spare = this.more = 0;
+    this.spare = 0;
     this.hide = this.path = null;
     this.letGo();
   }

@@ -45,13 +45,9 @@ export const LocalPerks = {
     this.input.rumble(0.3, 0.3, 60);
     this.req({ k: 'plate' });
   },
-  /** how many grenades of a kind there is room for */
-  room(key) {
-    return 1 + (key === 't1' ? this.me?.traits.more || 0 : 0);
-  },
   /** recharges the grenades by that share of one; a throwing knife out of a kill is no grenade */
   recharge(n) {
-    for (const key of ['t1', 't2']) if (this.kit[key]) this.bag[key] = Math.min(this.room(key), this.bag[key] + n);
+    for (const key of ['t1', 't2']) if (this.kit[key]) this.bag[key] = Math.min(1, this.bag[key] + n);
   },
   /** does somebody aim at us from where we cannot see them? */
   feelAim(dt) {

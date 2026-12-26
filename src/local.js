@@ -140,7 +140,7 @@ export class Local {
   }
   /** all the grenades there is room for; what is not whole is how far the next one is */
   stock() {
-    this.bag = { t1: this.room('t1'), t2: this.room('t2'), spare: 0 };
+    this.bag = { t1: 1, t2: 1, spare: 0 };
   }
   /** e: what the hands get, `pri`, `spe`, `t1` and `t2`; only the first one in Gun Game */
   spawn(p, yaw, e) {
@@ -210,14 +210,14 @@ export class Local {
   }
   /** the place in the kit where there is room for one more y */
   free(y) {
-    return Object.keys(this.kit).find(k => this.kit[k] === y && this.bag[k] < this.room(k));
+    return Object.keys(this.kit).find(k => this.kit[k] === y && this.bag[k] < 1);
   }
   pickup(k) {
     this.sound.play(k.y === 'tag' ? 'tags' : THROWS[k.y]?.ready || 'pickup', { vol: 0.8 });
     if (k.y === 'tag') return;
     if (THROWS[k.y]) {
       const key = this.free(k.y);
-      if (key) this.bag[key] = Math.min(this.room(key), this.bag[key] + 1);
+      if (key) this.bag[key] = Math.min(1, this.bag[key] + 1);
     } else if (k.y === 'brick') {
       const s = this.slots[1],
         i = this.inv[s],
@@ -468,7 +468,7 @@ export class Local {
   /** grenade, melee and streaks; the first two charge only while the match runs */
   abilities(charge, dt, I, act) {
     if (this.G.practice) charge *= PRACTICE.charge;
-    for (const k of ['t1', 't2']) if (this.kit[k]) this.bag[k] = Math.min(this.room(k), this.bag[k] + charge / THROWS[this.kit[k]].cd);
+    for (const k of ['t1', 't2']) if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + charge / THROWS[this.kit[k]].cd);
     this.mel = Math.min(1, this.mel + charge / ABILITIES.melee.cd);
     this.meleeCd -= dt;
     // a grenade stays in the hand as long as the key is down, and so it does after the match

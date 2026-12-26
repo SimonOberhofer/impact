@@ -22,6 +22,8 @@ export class Stage {
     this.rack = new THREE.Group();
     this.wall = backdrop();
     this.rack.add(this.wall);
+    this.lamp = backlight();
+    this.rack.add(this.lamp);
     R.vmScene.add(this.rack);
     this.t = this.gunT = 0;
     this.close = false;
@@ -282,10 +284,40 @@ export class Stage {
     this.wall.visible = this.at.wall > 0.01;
     this.wall.material.opacity = this.at.wall;
     this.wall.scale.set(8 * Math.max(1, W / H), 8, 1);
+    // dark metal in front of a dark card: a light on the wall behind it draws its outline
+    this.lamp.visible = !!frame && !near;
+    if (this.lamp.visible) {
+      const back = this.lamp.position.z / -far;
+      this.lamp.position.set(this.at.x * back, this.at.y * back, this.lamp.position.z);
+      this.lamp.scale.set(frame.width * px * back, frame.height * px * back, 1);
+    }
     // lit from above the left shoulder, on every map alike
     this.vm.sun.position.set(-0.7, 1.1, 1.2).applyQuaternion(cam.quaternion);
-    this.vm.sun.intensity = 5;
+    this.vm.sun.intensity = frame && !near ? 9 : 5;
   }
+}
+/** a light on the wall that is gone at the edges of its plane */
+function backlight() {
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d');
+  c.width = c.height = 128;
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [at, a] of [
+    [0, 0.62],
+    [0.35, 0.44],
+    [0.7, 0.13],
+    [1, 0]
+  ])
+    g.addColorStop(at, `rgba(184, 190, 200, ${a})`);
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+  m.position.z = -4;
+  m.renderOrder = 1; // after the wall
+  m.visible = false;
+  return m;
 }
 /** the wall behind something up close: a little light in the middle, almost black at the edges */
 function backdrop() {

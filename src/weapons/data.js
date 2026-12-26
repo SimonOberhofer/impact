@@ -148,10 +148,10 @@ const inSlot = n => WEAPON_IDS.filter(id => WEAPONS[id].slot === n);
 export const PRIMARY = inSlot(0),
   SPECIAL = inSlot(1),
   HEAVY = 'rpg';
-export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'flash', s1: 'uav', s2: 'strike', s3: 'drone', p1: 'snap', p2: 'sense', p3: 'move', wild: 'more' };
+export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'sticky', s1: 'uav', s2: 'strike', s3: 'drone', p1: 'snap', p2: 'sense', p3: 'move', wild: 'more' };
 
 /**
- * What a hand throws. slot: 0 kills, 1 helps; everybody carries one of each. ty: its type in BLAST, which says what it does.
+ * What a hand throws. slot: 0 kills, 1 helps; everybody carries one of each, or two different ones that kill, see WILDS. ty: its type in BLAST, which says what it does.
  * cd        seconds until there is a new one, speed: metres a second out of the hand, lift: what it gets upwards on top
  * pace      how long the throw takes compared with a grenade, ready: the sound of getting it ready
  * bot       distances at which a bot throws it: from, to
@@ -264,11 +264,11 @@ export const PUNCH = 0.15;
  * supply       share of a grenade that comes back for an assist or a hit with one
  * jolt, dazzle how much of a hit the hands and of a flash the eyes feel, as long as there is a plate
  * blast        how much damage explosions and fire do
- * more         lethal grenades on top of the usual one, ghost: out of sight for radar and machines while moving
+ * ghost        out of sight for radar and machines while moving
  */
 export const TRAITS = {
   plates: PLATES.n, kill: 2, help: 1, hand: true, pace: 1, run: false, load: false, rush: 1, mark: 0, owed: 0, soak: 0, spare: 0, blade: 1, raise: 1, ads: 1,
-  sense: false, spot: false, supply: 0, jolt: 1, dazzle: 1, blast: 1, more: 0, ghost: false
+  sense: false, spot: false, supply: 0, jolt: 1, dazzle: 1, blast: 1, ghost: false
 };
 /** three of them in a loadout; all three of one colour bring its bonus on top, see BONUS. does: what changes in TRAITS */
 export const PERKS = {
@@ -288,10 +288,10 @@ export const BONUS = {
   green: { name: 'Bulwark', desc: 'Your last plate takes the rest of the hit that breaks it. Plates go in a fifth faster.', does: { soak: 6, pace: 0.8 } }
 };
 export const RUSH = 3;
-/** one of them in every loadout, it bends a rule. both: the second weapon may be a primary one */
+/** one of them in every loadout, it bends a rule. opens: the part of the loadout that may hold its `more` as well, see PARTS */
 export const WILDS = {
-  more: { name: 'Grenadier', desc: 'You carry two lethal grenades instead of one.', does: { more: 1 } },
-  both: { name: 'Gunrunner', desc: 'A second primary weapon takes the place of the special one.', both: true, does: {} },
+  more: { name: 'Grenadier', opens: 't2', desc: 'Your tactical slot can hold a second, different lethal grenade.', does: {} },
+  both: { name: 'Gunrunner', opens: 'spe', desc: 'Your special slot can hold a second primary weapon.', does: {} },
   ghost: { name: 'Phantom', desc: 'On the move, radars, sentry guns and drones do not see you until you shoot.', does: { ghost: true } }
 };
 /** causes that still count after their owner died */

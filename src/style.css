@@ -285,6 +285,30 @@ body.m #notes {
 .st.rdy .ic {
   animation: ready 0.35s var(--slam);
 }
+/* what a kill has brought, above the grenade that has to wait for it */
+.pile {
+  display: grid;
+  gap: calc(8 * var(--u));
+}
+#ak::before {
+  animation: glow 0.9s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.5);
+  }
+}
+#ag.under {
+  opacity: 0.45;
+  color: var(--dim);
+}
+#ag.under kbd {
+  visibility: hidden; /* the key belongs to the knife meanwhile */
+}
 @keyframes ready {
   from {
     transform: scale(1.9);
@@ -1894,13 +1918,7 @@ input:not([type='range']):focus {
   overflow: hidden;
   pointer-events: none;
 }
-/* the sentences on the last card of a row have to be readable on every map, */
-body:has(#loadout:not([hidden])) #shade {
-  background:
-    linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.78) 52%, rgba(8, 8, 9, 0) 72%),
-    linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.5) 22%, rgba(8, 8, 9, 0) 40%);
-}
-/* and so do the seats */
+/* the seats have to be readable on every map */
 body:has(#lobby:not([hidden])) #shade {
   background:
     linear-gradient(0deg, rgba(8, 8, 9, 0.88) 0, rgba(8, 8, 9, 0.6) 15%, rgba(8, 8, 9, 0) 27%),
@@ -2223,10 +2241,20 @@ button.seat:hover {
   clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%);
 }
 /* everything on one screen: the first weapon large, the rest around it, what helps on the right */
-body.sum #menu #loadout {
+body:is(.sum, .rows) #menu #loadout {
   width: auto;
   right: 3.4vw;
 }
+/* the sentence on the last card of a row has to be readable on every map */
+body:not(.sum, .rows):has(#loadout:not([hidden])) #shade {
+  background:
+    linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.78) 52%, rgba(8, 8, 9, 0) 72%),
+    linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.5) 22%, rgba(8, 8, 9, 0) 40%);
+}
+body.rows:has(#loadout:not([hidden])) #shade {
+  background: rgba(8, 8, 9, 0.84);
+}
+/* the model is behind this one, so it may not cover it */
 body.sum #shade {
   background: linear-gradient(180deg, rgba(8, 8, 9, 0.5) 0, rgba(8, 8, 9, 0) 30%);
 }
@@ -2378,57 +2406,70 @@ body.sum #shade {
   grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
 }
-#bonus div {
+.bonus {
   display: grid;
-  grid-template: 1fr auto auto 1fr / auto minmax(0, 1fr);
+  grid-template: 1fr auto auto auto 1fr / auto minmax(0, 1fr);
   column-gap: min(12px, 0.9vw);
   padding: 0 14px 0 18px;
   border-top: 2px solid var(--line);
   color: var(--grey);
 }
-#bonus .ic {
-  grid-area: 1 / 1 / 5 / 2;
+.bonus .ic {
+  grid-area: 1 / 1 / 6 / 2;
   align-self: center;
   width: min(34px, 4vh);
   height: min(34px, 4vh);
   color: var(--c);
 }
-#bonus b {
+.bonus b {
   grid-area: 2 / 2;
   font-size: clamp(12px, min(1.05vw, 2.1vh), 18px);
   line-height: 1.2;
   font-weight: 800;
 }
-#bonus i {
+.bonus i {
   grid-area: 3 / 2;
   display: flex;
   gap: 4px;
   padding-top: 4px;
 }
-#bonus :is(u, s) {
+.bonus :is(u, s) {
   width: 18px;
   height: 5px;
   background: var(--line);
   clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%);
 }
-#bonus u {
+.bonus u {
   background: var(--c);
 }
-#bonus .all {
+/* with what it brings: grey until all three are in */
+.bonus.full {
   padding-left: min(16px, 1.7vh);
+}
+.bonus.full .ic {
+  width: min(52px, 6vh);
+  height: min(52px, 6vh);
+}
+.bonus.full:not(.all) .ic {
+  color: var(--dim);
+}
+.bonus.full b {
+  font-size: clamp(14px, min(1.5vw, 2.9vh), 26px);
+  font-weight: 900;
+}
+.bonus.full i {
+  grid-row: 4;
+  padding-top: 7px;
+}
+.bonus.all {
   border-color: var(--c);
   background: color-mix(in srgb, var(--c) 24%, transparent);
   color: var(--white);
 }
-#bonus .all .ic {
-  width: min(52px, 6vh);
-  height: min(52px, 6vh);
+#bonus .full i {
+  display: none; /* it is complete, and the perks are right above */
 }
-#bonus .all b {
-  font-size: clamp(14px, min(1.5vw, 2.9vh), 26px);
-  font-weight: 900;
-}
-#bonus span {
+.bonus span {
   grid-area: 3 / 2;
   font-size: clamp(11px, min(0.95vw, 1.9vh), 15px);
   line-height: 1.3;
@@ -2494,6 +2535,12 @@ body.sum #shade {
   display: flex;
   flex-direction: column;
 }
+/* a line of perks, and what all three of its colour bring */
+.part[data-col] {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  gap: 6px;
+}
 .lg {
   flex: 1;
   display: grid;
@@ -2536,14 +2583,6 @@ body.sum #shade {
   gap: 4px;
 }
 /* without a model: the icon in its colour, and the sentence below the name */
-#load h2 .ic {
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  margin-right: 0.5em;
-  vertical-align: -0.12em;
-  color: var(--c);
-}
 .say .look {
   display: grid;
   grid-template: 1fr auto auto 1fr / auto minmax(0, 1fr);
@@ -3404,11 +3443,33 @@ input[type='range']::-moz-range-thumb {
   body.m:not(:has(#home:not([hidden]))) #title {
     width: 64vw;
   }
-  #shade {
+  #shade,
+  body:not(.sum, .rows):has(#loadout:not([hidden])) #shade {
     background: rgba(8, 8, 9, 0.78);
   }
   #menu #home {
     top: 30vh;
+  }
+  .part[data-col] {
+    grid-template-columns: minmax(0, 2.8fr) minmax(0, 1fr);
+  }
+  .rows .look small,
+  .rows .bonus span {
+    font-size: 11px;
+    line-height: 1.15;
+  }
+  .rows .look {
+    padding-block: 2px;
+  }
+  .rows .bonus.full {
+    padding-inline: 8px 4px;
+  }
+  .rows .bonus.full :is(b, .ic) {
+    font-size: 14px;
+    max-width: 28px;
+  }
+  .rows .bonus.full b {
+    max-width: none;
   }
   /* their sentences are on the pages of the slots */
   .slot.say span {
