@@ -110,6 +110,13 @@ const out = await p.evaluate(() => {
   is(L.bag.spare === 1 && G.haste(me, 'knife') > 1, 'Butcher: a throwing knife for a kill with the knife');
   NG.hud.draw(0.016);
   const tile = id => document.getElementById(id).className;
+  const own = rules.cleanLoadout({ ...PLAIN, t1: 'dagger', t2: 'grenade' }),
+    second = rules.cleanLoadout({ ...PLAIN, t1: 'grenade', t2: 'dagger' }),
+    without = rules.cleanLoadout({ ...PLAIN, p1: 'snap', t1: 'dagger', t2: 'grenade' });
+  is(
+    own.t1 !== 'dagger' && own.t2 === 'grenade' && second.t2 !== 'dagger' && second.t1 === 'grenade' && without.t1 === 'dagger',
+    'and none in the loadout, everything else stays: ' + [own.t1, own.t2, second.t1, second.t2, without.t1]
+  );
   is(!/none/.test(tile('ak')) && /under/.test(tile('ag')), 'it lies above the grenade, which waits');
   run(1);
   NG.input.edge.add(NG.input.keys.of('grenade'));
