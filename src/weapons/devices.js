@@ -277,23 +277,23 @@ export function plateMesh(glow) {
   b.slab('strap', [[H / 2 - 0.0006, 0.019], [H / 2 + 0.0024, 0.019]], T + 0.012, 0.001, on({ n: 4 })); // prettier-ignore
   return b.done({}).group;
 }
-/** the upper edge of one's own vest while a plate goes in: two layers of cloth with a pocket between them, bound with tape */
+/**
+ * The upper edge of one's own vest while a plate goes in, as one sees it looking down: it runs around the chest and out of the picture
+ * on both sides. Two layers of cloth bound with tape, and in the middle a pocket between them
+ */
 export function vestMesh(glow) {
   const b = new Build(glow),
-    gap = 0.0225,
-    on = o => ({ bend: CHEST, n: 16, ...o });
+    [GAP, W, SLIT] = [0.0205, 0.25, 0.094], // half of how far the layers are apart, how far they reach, how wide the pocket is
+    on = o => ({ bend: CHEST, n: 32, ...o });
   for (const s of [-1, 1]) {
-    const w = s < 0 ? 0.118 : 0.126,
-      top = s < 0 ? 0 : 0.012;
-    b.slab('strap', [[-0.2, w], [top - 0.02, w], [top, w - 0.02]], 0.007, 0.002, on({ f: s * gap })); // prettier-ignore
-    b.slab('cuff', [[top - 0.011, w - 0.008], [top + 0.0016, w - 0.019]], 0.0102, 0.0026, on({ f: s * gap })); // prettier-ignore
-    // closed at the sides
-    b.slab('strap', [[-0.2, 0.004], [-0.024, 0.004]], gap * 2, 0.002, on({ x: s * 0.114, n: 1 })); // prettier-ignore
+    const top = s < 0 ? 0 : 0.004;
+    b.slab('strap', [[-0.16, W], [top, W]], 0.007, 0.002, on({ f: s * GAP })); // prettier-ignore
+    b.slab('cuff', [[top - 0.0105, W + 0.001], [top + 0.0016, W + 0.001]], 0.0102, 0.0026, on({ f: s * GAP })); // prettier-ignore
+    // beside the pocket the space between them is filled, with a seam of tape at its end
+    b.slab('strap', [[-0.158, (W - SLIT) / 2], [-0.002, (W - SLIT) / 2]], GAP * 2, 0.004, on({ x: (s * (W + SLIT)) / 2 })); // prettier-ignore
+    b.slab('cuff', [[-0.156, 0.004], [0.0012, 0.004]], GAP * 2 - 0.004, 0.002, on({ x: s * (SLIT + 0.003), n: 1 })); // prettier-ignore
   }
-  // the strip that holds the pocket shut
-  b.slab('rubber', [[-0.03, 0.07], [-0.007, 0.07]], 0.0016, 0.0005, on({ f: gap - 0.0042 })); // prettier-ignore
-  // webbing on the side of the body, sewn down
-  for (const y of [-0.034, -0.066]) b.slab('cuff', [[y - 0.01, 0.116], [y + 0.01, 0.116]], 0.003, 0.001, on({ f: -gap - 0.0042 })); // prettier-ignore
-  for (const x of [-0.08, -0.04, 0, 0.04, 0.08]) for (const y of [-0.034, -0.066]) b.slab('strap', [[y - 0.008, 0.0016], [y + 0.008, 0.0016]], 0.0016, 0.0005, on({ x, f: -gap - 0.006, n: 1 })); // prettier-ignore
+  // the strip that holds it shut
+  b.slab('rubber', [[-0.03, 0.06], [-0.009, 0.06]], 0.0016, 0.0005, on({ f: GAP - 0.0042 })); // prettier-ignore
   return b.done({}).group;
 }
