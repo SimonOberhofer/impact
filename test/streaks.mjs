@@ -227,11 +227,18 @@ await p.evaluate(() => {
   Object.assign(L.it, { mag: 1 });
   Object.assign(L.inv.awm, { mag: 0, res: 0 });
   L.bag.t1 = 0;
+  L.bag.spare = 1; // a throwing knife out of a kill
+  L.kit.spare = 'dagger';
+  L.inv.rpg = { mag: 0, res: 0 };
   me.hp = me.sh = 20;
   me.lastHit = G.time;
   cast('ammo');
   T.out();
   ok(L.it.mag === 30 && L.inv.awm.mag === 4 && L.inv.awm.res === 10 && L.bag.t1 > 0.99 && me.hp + me.sh === 200, 'Resupply fills everything');
+  ok(L.inv.rpg.mag === 1 && L.inv.rpg.res === 0 && L.bag.spare === 1, 'one rocket for the launcher, and the extra knife stays');
+  delete L.inv.rpg;
+  L.bag.spare = 0;
+  delete L.kit.spare;
   run(0.5);
 });
 // ---------- Airstrike
@@ -314,6 +321,7 @@ await p.evaluate(() => {
     k = T.crate,
     me = G.me,
     before = me.k;
+  bots[1].traits = NG.rules.TRAITS; // three perks of Bulwark would save it
   run(1.8);
   ok(!bots[1].alive && me.k === before + 1, 'it crushes whoever stands under it');
   ok(!L.inv.rpg, 'and lies there');
