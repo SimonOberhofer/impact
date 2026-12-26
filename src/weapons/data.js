@@ -83,10 +83,12 @@ export const WEAPONS = {
     kick: [3.1, 0.5], kickRet: 7, vm: { z: 0.1, up: 9, roll: 3.5, y: 0.012 }, move: 1.03, shake: 1.05, equip: 0.67, bolt: true, pierce: 0.7,
     tracer: 'rifle', flash: 1.3, reticle: 'ring', bot: [20, 0.18], force: 6.5
   },
+  // all pellets in the body leave somebody with one plate less than usual alive as well, all in the head kill. Close up only: further away
+  // the pellets no longer fit into a head
   r870: {
-    name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. Two good hits, up to twelve metres.',
+    name: 'Remington 870', type: 'Shotgun', slot: 1, desc: 'Pump action. One shot to the head up close, two to the body.',
     mode: 'semi', rpm: 80, mag: 5, reserve: 4, reserveMax: 12, brick: 4, shell: true,
-    body: 15, crit: 16, pellets: 12, cone: 2.4, adsCone: 1.9, r0: 11, r1: 21, min: 0.12, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
+    body: 12, crit: 24, pellets: 12, cone: 2.4, adsCone: 1.9, r0: 12, r1: 21, min: 0.12, zoom: 1.2, ads: 0.14, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.3,
     kick: [4.6, 0.9], kickRet: 6, vm: { z: 0.13, up: 13, roll: 5, y: 0.02 }, move: 1, shake: 1.6, equip: 0.71, pump: true,
     tracer: 'pellet', flash: 1.5, loud: true, reticle: 'spread', bot: [5, 0.1], botUse: [0, 12], force: 8
   },

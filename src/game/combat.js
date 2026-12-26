@@ -49,7 +49,7 @@ export const Combat = {
     if (quiet) {
       // one more bolt of the same pull
     } else if (w.mode === 'beam') this.sound.hold(`beam${e.id}`, e.w, { pos: m, vol: 1.2, ref: 6, wet: 0.2, keep: 0.25 });
-    else this.sound.play(e.w, { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: ringing(e.w, this.local.roof) });
+    else this.sound.play(e.w, { pos: m, vol: 0.95, ref: w.loud ? 9 : 6, wet: ringing(e.w, this.local.roof), who: e.id });
     const [r, g, b] = FLASHCOL[w.tracer];
     this.fx.light(m, r / 4, g / 4, b / 4, 16 * w.flash, 22, 8);
     const at = e.h[0];

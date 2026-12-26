@@ -1,7 +1,7 @@
 // Playback: 3D voices, reverb, the muffled low-health mix, background and music. Most sounds lie there finished, the others are synthesised at start-up.
 import { rnd, clamp } from './util.js';
 import { SR, loudest, room, seed } from './audio/synth.js';
-import { GUNS } from './audio/guns.js';
+import { GUNS, LAYERS, SHOTS } from './audio/guns.js';
 import { EFFECTS } from './audio/effects.js';
 import { HANDLING } from './audio/handling.js';
 import { MOVEMENT, MOVES } from './audio/movement.js';
@@ -10,7 +10,9 @@ import { FOUNDS } from './audio/found.js';
 import { Tracks } from './audio/tracks.js';
 const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED, ...FOUNDS };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
-const TAKES = { whoosh: 2 };
+const TAKES = { whoosh: 2, fusion: 3 },
+  takesOf = n => MOVES[n]?.[0] || SHOTS[n]?.[0] || TAKES[n] || 1,
+  dB = v => Math.pow(10, v / 20);
 /** the interface: [sound, volume]. All of it is about as loud as a click; `equip` is the only one that sounds like a weapon */
 const UI = { move: ['ui', 0.8], press: ['uiok', 0.8], equip: ['all.magin', 0.45], page: ['page', 1.4] };
 const WIND = 0.22,
@@ -21,7 +23,10 @@ export class Sound {
   constructor() {
     this.buf = {};
     this.leads = {};
-    this.take = {};
+    this.used = {}; // which takes were played last
+    this.fire = new Map(); // who is firing: how warm the weapon is, and the echo of the last shot
+    this.roof = 0;
+    this.open = 0.5;
     this.vol = 0.7;
     this.music = 0.5;
     this.away = false;
@@ -36,7 +41,7 @@ export class Sound {
     for (const n in BANK) {
       const takes = (this.buf[n] = []);
       seed(n);
-      while (takes.length < (MOVES[n]?.[0] || TAKES[n] || 1)) {
+      while (takes.length < takesOf(n)) {
         const d = BANK[n](),
           b = new AudioBuffer({ length: d.length, sampleRate: SR * (d.speed || 1) });
         b.copyToChannel(d, 0);
@@ -46,6 +51,7 @@ export class Sound {
         t = performance.now();
       }
     }
+    for (const { echo } of Object.values(LAYERS)) this.wide(echo[0]);
     this.loaded = true;
     this.ambience();
   }
@@ -146,6 +152,80 @@ export class Sound {
     const d = Math.hypot(pos.x - this.pos[0], pos.y - this.pos[1], pos.z - this.pos[2]);
     return this.mute || d > quiet ? -1 : d;
   }
+  /** where the player stands, for the echo of the shots. roof: 1 inside a building; open: from 0 between walls to 1 on a wide field */
+  stand(roof, open) {
+    this.roof = roof;
+    this.open = open;
+  }
+  /** one of the takes by chance, but none of those that were heard last: neither the same twice nor always the same order */
+  pick(name) {
+    const takes = this.buf[name],
+      used = (this.used[name] ??= []),
+      left = takes.filter(t => !used.includes(t)),
+      take = left[(Math.random() * left.length) | 0];
+    used.push(take);
+    if (used.length > takes.length / 2) used.shift();
+    return take;
+  }
+  /**
+   * What belongs to a shot besides its take `s`, see LAYERS in audio/guns.js. No two are alike: every part has a pitch and a level of its own.
+   * A long burst gets a little softer and loses its edge, or it tires the ears. The echo of a shot goes down
+   * under the next one, so that only the last one rings out. Gives back where the take goes through and all sources
+   */
+  layers(name, o, d, s, to) {
+    const x = this.ctx,
+      { echo, bolt } = LAYERS[name],
+      at = x.currentTime + (o.delay || 0),
+      who = o.who ?? 'me',
+      last = this.fire.get(who),
+      heat = (last ? last.heat * Math.exp((last.at - at) / 0.35) : 0) + 1,
+      warm = clamp((heat - 1) / 3, 0, 1),
+      add = (b, v, rate, when, from = 0) => {
+        const src = x.createBufferSource(),
+          g = x.createGain();
+        src.buffer = b;
+        src.playbackRate.value = rate;
+        g.gain.value = v;
+        src.connect(g).connect(to);
+        src.start(when, from);
+        return { src, g };
+      },
+      tone = x.createBiquadFilter(),
+      level = x.createGain();
+    tone.type = 'highshelf';
+    tone.frequency.value = 2200;
+    tone.gain.value = rnd(-1.6, 1.6) - 2.2 * warm;
+    level.gain.value = dB(rnd(-0.8, 0.8) - 0.8 * warm);
+    s.connect(tone).connect(level).connect(to);
+    last?.echo.g.gain.setTargetAtTime(0, at, 0.07);
+    last?.echo.src.stop(at + 0.3);
+    const [pool, loud] = echo,
+      // walls nearby answer sooner and softer. Under a roof it is the reverb that answers, and from afar one hears more echo than shot
+      far = this.open * (1 - this.roof),
+      ring = add(
+        o.pos ? this.pick('echo.' + pool) : this.wide(pool),
+        loud * dB(rnd(-1.5, 1.5)) * (0.6 + 0.4 * this.open) * (1 - 0.7 * this.roof) * (1 + Math.min(1.6, d / 30)),
+        rnd(0.94, 1.06),
+        at,
+        0.045 * (1 - far) * rnd(0.8, 1.2)
+      ),
+      all = [s, ring.src];
+    if (bolt && !o.pos) all.push(add(this.pick('action'), bolt * dB(rnd(-3, 1.5)), rnd(0.94, 1.08), at + rnd(0.012, 0.022)).src);
+    this.fire.set(who, { heat, at, echo: ring });
+    if (this.fire.size > 40) for (const [k, f] of this.fire) if (f.at < at - 5) this.fire.delete(k);
+    return all;
+  }
+  /** an echo all around: another one in each ear */
+  wide(pool) {
+    const name = 'echo.' + pool,
+      list = (this.buf[name + '.wide'] ??= this.buf[name].map((b, i, all) => {
+        const w = new AudioBuffer({ length: b.length, sampleRate: b.sampleRate, numberOfChannels: 2 });
+        w.copyToChannel(b.getChannelData(0), 0);
+        w.copyToChannel(all[(i + 1) % all.length].getChannelData(0), 1);
+        return w;
+      }));
+    return list && this.pick(name + '.wide');
+  }
   play(name, o = {}) {
     if (!this.ctx || this.ctx.state !== 'running' || this.voices > 54) return null;
     const takes = this.buf[name],
@@ -154,13 +234,14 @@ export class Sound {
     const x = this.ctx,
       s = x.createBufferSource(),
       g = x.createGain();
-    s.buffer = takes[(this.take[name] = ((this.take[name] ?? -1) + 1) % takes.length)];
+    s.buffer = this.pick(name);
     s.playbackRate.value = (o.rate || 1) * (o.vary === 0 ? 1 : 1 + rnd(-1, 1) * (o.vary ?? 0.035));
     s.loop = !!o.loop;
     const v = o.vol ?? 1;
     let out = g,
       place;
-    s.connect(g);
+    const all = LAYERS[name] ? this.layers(name, o, d, s, g) : [s];
+    if (all.length < 2) s.connect(g);
     if (o.pos) {
       const p = x.createPanner();
       p.panningModel = 'HRTF';
@@ -187,11 +268,14 @@ export class Sound {
       out.connect(w).connect(this.wet);
     }
     this.voices++;
-    s.onended = () => {
-      this.voices--;
-      out.disconnect();
-      g.disconnect();
-    };
+    let left = all.length;
+    for (const a of all)
+      a.onended = () => {
+        if (--left) return;
+        this.voices--;
+        out.disconnect();
+        g.disconnect();
+      };
     s.start(x.currentTime + (o.delay || 0));
     return {
       place,

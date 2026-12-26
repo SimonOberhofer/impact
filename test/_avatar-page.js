@@ -5,6 +5,7 @@ import { Avatar } from '../src/avatar.js';
 import { HAND } from '../src/avatar/body.js';
 import { strain, wristOf } from '../src/rig.js';
 import { clipTime } from '../src/weapons/clips.js';
+import { WEAPONS } from '../src/weapons/data.js';
 import { wristAt } from '../src/weapons/hands.js';
 import { headOf } from '../src/game/player.js';
 import { V } from '../src/util.js';
@@ -189,7 +190,7 @@ window.joints = jobs => {
       };
     a.action.kit = { t1: 'grenade', t2: 'fire' };
     if (o.go) s.v.set(o.go[0], o.vy || 0, -o.go[1]);
-    run(1);
+    run(1 + WEAPONS[weapon].equip); // it has the weapon up by then
     // the second half of what is thrown or marked comes out of the first
     const first = { throw: 'prime', mark: 'strike' }[clip];
     if (first) (a.action.play(weapon, first), run(1));

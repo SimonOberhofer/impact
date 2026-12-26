@@ -277,7 +277,7 @@ export class Loadout {
       name = esc(info[id].name),
       // it is in another slot already, and the two would change places
       other = !on && alike && PARTS.find(p => p.alike === alike && this.kit[p.key] === id);
-    return `<div class="card${on ? ' on' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${on ? `<i class="eq">${icon('check')}</i>` : other ? `<i class="eq">${other.name}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
+    return `<div class="card${on ? ' on' : other ? ' too' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${on ? `<i class="eq">${icon('check')}</i>` : other ? `<i class="eq">${other.name}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
   }
   kits() {
     const guns = PARTS.filter(p => p.info === WEAPONS);

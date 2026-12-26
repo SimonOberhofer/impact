@@ -72,6 +72,26 @@ const ARM = {
     look: 0.3,
     turn: CALM
   },
+  // close to the chest and with the eyes on it: the whole back goes along with the push. Times as in the clip
+  plate: {
+    bend: [
+      [0, 0],
+      [0.32, -0.04],
+      [0.57, 0.05],
+      [0.65, -0.16],
+      [0.8, -0.05],
+      [1, 0]
+    ],
+    look: 0.6,
+    far: 0.75,
+    turn: [
+      [0, 0],
+      [0.25, -0.1],
+      [0.57, -0.02],
+      [0.65, -0.2],
+      [1, 0]
+    ]
+  },
   // it points where the eyes look
   strike: {
     look: 0,
@@ -242,6 +262,7 @@ const ARM = {
   }
 };
 
+ARM.plate2 = ARM.plate;
 // the other grenade of the loadout and an extra knife move the same way
 for (const n of ['prime', 'throw'])
   for (const [i, id] of [
