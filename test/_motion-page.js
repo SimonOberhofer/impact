@@ -72,6 +72,8 @@ window.first = jobs =>
     const pops = [];
     for (let t = 0; t < T; t += DT) {
       while (todo.length && todo[0][0] <= t) todo.shift()[1](vm, s);
+      // up to the eye at the pace of the weapon, as in local/gunplay.js
+      if (vm.aiming) s.ads = Math.min(1, Math.max(0, s.ads + (vm.aiming * DT) / vm.w.ads));
       vm.update(DT, s);
       vm.root.updateMatrixWorld(true);
       const now = Object.keys(vm.held).find(k => vm.held[k].visible) || '';

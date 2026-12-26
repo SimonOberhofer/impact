@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { clipTime } from '../src/weapons/clips.js';
 import { ViewModel } from '../src/weapons/viewmodel.js';
 import { V } from '../src/util.js';
+import { strain, wristOf } from '../src/rig.js';
 
 const c = document.createElement('canvas');
 document.body.append(c);
@@ -20,7 +21,18 @@ const env = new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(), 0.04).
 R_.vmScene.background = new THREE.Color(0x8d959e);
 const vm = (window.vm = new ViewModel(R_, { play() {}, handle() {}, lead: () => 0 }));
 vm.kit = { t1: 'grenade', t2: 'smoke' };
-/** rows: [{gun, s: state, at: [seconds of the pictures], go(t, vm, s): called before every step}], drawn from left to right */
+/**
+ * rows: [{gun, s: state, at: [seconds of the pictures], go(t, vm, s): called before every step, round: 'hr' or 'hl'}], drawn from left to right.
+ * With `round` the pictures show that hand close up, each from another side: mistakes at a wrist cannot be seen from the own eyes alone
+ */
+const SIDES = [
+  [0.05, 0.12, 0.42], // from behind, the way of the forearm
+  [-0.42, 0.08, 0.05], // left
+  [0.42, 0.08, 0.05], // right
+  [0.1, 0.42, 0.1], // above
+  [-0.1, -0.4, 0.12], // below
+  [0.12, 0.1, -0.42] // front
+];
 window.film = (rows, w, h) => {
   const cols = Math.max(...rows.map(r => r.at.length));
   gl.setSize(w * cols, h * rows.length, false);
@@ -41,7 +53,14 @@ window.film = (rows, w, h) => {
         y = (rows.length - 1 - j) * h;
       gl.setViewport(x, y, w, h);
       gl.setScissor(x, y, w, h);
-      gl.render(R_.vmScene, R_.vmCamera);
+      const eye = R_.vmCamera;
+      if (r.round) {
+        const at = vm[r.round].position;
+        eye.position.set(...SIDES[i % SIDES.length]).add(at);
+        eye.lookAt(at);
+      }
+      gl.render(R_.vmScene, eye);
+      eye.position.set(0, 0, 0);
     });
   });
 };
@@ -51,14 +70,49 @@ window.film = (rows, w, h) => {
  */
 const asked = vm.freeArm,
   arm = { off: 0, t: 0, at: V() };
-vm.freeArm = function (h, elbow, k, dt) {
+vm.freeArm = function (side, h, elbow, k, dt) {
+  if (side > 0) return asked.call(this, side, h, elbow, k, dt);
   const q = h.quaternion.clone(),
     fast = arm.at.distanceTo(h.position) / dt > 0.8;
   arm.at.copy(h.position);
-  const at = asked.call(this, h, elbow, k, dt),
+  const at = asked.call(this, side, h, elbow, k, dt),
     off = (q.angleTo(h.quaternion) * 180) / Math.PI;
   if (k > 0.99 && !fast && off > arm.off) Object.assign(arm, { off, t: this.main?.t ?? 0 });
   return at;
+};
+/** the share of what a wrist can do that this one uses */
+const wrist = (h, side) => {
+  const fore = V(0, 0, -1).applyQuaternion(h.userData.arm.quaternion).applyQuaternion(h.quaternion);
+  return strain(wristOf(side, fore, V(0, 1, 0).cross(fore).normalize(), h.quaternion));
+};
+/** wrists that are bent further than a wrist goes, while a weapon is held and in every movement of the knife */
+window.wrists = (guns, clips) => {
+  const bad = [],
+    most = (gun, name, s, limit, T) => {
+      let far = 0;
+      for (let t = 0; t < T; t += 1 / 60) {
+        vm.update(1 / 60, s);
+        far = Math.max(far, wrist(vm.hr, 1), vm.m.guard ? 0 : wrist(vm.hl, -1));
+      }
+      if (far > limit) bad.push(`${gun} ${name}: a wrist is bent ${far.toFixed(2)} times as far as it goes`);
+    };
+  for (const gun of guns)
+    for (const [name, o] of Object.entries({ hip: {}, aiming: { ads: 1 }, sprint: { sprint: true, speed: 9 } })) {
+      if (gun === 'knife' && o.ads) continue;
+      const s = { ...STILL, ...o };
+      vm.set(gun, true);
+      vm.stop();
+      for (let i = 0; i < 60; i++) vm.update(1 / 60, s);
+      most(gun, name, s, gun === 'knife' ? 1.05 : 1.3, 0.5);
+    }
+  for (const name of clips) {
+    const s = { ...STILL };
+    vm.set('knife', true);
+    for (let i = 0; i < 60; i++) vm.update(1 / 60, s);
+    vm.play(name);
+    most('knife', name, s, 1.7, vm.main.dur);
+  }
+  return bad;
 };
 /** numbers instead of pictures: broken clips, hands that do not find back to the weapon, arms that cannot do it, magazines changed out of sight */
 window.check = plays => {
