@@ -29,7 +29,7 @@ import { Veil } from './ui/veil.js';
 import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
 import { icon } from './ui/icons.js';
-import { breath, failed, loaded, progress } from './ui/loading.js';
+import { breath, failed, loaded, progress, step as loading } from './ui/loading.js';
 import { Pace, Tally } from './pace.js';
 import { Effort } from './effort.js';
 import { Stock } from './stock.js';
@@ -44,7 +44,7 @@ async function boot() {
     Promise.all(['500 20px', '700 20px', '900 20px'].map(f => document.fonts.load(`${f} ${FONT}`))),
     new Promise(r => setTimeout(r, 1500))
   ]);
-  progress(0.55);
+  loading('map');
   await breath();
   const S = loadSettings(),
     save = () => saveSettings(S),
@@ -577,15 +577,15 @@ async function boot() {
         R.render(dt);
       }
     };
-  progress(0.65);
+  loading('models');
   await breath();
   menuView(0.001); // puts the soldier on the stage, so that he is warmed up as well
   let models = 0;
   for (const _ of stock.build()) if (!(++models % 6)) (progress(Math.min(0.75, 0.65 + models * 0.0013)), await breath());
   const ready = stock.compile();
-  progress(0.8);
+  loading('sounds');
   await sound.load(breath); // the graphics driver compiles meanwhile
-  progress(0.9);
+  loading('graphics');
   Object.assign(hud.icons, await icons);
   (await ready)();
   await breath();

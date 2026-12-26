@@ -1,4 +1,4 @@
-// node test/loading.mjs   the headline of the loading screen stands still and exactly where the menu shows it, in windows of any shape
+// node test/loading.mjs   the headline of the loading screen stands still and exactly where the menu shows it, in windows of any shape; it says what is loading
 import { chromium } from 'playwright';
 import { DEV, ok } from './_page.mjs';
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -55,9 +55,21 @@ await Promise.all(
 const p = await b.newPage(),
   errors = [];
 p.on('pageerror', e => errors.push(e.message));
+await p.addInitScript(() => {
+  window.said = [];
+  new MutationObserver(() => {
+    const t = document.getElementById('loadT')?.textContent;
+    if (t && t !== said.at(-1)) said.push(t);
+  }).observe(document, { childList: true, subtree: true });
+});
 await p.goto(DEV, { waitUntil: 'commit' });
 await p.waitForFunction(() => !!document.querySelector('#sett [data-back]')?.onclick, null, { polling: 5, timeout: 60000 });
 const soon = await p.evaluate(() => (document.body.click(), !window.READY));
 await p.waitForFunction('window.READY', null, { timeout: 90000 });
 ok(soon && !errors.length && (await p.evaluate(() => !!NG.game.sound.tunes)), 'a click while loading does not cost the music ' + errors);
+const said = await p.evaluate(() => window.said);
+ok(
+  said.join() === 'Loading game data,Building the map,Building soldiers and weapons,Loading sounds,Preparing graphics',
+  'the screen says what is loading: ' + said.join(', ')
+);
 await b.close();

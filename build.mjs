@@ -125,12 +125,13 @@ if (!dev) {
   // in pieces that run as they arrive, so the loading bar shows the download: it fills the first half
   const N = 24,
     len = Math.ceil(data.length / N / 4) * 4,
+    mb = Math.round((data.length * 0.75) / 1e6), // GitHub Pages compresses the page, which takes away again what base64 has added
     script = s => `<script>${s}</script>\n`;
   parts = script(
-    `var IMPACT_PACK=[];function IMPACT_PART(s){IMPACT_PACK.push(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));loadB.style.transform="scaleX("+IMPACT_PACK.length/${2 * N}+")"}`
+    `var IMPACT_PACK=[];function IMPACT_PART(s){IMPACT_PACK.push(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));loadB.style.transform="scaleX("+IMPACT_PACK.length/${2 * N}+")";loadT.textContent="Loading game data, "+Math.ceil(IMPACT_PACK.length*${mb}/${N})+" of ${mb} MB"}`
   );
   for (let i = 0; i < data.length; i += len) parts += script(`IMPACT_PART("${data.slice(i, i + len)}")`);
-  js = `(async()=>{
+  js = `loadT.textContent="Unpacking game data";(async()=>{
 const a=new Uint8Array(await new Response(new Blob(IMPACT_PACK).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
 IMPACT_PACK=null;globalThis.IMPACT_DATA=a.subarray(0,${size});
 const s=document.createElement("script");s.textContent=new TextDecoder().decode(a.subarray(${size}));document.body.append(s);
@@ -139,7 +140,10 @@ const s=document.createElement("script");s.textContent=new TextDecoder().decode(
 const face = fs.readFileSync('node_modules/@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2').toString('base64');
 let css = fs.readFileSync('src/style.css', 'utf8');
 if (!dev) css = (await esbuild.transform(css, { loader: 'css', minify: true, target: 'chrome120' })).code;
-const font = `@font-face{font-family:Anybody;font-weight:100 900;font-stretch:50% 150%;src:url(data:font/woff2;base64,${face}) format("woff2")}`;
+// by itself the font puts its letters 6 % too high in a line. With these two the capitals and numbers stand exactly in the middle of every
+// button and strip, as long as the space above and below is the same. Together they stay as high as those of the font (103.5 %)
+const middle = 'ascent-override:85.5%;descent-override:18%;line-gap-override:0%',
+  font = `@font-face{font-family:Anybody;font-weight:100 900;font-stretch:50% 150%;${middle};src:url(data:font/woff2;base64,${face}) format("woff2")}`;
 const html = fs
   .readFileSync('src/index.html', 'utf8')
   .replace('/*CSS*/', () => css)

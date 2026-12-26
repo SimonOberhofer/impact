@@ -5,6 +5,11 @@
   inherits: false;
   initial-value: 0%;
 }
+@property --m {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1px;
+}
 :root {
   /* the page brings all its colours itself: no high contrast theme and no forced dark mode of the browser changes them */
   color-scheme: only light;
@@ -18,14 +23,19 @@
   --red: #ff3d3d;
   --blue: #5aa2ff;
   --green: #46c26a;
+  /* the pixel of the menus: grows with windows above 1920 x 1080, so that the pages keep their proportions. --u is the one of the HUD */
+  --m: max(1px, min(100vh / 1080, 100vw / 1920));
   --u: 1px;
+  /* what stands at the left and right edge of a menu page keeps this distance, buttons and panels at the bottom that one */
+  --edge: 3.4vw;
+  --foot: 3vh;
   /* front page: width of the logo and of the rows below it, height of the field with the logo and how much wider than the logo it is,
      size of the text inside a row */
   --home: max(49vw, min(680px, 62vw));
   --head: 22vh;
   --fly: 1.25;
   --t: clamp(15px, min(2.16vh, 1.22vw), 37px);
-  --cut: 14px;
+  --cut: calc(14 * var(--m));
   --slam: cubic-bezier(0.12, 0.9, 0.2, 1);
 }
 /* the colour of a perk */
@@ -53,7 +63,7 @@ body {
   background: var(--black);
   color: var(--white);
   font:
-    500 17px/1.4 Anybody,
+    500 calc(17 * var(--m))/1.4 Anybody,
     system-ui,
     sans-serif;
   font-stretch: 84%;
@@ -145,12 +155,12 @@ body.m :is(#hud, #top, #goal, #feed, #points, #toast, #chat, #dead, #big, #count
 }
 body.m #notes {
   left: auto;
-  right: 4vw;
+  right: var(--edge);
   justify-items: end;
 }
 /* below the way in for friends */
 body.m:has(#invite:not([hidden])) #notes {
-  top: calc(3.6vh + 54px);
+  top: calc(3.6vh + 54 * var(--m));
 }
 /* both beside the minimap, whose size is a setting */
 #abil {
@@ -502,7 +512,7 @@ body.e #goal,
   color: var(--red);
 }
 #feed {
-  right: calc(24 * var(--u));
+  right: calc(44 * var(--u)); /* in line with the weapon and the streaks below */
   top: calc(22 * var(--u));
   display: grid;
   justify-items: end;
@@ -604,7 +614,7 @@ body.e #goal,
 #ptn {
   text-shadow:
     0 0 3px rgba(0, 0, 0, 0.95),
-    0 1px 5px rgba(0, 0, 0, 0.9);
+    0 1px calc(5 * var(--m)) rgba(0, 0, 0, 0.9);
 }
 .pt b {
   font-weight: 800;
@@ -783,7 +793,7 @@ body.e #goal,
 #cam h3 {
   display: inline-block;
   margin: calc(20 * var(--u)) 0 calc(4 * var(--u));
-  padding: calc(3 * var(--u)) calc(26 * var(--u)) calc(5 * var(--u)) calc(20 * var(--u));
+  padding: calc(4 * var(--u)) calc(26 * var(--u)) calc(4 * var(--u)) calc(20 * var(--u));
   font-size: calc(42 * var(--u));
   line-height: 1.15;
   font-weight: 900;
@@ -845,7 +855,7 @@ body.e #goal,
 @keyframes tst {
   0% {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(calc(8 * var(--m)));
   }
   10%,
   75% {
@@ -857,19 +867,19 @@ body.e #goal,
   }
 }
 #notes {
-  left: calc(28 * var(--u));
-  top: calc(12px + 20 * var(--u)); /* below the frame rate */
+  left: calc(40 * var(--u)); /* in line with the minimap */
+  top: calc(12 * var(--m) + 20 * var(--u)); /* below the frame rate */
   display: grid;
-  gap: 4px;
+  gap: calc(4 * var(--m));
   font-size: calc(16 * var(--u));
 }
 #fps {
   position: fixed;
-  left: 8px;
-  top: 5px;
+  left: calc(8 * var(--m));
+  top: calc(5 * var(--m));
   z-index: 5;
   pointer-events: none;
-  font-size: 13px;
+  font-size: calc(13 * var(--m));
   font-weight: 700;
   text-shadow: 0 1px 3px #000;
 }
@@ -882,7 +892,7 @@ body.e #goal,
   bottom: calc((83 + 132 * var(--radar, 1)) * var(--u));
   width: calc(270 * var(--u)); /* ends beside the scoreboard */
   font-size: calc(16 * var(--u));
-  text-shadow: 0 1px 4px #000;
+  text-shadow: 0 1px calc(4 * var(--m)) #000;
 }
 /* below the awards */
 body:has(#finish:not([hidden])) #chat {
@@ -895,7 +905,7 @@ body:has(#finish:not([hidden])) #chat {
 }
 #chi {
   width: 100%;
-  margin-top: 6px;
+  margin-top: calc(6 * var(--m));
 }
 #dead {
   left: 0;
@@ -1062,7 +1072,7 @@ body:has(#finish:not([hidden])) #chat {
   display: flex;
   align-items: center;
   gap: calc(9 * var(--u));
-  padding: calc(4 * var(--u)) calc(18 * var(--u)) calc(5 * var(--u)) calc(12 * var(--u));
+  padding: calc(4.5 * var(--u)) calc(18 * var(--u)) calc(4.5 * var(--u)) calc(12 * var(--u));
   white-space: nowrap;
   font-size: calc(17 * var(--u));
   background: rgba(11, 11, 12, 0.86);
@@ -1126,7 +1136,7 @@ body:has(#finish:not([hidden])) #chat {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 calc(12 * var(--u));
   align-items: baseline;
-  padding: calc(7 * var(--u)) calc(20 * var(--u)) calc(8 * var(--u)) calc(16 * var(--u));
+  padding: calc(7.5 * var(--u)) calc(20 * var(--u)) calc(7.5 * var(--u)) calc(16 * var(--u));
   background: rgba(11, 11, 12, 0.72);
   text-shadow: none;
   clip-path: polygon(calc(10 * var(--u)) 0, 100% 0, calc(100% - 10 * var(--u)) 100%, 0 100%);
@@ -1204,7 +1214,7 @@ body:has(#finish:not([hidden])) #chat {
   bottom: calc(20 * var(--u));
   left: 50%;
   transform: translateX(-50%);
-  padding: calc(5 * var(--u)) calc(20 * var(--u)) calc(6 * var(--u));
+  padding: calc(5.5 * var(--u)) calc(20 * var(--u));
   white-space: nowrap;
   font-size: calc(15 * var(--u));
   font-weight: 600;
@@ -1218,7 +1228,7 @@ body:has(#finish:not([hidden])) #chat {
   flex-direction: column;
   text-align: left;
   background: var(--panel);
-  font-size: 15px;
+  font-size: calc(15 * var(--m));
   overflow: hidden;
   clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
 }
@@ -1247,9 +1257,9 @@ body:has(#finish:not([hidden])) #chat {
   position: relative;
   isolation: isolate;
   display: flex;
-  gap: 8px;
+  gap: calc(8 * var(--m));
   align-items: center;
-  padding: 5px calc(var(--cut) + 12px) 7px 12px; /* the slant takes its part on the right, so both sides look the same */
+  padding: calc(6 * var(--m)) calc(var(--cut) + 12 * var(--m)) calc(6 * var(--m)) calc(12 * var(--m)); /* the slant takes its part on the right, so both sides look the same */
   background: #0b0b0c;
   transition: color 0.12s;
 }
@@ -1281,7 +1291,7 @@ body:has(#finish:not([hidden])) #chat {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: calc(4 * var(--m));
   font-size: 0.87em;
   white-space: nowrap;
   color: var(--grey);
@@ -1292,20 +1302,20 @@ body:has(#finish:not([hidden])) #chat {
 /* who has voted for it */
 .map em {
   position: absolute;
-  top: 8px;
-  left: 20px;
+  top: calc(8 * var(--m));
+  left: calc(20 * var(--m));
   display: flex;
-  gap: 5px;
+  gap: calc(5 * var(--m));
 }
 .map em .sw {
   outline: 1.5px solid var(--black);
 }
 .vote {
   display: flex;
-  gap: 8px;
+  gap: calc(8 * var(--m));
 }
 .vote .map {
-  flex: 0 1 min(270px, 14vw);
+  flex: 0 1 min(270 * var(--m), 14vw);
   min-width: 0;
 }
 /* three side by side leave no room for the figure, a long name needs it */
@@ -1314,10 +1324,10 @@ body:has(#finish:not([hidden])) #chat {
 }
 .vote .map:not(:only-child) > span {
   flex-wrap: wrap;
-  gap: 0 5px;
+  gap: 0 calc(5 * var(--m));
 }
 .vote img {
-  height: min(80px, 8.6vh);
+  height: min(80 * var(--m), 8.6vh);
 }
 #click {
   position: fixed;
@@ -1326,7 +1336,7 @@ body:has(#finish:not([hidden])) #chat {
   display: grid;
   place-items: center;
   background: rgba(0, 0, 0, 0.45);
-  font-size: 40px;
+  font-size: calc(40 * var(--m));
   font-stretch: 110%;
 }
 #board {
@@ -1337,7 +1347,7 @@ body:has(#finish:not([hidden])) #chat {
   background: rgba(11, 11, 12, 0.92);
   padding: calc(20 * var(--u)) calc(30 * var(--u)) calc(24 * var(--u));
   text-shadow: none;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%);
+  clip-path: polygon(calc(18 * var(--u)) 0, 100% 0, 100% 100%, 0 100%, 0 calc(18 * var(--u)));
 }
 /* after the match the result stands above */
 #board.res {
@@ -1491,7 +1501,7 @@ body.m #shade {
 }
 #title {
   position: fixed;
-  left: 3.4vw;
+  left: var(--edge);
   top: 0;
   width: calc(var(--home) * var(--fly));
   height: var(--head);
@@ -1505,7 +1515,7 @@ body.e #title {
 /* anything but the front page keeps its heading in the column */
 body.m:not(:has(#home:not([hidden]))) #title {
   top: 3.4vh;
-  width: min(46vw, 860px);
+  width: min(46vw, 860 * var(--m));
   height: 13vh;
 }
 body.e:not(.m) #title {
@@ -1523,11 +1533,11 @@ body.m #menu {
 }
 #menu section {
   position: fixed;
-  left: 3.4vw;
+  left: var(--edge);
   top: 20vh;
   bottom: 0;
-  width: min(46vw, 860px);
-  padding-bottom: 4vh;
+  width: min(46vw, 860 * var(--m));
+  padding-bottom: var(--foot);
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--dim) transparent;
@@ -1542,17 +1552,17 @@ body.m #menu {
 }
 @keyframes land {
   0% {
-    transform: translateY(-26px) scaleY(1.04);
+    transform: translateY(calc(-26 * var(--m))) scaleY(1.04);
   }
   55% {
-    transform: translateY(5px);
+    transform: translateY(calc(5 * var(--m)));
   }
 }
 h2 {
-  font-size: clamp(19px, 2vh, 25px);
+  font-size: clamp(19 * var(--m), 2vh, 25 * var(--m));
   font-weight: 800;
   line-height: 1.2;
-  margin: 20px 0 8px;
+  margin: calc(20 * var(--m)) 0 calc(8 * var(--m));
 }
 #menu h2:first-child {
   margin-top: 0;
@@ -1744,7 +1754,7 @@ h2 {
 }
 #fJoin {
   display: flex;
-  gap: 10px;
+  gap: calc(10 * var(--m));
 }
 #code {
   width: 8.6em;
@@ -1776,8 +1786,8 @@ h2 {
   --over: var(--white);
   position: relative;
   overflow: hidden;
-  padding: 11px 26px 12px;
-  font-size: 18px;
+  padding: calc(11.5 * var(--m)) calc(26 * var(--m));
+  font-size: calc(18 * var(--m));
   line-height: 1.2;
   font-weight: 800;
   font-stretch: 92%;
@@ -1821,8 +1831,8 @@ h2 {
 .acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 26px;
+  gap: calc(10 * var(--m));
+  margin-top: calc(26 * var(--m));
 }
 .acts.col {
   flex-direction: column;
@@ -1830,8 +1840,8 @@ h2 {
   align-items: flex-start;
 }
 .acts.col .btn {
-  padding: 0.44em 1em 0.48em;
-  font-size: calc(11px + 2.2vh);
+  padding: 0.46em 1em;
+  font-size: calc(11 * var(--m) + 2.2vh);
   min-width: 11.6em;
   text-align: left;
 }
@@ -1839,8 +1849,8 @@ input:not([type='range']) {
   background: rgba(245, 246, 247, 0.14);
   border: 0;
   border-bottom: 3px solid var(--grey);
-  padding: 7px 12px;
-  font-size: 19px;
+  padding: calc(7 * var(--m)) calc(12 * var(--m));
+  font-size: calc(19 * var(--m));
   font-weight: 700;
   user-select: text;
   -webkit-user-select: text;
@@ -1856,16 +1866,16 @@ input:not([type='range']):focus {
 
 #menu #ver {
   position: fixed;
-  right: 4vw;
+  right: var(--edge);
   bottom: 1vh;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 2px 14px 3px 16px;
-  font-size: 13px;
+  gap: calc(12 * var(--m));
+  padding: calc(3 * var(--m)) calc(14 * var(--m)) calc(3 * var(--m)) calc(16 * var(--m));
+  font-size: calc(13 * var(--m));
   color: var(--grey);
   background: var(--panel);
-  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  clip-path: polygon(calc(6 * var(--m)) 0, 100% 0, calc(100% - 6 * var(--m)) 100%, 0 100%);
 }
 #ver button {
   display: block;
@@ -1877,36 +1887,36 @@ input:not([type='range']):focus {
 }
 #ver .ic {
   display: block;
-  width: 17px;
-  height: 17px;
+  width: calc(17 * var(--m));
+  height: calc(17 * var(--m));
 }
 /* name and colour, under the soldier */
 #tag {
   position: fixed;
-  right: 4vw;
+  right: var(--edge);
   bottom: 5vh;
-  width: 306px;
-  padding: 14px 20px 18px;
+  width: calc(306 * var(--m));
+  padding: calc(14 * var(--m)) calc(20 * var(--m)) calc(18 * var(--m));
   background: var(--panel);
   clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
   animation: land 0.34s var(--slam);
 }
 #tag label {
   color: var(--grey);
-  font-size: 14px;
+  font-size: calc(14 * var(--m));
 }
 #name {
   width: 100%;
-  font-size: 22px;
+  font-size: calc(22 * var(--m));
 }
 #cols {
   display: flex;
-  gap: 7px;
-  margin-top: 14px;
+  gap: calc(7 * var(--m));
+  margin-top: calc(14 * var(--m));
 }
 #cols button {
   flex: 1;
-  height: 24px;
+  height: calc(24 * var(--m));
   transform: skewX(-14deg);
   transition: transform 0.16s var(--slam);
 }
@@ -1920,11 +1930,11 @@ input:not([type='range']):focus {
 
 /* the lobby takes the whole window: rules on the left, the way in at the top right, the seats along the bottom, the soldiers between them */
 #menu #lobby {
-  left: 3.4vw;
-  right: 3.4vw;
+  left: var(--edge);
+  right: var(--edge);
   top: 0;
   width: auto;
-  padding: 17vh 0 max(4.4vh, 34px);
+  padding: 17vh 0 max(4.4vh, 34 * var(--m));
   overflow: hidden;
   pointer-events: none;
   animation: none; /* it fills the whole window, and all of it would bounce */
@@ -1938,7 +1948,7 @@ body:has(#lobby:not([hidden])) #shade {
 }
 #menu #lobby:not([hidden]) {
   display: grid;
-  grid-template: minmax(0, 1fr) auto / min(48vw, 900px);
+  grid-template: minmax(0, 1fr) auto / min(48vw, 900 * var(--m));
   gap: 2vh;
 }
 #lobby > * {
@@ -1948,10 +1958,10 @@ body:has(#lobby:not([hidden])) #shade {
 #invite {
   position: fixed;
   top: 3.6vh;
-  right: 3.4vw;
+  right: var(--edge);
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: calc(4 * var(--m));
 }
 #codeB {
   display: flex;
@@ -1959,8 +1969,8 @@ body:has(#lobby:not([hidden])) #shade {
   justify-content: center;
   gap: 0.45em;
   width: 9.2em;
-  height: 46px;
-  font-size: 24px;
+  height: calc(46 * var(--m));
+  font-size: calc(24 * var(--m));
   line-height: 1;
   font-weight: 900;
   font-stretch: 104%;
@@ -1979,10 +1989,10 @@ body:has(#lobby:not([hidden])) #shade {
 }
 /* nothing beside a button moves when its letters stretch or it says something else */
 #invite .btn {
-  width: 142px;
-  height: 46px;
+  width: calc(142 * var(--m));
+  height: calc(46 * var(--m));
   padding: 0;
-  font-size: 17px;
+  font-size: calc(17 * var(--m));
   text-align: center;
   --base: var(--panel);
 }
@@ -1997,33 +2007,33 @@ body:has(#lobby:not([hidden])) #shade {
 }
 #menu #lnext {
   min-height: 1.4em;
-  font-size: clamp(15px, 2vh, 21px);
+  font-size: clamp(15 * var(--m), 2vh, 21 * var(--m));
   color: var(--white);
 }
 #cfg {
   flex: 0 1 auto;
   min-height: 0;
-  margin-top: min(34px, 3vh);
+  margin-top: min(34 * var(--m), 3vh);
   display: grid;
   /* in a small window the picture of the map gives way first, before anything has to scroll */
-  grid-template-rows: auto auto minmax(72px, min(190px, 17vh));
-  gap: min(18px, 1.7vh);
+  grid-template-rows: auto auto minmax(calc(72 * var(--m)), min(190 * var(--m), 17vh));
+  gap: min(18 * var(--m), 1.7vh);
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--dim) transparent;
 }
 .row {
   display: grid;
-  grid-template-columns: clamp(84px, 7.4vw, 150px) minmax(0, 1fr);
+  grid-template-columns: clamp(84 * var(--m), 7.4vw, 150 * var(--m)) minmax(0, 1fr);
   align-items: center;
 }
 #cfg h2 {
   margin: 0;
-  font-size: clamp(14px, 2.2vh, 25px);
+  font-size: clamp(14 * var(--m), 2.2vh, 25 * var(--m));
 }
 #cfg .vote {
   min-height: 0;
-  margin-left: clamp(84px, 7.4vw, 150px);
+  margin-left: clamp(84 * var(--m), 7.4vw, 150 * var(--m));
   align-items: stretch;
 }
 #cfg .vote img {
@@ -2033,12 +2043,12 @@ body:has(#lobby:not([hidden])) #shade {
 #cfg .vote p {
   align-self: center;
   max-width: 19em;
-  padding-left: 12px;
-  font-size: clamp(13px, 1.65vh, 17px);
+  padding-left: calc(12 * var(--m));
+  font-size: clamp(13 * var(--m), 1.65vh, 17 * var(--m));
 }
 #lobby .acts {
-  gap: 4px;
-  margin-top: min(30px, 2.8vh);
+  gap: calc(4 * var(--m));
+  margin-top: min(30 * var(--m), 2.8vh);
 }
 #bStart {
   min-width: 13.4em; /* for the longer of its two texts, so nothing beside it moves */
@@ -2046,8 +2056,8 @@ body:has(#lobby:not([hidden])) #shade {
 }
 #menu #lstat {
   min-height: 1.4em;
-  margin-top: min(12px, 1.2vh);
-  font-size: clamp(13px, 1.6vh, 16px);
+  margin-top: min(12 * var(--m), 1.2vh);
+  font-size: clamp(13 * var(--m), 1.6vh, 16 * var(--m));
 }
 /* all seats in two rows, in a team half of them on each side */
 #roster {
@@ -2056,7 +2066,7 @@ body:has(#lobby:not([hidden])) #shade {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: end;
-  gap: 4px;
+  gap: calc(4 * var(--m));
 }
 #roster:has(.half) {
   display: flex;
@@ -2065,7 +2075,7 @@ body:has(#lobby:not([hidden])) #shade {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  gap: calc(4 * var(--m));
 }
 .half h2 {
   grid-column: 1 / -1;
@@ -2073,31 +2083,31 @@ body:has(#lobby:not([hidden])) #shade {
 }
 .vs {
   flex: none;
-  width: 156px;
+  width: calc(156 * var(--m));
   text-align: center;
 }
 .vs p {
-  margin-bottom: 7px;
+  margin-bottom: calc(7 * var(--m));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .vs .btn {
   width: 100%;
-  height: clamp(38px, 5.6vh, 62px);
+  height: clamp(38 * var(--m), 5.6vh, 62 * var(--m));
   padding: 0;
-  font-size: 16px;
+  font-size: calc(16 * var(--m));
 }
 .seat {
-  height: clamp(32px, 4.6vh, 52px);
+  height: clamp(32 * var(--m), 4.6vh, 52 * var(--m));
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 0 14px 0 18px;
-  font-size: clamp(14px, 1.7vh, 19px);
+  gap: calc(8 * var(--m));
+  padding: 0 calc(14 * var(--m)) 0 calc(18 * var(--m));
+  font-size: clamp(14 * var(--m), 1.7vh, 19 * var(--m));
   white-space: nowrap;
   background: var(--panel);
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  clip-path: polygon(calc(10 * var(--m)) 0, 100% 0, calc(100% - 10 * var(--m)) 100%, 0 100%);
 }
 .seat.in {
   animation: feed 0.25s var(--slam);
@@ -2132,26 +2142,26 @@ button.seat:hover {
   background: rgba(245, 246, 247, 0.28);
 }
 .seat button {
-  padding: 8px 4px;
+  padding: calc(8 * var(--m)) calc(4 * var(--m));
 }
 .seg {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: calc(4 * var(--m));
 }
 .seg > * {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: calc(7 * var(--m));
   background: rgba(245, 246, 247, 0.13);
-  padding: min(8px, 0.85vh) clamp(10px, 1vw, 19px) min(9px, 1.05vh);
+  padding: min(8.5 * var(--m), 0.95vh) clamp(10 * var(--m), 1vw, 19 * var(--m));
   font-weight: 700;
-  font-size: clamp(12px, 2.05vh, 23px);
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  font-size: clamp(12 * var(--m), 2.05vh, 23 * var(--m));
+  clip-path: polygon(calc(8 * var(--m)) 0, 100% 0, calc(100% - 8 * var(--m)) 100%, 0 100%);
 }
 /* so many numbers fit into one line */
 #cfg [data-k='bots'] {
-  padding-inline: clamp(8px, 0.62vw, 13px);
+  padding-inline: clamp(8 * var(--m), 0.62vw, 13 * var(--m));
 }
 .seg button:hover:not(:disabled) {
   background: rgba(245, 246, 247, 0.32);
@@ -2179,8 +2189,7 @@ button.seat:hover {
 
 /* loadout: five to switch between, below them everything that is carried, or the page of one slot */
 #menu #loadout {
-  width: min(52vw, 1000px);
-  padding-bottom: 3vh;
+  width: min(52vw, 1000 * var(--m));
 }
 #menu #loadout:not([hidden]) {
   display: flex;
@@ -2192,14 +2201,14 @@ button.seat:hover {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
+  gap: calc(6 * var(--m));
 }
 #kits button,
 #ways button {
-  padding: 7px 13px 6px 12px;
+  padding: calc(7 * var(--m)) calc(13 * var(--m)) calc(6 * var(--m)) calc(12 * var(--m));
   text-align: left;
   background: rgba(245, 246, 247, 0.1);
-  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
 }
 :is(#kits, #ways) button:hover {
   background: rgba(245, 246, 247, 0.26);
@@ -2212,9 +2221,9 @@ button.seat:hover {
 #kits b {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6 * var(--m));
   padding-left: 3px;
-  font-size: clamp(11px, 1.06vw, 16px);
+  font-size: clamp(11 * var(--m), 1.06vw, 16 * var(--m));
   font-weight: 800;
 }
 #kits kbd {
@@ -2229,9 +2238,9 @@ button.seat:hover {
   display: grid;
   grid-template: 100% / 1fr 1fr auto;
   align-items: center;
-  gap: 6px;
-  height: min(26px, 3.6vh);
-  margin-top: 4px;
+  gap: calc(6 * var(--m));
+  height: min(26 * var(--m), 3.6vh);
+  margin-top: calc(4 * var(--m));
 }
 #kits img {
   width: 100%;
@@ -2247,15 +2256,15 @@ button.seat:hover {
   gap: 3px;
 }
 #kits u {
-  width: 9px;
-  height: 5px;
+  width: calc(9 * var(--m));
+  height: calc(5 * var(--m));
   background: var(--c);
   clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%);
 }
 /* everything on one screen: the first weapon large, the rest around it, what helps on the right */
 body:is(.sum, .rows) #menu #loadout {
   width: auto;
-  right: 3.4vw;
+  right: var(--edge);
 }
 /* the sentence on the last card of a row has to be readable on every map */
 body:not(.sum, .rows):has(#loadout:not([hidden])) #shade {
@@ -2272,8 +2281,8 @@ body.sum #shade {
 }
 #sum:not([hidden]) {
   flex: 1 1 0;
-  min-height: 240px;
-  margin-top: min(14px, 1.6vh);
+  min-height: calc(240 * var(--m));
+  margin-top: min(14 * var(--m), 1.6vh);
   display: grid;
   grid-template-areas:
     'pri pri pri p1 p1 p1'
@@ -2283,17 +2292,17 @@ body.sum #shade {
     'wild wild wild s1 s2 s3';
   grid-template-rows: repeat(5, minmax(0, 1fr));
   grid-template-columns: 1.9fr 1fr 1fr 1.2fr 1.2fr 1.2fr;
-  gap: 6px;
+  gap: calc(6 * var(--m));
 }
 .slot {
   position: relative;
   isolation: isolate;
   display: grid;
   grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
-  padding: min(9px, 1vh) 16px min(8px, 0.9vh) 18px;
+  padding: min(9 * var(--m), 1vh) calc(16 * var(--m)) min(8 * var(--m), 0.9vh) calc(18 * var(--m));
   text-align: left;
   background: rgba(245, 246, 247, 0.09);
-  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
 }
 .slot::before {
   content: '';
@@ -2323,7 +2332,7 @@ body.sum #shade {
 }
 .slot small,
 .slot span {
-  font-size: clamp(11px, min(0.95vw, 1.9vh), 15px);
+  font-size: clamp(11 * var(--m), min(0.95vw, 1.9vh), 15 * var(--m));
   line-height: 1.3;
   font-weight: 500;
   color: var(--grey);
@@ -2332,7 +2341,7 @@ body.sum #shade {
   color: var(--dim);
 }
 .slot b {
-  font-size: clamp(13px, min(1.25vw, 2.4vh), 21px);
+  font-size: clamp(13 * var(--m), min(1.25vw, 2.4vh), 21 * var(--m));
   line-height: 1.2;
   font-weight: 800;
   white-space: nowrap;
@@ -2376,7 +2385,7 @@ body.sum #shade {
   filter: invert(1);
 }
 .slot[style*='pri'] b {
-  font-size: clamp(22px, min(2.6vw, 5vh), 46px);
+  font-size: clamp(22 * var(--m), min(2.6vw, 5vh), 46 * var(--m));
   line-height: 1.05;
   font-weight: 900;
   font-stretch: 108%;
@@ -2384,17 +2393,17 @@ body.sum #shade {
 /* with a sentence: the icon on its tile, and the words beside it */
 .slot.say {
   grid-template: 1fr auto auto 1fr / auto minmax(0, 1fr);
-  column-gap: min(18px, 1.3vw);
+  column-gap: min(18 * var(--m), 1.3vw);
   padding-block: 0;
   padding-left: 0;
 }
 .slot.say .ic {
   grid-area: 1 / 1 / 5 / 2;
-  width: min(104px, 11vh);
+  width: min(104 * var(--m), 11vh);
   height: 100%;
   max-height: none;
   margin: 0;
-  padding: min(16px, 1.7vh) min(16px, 1.7vh) min(16px, 1.7vh) calc(min(16px, 1.7vh) + 5px);
+  padding: min(16 * var(--m), 1.7vh) min(16 * var(--m), 1.7vh) min(16 * var(--m), 1.7vh) calc(min(16 * var(--m), 1.7vh) + 5 * var(--m));
   background: var(--c, rgba(245, 246, 247, 0.16));
   color: var(--white);
 }
@@ -2416,38 +2425,38 @@ body.sum #shade {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
+  gap: calc(6 * var(--m));
 }
 .bonus {
   display: grid;
   grid-template: 1fr auto auto auto 1fr / auto minmax(0, 1fr);
-  column-gap: min(12px, 0.9vw);
-  padding: 0 14px 0 18px;
+  column-gap: min(12 * var(--m), 0.9vw);
+  padding: 0 calc(14 * var(--m)) 0 calc(18 * var(--m));
   border-top: 2px solid var(--line);
   color: var(--grey);
 }
 .bonus .ic {
   grid-area: 1 / 1 / 6 / 2;
   align-self: center;
-  width: min(34px, 4vh);
-  height: min(34px, 4vh);
+  width: min(34 * var(--m), 4vh);
+  height: min(34 * var(--m), 4vh);
   color: var(--c);
 }
 .bonus b {
   grid-area: 2 / 2;
-  font-size: clamp(12px, min(1.05vw, 2.1vh), 18px);
+  font-size: clamp(12 * var(--m), min(1.05vw, 2.1vh), 18 * var(--m));
   line-height: 1.2;
   font-weight: 800;
 }
 .bonus i {
   grid-area: 3 / 2;
   display: flex;
-  gap: 4px;
-  padding-top: 4px;
+  gap: calc(4 * var(--m));
+  padding-top: calc(4 * var(--m));
 }
 .bonus :is(u, s) {
-  width: 18px;
-  height: 5px;
+  width: calc(18 * var(--m));
+  height: calc(5 * var(--m));
   background: var(--line);
   clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%);
 }
@@ -2456,22 +2465,22 @@ body.sum #shade {
 }
 /* with what it brings: grey until all three are in */
 .bonus.full {
-  padding-left: min(16px, 1.7vh);
+  padding-left: min(16 * var(--m), 1.7vh);
 }
 .bonus.full .ic {
-  width: min(52px, 6vh);
-  height: min(52px, 6vh);
+  width: min(52 * var(--m), 6vh);
+  height: min(52 * var(--m), 6vh);
 }
 .bonus.full:not(.all) .ic {
   color: var(--dim);
 }
 .bonus.full b {
-  font-size: clamp(14px, min(1.5vw, 2.9vh), 26px);
+  font-size: clamp(14 * var(--m), min(1.5vw, 2.9vh), 26 * var(--m));
   font-weight: 900;
 }
 .bonus.full i {
   grid-row: 4;
-  padding-top: 7px;
+  padding-top: calc(7 * var(--m));
 }
 .bonus.all {
   border-color: var(--c);
@@ -2483,7 +2492,7 @@ body.sum #shade {
 }
 .bonus span {
   grid-area: 3 / 2;
-  font-size: clamp(11px, min(0.95vw, 1.9vh), 15px);
+  font-size: clamp(11 * var(--m), min(0.95vw, 1.9vh), 15 * var(--m));
   line-height: 1.3;
 }
 /* the way to the other pages of a page, with a line under the open one */
@@ -2494,8 +2503,8 @@ body.sum #shade {
   position: relative;
   display: grid;
   place-items: center;
-  height: min(46px, 6vh);
-  padding: 7px 8px 9px;
+  height: min(46 * var(--m), 6vh);
+  padding: calc(7 * var(--m)) calc(8 * var(--m)) calc(9 * var(--m));
   opacity: 0.55;
   border-bottom: 2px solid var(--line);
 }
@@ -2505,7 +2514,7 @@ body.sum #shade {
   left: 0;
   right: 0;
   bottom: -2px;
-  height: 4px;
+  height: calc(4 * var(--m));
   background: var(--white);
   transform: scaleX(0);
   transition: transform 0.2s var(--slam);
@@ -2518,7 +2527,7 @@ body.sum #shade {
 }
 /* the slots of the loadout: what is in each of them */
 #tabs {
-  margin-top: min(16px, 1.9vh);
+  margin-top: min(16 * var(--m), 1.9vh);
 }
 #tabs :is(img, .ic) {
   width: 100%;
@@ -2531,17 +2540,17 @@ body.sum #shade {
 }
 #load:not([hidden]) {
   flex: 1 1 0;
-  min-height: 190px;
-  margin-top: min(14px, 1.6vh);
+  min-height: calc(190 * var(--m));
+  margin-top: min(14 * var(--m), 1.6vh);
   display: flex;
   flex-direction: column;
-  gap: min(12px, 1.4vh);
+  gap: min(12 * var(--m), 1.4vh);
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--dim) transparent;
 }
 #menu #load h2 {
-  margin: 0 0 min(6px, 0.7vh);
+  margin: 0 0 min(6 * var(--m), 0.7vh);
 }
 /* lines of equal height across all parts. They share the room there is; once there are too many of them, the list scrolls */
 .part {
@@ -2554,21 +2563,21 @@ body.sum #shade {
 .part[data-col] {
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
-  gap: 6px;
+  gap: calc(6 * var(--m));
 }
 .lg {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  grid-auto-rows: minmax(max(62px, 9vh), 1fr);
-  gap: 6px;
+  grid-auto-rows: minmax(max(62 * var(--m), 9vh), 1fr);
+  gap: calc(6 * var(--m));
 }
 .card {
   position: relative;
   isolation: isolate;
   display: flex;
   background: rgba(245, 246, 247, 0.1);
-  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
 }
 .card::before {
   content: '';
@@ -2580,7 +2589,7 @@ body.sum #shade {
   transition: clip-path 0.2s var(--slam);
 }
 .card:hover::before {
-  clip-path: inset(calc(100% - 4px) 0 0);
+  clip-path: inset(calc(100% - 4 * var(--m)) 0 0);
 }
 .card.on::before {
   clip-path: inset(0);
@@ -2602,22 +2611,22 @@ body.sum #shade {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 12px 6px 14px;
-  gap: 4px;
+  padding: calc(8 * var(--m)) calc(12 * var(--m)) calc(6 * var(--m)) calc(14 * var(--m));
+  gap: calc(4 * var(--m));
 }
 /* without a model: the icon in its colour, and the sentence below the name */
 .say .look {
   display: grid;
   grid-template: 1fr auto auto 1fr / auto minmax(0, 1fr);
-  column-gap: min(14px, 1vw);
-  padding: 6px 16px 6px 18px;
+  column-gap: min(14 * var(--m), 1vw);
+  padding: calc(6 * var(--m)) calc(16 * var(--m)) calc(6 * var(--m)) calc(18 * var(--m));
   text-align: left;
 }
 .say .look .ic {
   grid-area: 1 / 1 / 5 / 2;
   align-self: center;
-  width: min(46px, 5.6vh);
-  height: min(46px, 5.6vh);
+  width: min(46 * var(--m), 5.6vh);
+  height: min(46 * var(--m), 5.6vh);
   margin: 0;
   color: var(--c, inherit);
 }
@@ -2627,7 +2636,7 @@ body.sum #shade {
 }
 .look small {
   grid-area: 3 / 2;
-  font-size: clamp(11px, 0.85vw, 14px);
+  font-size: clamp(11 * var(--m), 0.85vw, 14 * var(--m));
   line-height: 1.25;
   font-weight: 500;
   color: var(--grey);
@@ -2641,16 +2650,16 @@ body.sum #shade {
   cursor: zoom-in;
 }
 .look:focus-visible {
-  outline-offset: -4px;
+  outline-offset: calc(-4 * var(--m));
 }
 .card.on :focus-visible {
   outline-color: var(--black);
 }
 .look span {
   align-self: stretch;
-  padding-left: 4px;
+  padding-left: calc(4 * var(--m));
   text-align: left;
-  font-size: clamp(12px, 1.05vw, 18px);
+  font-size: clamp(12 * var(--m), 1.05vw, 18 * var(--m));
   line-height: 1.25;
   font-weight: 800;
   white-space: nowrap;
@@ -2664,7 +2673,7 @@ body.sum #shade {
   transition: transform 0.2s var(--slam);
 }
 .look .ic {
-  max-height: 64px;
+  max-height: calc(64 * var(--m));
   margin: auto 0;
 }
 .card:hover :is(img, .ic) {
@@ -2677,7 +2686,7 @@ body.sum #shade {
   flex: 1 0 auto;
   max-height: 26vh;
   display: flex;
-  gap: 6px;
+  gap: calc(6 * var(--m));
 }
 .ones .part {
   flex: 1 1 0;
@@ -2688,41 +2697,40 @@ body.sum #shade {
 }
 .ones .look :is(img, .ic) {
   position: absolute;
-  inset: 8px 8% 8px auto;
+  inset: calc(8 * var(--m)) 8% calc(8 * var(--m)) auto;
   width: 48%;
-  height: calc(100% - 16px);
+  height: calc(100% - 16 * var(--m));
 }
 /* the way to the close look; it takes the place of the mark of what is equipped */
 .eq,
 .insp {
   position: absolute;
-  right: 12px;
-  bottom: 6px;
-  padding: 0 8px;
-  font-size: clamp(11px, 0.9vw, 15px);
+  right: calc(12 * var(--m));
+  bottom: calc(6 * var(--m));
+  padding: 0 calc(8 * var(--m));
+  font-size: clamp(11 * var(--m), 0.9vw, 15 * var(--m));
   line-height: 1.5;
   font-weight: 800;
   font-style: normal;
 }
 .eq {
-  right: 14px;
-  bottom: 9px;
+  right: calc(14 * var(--m));
+  bottom: calc(9 * var(--m));
   padding: 0;
 }
 .eq .ic {
   transform: none !important; /* only the picture moves under the pointer */
 }
 .say .eq {
-  top: 7px;
-  right: 12px;
+  top: calc(7 * var(--m));
+  right: calc(12 * var(--m));
   bottom: auto;
-  font-size: clamp(11px, 0.8vw, 13px);
-  color: var(--dim);
+  font-size: clamp(11 * var(--m), 0.8vw, 13 * var(--m));
 }
 .insp {
   background: var(--white);
   color: var(--black);
-  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  clip-path: polygon(calc(5 * var(--m)) 0, 100% 0, calc(100% - 5 * var(--m)) 100%, 0 100%);
   opacity: 0;
 }
 .card:is(:hover, :has(:focus-visible)) .insp {
@@ -2742,10 +2750,10 @@ body.sum #shade {
 #loadout .acts {
   flex: none;
   align-items: center;
-  margin-top: min(16px, 1.8vh);
+  margin-top: min(16 * var(--m), 1.8vh);
 }
 #loadout .acts label {
-  margin-left: 14px;
+  margin-left: calc(14 * var(--m));
   color: var(--grey);
 }
 #kitN {
@@ -2753,7 +2761,7 @@ body.sum #shade {
 }
 #loadH {
   flex: 1 1 14em;
-  font-size: 15px;
+  font-size: calc(15 * var(--m));
   line-height: 1.3;
 }
 /* everything but the weapons, in two lines */
@@ -2778,8 +2786,8 @@ body.near #shade {
 }
 #view {
   position: fixed;
-  left: 3.4vw;
-  bottom: 5vh;
+  left: var(--edge);
+  bottom: var(--foot);
   margin: 0;
   align-items: center;
 }
@@ -2789,35 +2797,35 @@ body.near #shade {
   font-weight: 700;
 }
 #view [data-by] {
-  padding-inline: 18px;
+  padding-inline: calc(18 * var(--m));
 }
 #view [data-by='-1'] {
-  margin-left: 26px;
+  margin-left: calc(26 * var(--m));
 }
 .info {
   position: fixed;
-  right: 4vw;
-  bottom: 5vh;
-  width: min(440px, 38vw);
-  padding: min(20px, 2.4vh) 26px min(24px, 2.8vh);
+  right: var(--edge);
+  bottom: var(--foot);
+  width: min(440 * var(--m), 38vw);
+  padding: min(20 * var(--m), 2.4vh) calc(26 * var(--m)) min(24 * var(--m), 2.8vh);
   background: var(--panel);
   clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
 }
 /* what has no model shows its icon where the model would be */
 #shI {
   position: fixed;
-  right: 4vw;
+  right: var(--edge);
   bottom: 42vh;
-  width: min(440px, 38vw);
+  width: min(440 * var(--m), 38vw);
   color: var(--c, var(--white));
 }
 #shI .ic {
-  width: min(240px, 30vh);
-  height: min(240px, 30vh);
+  width: min(240 * var(--m), 30vh);
+  height: min(240 * var(--m), 30vh);
   margin: auto;
 }
 .info h3 {
-  font-size: clamp(24px, 2.6vw, 42px);
+  font-size: clamp(24 * var(--m), 2.6vw, 42 * var(--m));
   line-height: 1.05;
   font-weight: 900;
   font-stretch: 108%;
@@ -2832,20 +2840,20 @@ body.near #shade {
   }
 }
 body.near #show {
-  width: min(520px, 38vw);
+  width: min(520 * var(--m), 38vw);
 }
 body.near #shN {
   display: none;
 }
 #shD {
-  margin: 6px 0 min(14px, 1.8vh);
+  margin: calc(6 * var(--m)) 0 min(14 * var(--m), 1.8vh);
 }
 #shB {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: min(6px, 0.8vh) 14px;
+  gap: min(6 * var(--m), 0.8vh) calc(14 * var(--m));
   align-items: center;
-  font-size: clamp(14px, 1.7vh, 18px);
+  font-size: clamp(14 * var(--m), 1.7vh, 18 * var(--m));
 }
 #shB b {
   text-align: right;
@@ -2853,7 +2861,7 @@ body.near #shN {
 }
 #shB i,
 #shC::before {
-  height: 8px;
+  height: calc(8 * var(--m));
   background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--v, 0)) 100% no-repeat rgba(245, 246, 247, 0.16);
   transform: skewX(-14deg);
   transition: background-size 0.3s var(--slam);
@@ -2875,15 +2883,15 @@ body.near #shN {
   outline: 1px solid var(--black);
 }
 #menu #shC {
-  margin-top: 8px;
-  font-size: 14px;
+  margin-top: calc(8 * var(--m));
+  font-size: calc(14 * var(--m));
   color: var(--grey);
 }
 #shC::before {
   position: static;
   display: inline-block;
-  height: 12px;
-  margin: 0 8px 0 2px;
+  height: calc(12 * var(--m));
+  margin: 0 calc(8 * var(--m)) 0 2px;
   vertical-align: -1px;
 }
 
@@ -2892,8 +2900,7 @@ body.near #shN {
 #menu #maps {
   top: 17vh;
   width: auto;
-  right: 3.4vw;
-  padding-bottom: 3vh;
+  right: var(--edge);
 }
 #menu #maps:not([hidden]) {
   display: flex;
@@ -2903,27 +2910,31 @@ body.near #shN {
 body:has(#maps:not([hidden])) #shade {
   background:
     linear-gradient(0deg, rgba(8, 8, 9, 0.94) 0, rgba(8, 8, 9, 0.8) 38%, rgba(8, 8, 9, 0) 62%),
-    linear-gradient(68deg, rgba(8, 8, 9, 0.7) 0, rgba(8, 8, 9, 0) 52%), linear-gradient(180deg, rgba(8, 8, 9, 0.55) 0, rgba(8, 8, 9, 0) 24%);
+    linear-gradient(68deg, rgba(8, 8, 9, 0.82) 0, rgba(8, 8, 9, 0.62) 34%, rgba(8, 8, 9, 0) 60%),
+    linear-gradient(180deg, rgba(8, 8, 9, 0.55) 0, rgba(8, 8, 9, 0) 24%);
 }
 #mapI {
   flex: none;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px calc(6 * var(--m)) rgba(0, 0, 0, 0.6);
   margin-top: auto;
+}
+#menu #mapI p {
+  color: var(--white);
 }
 #mapI > p:first-child {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: calc(12 * var(--m));
 }
 #mapO {
   text-shadow: none;
-  padding: 1px 14px 2px;
-  font-size: 14px;
+  padding: 1.5px calc(14 * var(--m));
+  font-size: calc(14 * var(--m));
   font-style: normal;
   font-weight: 800;
   background: var(--white);
   color: var(--black);
-  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  clip-path: polygon(calc(6 * var(--m)) 0, 100% 0, calc(100% - 6 * var(--m)) 100%, 0 100%);
 }
 #mapT {
   font-size: min(7.4vw, 11vh);
@@ -2939,31 +2950,31 @@ body:has(#maps:not([hidden])) #shade {
 #mapI > div {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: calc(18 * var(--m));
 }
 #strip {
   flex: 0 1 auto;
   min-height: 0;
   display: grid;
-  grid-template: auto minmax(0, 1fr) / clamp(118px, 12vw, 230px) 1fr;
-  gap: min(8px, 0.9vh) clamp(18px, 2.2vw, 44px);
-  margin-top: min(26px, 2.6vh);
+  grid-template: auto minmax(0, 1fr) / clamp(118 * var(--m), 12vw, 230 * var(--m)) 1fr;
+  gap: min(8 * var(--m), 0.9vh) clamp(18 * var(--m), 2.2vw, 44 * var(--m));
+  margin-top: min(26 * var(--m), 2.6vh);
 }
 #menu #strip h2 {
   margin: 0;
-  font-size: clamp(14px, 1.8vh, 21px);
+  font-size: clamp(14 * var(--m), 1.8vh, 21 * var(--m));
 }
 #ways {
   display: grid;
   grid-auto-rows: 1fr;
-  gap: 6px;
+  gap: calc(6 * var(--m));
 }
 #ways button {
-  padding: 4px 14px 4px 20px;
+  padding: calc(4 * var(--m)) calc(14 * var(--m)) calc(4 * var(--m)) calc(20 * var(--m));
 }
 #ways b {
   display: block;
-  font-size: clamp(17px, min(1.9vw, 3.6vh), 34px);
+  font-size: clamp(17 * var(--m), min(1.9vw, 3.6vh), 34 * var(--m));
   line-height: 1.1;
   font-weight: 900;
   font-stretch: 70%;
@@ -2975,7 +2986,7 @@ body:has(#maps:not([hidden])) #shade {
 }
 #ways span {
   display: block;
-  font-size: clamp(11px, 0.9vw, 15px);
+  font-size: clamp(11 * var(--m), 0.9vw, 15 * var(--m));
   line-height: 1.25;
   color: var(--grey);
 }
@@ -2986,7 +2997,7 @@ body:has(#maps:not([hidden])) #shade {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   grid-auto-rows: max-content; /* rather scroll than squash the names */
-  gap: 6px;
+  gap: calc(6 * var(--m));
   align-content: start;
   overflow: hidden auto;
   scrollbar-width: thin;
@@ -2998,21 +3009,21 @@ body:has(#maps:not([hidden])) #shade {
   }
 }
 #grid .map {
-  font-size: clamp(11px, 0.98vw, 17px);
+  font-size: clamp(11 * var(--m), 0.98vw, 17 * var(--m));
   animation: deal 0.4s var(--slam) backwards;
   animation-delay: calc(40ms + var(--i) * 20ms);
 }
 @keyframes deal {
   from {
-    transform: translate(-30px, 26px);
+    transform: translate(calc(-30 * var(--m)), calc(26 * var(--m)));
     opacity: 0;
   }
 }
 #grid img {
-  height: min(5.6vw, max(44px, 16.8vh - 53px)); /* three rows fit into the window of a small laptop */
+  height: min(5.6vw, max(44 * var(--m), 16.8vh - 53 * var(--m))); /* three rows fit into the window of a small laptop */
 }
 #grid span {
-  padding: 3px calc(var(--cut) + 0.7em) 4px 0.7em;
+  padding: calc(3.5 * var(--m)) calc(var(--cut) + 0.7em) calc(3.5 * var(--m)) 0.7em;
 }
 #grid .ic {
   display: none;
@@ -3032,7 +3043,7 @@ body:has(#maps:not([hidden])) #shade {
 }
 #maps .acts {
   align-items: center;
-  margin-top: min(16px, 1.8vh);
+  margin-top: min(16 * var(--m), 1.8vh);
 }
 #mapB {
   overflow: hidden;
@@ -3059,20 +3070,20 @@ body:has(#maps:not([hidden])) #shade {
   }
 }
 #mapD {
-  margin: 4px 0 min(12px, 1.4vh);
+  margin: calc(4 * var(--m)) 0 min(12 * var(--m), 1.4vh);
 }
 /* the numbers of players it is made for, and how many there are now */
 #mapP {
-  margin-left: 4px;
+  margin-left: calc(4 * var(--m));
   text-shadow: none;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 38px;
-  gap: 5px;
+  grid-auto-columns: calc(38 * var(--m));
+  gap: calc(5 * var(--m));
 }
 #mapP i {
   position: relative;
-  padding: 2px 0 3px;
+  padding: 2.5px 0;
   text-align: center;
   font-style: normal;
   font-weight: 800;
@@ -3092,14 +3103,13 @@ body:has(#maps:not([hidden])) #shade {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -8px;
-  height: 4px;
+  bottom: calc(-8 * var(--m));
+  height: calc(4 * var(--m));
   background: var(--white);
 }
 #menu #mapC {
-  font-size: 14px;
+  font-size: calc(14 * var(--m));
   line-height: 1.4;
-  color: var(--grey);
 }
 
 /* settings: a strip for each, so that it can be read in front of every map */
@@ -3109,38 +3119,38 @@ body:has(#maps:not([hidden])) #shade {
   overflow: hidden;
 }
 #setT button {
-  height: clamp(34px, 5.4vh, 56px);
-  font-size: clamp(15px, 2.2vh, 24px);
+  height: clamp(34 * var(--m), 5.4vh, 56 * var(--m));
+  font-size: clamp(15 * var(--m), 2.2vh, 24 * var(--m));
   font-weight: 800;
 }
 #setl,
 #keys {
   min-height: 0;
-  margin-top: min(18px, 2vh);
+  margin-top: min(18 * var(--m), 2vh);
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--dim) transparent;
 }
 #setl > div:not([hidden]) {
   display: grid;
-  gap: 4px;
+  gap: calc(4 * var(--m));
 }
 /* the buttons keep their place, however much is on a tab */
 #sett .acts {
   flex: none;
   margin-top: auto;
-  padding-top: 12px;
+  padding-top: calc(12 * var(--m));
 }
 .set {
-  height: clamp(28px, 4.5vh, 50px);
+  height: clamp(28 * var(--m), 4.5vh, 50 * var(--m));
   display: grid;
   grid-template-columns: 10.6em minmax(0, 1fr) 3.2em;
-  gap: 12px;
+  gap: calc(12 * var(--m));
   align-items: center;
-  padding: 0 calc(var(--cut) + 6px) 0 var(--cut);
-  font-size: clamp(14px, 1.95vh, 21px);
+  padding: 0 calc(var(--cut) + 6 * var(--m)) 0 var(--cut);
+  font-size: clamp(14 * var(--m), 1.95vh, 21 * var(--m));
   background: rgba(20, 21, 23, 0.74);
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  clip-path: polygon(calc(8 * var(--m)) 0, 100% 0, calc(100% - 8 * var(--m)) 100%, 0 100%);
 }
 .set:hover {
   background: rgba(46, 48, 52, 0.86);
@@ -3153,7 +3163,7 @@ body:has(#maps:not([hidden])) #shade {
   justify-content: flex-end;
 }
 .set .seg > * {
-  padding: min(5px, 0.5vh) clamp(9px, 0.9vw, 17px) min(6px, 0.7vh);
+  padding: min(5.5 * var(--m), 0.6vh) clamp(9 * var(--m), 0.9vw, 17 * var(--m));
   font-size: 1em;
   line-height: 1.25;
 }
@@ -3164,58 +3174,82 @@ body:has(#maps:not([hidden])) #shade {
 }
 input[type='range'] {
   appearance: none;
-  height: 22px;
+  height: calc(22 * var(--m));
   width: 100%;
   background:
-    linear-gradient(var(--white), var(--white)) 0 50% / calc(100% * var(--v, 0)) 6px no-repeat,
-    linear-gradient(var(--line), var(--line)) 0 50% / 100% 6px no-repeat;
+    linear-gradient(var(--white), var(--white)) 0 50% / calc(100% * var(--v, 0)) calc(6 * var(--m)) no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 50% / 100% calc(6 * var(--m)) no-repeat;
   cursor: pointer;
 }
 input[type='range']::-webkit-slider-thumb {
   appearance: none;
-  width: 12px;
-  height: 22px;
+  width: calc(12 * var(--m));
+  height: calc(22 * var(--m));
   background: var(--white);
   transform: skewX(-14deg);
 }
 input[type='range']::-moz-range-thumb {
-  width: 12px;
-  height: 22px;
+  width: calc(12 * var(--m));
+  height: calc(22 * var(--m));
   border: 0;
   border-radius: 0;
   background: var(--white);
 }
 #keys {
   display: grid;
-  grid-template-columns: minmax(150px, 230px) repeat(3, minmax(0, 128px));
-  gap: 5px;
+  gap: 3px;
+}
+/* a strip for each action like a setting, but lower: there are many of them */
+#keys > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: calc(5 * var(--m));
   align-items: center;
+  padding: 2px calc(var(--cut) + 6 * var(--m)) 2px var(--cut);
+  font-size: clamp(14 * var(--m), 1.8vh, 19 * var(--m));
+  line-height: 1.2;
+}
+#keys > div:not(:first-child) {
+  background: rgba(20, 21, 23, 0.74);
+  clip-path: polygon(calc(8 * var(--m)) 0, 100% 0, calc(100% - 8 * var(--m)) 100%, 0 100%);
+}
+#keys > div:not(:first-child):hover {
+  background: rgba(46, 48, 52, 0.86);
 }
 #keys em {
   font-style: normal;
   color: var(--grey);
+  text-align: center;
 }
 #keys em:nth-of-type(1) {
   grid-column: span 2;
 }
-#keys button {
-  height: clamp(23px, 2.75vh, 30px);
-  padding: 0 10px;
+#keys button,
+#keys .stick {
+  height: clamp(22 * var(--m), 2.6vh, 28 * var(--m));
+  padding: 0 calc(10 * var(--m));
   font-weight: 700;
-  font-size: 15px;
+  font-size: calc(15 * var(--m));
   line-height: 1;
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
-  background: #2a2c30;
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+#keys button {
+  background: rgba(245, 246, 247, 0.13);
+  clip-path: polygon(calc(8 * var(--m)) 0, 100% 0, calc(100% - 8 * var(--m)) 100%, 0 100%);
+}
+#keys .stick {
+  display: grid;
+  place-items: center;
 }
 #keys .free {
-  background: rgba(42, 44, 48, 0.55);
+  background: rgba(245, 246, 247, 0.05);
 }
 #keys button:hover,
 #keys button:focus-visible {
   outline: 0;
-  background: #5b5f66;
+  background: rgba(245, 246, 247, 0.32);
 }
 #keys button.on {
   background: var(--white);
@@ -3226,7 +3260,7 @@ input[type='range']::-moz-range-thumb {
   color: var(--red);
 }
 #menu #keyT {
-  margin-top: 14px;
+  margin-top: calc(14 * var(--m));
   min-height: 1.4em;
   flex: none;
 }
@@ -3285,7 +3319,7 @@ input[type='range']::-moz-range-thumb {
 }
 #loadS svg {
   position: absolute;
-  left: 3.4vw;
+  left: var(--edge);
   top: calc(var(--head) * 0.122);
   width: var(--home);
   height: calc(var(--head) * 0.756); /* the tallest letters Shards draws */
@@ -3293,12 +3327,12 @@ input[type='range']::-moz-range-thumb {
 }
 #loadS div {
   position: absolute;
-  left: 3.4vw;
+  left: var(--edge);
   top: 24vh;
   width: var(--home);
 }
 .bar {
-  height: 6px;
+  height: calc(6 * var(--m));
   overflow: hidden;
   background: var(--line);
   transform: skewX(-14deg);
@@ -3330,8 +3364,8 @@ input[type='range']::-moz-range-thumb {
 }
 #loadT {
   position: absolute;
-  left: 3.4vw;
-  top: calc(24vh + 26px);
+  left: var(--edge);
+  top: calc(24vh + 26 * var(--m));
   max-width: 34em;
   color: var(--grey);
 }
@@ -3375,19 +3409,19 @@ input[type='range']::-moz-range-thumb {
 }
 #veil div {
   position: absolute;
-  left: 3.4vw;
+  left: var(--edge);
   bottom: 9vh;
   width: min(var(--home), 93vw);
 }
 #veil small {
   color: var(--grey);
-  font-size: 17px;
+  font-size: calc(17 * var(--m));
   font-weight: 700;
 }
 #veil b {
   display: block;
   margin: 0.04em 0 0.24em;
-  font-size: clamp(40px, 9vh, 104px);
+  font-size: clamp(40 * var(--m), 9vh, 104 * var(--m));
   font-weight: 900;
   line-height: 1;
 }
@@ -3400,7 +3434,7 @@ input[type='range']::-moz-range-thumb {
 }
 #veil p {
   height: 1.5em;
-  margin: 14px 0 0;
+  margin: calc(14 * var(--m)) 0 0;
   color: var(--grey);
 }
 #veil:not(.err) button,
@@ -3409,10 +3443,10 @@ input[type='range']::-moz-range-thumb {
   display: none;
 }
 #veil.err b {
-  font-size: clamp(28px, 5vh, 54px);
+  font-size: clamp(28 * var(--m), 5vh, 54 * var(--m));
 }
 #veil button {
-  margin-top: 18px;
+  margin-top: calc(18 * var(--m));
 }
 /* something is worked out behind the open page */
 #busy {
@@ -3491,7 +3525,7 @@ input[type='range']::-moz-range-thumb {
   /* no room beside the headline: the way in goes below it, above everything else */
   #invite {
     top: 17vh;
-    left: 3.4vw;
+    left: var(--edge);
     right: auto;
   }
   #menu #lobby:not([hidden]) {
@@ -3504,7 +3538,7 @@ input[type='range']::-moz-range-thumb {
   }
   #tag {
     top: 19.5vh;
-    left: 3.4vw;
+    left: var(--edge);
     bottom: auto;
     width: 93vw;
     display: flex;
@@ -3538,8 +3572,8 @@ input[type='range']::-moz-range-thumb {
   }
   /* up close: headline, picture, figures, buttons, one below the other */
   body.near #show {
-    left: 3.4vw;
-    bottom: calc(5vh + 58px);
+    left: var(--edge);
+    bottom: calc(var(--foot) + 58px);
     width: 93vw;
     padding-block: 12px;
   }

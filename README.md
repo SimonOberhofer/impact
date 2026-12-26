@@ -148,7 +148,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/shots.mjs [out]        # no two shots alike, bursts do not get louder, the echo fits the place; writes a burst of every weapon to out/
     node test/timing.mjs [list]      # every sound of a clip lands when the weapon shuts, snaps back or comes apart
     node test/screens.mjs            # pictures of every menu
-    node test/loading.mjs            # the headline does not move between the loading screen and the menu
+    node test/loading.mjs            # the headline does not move between the loading screen and the menu, and the screen says what is loading
     node test/still.mjs              # bots stand still after the match and in the countdown, a menu stops a match against bots
     node test/replay.mjs cam         # countdown and killcam; `skip`: skipping it, `throw`: a grenade in it and none from the last life, `end`: scoreboard and best kill
     node test/finish.mjs             # the end of a match: awards, final kill, Play of the Game, podium, vote; `pics` for pictures
@@ -163,7 +163,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/browse.mjs             # looking through the maps: nothing stands still while one is worked out
     node test/plants.mjs             # grass and leaves never pop in or out with the distance
     node test/looks.mjs              # the menu looks the same whatever the system is set to, no outline around buttons
-    node test/layout.mjs             # nothing overlaps or is cut off, every page in nine window sizes; `1280x720 pics` for pictures
+    node test/layout.mjs             # nothing overlaps or is cut off, text in the middle of its button, every page in nine window sizes; `1280x720 pics` for pictures
     node test/loadout.mjs            # five loadouts, the pages of their slots, their key during a match, the points on the scoreboard
     node test/keys.mjs               # changing keys, swaps, and the hints on screen
     node test/monkey.mjs 1 2         # random keys through whole matches
