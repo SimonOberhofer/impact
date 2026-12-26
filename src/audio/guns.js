@@ -14,7 +14,7 @@ export const SHOTS = {
   ak: [6, 0.22, 0.9], // AK-47 and SKS
   fal: [7, 0.3, 0.86], // Mosin-Nagant, Arisaka and Model 1894
   m249: [7, 0.2, 0.87], // SKS, slower
-  mp5: [6, 0.16, 0.93], // Carl Gustaf m/45 and Walther PPQ
+  mp5: [6, 0.16, 0.86], // Carl Gustaf m/45 and Walther PPQ
   vector: [6, 0.14, 0.94], // Colt 1911 and Walther PPQ
   python: [4, 0.38, 0.88], // .357 Magnum and Smith & Wesson 642
   lever: [4, 0.34, 0.91], // Model 1894 and Arisaka
