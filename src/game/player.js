@@ -108,7 +108,7 @@ export const MODES = {
     back: 4.5,
     unit: 'Tags',
     get desc() {
-      return `Pick up the tags of the enemy to confirm a kill, save those of your team. First team to ${this.limit} wins.`;
+      return `Pick up the tags of the enemy to confirm a kill, and those of your team to deny one. First team to ${this.limit} wins.`;
     }
   },
   bomb: {
