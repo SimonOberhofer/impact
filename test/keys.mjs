@@ -39,7 +39,7 @@ await p.evaluate(() => (window.__raf = true));
 
 // ---------- the page
 await p.evaluate(() => NG.menu.go('sett'));
-await p.locator('#sett [data-go=help]').click();
+await p.locator('[data-tab=keys]').click();
 await p.waitForTimeout(700);
 await shot('page');
 await field('melee').click();
@@ -66,7 +66,7 @@ await p.waitForTimeout(100);
 ok((await text('inspect')) === 'Wheel up' && (await text('prev')) === 'Z', 'the wheel');
 await field('jump').click();
 await p.keyboard.press('Escape');
-ok((await text('jump')) === 'Space' && (await p.evaluate(() => NG.menu.screen)) === 'help', 'Esc leaves everything as it was');
+ok((await text('jump')) === 'Space' && (await p.evaluate(() => NG.menu.screen)) === 'sett', 'Esc leaves everything as it was');
 await field('jump').click();
 await p.keyboard.press('F5');
 ok((await text('jump')) === 'Space', 'F5 stays with the browser: ' + (await say()));
@@ -103,10 +103,8 @@ await frames(4);
 ok((await text('inspect', 2)) === 'LT + RT', 'two controller buttons together');
 await p.evaluate(() => (window.__pad = null));
 await shot('changed');
-await p.locator('#help [data-back]').click();
-ok((await p.evaluate(() => NG.menu.screen)) === 'sett', 'back to the settings');
 await p.locator('#sett [data-back]').click();
-ok((await p.evaluate(() => NG.menu.screen)) === 'home', 'and back home');
+ok((await p.evaluate(() => NG.menu.screen)) === 'home', 'back home');
 
 // ---------- stored, and safe against nonsense
 const stored = await p.evaluate(() => JSON.parse(localStorage.getItem('impact')).keys);
@@ -217,7 +215,8 @@ await p.evaluate(() => (window.__pad = null));
 await p.evaluate(() => {
   window.__raf = true;
   if (window.__f) requestAnimationFrame(window.__f);
-  NG.menu.go('help');
+  NG.menu.go('sett');
+  NG.menu.settings.open('keys');
   NG.input.unlock(); // while the mouse is captured, clicks never reach a button
 });
 await p.waitForTimeout(600);
