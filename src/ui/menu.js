@@ -1,6 +1,7 @@
 // Menu screens and the way between them: home, loadout, maps, pause, settings.
 import { COLORS, MODES, SEATS } from '../game/player.js';
-import { mapOf } from '../maps/index.js';
+import { MAPS, mapOf } from '../maps/index.js';
+import { EVEN } from '../game/vote.js';
 import { PARTS, kitOf } from '../game/loadout.js';
 import { $, replay } from './dom.js';
 import { icon } from './icons.js';
@@ -9,7 +10,9 @@ import { Shards } from './shards.js';
 import { HEADING, Loadout, picture } from './loadout.js';
 import { WEAPONS } from '../weapons/data.js';
 import { Maps } from './maps.js';
-import { Settings } from './options.js';
+import { Settings, settingOf } from './options.js';
+import { pictureOf } from './mapcard.js';
+import { esc } from '../util.js';
 import { reportButton } from './report.js';
 
 /** the one of the lobby is the mode that comes next, see lobby.js */
@@ -22,7 +25,7 @@ export const SKILLS = ['Easy', 'Normal', 'Hard'];
 
 /** home rows: [key, label, icon, details]. The first button in the details is the action of the row */
 const ROWS = [
-  ['create', 'Create room', 'room', '<button id="bHost" class="btn">Open room</button>'],
+  ['create', 'Create room', 'room', '<div class="facts" id="plan"></div><button id="bHost" class="btn">Open room</button>'],
   [
     'join',
     'Join room',
@@ -36,8 +39,8 @@ const ROWS = [
     '<div class="opts" id="quick"></div><div class="pair"><button id="bSolo" class="btn">Start match</button><button id="bRange" class="btn">Shooting range</button></div>'
   ],
   ['loadout', 'Loadout', 'loadout', '<div id="kit"></div><button class="btn" data-go="loadout">Change</button>'],
-  ['maps', 'Maps', 'map', '<button class="btn" data-go="maps">Open</button>'],
-  ['sett', 'Settings', 'settings', '<button class="btn" data-go="sett">Open</button>']
+  ['maps', 'Maps', 'map', '<div id="peek"></div><button class="btn" data-go="maps">Open</button>'],
+  ['sett', 'Settings', 'settings', '<div class="facts" id="now"></div><button class="btn" data-go="sett">Open</button>']
 ];
 
 export class Menu {
@@ -179,6 +182,21 @@ export class Menu {
     $('kit').innerHTML = `${guns.map(show).join('')}<div class="rest">${PARTS.filter(p => !guns.includes(p))
       .map(show)
       .join('')}</div>`;
+    const facts = L => L.map(([name, value]) => `<span>${name}</span><b>${esc(value)}</b>`).join('');
+    // what a room begins with, see config() in main.js
+    $('plan').innerHTML = facts([
+      ['Mode', MODE_LIST.find(([k]) => k === S.mode)?.[1] || 'Random'],
+      ['Bots', S.roomBots === EVEN ? 'Even teams' : S.roomBots || 'Off'],
+      ['Map', S.mapVote ? 'Vote' : mapOf(S.map)?.name || 'Random'],
+      ['Difficulty', SKILLS[S.skill]]
+    ]);
+    $('now').innerHTML = facts(['sens', 'quality', 'vol', 'fov'].map(k => settingOf(k, S)));
+    this.some ??= Math.floor(Math.random() * MAPS.length); // others at every start, the same while one goes through the menu
+    $('peek').innerHTML = [...new Set([mapOf(S.map), ...MAPS.slice(this.some), ...MAPS])]
+      .filter(Boolean)
+      .slice(0, 4)
+      .map(m => `<button data-go="maps"><img src="${pictureOf(m.id)}" alt=""><b>${esc(m.name)}</b></button>`)
+      .join('');
     const cycle = (k, label, list) => {
       const i = Math.max(
         0,
