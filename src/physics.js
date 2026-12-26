@@ -55,6 +55,26 @@ function* skinOf(visual) {
   return new Collider(g);
 }
 
+/** whether a face is surely further than r from an upright line: beside it, or all of the line on one side of its plane. Most are, and the exact distance is work */
+function clear({ a, b, c }, { start: { x, y, z }, end }, r) {
+  r += 1e-6;
+  if ((a.x > x + r && b.x > x + r && c.x > x + r) || (a.x < x - r && b.x < x - r && c.x < x - r)) return true;
+  if ((a.z > z + r && b.z > z + r && c.z > z + r) || (a.z < z - r && b.z < z - r && c.z < z - r)) return true;
+  if ((a.y > end.y + r && b.y > end.y + r && c.y > end.y + r) || (a.y < y - r && b.y < y - r && c.y < y - r)) return true;
+  const ux = b.x - a.x,
+    uy = b.y - a.y,
+    uz = b.z - a.z,
+    wx = c.x - a.x,
+    wy = c.y - a.y,
+    wz = c.z - a.z,
+    nx = uy * wz - uz * wy,
+    ny = uz * wx - ux * wz,
+    nz = ux * wy - uy * wx,
+    low = nx * (x - a.x) + ny * (y - a.y) + nz * (z - a.z),
+    high = low + ny * (end.y - y);
+  return low * high > 0 && Math.min(low * low, high * high) > r * r * (nx * nx + ny * ny + nz * nz);
+}
+
 export class Collider {
   constructor(geometry, map) {
     this.set(geometry, map);
@@ -129,6 +149,7 @@ export class Collider {
     const push = {
       intersectsBounds: b => b.intersectsBox(box),
       intersectsTriangle: tri => {
+        if (clear(tri, seg, r)) return;
         const dist = tri.closestPointToSegment(seg, tp, cp);
         if (dist < r) {
           const depth = r - dist;

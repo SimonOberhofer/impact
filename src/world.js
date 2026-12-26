@@ -143,7 +143,7 @@ export class World {
     return next;
   }
   /** Swaps geometry, light and sky in place; the collider object stays the same so nobody holds a stale one. */
-  enter({ def, theme: T, sun, map, col, space, group, flora }) {
+  enter({ def, theme: T, sun, map, col, space, group, flora, low }) {
     const { scene } = this;
     Object.assign(this, { id: def.id, def, theme: T, map, flora });
     this.col.take(col);
@@ -171,7 +171,7 @@ export class World {
     this.drift.load(T.drift);
     this.banners(map.banners);
     this.pads();
-    this.shade.set(group);
+    this.shade.set(group, low);
   }
   /** sunlight, with a shadow area that just covers the map */
   shine(S, bounds) {
@@ -194,10 +194,13 @@ export class World {
     c.updateProjectionMatrix();
   }
   /** one mesh per material, with texture coordinates and the baked light */
-  *build({ def, theme, group, map: { visual, lying } }) {
-    const bytes = lightBytes(LIGHT[def.id]);
+  *build(next) {
+    const { def, theme, group } = next,
+      { visual, lying } = next.map,
+      bytes = lightBytes(LIGHT[def.id]);
     let off = 0,
       total = 0;
+    next.low = 0;
     for (const m of MATS) total += visual[m]?.attributes.position.count || 0;
     const baked = total * 3 === bytes.length;
     if (!baked) console.warn('Light bake missing or out of date, run: node bake.mjs ' + def.id);
@@ -210,6 +213,8 @@ export class World {
       off += n;
       // after the light: it is stored for the corners as they come out of the map
       boxUv(g, MATERIALS[theme.tex[m]]?.grain && lying.filter(q => q[0] === m));
+      g.computeBoundingBox();
+      next.low = Math.min(next.low, g.boundingBox.min.y);
       const mesh = new THREE.Mesh(g, this.mats[m]);
       mesh.receiveShadow = !LIGHTS[m];
       mesh.castShadow = !LIGHTS[m] && m !== 'rock' && !isClear(theme, m);
@@ -351,9 +356,10 @@ export class World {
     this.time.value += dt;
   }
   /** right before a picture is taken: what depends on the camera and on who stands where */
-  prepare({ camera, quality, final }) {
+  prepare({ camera, quality, final, wanted }) {
     const { lo, hi } = this.theme.grade;
     final.grade(lo, hi);
+    this.shade.all = !!wanted;
     this.space.stand(this.scene, camera.position);
     this.flora.show(camera, quality, this.surf.shared.sown.value);
     this.drift.follow(camera, this.light.shadow.map?.texture, quality);

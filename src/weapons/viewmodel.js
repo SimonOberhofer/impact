@@ -1,7 +1,7 @@
 // The first-person weapon: keyframed clips on top of layered springs.
 import * as THREE from 'three';
 import { weaponModel } from './models.js';
-import { MAT } from './materials.js';
+import { forHands } from './materials.js';
 import { addReticle } from './reticles.js';
 import { POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand, wristAt } from './hands.js';
 import { CARRY, carry, putIn, tapping } from './carry.js';
@@ -108,13 +108,13 @@ export class ViewModel {
     this.models = {};
     this.hr = buildHand(false);
     this.hl = buildHand(true);
-    this.root.add(this.hr, this.hl);
+    this.root.add(forHands(this.hr), forHands(this.hl));
     this.fingers = { hr: [...POSES.grip], hl: [...POSES.grip], squeeze: 0 };
     this.lights();
     this.muzzleFlash();
     this.held = {};
     this.kit = null; // { t1, t2 }: the grenades of whoever these hands belong to
-    for (const id in CARRY) this.root.add((this.held[id] = prop(id)));
+    for (const id in CARRY) this.root.add((this.held[id] = forHands(prop(id))));
     this.glare = new THREE.PointLight(0xffa060, 0, 1.6, 1.5); // a charge, a flare or a screen lights up the hand
     this.root.add(this.glare);
     this.sPos = new Spring3(5.2, 0.42); // recoil position, recoil rotation, look sway, movement
@@ -193,7 +193,7 @@ export class ViewModel {
     m.a = anchors(m, id);
     if (m.dot) addReticle(m);
     m.group.visible = false;
-    this.gun.add(m.group);
+    this.gun.add(forHands(m.group));
     return m;
   }
   set(id, quiet) {

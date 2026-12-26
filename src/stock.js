@@ -87,6 +87,7 @@ export class Stock {
       });
     // a stamp of a picture will do: what counts is that everything has been on the graphics card
     const stamp = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType });
+    this.world.shade.all = true; // the shadows too
     R.gl.setRenderTarget(stamp);
     R.gl.render(R.vmScene, R.vmCamera);
     // the soldier up close, from afar, and in pieces

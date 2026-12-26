@@ -196,6 +196,23 @@ class Bloom extends UnrealBloomPass {
     draw(all, this.renderTargetsHorizontal[0]);
   }
 }
+const plain = THREE.Object3D.prototype.updateMatrixWorld;
+/**
+ * Works out where everything in a scene is, like updateMatrixWorld(), but passes over what is hidden: every weapon somebody has held stays with
+ * them for the next time, and that is most of what there is. Whatever is shown again gets its place in the same picture
+ */
+function place(o, force) {
+  if (!o.visible) return;
+  if (o.updateMatrixWorld !== plain) return o.updateMatrixWorld(force);
+  if (o.matrixAutoUpdate) o.updateMatrix();
+  if (o.matrixWorldNeedsUpdate || force) {
+    if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    else o.matrixWorld.copy(o.matrix);
+    o.matrixWorldNeedsUpdate = false;
+    force = true;
+  }
+  for (const c of o.children) place(c, force);
+}
 export class Renderer {
   constructor(canvas) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -289,7 +306,13 @@ export class Renderer {
     if (this.dirty) this.applySize();
     this.scene.userData.prepare?.(this);
     this.final.u.time.value = (this.final.u.time.value + dt) % 1000;
+    const both = this.vmVisible ? [this.scene, this.vmScene] : [this.scene];
+    for (const s of both) {
+      place(s);
+      s.matrixWorldAutoUpdate = false;
+    }
     this.comp.render(dt);
     if (this.wanted) this.drawInset();
+    for (const s of both) s.matrixWorldAutoUpdate = true;
   }
 }

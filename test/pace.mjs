@@ -1,6 +1,6 @@
 // node test/pace.mjs [out.jpg]   frame rate: measures the monitor, leaves out whole refreshes, never mistakes the limit for a slow machine
 import { ok, open } from './_page.mjs';
-const { Pace } = await import('../src/pace.js');
+const { Pace, Tally } = await import('../src/pace.js');
 /** plays `sec` seconds on a monitor with `hz`; busy(i) says which refreshes the machine misses */
 const play = (hz, pace, sec = 4, busy = () => false, p = new Pace({ pace })) => {
   let at = (p.end ?? 5000) + 1000 / hz;
@@ -33,6 +33,17 @@ ok(play(20, 1).p.choices()[0][1] === 'Full', 'a machine too slow to measure the 
 const busy = play(60, 2, 8, i => i % 15 === 7);
 ok(busy.p.rate === 0 && busy.p.every === 2 && busy.p.fps < 31, `the limit holds while the machine is too busy to measure: ${busy.p.fps} FPS`);
 ok(new Pace({ pace: 1 }).choices().length === 4 && play(60, 1).p.choices().length === 2, 'offers nothing below 30 FPS');
+
+// what the bug report says about it
+const tally = new Tally();
+ok(!tally.text, 'no words about a match that has hardly begun');
+for (let i = 0; i < 1000; i++) tally.add(i % 50 === 7 ? 40 : i === 500 ? 250 : 16.7, i % 10 ? 4 : 9);
+ok(
+  /^5\d FPS for 17 s\. A picture stays 17 ms, 1 in 20 over 17, 1 in 100 over 40\. Processor 4 ms, 1 in 20 over 9, .* 1 over 100 ms, the longest 250$/.test(
+    tally.text
+  ),
+  tally.text
+);
 
 // in the game
 const { b, p } = await open({ w: 1280, h: 720, manual: false, settings: { pace: 2, showFps: true } });

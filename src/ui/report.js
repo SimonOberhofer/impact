@@ -23,14 +23,19 @@ export function remember({ game, world, net }) {
     ['Connection', net.alone ? 'Alone against bots' : game.isHost ? 'Room, as the host' : 'Room, as a guest']
   ];
 }
-function reportUrl({ set: S, R }) {
+function reportUrl({ set: S, R, tally }) {
   const gl = R.gl.getContext(),
     gpu = gl.getExtension('WEBGL_debug_renderer_info'),
+    { width, height } = R.gl.domElement,
     facts = [
       ...(last || [['Map', 'None, in the menu']]),
       ['Version', `${RELEASE} (${BUILD})`],
       ['Browser', navigator.userAgent],
-      ['Graphics', `${S.quality}, ${innerWidth} x ${innerHeight}, ${gpu ? gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL) : 'unknown card'}`],
+      [
+        'Graphics',
+        `${S.quality}${R.quality === S.quality ? '' : `, lowered to ${R.quality}`}, ${innerWidth} x ${innerHeight}, drawn in ${width} x ${height}, ${gpu ? gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL) : 'unknown card'}`
+      ],
+      ...(tally.text ? [['Pace', tally.text]] : []),
       ...errors.map(e => ['Error', e])
     ],
     body = `**What happened?**\n\n\n**How can it be repeated?**\n\n\n---\n${facts.map(([k, v]) => `- ${k}: ${v}`).join('\n')}\n`,

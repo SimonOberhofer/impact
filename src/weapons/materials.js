@@ -170,6 +170,24 @@ export const MAT = {
   // coated window of a sight you look through
   lens: new THREE.MeshStandardMaterial({ color: 0x5f8fa8, metalness: 1, roughness: 0.08, transparent: true, opacity: 0.13, depthWrite: false })
 };
+const HANDS = new Map();
+/**
+ * Gives something that belongs into the hands materials of its own, which look the same. The hands have other lamps than the world, and with one
+ * material for both three.js would set it up anew every time it goes from one to the other, dozens of times in every picture
+ */
+export function forHands(o) {
+  o.traverse(k => {
+    const m = k.material;
+    if (!OWN.has(m)) return;
+    if (!HANDS.has(m)) {
+      const { onBeforeCompile, customProgramCacheKey } = m;
+      HANDS.set(m, Object.assign(m.clone(), { onBeforeCompile, customProgramCacheKey }));
+    }
+    k.material = HANDS.get(m);
+  });
+  return o;
+}
+const OWN = new Set(Object.values(MAT));
 export const glowMat = (r, g, b) => {
   const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });
   m.userData.base = m.color.clone();

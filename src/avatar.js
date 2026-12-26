@@ -96,6 +96,9 @@ const GLOW = 0.4,
 /** size of the soft shadow under the feet, see Space.stand */
 const STANDS = 0.5;
 
+/** what bends has a shader of its own in the shadows too. three.js would share one material with everything stiff, and set it up anew for each */
+const SHADOW = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+
 export class Avatar {
   constructor(scene, color) {
     const G = geos();
@@ -123,7 +126,9 @@ export class Avatar {
       k.bind(this.skeleton, new THREE.Matrix4());
       k.boundingSphere = WHOLE.clone();
       k.castShadow = k.receiveShadow = true;
+      k.customDepthMaterial = SHADOW;
       k.onBeforeRender = (r, sc, cam) => this.distance(k, cam);
+      k.onBeforeShadow = (r, o, cam) => this.distance(k, cam); // whoever is only there as a shadow, too
       this.g.add(k);
       return [k, m];
     });
@@ -328,6 +333,7 @@ export class Avatar {
     } else this.action.play(this.gid, 'melee');
   }
   muzzle(out = V()) {
+    this.gun.group.updateWorldMatrix(true, false);
     return out.copy(this.gun.muzzle).applyMatrix4(this.gun.group.matrixWorld);
   }
   /**
@@ -470,7 +476,6 @@ export class Avatar {
     this.poseGun(dt, s);
     this.poseHead(dt, s);
     this.poseArms(dt, s);
-    this.g.updateMatrixWorld();
   }
   /** put down somewhere else at once: the feet are there already, nothing steps or swings after them */
   plant() {

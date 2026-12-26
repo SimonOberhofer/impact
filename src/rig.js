@@ -21,16 +21,19 @@ export const SLACK = 20;
 const e1 = V(),
   e2 = V(),
   way = V(),
-  hinge = V(),
-  fore = V(),
   upper = V(),
   side = V(),
-  joint = V(),
   over = V(),
   v = V(),
   out = V(),
   qa = new THREE.Quaternion(),
-  qb = new THREE.Quaternion();
+  qb0 = new THREE.Quaternion(),
+  // see elbowOf()
+  b1 = V(),
+  b2 = V(),
+  bw = V(),
+  br = V(),
+  bg = V();
 
 /**
  * The joints of an arm in degrees: how the wrist is bent towards the palm (`bend`) and the thumb (`tilt`), and how far the forearm
@@ -65,9 +68,12 @@ function angles(s, fore, hinge, r) {
   return r;
 }
 /** how much of what the wrist can do is used up, 1 is all of it */
-export function strain({ bend, tilt }) {
-  const { wrist } = JOINTS;
-  return Math.hypot(bend / (bend > 0 ? wrist.in : wrist.out), tilt / (tilt > 0 ? wrist.up : wrist.down));
+export const strain = ({ bend, tilt }) => strain2(bend, tilt);
+function strain2(bend, tilt) {
+  const { wrist } = JOINTS,
+    x = bend / (bend > 0 ? wrist.in : wrist.out),
+    y = tilt / (tilt > 0 ? wrist.up : wrist.down);
+  return Math.sqrt(x * x + y * y);
 }
 const past = (x, lo, hi) => (x > hi ? x - hi : x < lo ? lo - x : 0),
   w = {};
@@ -90,38 +96,76 @@ export function elbowOf(s, root, goal, q, pole, a, b, body, last, grip = 0, res 
   if (e1.lengthSq() < 1e-6) e1.set(0, -1, 0).addScaledVector(way, way.y);
   e1.normalize();
   e2.copy(way).cross(e1);
-  const more = Math.max(0, grip - SLACK);
-  if (body) qb0.copy(body.q).invert();
+  const more = Math.max(0, grip - SLACK),
+    { forearm, shoulder } = JOINTS,
+    reach = a * c;
   axes(q);
+  // the same in the coordinates of the chest: how a point moves when the elbow goes along e1 and e2, seen from the shoulder
+  if (body) {
+    qb0.copy(body.q).invert();
+    b1.copy(e1).applyQuaternion(qb0);
+    b2.copy(e2).applyQuaternion(qb0);
+    bw.copy(way).applyQuaternion(qb0);
+    br.copy(root).sub(body.p).applyQuaternion(qb0);
+    bg.copy(goal).sub(body.p).applyQuaternion(qb0);
+  }
+  // plain numbers: this runs a dozen times for each arm of everybody in every picture
   const cost = f => {
     const x = Math.cos(f),
-      y = Math.sin(f);
-    res.copy(e1).multiplyScalar(x).addScaledVector(e2, y);
-    joint.copy(root).addScaledVector(way, a * c).addScaledVector(res, far); // prettier-ignore
-    fore.copy(goal).sub(joint).normalize();
-    angles(s, fore, hinge.copy(res).cross(way), w);
-    const bent = Math.hypot(w.bend, w.tilt),
-      u = strain(w) * Math.max(0, 1 - grip / Math.max(bent, 1e-3)),
-      { forearm, shoulder } = JOINTS;
+      y = Math.sin(f),
+      dx = e1.x * x + e2.x * y,
+      dy = e1.y * x + e2.y * y,
+      dz = e1.z * x + e2.z * y;
+    let fx = goal.x - (root.x + way.x * reach + dx * far),
+      fy = goal.y - (root.y + way.y * reach + dy * far),
+      fz = goal.z - (root.z + way.z * reach + dz * far);
+    const l = Math.sqrt(fx * fx + fy * fy + fz * fz) || 1;
+    fx /= l;
+    fy /= l;
+    fz /= l;
+    // as in angles(), with the hinge across the way and the elbow
+    const hx = dy * way.z - dz * way.y,
+      hy = dz * way.x - dx * way.z,
+      hz = dx * way.y - dy * way.x,
+      px = fx * X.x + fy * X.y + fz * X.z,
+      py = fx * Y.x + fy * Y.y + fz * Y.z,
+      pz = fx * Z.x + fy * Z.y + fz * Z.z,
+      n = Math.sqrt(px * px + py * py),
+      bent = Math.atan2(n, -pz) / D,
+      bend = n > 1e-6 ? (bent * s * px) / n : 0,
+      tilt = n > 1e-6 ? (-bent * py) / n : 0,
+      k = pz < 0.9999 ? -px / (1 - pz) : 0,
+      ox = X.x + (fx - Z.x) * k,
+      oy = X.y + (fy - Z.y) * k,
+      oz = X.z + (fz - Z.z) * k,
+      turn = Math.atan2(-s * (ox * (fy * hz - fz * hy) + oy * (fz * hx - fx * hz) + oz * (fx * hy - fy * hx)), ox * hx + oy * hy + oz * hz) / D,
+      u = strain2(bend, tilt) * Math.max(0, 1 - grip / Math.max(n > 1e-6 ? bent : 0, 1e-3)),
+      off = (turn - 5) / 70;
     let sum =
       (1 - x) * (grip ? 1.7 : 0.9) +
       (grip ? Math.max(0, 0.8 - x) * 5 : 0) +
-      (last ? (1 - res.dot(last)) * 0.7 : 0) +
+      (last ? (1 - (dx * last.x + dy * last.y + dz * last.z)) * 0.7 : 0) +
       u * u * 0.8 +
       Math.max(0, u - 0.9) * 8 +
-      ((w.turn - 5) / 70) ** 2 * 0.5 +
-      past(w.turn, -forearm.out + 8 - more, forearm.in - 8 + more) * 0.3;
+      off * off * 0.5 +
+      past(turn, -forearm.out + 8 - more, forearm.in - 8 + more) * 0.3;
     if (body) {
-      upper.copy(joint).sub(root).applyQuaternion(qb0).divideScalar(a); // prettier-ignore
-      sum += past(Math.asin(clamp(upper.z, -1, 1)) / D, -90, shoulder.back) * 0.15;
-      const across = Math.asin(clamp(-s * upper.x, -1, 1)) / D;
+      const jx = bw.x * reach + (b1.x * x + b2.x * y) * far,
+        jy = bw.y * reach + (b1.y * x + b2.y * y) * far,
+        jz = bw.z * reach + (b1.z * x + b2.z * y) * far;
+      sum += past(Math.asin(clamp(jz / a, -1, 1)) / D, -90, shoulder.back) * 0.15;
+      const across = Math.asin(clamp((-s * jx) / a, -1, 1)) / D,
+        over = past(across, -90, 6) / 16;
       sum += past(across, -90, shoulder.across) * 0.15;
       // long before that limit it looks twisted: an elbow stays on its own side
-      sum += (past(across, -90, 6) / 16) ** 2 * 0.8;
+      sum += over * over * 0.8;
       // elbow and forearm stay out of the body
-      for (const k of [0, 0.35]) {
-        v.copy(joint).lerp(goal, k).sub(body.p).applyQuaternion(qb0);
-        if (v.y > -0.15 && v.y < 0.36) sum += Math.max(0, 1 - Math.hypot(v.x / TRUNK[0], v.z / TRUNK[1])) * 14;
+      for (let k = 0; k < 0.4; k += 0.35) {
+        const vy = (br.y + jy) * (1 - k) + bg.y * k;
+        if (vy <= -0.15 || vy >= 0.36) continue;
+        const vx = ((br.x + jx) * (1 - k) + bg.x * k) / TRUNK[0],
+          vz = ((br.z + jz) * (1 - k) + bg.z * k) / TRUNK[1];
+        sum += Math.max(0, 1 - Math.sqrt(vx * vx + vz * vz)) * 14;
       }
     }
     return sum;
@@ -139,7 +183,6 @@ export function elbowOf(s, root, goal, q, pole, a, b, body, last, grip = 0, res 
   for (let step = last ? Math.PI / 12 : Math.PI / 24; step > 0.03; step /= 2) for (const f of [best - step, best + step]) look(f);
   return res.copy(e1).multiplyScalar(Math.cos(best)).addScaledVector(e2, Math.sin(best));
 }
-const qb0 = new THREE.Quaternion();
 /** the place of the elbow itself */
 export function jointOf(root, goal, elbow, a, b, r = V()) {
   way.copy(goal).sub(root);

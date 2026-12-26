@@ -30,7 +30,7 @@ import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { breath, failed, loaded, progress } from './ui/loading.js';
-import { Pace } from './pace.js';
+import { Pace, Tally } from './pace.js';
 import { Effort } from './effort.js';
 import { Stock } from './stock.js';
 import { loadSettings, saveSettings } from './settings.js';
@@ -67,9 +67,10 @@ async function boot() {
     cam = R.camera,
     pace = new Pace(S),
     effort = new Effort({ R, set: S, pace, note: t => ui.note(t) }),
+    tally = new Tally(),
     haze = new Haze(R.scene, cam, world),
     blaze = new Blaze(R.scene, cam),
-    ctx = { R, world, fx, haze, blaze, sound, vm, net, input, cam, pace, effort, set: S, save },
+    ctx = { R, world, fx, haze, blaze, sound, vm, net, input, cam, pace, effort, tally, set: S, save },
     ui = {},
     game = new Game({ ...ctx, ui }),
     local = new Local({ ...ctx, game, hud: null }),
@@ -244,6 +245,7 @@ async function boot() {
       menu.stat('');
       if (inMatch()) {
         remember({ game, world, net });
+        tally.clear();
         $('top').hidden = false;
         stage.clear();
         local.reset();
@@ -269,6 +271,7 @@ async function boot() {
         capture.take();
       }
       remember({ game, world, net });
+      tally.clear();
       big(world.def.name, `${game.mode.name}. ${game.mode.desc}`);
     },
     onEnd(w) {
@@ -513,8 +516,10 @@ async function boot() {
     sound.setEnding(play ? game.winners.on || game.replay.backing : 0, !game.winners.on);
     if (!menu.covered) R.render(dt);
     hud.txt('fps', S.showFps ? `${pace.fps} FPS` : '');
-    if (play && menu.screen === null && document.hasFocus()) effort.tick(real);
-    else effort.clear();
+    if (play && menu.screen === null && document.hasFocus()) {
+      effort.tick(real);
+      tally.add(real * 1000, performance.now() - simLast);
+    } else effort.clear();
   };
   // the driver has thrown everything away, and what was drawn once on the card is gone for good
   R.gl.domElement.addEventListener('webglcontextlost', () => {

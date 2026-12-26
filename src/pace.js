@@ -57,3 +57,45 @@ export class Pace {
     );
   }
 }
+
+/** milliseconds of one length each, the last box is for everything longer */
+const BOXES = 400;
+/** the length that this share of them stays below */
+function within(boxes, share) {
+  const all = boxes.reduce((a, b) => a + b, 0);
+  let i = 0;
+  for (let n = boxes[0]; n < all * share && i < BOXES - 1; n += boxes[++i]);
+  return i;
+}
+/**
+ * How the last match ran on this machine, for the bug report: how long pictures stayed, and how much of that the processor worked on them.
+ * If that is little and the pictures come slowly all the same, it is the graphics card.
+ */
+export class Tally {
+  constructor() {
+    this.stay = new Uint32Array(BOXES);
+    this.work = new Uint32Array(BOXES);
+    this.clear();
+  }
+  clear() {
+    this.stay.fill(0);
+    this.work.fill(0);
+    this.time = this.hitches = this.longest = 0;
+  }
+  /** milliseconds since the picture before, and spent on this one */
+  add(stay, work) {
+    this.stay[Math.min(BOXES - 1, Math.round(stay))]++;
+    this.work[Math.min(BOXES - 1, Math.round(work))]++;
+    this.time += stay;
+    this.longest = Math.max(this.longest, stay);
+    if (stay > 100) this.hitches++;
+  }
+  /** in words, or nothing if there is too little to tell */
+  get text() {
+    if (this.time < 5000) return '';
+    const { stay, work } = this,
+      of = b => `${within(b, 0.5)} ms, 1 in 20 over ${within(b, 0.95)}, 1 in 100 over ${within(b, 0.99)}`,
+      n = stay.reduce((a, b) => a + b, 0);
+    return `${Math.round((n * 1000) / this.time)} FPS for ${Math.round(this.time / 1000)} s. A picture stays ${of(stay)}. Processor ${of(work)}. ${this.hitches} over 100 ms, the longest ${Math.round(this.longest)}`;
+  }
+}

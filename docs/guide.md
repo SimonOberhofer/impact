@@ -93,6 +93,7 @@ One frame, in this order:
 - **A hidden tab goes on.** Browsers stop drawing there, so a worker sends a message every 33 ms and the match runs on by `step(dt, false)`. The host may look at another tab without freezing everybody.
 - **Pausing:** a menu stops a match only when nobody else is connected (`net.alone`), and not behind the quick loadout key (`paused()`).
 - **Too slow a machine:** `Effort` (`src/effort.js`) looks at the pace of a match. The resolution goes down in small steps, to `LEAST`, then the quality. After `FINE` seconds with room to spare it tries one step up, and never again if that was too much. What it found is kept in `localStorage` (`impact-effort`), so the next visit does not begin with stutter. It never touches the setting the player has saved; choosing one starts from the top.
+- **How it really ran:** `Tally` (`src/pace.js`) counts how long the pictures of the last match stayed and how much of that the processor needed. It goes into the bug report under `Pace`: slow pictures with little work on the processor mean the graphics card.
 - **Limit of the frame rate:** `Pace` leaves out whole refreshes. Any other number would show some pictures longer than others.
 - **Room:** six-character codes, `#code` in the address as an invitation. The seat is kept in `sessionStorage`, so a reload leads back to the same score. What stands behind `?` in the address is not the game's: `inviteLink()` does not pass it on and `clearAddress()` removes it; only the dev build keeps it, for `?broker=`. A match against bots opens a room too (`room.announce()`), so friends can come in at any time; nothing waits for it, without internet the match simply goes on alone. The shooting range stays private.
 - **Mouse and full screen:** always the mouse first; full screen uses up the click the browser demands for both (`src/capture.js`).
@@ -361,6 +362,10 @@ What one pixel of a wall is made of (`Surfaces.material()`, a patched `MeshStand
 Rules that keep it fast, each found by measuring:
 
 - **The shadow of the map is drawn once** and kept (`Shade`); each frame only repairs the places where something moves. Whatever stands still goes into `World.group`, whatever moves into the scene.
+- **Whoever is out of view together with their whole shadow is left out of the shadows** (`Shade.seen()`), which on most maps is more than half of all soldiers. The length of a shadow ends at the lowest ground of the map (`low`). `test/shade.mjs` compares the picture with one where nothing is left out. A second camera in the same picture switches it off (`shade.all`).
+- **What is hidden is not worked out:** `Renderer.render()` places everything itself (`place()`) and passes over hidden parts, because every weapon somebody has held stays with them. So whoever needs `matrixWorld` outside of drawing calls `updateWorldMatrix(true, false)` first, as `muzzle()` does.
+- **One material, one kind of use:** three.js sets a material up anew whenever it changes between things with and without bones, or between the world and the hands. So the hands wear copies (`forHands()` in `src/weapons/materials.js`), and soldiers have a depth material of their own for the shadows.
+- **No rubbish in what runs often:** `elbowOf()` and `clear()` count in plain numbers instead of vectors. The browser clears rubbish away in the middle of a match, and that is a hitch.
 - **The world is drawn first in depth only** (`outline()`), so each pixel is shaded once.
 - One mesh per slot, one draw call for all particles, for all flames, for all clouds, for all blades of a kind. Do not add a mesh per thing where there can be many.
 - Point lights are few and always there, dark when nobody needs them; another number of lights would compile every shader again.
@@ -369,7 +374,7 @@ Rules that keep it fast, each found by measuring:
 - **Plants never pop:** `SHOWN` in `src/flora.js` says per quality from where grass and leaves get fewer with the distance. `show()` leaves out plants of a square on the processor, the shader in `src/surfaces.js` has shrunk exactly those to nothing before, by the same numbers (`sown`, `BAND`). Change both or neither; `test/plants.mjs` compares the picture with one where nothing is left out.
 - Quality levels differ in resolution, smoothing, bloom and the number of plants and drifting particles. Smoke, fire, light and shadows are the same on all of them, so nobody sees more of an enemy with a lower one.
 
-Before and after any effect look at the frame rate; the software renderer of the tests says nothing about a real graphics card, so say so and ask Simon to look.
+Before and after any effect look at the frame rate: `node test/perf.mjs` says what a picture costs the processor and what the graphics card gets to do, and compares it with `USUAL`. Whoever makes it cheaper or dearer on purpose changes the numbers there. The software renderer says nothing about the speed of a real graphics card, so say so and ask Simon to look.
 
 ## 13 Effects
 
@@ -446,7 +451,7 @@ Before and after any effect look at the frame rate; the software renderer of the
 - **Keys** go by their place on the keyboard (`KeyboardEvent.code`) and are shown as printed on it. Texts ask `Keys` for the name, never write a letter into a text.
 - **Settings:** `DEFAULTS` in `src/settings.js`. `settingsFrom(raw)` makes settings out of anything, wherever it comes from: a value of another type falls back to the default. What has to hear of a change at once is in `TELL` (`src/ui/options.js`), everything else looks the value up. Few on purpose.
 - **Storage:** only `src/storage.js` touches `localStorage` (`kept`) and `sessionStorage` (`tab`). Both may be refused, the game runs without them.
-- `src/ui/report.js` opens an issue on GitHub filled in with version and errors, without names, room codes or paths.
+- `src/ui/report.js` opens an issue on GitHub filled in with version, graphics, pace of the last match and errors, without names, room codes or paths.
 - No tutorials or hints for beginners. A short word on the screen (`toast`, `news`) only says what has happened.
 
 ## 17 Build and tests
