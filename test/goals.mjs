@@ -97,7 +97,8 @@ const TESTS = {
     );
     put(me, tags()[0].p);
     run(0.4);
-    check(!tags().length && G.teamScore.join() === (me.team ? '0,1' : '1,0'), 'that of a teammate is only saved');
+    check(!tags().length && G.teamScore.join() === (me.team ? '0,1' : '1,0'), 'that of a teammate is no point');
+    check(document.getElementById('points').textContent.includes('Denied'), 'but denies them theirs, and says so');
     G.teamScore[me.team] = G.mode.limit - 1;
     if (!foe.alive) G.spawn(foe);
     G.kill(foe, me, 'm4', false);

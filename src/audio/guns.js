@@ -9,15 +9,15 @@ import { shot } from './synth.js';
 
 /** weapon: [takes, seconds of one take, peak, how many times fewer samples], and what was recorded. After a change: node recordings.mjs <folder with the recordings> shots */
 export const SHOTS = {
-  m4: [6, 0.2, 0.86], // AR-15 from two places
+  m4: [6, 0.2, 0.9], // AR-15 from two places
   m16: [6, 0.18, 0.83], // AR-15, a little faster
-  ak: [6, 0.22, 0.85], // AK-47 and SKS
-  fal: [7, 0.3, 0.82], // Mosin-Nagant, Arisaka and Model 1894
-  m249: [7, 0.2, 0.82], // SKS, slower
+  ak: [6, 0.22, 0.9], // AK-47 and SKS
+  fal: [7, 0.3, 0.86], // Mosin-Nagant, Arisaka and Model 1894
+  m249: [7, 0.2, 0.87], // SKS, slower
   mp5: [6, 0.16, 0.93], // Carl Gustaf m/45 and Walther PPQ
   vector: [6, 0.14, 0.94], // Colt 1911 and Walther PPQ
   python: [4, 0.38, 0.88], // .357 Magnum and Smith & Wesson 642
-  lever: [4, 0.34, 0.84], // Model 1894 and Arisaka
+  lever: [4, 0.34, 0.91], // Model 1894 and Arisaka
   r870: [4, 0.36, 0.9], // Mossberg and Model 12 with a 12 gauge by duesto
   aa12: [5, 0.26, 0.86], // Benelli Nova with the same 12 gauge
   awm: [4, 0.48, 0.95], // Tikka hunting rifle, slower, and other hunting rifles
