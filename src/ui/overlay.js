@@ -127,8 +127,8 @@ export class Overlay {
     this.direction(dt);
     if (me?.alive && G.phase === 'play') {
       this.grenades(me);
+      this.vitals.draw(this.x, this.view, me, dt, this.local.going());
     }
-    if (me?.alive && G.phase === 'play') this.vitals.draw(this.x, this.view, me, dt, this.local.going());
     if (me && !this.frame.bars && G.phase === 'play') this.radar.draw(this.x, this.view, me);
     this.frame.draw(this.x, this.view);
     // below the score, the zones or the next weapon, and below the black bar once dead

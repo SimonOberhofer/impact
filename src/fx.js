@@ -354,7 +354,6 @@ export class FX {
     this.spawn({ p, life: 0.12, r: 5, g: 3.2, b: 1, s0: 0.32 * k, s1: 0.06 * k });
     this.spawn({ p, life: 0.18, r: 2.4, g: 1.4, b: 0.35, s0: 0.08 * k, s1: 0.5 * k, k: 3 });
   }
-  /** the shield of somebody bursts: a shell flares up around the chest c, its splinters fly on with the shot that hit it at p */
   /** a plate of the armour breaks where it was hit, at p: chips of ceramic and dust. With the last one the whole armour goes, c is its middle */
   plateBreak(c, p, dir, last) {
     this.smoke(p, dir, last ? 5 : 3, 0.16, 0.5, [0.62, 0.62, 0.6], 0.3);
@@ -377,6 +376,7 @@ export class FX {
     if (last) this.shieldBreak(c, p, dir);
     else this.light(p, 0.5, 0.8, 1, 9, 9, 4);
   }
+  /** the shield of somebody bursts: a shell flares up around the chest c, its splinters fly on with the shot that hit it at p */
   shieldBreak(c, p, dir) {
     this.ball(c, 1.05, [0.25, 1.2, 1.9], 0.26);
     this.light(c, 0.35, 0.8, 1, 26, 12, 7);

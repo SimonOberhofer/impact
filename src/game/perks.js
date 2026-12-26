@@ -104,7 +104,6 @@ export const PERK_EVENTS = {
   /** p has put one in */
   plate(e) {
     const p = this.players.get(e.id);
-    if (!p) return;
-    p.sh = e.sh;
+    if (p) p.sh = e.sh;
   }
 };

@@ -461,7 +461,7 @@ export const Gunplay = {
     const { spare, load, rush } = this.me.traits;
     if (e.w === 'knife' && spare) this.bag.spare = spare;
     if (load && this.w.mode !== 'blade') {
-      this.cancelReload();
+      if (!/^plate/.test(this.vm.busy)) this.cancelReload();
       this.load();
       this.sound.play('all.dry', { vol: 0.5, rate: 0.8 });
     }

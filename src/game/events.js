@@ -274,9 +274,7 @@ export const EVENTS = {
       if (last) this.sound.play('shieldbreak', how(1));
       this.fx.plateBreak(chestOf(p.s), spotOf(p.s, e.p), dir, last);
     }
-    if (e.b === this.myId && p.id !== this.myId) {
-      this.local.confirm(e, p);
-    }
+    if (e.b === this.myId && p.id !== this.myId) this.local.confirm(e, p);
   },
   kill(e) {
     const v = this.players.get(e.v),
@@ -304,9 +302,7 @@ export const EVENTS = {
       else this.sound.play(e.c ? 'critkill' : 'kill', { pos: chestOf(v.s), vol: e.c ? 0.25 : 0.4 });
     }
     for (const id of e.as || []) this.supplied(this.players.get(id));
-    if (e.as?.includes(this.myId)) {
-      this.ui.points('Assist', v.name, POINTS.assist);
-    }
+    if (e.as?.includes(this.myId)) this.ui.points('Assist', v.name, POINTS.assist);
     this.ui.feed(e, v, b);
   },
   fire(e) {
