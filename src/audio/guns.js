@@ -23,9 +23,9 @@ export const SHOTS = {
   awm: [4, 0.48, 0.8], // Tikka hunting rifle, slower, and other hunting rifles
   m79: [3, 0.5, 0.57], // firecracker, slower
   rpg: [2, 1.1, 0.76], // firecracker, slower
-  'echo.small': [5, 0.7, 0.5, 2], // pistols
-  'echo.rifle': [6, 1, 0.43, 2], // AR-15, AK-47 and SKS
-  'echo.heavy': [5, 1.5, 0.45, 2], // Mosin-Nagant, Model 1894 and the shotguns
+  'echo.small': [5, 0.7, 0.29, 2], // pistols
+  'echo.rifle': [6, 1, 0.32, 2], // AR-15, AK-47 and SKS
+  'echo.heavy': [5, 1.5, 0.29, 2], // Mosin-Nagant, Model 1894 and the shotguns
   action: [4, 0.12, 0.43] // the bolt runs back and forth (SpringySpringo)
 };
 /**
