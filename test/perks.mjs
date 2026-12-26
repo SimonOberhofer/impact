@@ -119,7 +119,23 @@ const out = await p.evaluate(() => {
     L.bag.spare === 0 && L.bag.t1 === lethal && thrown === 'dagger',
     'which is thrown before the grenade: ' + [L.bag.spare, L.bag.t1, lethal, thrown]
   );
-  const ready = what => {
+  // a tap on the trigger in the middle of a sprint, without holding it: ms until the shot
+  const shot = id => {
+    L.inv[id] = { mag: 9, res: 9 };
+    L.equip(id);
+    run(1.5);
+    Object.assign(keys, { sprint: true, z: -1 });
+    run(0.6);
+    const ran = L.mv.sprinting;
+    Object.assign(keys, { fire: true, fireEdge: true });
+    let n = 1;
+    NG.step(1 / 240, true);
+    Object.assign(keys, { fire: false, fireEdge: false });
+    while (L.it.mag === 9 && n++ < 200) NG.step(1 / 240, true);
+    Object.assign(keys, { sprint: false, z: 0 });
+    return ran && L.it.mag === 8 ? Math.round((n * 1000) / 240) : NaN;
+  };
+  const ready = (what, ...ids) => {
     life(me, what);
     run(0.5);
     L.vm.set('m4', true);
@@ -132,10 +148,13 @@ const out = await p.evaluate(() => {
     let m = 0;
     while (L.vm.busy !== undefined && L.vm.busy !== '' && m++ < 120) run(1 / 60);
     run(0.6);
-    return [n, m];
+    return [n, m, ids.map(shot)];
   };
-  const [slow, quick] = [ready({ p1: 'sense', p2: 'spotter', p3: 'suit' }), ready(RED)];
+  const [slow, quick] = [ready({ p1: 'sense', p2: 'spotter', p3: 'suit' }, 'mp5', 'm4', 'm249'), ready(RED, 'm4')],
+    after = [...slow[2], ...quick[2]];
   is(quick[0] < slow[0] * 0.85, 'Snap Aim: sooner behind the sight, frames: ' + [slow[0], quick[0]]);
+  is(after[0] < after[1] && after[1] < after[2] && after[2] < 250, 'after a sprint a light weapon fires sooner than a heavy one, ms: ' + after);
+  is(after[3] < after[1] * 0.75, 'Quickdraw: sooner after a sprint');
 
   // ---------- blue
   life(me, BLUE);

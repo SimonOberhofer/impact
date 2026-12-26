@@ -227,6 +227,7 @@ Order in `Local.update()`: pain â†’ a replay or the podium may take the camera â
 
 - **Input** folds keyboard, mouse and controller into one object per frame. `â€¦Edge` is true only in the frame of the press. `input.idle()` is a player who presses nothing, used in the countdown and while kneeling at the bomb.
 - **Modes of fire:** `auto`, `semi`, `burst`, `charge` (Fusion Rifle), `beam`, `launch`, `blade`. They are one field in the data of the weapon.
+- **After a sprint** the weapon has to come up before it fires (`readyIn()` in `src/weapons/data.js`, a share of `ads`). What one sees is the clock: `vm.sprint` goes evenly to 0, and at 0 the shot goes out. A tap on the trigger waits for it. The sight may start before that, so the two times overlap instead of adding up.
 - **A reload is over when its clip is over**, and the magazine is in at the event `ammo` inside the clip. Breaking off after that keeps the ammunition. So there is no separate reload time anywhere.
 - **Hits:** `Combat.scan()` follows the ray, `Combat.shoot()` spreads it, bends it a little towards a target close to the line (`magnet`) and lets it go through bodies up to `THROUGH`. From the hip `hipSpread()` opens with movement and jumping.
 - **Recoil** rises fast and comes back by itself; its pattern is the same every time so that it can be learned.
@@ -251,6 +252,7 @@ Order in `Local.update()`: pain â†’ a replay or the podium may take the camera â
 | `CAUSE`                             | every cause of death that is no weapon, with its name; keys are the ids of icons                                            |
 
 - Damage is meant against 200, health and plates together. `test/arsenal.mjs` prints seconds and shots to a kill for every weapon.
+- `ads` is also the measure for how long a weapon takes after a sprint (`readyIn()`), so a light one is quick at both and there is no second number per weapon.
 - Reload times are not in the table; they are the length of the clips. Whoever makes a reload longer changes the balance.
 - The figures on the loadout page are read from these tables (`src/game/figures.js`), nothing is typed twice.
 - `DEFAULT_LOADOUT`, `src/game/loadout.js`: `PARTS` are the slots of a loadout; menu, storage, network and bots go through that list. A loadout from the network or from an old save goes through `cleanLoadout()`, one slot is changed with `withPart()`, which lets two slots change places instead of holding the same thing twice.
@@ -336,6 +338,7 @@ Tests: `test/live.mjs` (running matches, where walking, hits, clips and weapon c
 - **A bot plays through the same controls:** it makes an `inp` for its `Mover`, fires by `Combat`, reloads for as long as the clip takes. It has no rule of its own, so every new weapon works for it by its numbers.
 - **Thinking is rare, moving is not:** six to eight times a second it looks around (`perceive`), considers cover, its free hand and its weapon. In every frame it follows its path, aims and shoots.
 - **It only knows what a player would:** `inSight()`, the direction it looks in, shots that show somebody on the radar, and pings. What it does not see it remembers as a place with an error (`VAGUE`).
+- **Sprint and sights cost a bot what they cost a player:** the weapon comes up only once the bot wants to fire (`low`, from `readyIn()`), and a sight that takes longer than `SIGHT.usual` makes it shoot later, a quicker one sooner.
 - **Skill** is one line of `SK` per level: time to react, speed of turning, error, how quickly it settles, how often it aims at the head. The error of the aim shrinks while it keeps looking at the same enemy.
 - **Busy hands:** whatever takes the hands of a player takes those of a bot for as long (`tie()` in `src/botarm.js`): grenades and every streak. Meanwhile it does not shoot, reload or change weapons. When it is done the act in its state is cleared, because killcams and soldiers play what stands there.
 - **Plates and perks:** a bot thinks of its plates a moment after nobody is in view any more (`PLATING`), walks on meanwhile and breaks off when somebody comes; without a plate it looks for cover earlier (`COVER`). What a perk tells a player it knows too: somebody it has hit, or that it is aimed at.

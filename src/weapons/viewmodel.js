@@ -5,7 +5,7 @@ import { forHands } from './materials.js';
 import { addReticle } from './reticles.js';
 import { POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand, wristAt } from './hands.js';
 import { CARRY, carry, putIn, tapping } from './carry.js';
-import { WEAPONS, FLASHCOL, HEAVY } from './data.js';
+import { WEAPONS, FLASHCOL, HEAVY, readyIn } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
 import { POCKET, PUT, REACH, WORN, clipOf, clipTime, gripAt, heldAt, inHand, kindle, litAt, reached, thumbAt, touches, track, Z } from './clips.js';
@@ -22,6 +22,8 @@ const D = Math.PI / 180,
   CASES = 18,
   /** where the muzzle is in the picture of a flash from the side */
   MOUTH = 0.2,
+  /** seconds until it hangs down on the run; up again it takes readyIn() */
+  LOWER = 0.24,
   /** how the weapon is carried on the run, as an offset like in the clips; `one` hand is enough for a revolver */
   RUN = {
     std: { at: [-0.012, -0.05, 0.03, 13, 40, 12] },
@@ -553,7 +555,8 @@ export class ViewModel {
     this.mv.y.t = s.grounded ? 0 : clamp(-s.vy * 0.0045, -0.035, 0.04) * steady;
     this.mv.z.t = s.vz * 0.0012 * steady;
     for (const q of [this.sway, this.mv, this.sPos, this.sRot]) q.step(dt);
-    this.sprint = damp(this.sprint, s.sprint && !this.main ? 1 : 0, s.sprint ? 11 : 22 / (s.raise || 1), dt);
+    // evenly down and up again, smooth() rounds both ends: at 0 the weapon is up and can fire
+    this.sprint = clamp(this.sprint + (s.sprint && !this.main ? dt / LOWER : -dt / readyIn(this.id, s.raise)), 0, 1);
     this.slide = damp(this.slide, s.sliding ? 1 : 0, 11, dt);
     this.pump = damp(this.pump, s.sprint && !this.main && (RUN[this.id] || RUN.std).one ? 1 : 0, 12, dt);
     const S = smooth(this.sprint),

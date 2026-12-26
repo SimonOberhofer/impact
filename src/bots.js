@@ -1,6 +1,6 @@
 import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
 import { Mover } from './physics.js';
-import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, PLATES, PRIMARY, THROWS } from './weapons/data.js';
+import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, PLATES, PRIMARY, THROWS, readyIn } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
 import { roleOf } from './game/roles.js';
@@ -44,8 +44,8 @@ const PLATING = [1.6, 0.7, 0.35];
 /** metres by which a bot is wrong about where somebody is whom it cannot see, by what its radar shows (see radarOf) */
 const VAGUE = { uav: 0, '': 9, jam: 25 };
 const DEG = Math.PI / 180;
-/** how long the sight stays up at least once it is up (on top of the time it takes), and stays down once it is down (seconds) */
-const SIGHT = { up: 0.7, down: 0.5 };
+/** how long the sight stays up at least once it is up (on top of the time it takes), and stays down once it is down (seconds). usual: the time to a sight that `react` counts on */
+const SIGHT = { up: 0.7, down: 0.5, usual: 0.16 };
 /** from how far away a weapon needs its sight: where shots from the hip begin to stray past the middle of a body */
 const sightFrom = w => clamp(0.2 / Math.tan(Math.max(0.01, w.spread - w.adsSpread) * DEG), 3, 14);
 
@@ -104,6 +104,7 @@ export class Bot {
       call: null, // a place a teammate has marked, and until when
       sight: false, // looks through it, see sights()
       sightT: 0,
+      low: 0, // seconds until the weapon is up again after a sprint
       lone: 0, // until it thinks of its plates, see plating()
       spare: 0, // throwing knives out of kills
       calm: Math.random(),
@@ -434,7 +435,7 @@ export class Bot {
       off = Math.hypot(angDiff(mv.yaw, aim.yaw), mv.pitch - aim.pitch) / DEG;
     if (this.toss > 0) return aim; // one hand is busy
     // whoever has the sight up sooner shoots sooner
-    const react = sk.react - (this.sight ? w.ads * (1 - this.p.traits.ads) : 0);
+    const react = sk.react + (this.sight ? w.ads * this.p.traits.ads - SIGHT.usual : 0);
     if (this.charge || (this.seen > react && off < (blade ? 40 : Math.max(2.2, 22 / d)))) this.attack(dt, d, eye);
     if (this.wait < 0 && this.toss <= 0) this.useStreak(T, d, fx, fz);
     return aim;
@@ -641,6 +642,8 @@ export class Bot {
     inp.sprint &&= inp.z <= -0.5;
     mv.speedMul = WEAPONS[this.w].move * (p.driveT > G.time ? STREAKS.drive.speed : 1) * (roleOf(p).speed || 1) * G.haste(p, this.w);
     const moved = mv.advance(inp, dt);
+    if (mv.sprinting) this.low = readyIn(this.w, p.traits.raise);
+    else if (!this.tgt) this.low -= dt;
     mv.ev.length = 0;
     const pad = mv.launch(G.world.map.pads);
     if (pad) G.sound.play('pad', { pos: pad.a, vol: 0.2, quiet: 25 });
@@ -717,6 +720,8 @@ export class Bot {
       w = WEAPONS[this.w],
       dir = dirFrom(this.mv.yaw, this.mv.pitch);
     if (w.mode === 'blade') return this.stab(d);
+    // out of a sprint the weapon only comes up once it is wanted, as with a player
+    if (this.low > 0) return void (this.low -= dt);
     if (d > w.r1 * 1.25) return this.letGo();
     if (w.mode === 'charge') {
       // once the trigger is down it stays down, as with a player: aim that slips for a moment does not start over
