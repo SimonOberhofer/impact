@@ -396,7 +396,7 @@ export function makeKit(detail = 1, twin = {}) {
         list.map(g => (g.index ? g.toNonIndexed() : g)),
         false
       );
-    return { visual, collide: solid(col), bars: bars.length ? solid(bars) : null, waters, lying };
+    return { visual, collide: col.length ? solid(col) : null, bars: bars.length ? solid(bars) : null, waters, lying };
   };
   return { detail, add, xf, box, ramp, cyl, glow, water, fall, pad, assemble, finish: () => finish(assemble()) };
 }

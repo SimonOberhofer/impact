@@ -48,6 +48,7 @@ const r = await p.evaluate(() => {
       for (const q of [A, G.me]) if (!q.alive) G.spawn(q);
       step(2);
       A.hp = A.sh = G.me.hp = G.me.sh = 100;
+      A.traits = NG.rules.TRAITS; // it may have drawn a perk against explosions
       G.me.safe = A.safe = 0;
       L.mv.reset(me.clone(), Math.atan2(me.x - foe.x, me.z - foe.z));
       step(2);

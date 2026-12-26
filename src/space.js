@@ -26,6 +26,7 @@ float shut(vec3 p,vec3 n){
 export class Space {
   constructor() {
     const roof = new THREE.DataTexture(new Uint16Array(1), 1, 1, THREE.RedFormat, THREE.HalfFloatType);
+    this.under = []; // what put() has written over: [cell, what it was]
     this.u = {
       sdf: { value: null },
       sLo: { value: V() },
@@ -40,6 +41,7 @@ export class Space {
     const { u } = this;
     u.sdf.value?.dispose();
     u.sdf.value = sdf;
+    this.under = [];
     u.sLo.value.copy(lo);
     u.sSize.value.copy(size);
     u.roof.value.dispose();
@@ -165,6 +167,40 @@ export class Space {
     tex.unpackAlignment = 1;
     tex.needsUpdate = true;
     return { roof: tex, box: new THREE.Vector4(-X, -Z, w * TILE, h * TILE) };
+  }
+  /** Something new stands on the map, and corners and the ground around it get their shade. at, home: from its space to the world and back, solids: boxes in there. null: it is gone */
+  put(stand) {
+    const { sdf, sLo, sSize } = this.u,
+      cells = sdf.value.image.data;
+    for (const [i, was] of this.under.splice(0)) cells[i] = was;
+    sdf.value.needsUpdate = true;
+    if (!stand) return;
+    const n = ['x', 'y', 'z'].map(k => Math.round(sSize.value[k] / CELL)),
+      around = new THREE.Box3(),
+      p = V();
+    for (const b of stand.solids) around.union(b.clone().applyMatrix4(stand.at));
+    around.expandByScalar(REACH);
+    const [from, to] = [around.min, around.max].map((q, k) =>
+      q
+        .clone()
+        .sub(sLo.value)
+        .divideScalar(CELL)
+        .toArray()
+        .map((c, a) => clamp(Math.round(c) - k, 1, n[a] - 2))
+    );
+    for (let z = from[2]; z <= to[2]; z++)
+      for (let y = from[1]; y <= to[1]; y++)
+        for (let x = from[0]; x <= to[0]; x++) {
+          p.set(x + 0.5, y + 0.5, z + 0.5)
+            .multiplyScalar(CELL)
+            .add(sLo.value)
+            .applyMatrix4(stand.home);
+          const far = (Math.min(REACH, ...stand.solids.map(b => b.distanceToPoint(p))) / REACH) * 255,
+            i = (z * n[1] + y) * n[0] + x;
+          if (far >= cells[i]) continue;
+          this.under.push([i, cells[i]]);
+          cells[i] = far;
+        }
   }
   /** everything in the scene that stands on something says so with `userData.stands`, the size of its shadow */
   stand(scene, eye) {

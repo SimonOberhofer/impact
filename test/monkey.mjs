@@ -26,13 +26,6 @@ const r = await p.evaluate(
       bad = new Set(),
       seen = {},
       mix = x => (hash = Math.imul(hash ^ Math.round(x * 100), 16777619) >>> 0),
-      guns = [
-        ['m4', 'r870', 'uav', 'slam', 'sentry'],
-        ['mp5', 'awm', 'jam', 'strike', 'drone'],
-        ['ak', 'm79', 'ammo', 'crate', 'drive'],
-        ['m16', 'fusion', 'uav', 'slam', 'drone'],
-        ['python', 'beam', 'jam', 'crate', 'sentry']
-      ],
       edges = [
         'Space',
         'KeyR',
@@ -52,7 +45,7 @@ const r = await p.evaluate(
         'Digit5',
         'Digit6'
       ],
-      held = ['KeyW', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'KeyC'];
+      held = ['KeyW', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'KeyC', 'KeyX', 'KeyE', 'KeyQ'];
     // no pointer lock without a person, so keep the overlay out of the way
     const play = () => {
       NG.show(null);
@@ -97,8 +90,7 @@ const r = await p.evaluate(
           }
         }
         if (i % 600 === 0) {
-          const [pri, spe, s1, s2, s3] = guns[((n / 600) % guns.length) | 0];
-          G.req({ k: 'load', pri, spe, s1, s2, s3 });
+          G.req({ k: 'load', ...NG.rules.randomLoadout() });
           for (const q of G.players.values()) if (G.tiers && (q === G.me || Math.random() < 0.3)) q.got = [q.s1, q.s2, q.s3];
         }
         const dt = i % 7 ? 1 / 60 : 1 / 25;
@@ -111,7 +103,7 @@ const r = await p.evaluate(
         for (const p of G.players.values()) {
           const { x, y, z } = p.s.p;
           if (![x, y, z, p.hp, p.sh, p.s.yaw, p.s.pitch].every(Number.isFinite)) bad.add('not a number: ' + p.name);
-          if (p.hp < 0 || p.hp > 100 || p.sh < 0 || p.sh > 100) bad.add(`health out of range: ${p.hp} ${p.sh}`);
+          if (p.hp < 0 || p.hp > 100 || p.sh < 0 || p.sh > NG.rules.shieldOf(p)) bad.add(`health out of range: ${p.hp} ${p.sh}`);
           if (p.alive && (Math.abs(x) > 90 || Math.abs(z) > 90 || y > 60)) bad.add(`${p.name} outside at ${[x, y, z].map(Math.round)}`);
           mix(x + y * 3 + z * 7 + p.hp + p.sh * 2 + p.score * 11);
         }

@@ -18,6 +18,7 @@ export default {
   ],
   detail: 1.8,
   twin: { paint: 'paint2' },
+  steps: { body: 'stone', top: 'copper' },
   theme: {
     sun: [0.44, 0.62, 0.52],
     sunCol: [3.0, 2.3, 1.55],

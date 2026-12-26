@@ -35,6 +35,7 @@ const shot = async name => {
   await p.screenshot({ path: `/tmp/f_${name}.jpg`, type: 'jpeg', quality: 88 });
 };
 await solo(p);
+if (!PICS) await get(() => (NG.R.gl.domElement.style.display = 'none')); // showing it takes a machine without a graphics card longer than everything else
 await run(p, 0.5, '', false);
 await get(() => {
   const S = NG.game.sound,

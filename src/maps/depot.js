@@ -10,6 +10,7 @@ export default {
     [-21, 9, -14],
     [0, 1.5, 0]
   ],
+  steps: { body: 'stone', top: 'dark' },
   theme: {
     sun: [0.42, 0.72, 0.34],
     sunCol: [3.0, 2.45, 1.75],

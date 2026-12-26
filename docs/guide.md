@@ -356,7 +356,7 @@ A map is an object: `id`, `name`, `desc`, `players: [from, to]`, `view` (camera 
 - `MATERIALS` decides everything that follows from a texture: look, sound of steps and hits, whether grass grows on it, whether one sees through it. Every entry has a `sound`, so a map only chooses the material that fits the thing, never a sound. What looks alike and sounds different has several entries with one `kind`: `enamel`, `fabric`, `render`, `lacquer` and `pane` are smooth, `gypsum`, `board`, `sheet` and `felt` dull. `soundOf()` is the only place that answers what something sounds like.
 - **What one sees is what one hears.** A path or a carpet is only drawn and lies on solid ground of another material. `Collider.dress()` therefore keeps the upper sides of everything drawn (`skin`), and `mat` of a hit on the ground is looked up there, for feet, bullets, blasts and rubble alike. The same `skin` tells `src/flora.js` where no grass grows.
 - **Water:** `water()` makes a sheet people wade through, `fall()` one that is only looked at. The slot throws an error anywhere else.
-- **Light is baked per vertex:** `bake.mjs` sends rays from every vertex to the sky, the sun and the lamps (`glow`, `lamp`). It is stored in the order of `MATS` and then of the vertices. After any change of the geometry the number of vertices is wrong, the console says so and the map is lit flat until it is baked again. `albedo` above 1 is on purpose: it lifts dark rooms so that nobody can hide in black corners. The grid of vertices (`seg`, `detail`) is the resolution of the light.
+- **Light is baked per vertex:** `bake.mjs` sends rays from every vertex to the sky, the sun and the lamps (`glow`, `lamp`). The rays themselves are `daylight()` in `src/daylight.js`, which the game also uses for the podium. The light is stored in the order of `MATS` and then of the vertices. After any change of the geometry the number of vertices is wrong, the console says so and the map is lit flat until it is baked again. `albedo` above 1 is on purpose: it lifts dark rooms so that nobody can hide in black corners. The grid of vertices (`seg`, `detail`) is the resolution of the light.
 - **Backs are not drawn.** Open shapes (lathes, parts of balls, cloth) go through `shell(g, t, back)` from `parts.js`: a second side, and with `t` a thickness and a rim. A `wedge` or `ramp` that is seen from below takes `under`.
 - **Textures lie on by the side a surface faces** (`boxUv` in `src/world.js`), one side for each triangle. Corners between two sides are doubled there, after the light has been handed out, so the bake does not know about them.
 - **Crates and vehicles come from `parts.js`:** `crate`, `car`, `container`, and `hull` and `wheel` for buses and vans. What is solid is one plain box (`show: false`), all the rest is only drawn, so the look can change without touching the cover. A drawn face may lie up to 8 cm inside the solid box, `bake.mjs` looks for the way out that far; deeper ones take the light of their neighbours.
@@ -443,16 +443,21 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 
 ## 15 Replays and the end of a match
 
-**Files:** `src/replay.js`, `src/flightcam.js`, `src/podium.js`, `src/spot.js`, `src/ui/finish.js`, `src/ui/frame.js`.
+**Files:** `src/replay.js`, `src/flightcam.js`, `src/podium.js`, `src/plinths.js`, `src/spot.js`, `src/ui/finish.js`, `src/ui/frame.js`.
 
 - Every machine films what it sees itself: positions 40 times a second into a ring, and events (`FILMED` in `src/game.js`). Nothing extra goes over the wire, therefore two people may see slightly different films.
 - **Three films from one mechanism:** the killcam after a death, the Final Kill if a kill ended the match, and the Play of the Game (`rate()` scores kills in quick succession with their medals).
 - The camera sits in the eyes of the killer with the real `ViewModel` in front, plays the same clips (`hand()`), slows down towards the last shot (`SLOW`) and corrects the aim a little towards the hit (`drawn()`), because shots bend towards their target. For something that flies, `FlightCam` leaves the head and follows it.
 - **Play of the Game** begins with the player from outside (`HERO`, `perform()`): turns to the camera, raises the weapon, then time almost stands still while the camera drifts on. A kill that is both the last and the best is shown once, as the Play of the Game, and begins as early as a Final Kill would (`FINAL`). Under the last shot of a match a bass sinks as fast as the time does and is gone when the shot falls (`SINK`).
 - **Podium:** the best three, in team modes of the winning side, each with the weapon they killed most with. After a moment the awards stand on the left and the next match with the vote on the right; the scoreboard is on Tab.
+- **What they stand on belongs to the map** (`plinths()` in `src/plinths.js`): one shape everywhere, built with `makeKit` from two slots of the map (`steps: { body, top }`), so it wears the same materials as the walls around it. The colour of the player is only a painted line (`Surfaces.paint()`). Never give it a material of its own: without the light of the map and the shade in the corners it looks pasted in.
+  - Its light comes from `daylight()`, as in the bake, and is worked out with the map (`spot.stand`), because the rays take too long for the moment it appears.
+  - `World.stand()` tells the map that something stands there: `Space.put()` writes it into the volume of distances, so the ground around it gets its contact shadow, and `Flora.part()` moves the grass under it to its edge. `stand(null)` puts both back.
+  - Loose ground (`heaps` in `MATERIALS`) piles up against it, and where leaves or petals drift through the air some lie around it.
+  - The lamps of the podium (`fx.lamp`) stay weak, or they drown the light of the map.
 - A new event that changes what a hand does or what is seen in the world has to be handled in `happen()` or `hand()` too, else the film lacks it. Look at a killcam once after such a change: `test/botcam.mjs` compares films with what happened.
 - While a film runs the live match goes on, silent and without effects (`mute`).
-- `findSpot()` looks for level ground with a free view for the soldiers in the menu and on the podium; `podium` in a map fixes it by hand.
+- `findSpot()` looks for level ground with a free view for the soldiers in the menu and on the podium, there with `room` for the whole step under each of them; `podium` in a map fixes it by hand.
 - The black bars at the top and bottom (`Frame`) fall shut for every cut between match, film and next life. The view never jumps.
 
 ## 16 Interface
@@ -545,7 +550,7 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 - **Roofs:** a double jump reaches 3 m, so from a railing on the first floor almost every roof. The edge of the map has to be higher, `test/climb.mjs` must say "falls 0".
 - **Below the ground:** a pit needs `low` in the map, else bots do not find into it (Foundry).
 - **Sound:** `sounds: 'suburb'` borrows the background of another map. Its own is a line in `mix.py` (see 14) and lies in `sound/<map>.mp3`, then that line is not needed.
-- **Menu and podium:** `src/spot.js` finds the place for the soldiers, `podium` fixes the one for the podium (Highvale). `test/spot.mjs` checks that nothing hangs in front of the camera.
+- **Menu and podium:** `src/spot.js` finds the place for the soldiers, `podium` fixes the one for the podium (Highvale). `steps: { body, top }` names the slots its steps are built of: what the walls or low blocks of the map are made of, and what lies on top of them there. `test/spot.mjs` checks that nothing hangs in front of the camera and no step over an edge, `test/podium.mjs` takes a picture.
 - **Grass:** nothing grows under what visibly lies on the meadow (`lids` in `src/flora.js`), also if it is not solid, like a path. Checked by `test/grass.mjs`.
 - **Paths:** pieces of one height that touch without overlapping (`path` in Mill). Each is as wide as the ramp, stairs or gate it leads to and reaches a few centimetres over the upper edge of a ramp, or a strip of grass shows between them.
 - **Stairs along a wall:** the cheek of `ramp` is 22 cm wide outside of `w`. It stands in front of the wall; half inside it the two flicker, which `test/zfight.mjs` reports.

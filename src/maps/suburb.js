@@ -14,6 +14,7 @@ export default {
     [5, 1.5, 3]
   ],
   detail: 1.9,
+  steps: { body: 'floor', top: 'wood' },
   theme: {
     drift: [
       ['leaf', [0.3, 0.42, 0.1], 0.6],

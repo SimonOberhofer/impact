@@ -1,23 +1,16 @@
-// The best three of a match, standing in front of what their map is known for. They stay there until the next match starts, while the
+// The best three of a match, standing in front of what their map is known for, on plinths.js. They stay there until the next match starts, while the
 // camera goes round them slowly. What stands beside them on the screen is in ui/finish.js.
 import * as THREE from 'three';
 import { Avatar } from './avatar.js';
+import { HEIGHTS, SIZE } from './plinths.js';
 import { WINNERS } from './spot.js';
 import { V, clamp, rnd, smooth, times } from './util.js';
 
 const { places: PLACES, far: FAR, arc: ARC } = WINNERS,
-  /** how high the blocks are */
-  HEIGHTS = [0.5, 0.3, 0.16],
   /** seconds for the way from one side to the other, and for the first steps towards them */
   ROUND = 22,
   NEAR = 3,
-  /** width and depth of a block */
-  BLOCK = [1.12, 0.92],
-  STILL = V(),
-  STONE = new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.42, metalness: 0.35 }),
-  edgeMat = color => new THREE.MeshBasicMaterial({ color });
-/** the materials of the blocks, see stock.js */
-export const ORNAMENTS = () => [STONE, edgeMat('#fff')];
+  STILL = V();
 
 export class Podium {
   constructor(ctx) {
@@ -43,25 +36,35 @@ export class Podium {
   build() {
     this.on = true;
     this.t = 0;
+    const { world } = this,
+      { feet, f, r, stand } = this.spot,
+      { mats, surf } = world,
+      put = (g, m) => {
+        const mesh = new THREE.Mesh(g, m);
+        mesh.castShadow = mesh.receiveShadow = true;
+        this.g.add(mesh);
+      };
     this.g = new THREE.Group();
-    this.world.scene.add(this.g);
-    const { feet, f, r } = this.spot,
-      turn = Math.atan2(f.x, f.z);
+    world.scene.add(this.g);
+    world.stand(stand);
+    for (const [slot, g] of stand.parts) put(g, mats[slot]);
+    for (const { mesh, slot, sort, m } of stand.leaves) {
+      mesh.material = surf.plant(slot, sort);
+      mesh.geometry.instanceCount = m;
+      this.g.add(mesh);
+    }
     this.cast.forEach((c, i) => {
       const [x, z] = PLACES[i],
-        h = HEIGHTS[i],
         at = feet.clone().addScaledVector(r, x).addScaledVector(f, -z),
         color = new THREE.Color(c.color);
-      const block = new THREE.Mesh(new THREE.BoxGeometry(BLOCK[0], h, BLOCK[1]), STONE),
-        edge = new THREE.Mesh(new THREE.BoxGeometry(BLOCK[0] + 0.012, 0.022, BLOCK[1] + 0.012), edgeMat(color.clone().multiplyScalar(i ? 1.1 : 1.9)));
-      block.position.copy(at).setY(at.y + h / 2);
-      edge.position.copy(at).setY(at.y + h - 0.03);
-      for (const m of [block, edge]) {
-        m.rotation.y = turn;
-        m.castShadow = m.receiveShadow = m === block;
-        this.g.add(m);
-      }
-      Object.assign(c, { av: new Avatar(this.world.scene, c.color), p: at.setY(at.y + h), rgb: color, look: rnd(-0.06, 0.06), next: 5 + i * 3.4 });
+      put(stand.lines[i], surf.paint(color));
+      Object.assign(c, {
+        av: new Avatar(world.scene, c.color),
+        p: at.setY(at.y + HEIGHTS[i]),
+        rgb: color,
+        look: rnd(-0.06, 0.06),
+        next: 5 + i * 3.4
+      });
       // settled before anybody sees them
       c.av.settle(this.pose(c, i));
     });
@@ -100,9 +103,9 @@ export class Podium {
     this.R.final.u.scope.value = this.R.final.u.low.value = this.R.final.u.hurt.value = 0;
     this.sound.listener(cam.position, way.negate());
     const { rgb } = this.cast[0];
-    fx.lamp(0, this.spot, [-2.4, 3.2, 3.2], [1, 0.96, 0.9], 38, 10);
-    fx.lamp(1, this.spot, [2, 2.9, -2.1], [0.8, 0.9, 1], 26, 10);
-    fx.lamp(2, this.spot, [0, 1.3, -1.2], [rgb.r, rgb.g, rgb.b], 16, 10); // the winner has the light of their colour behind them
+    fx.lamp(0, this.spot, [-2.4, 3.2, 3.2], [1, 0.96, 0.9], 20, 10);
+    fx.lamp(1, this.spot, [2, 2.9, -2.1], [0.8, 0.9, 1], 18, 10);
+    fx.lamp(2, this.spot, [0, 1.3, -1.2], [rgb.r, rgb.g, rgb.b], 4, 8); // a hint of their colour behind the winner
     this.cast.forEach((c, i) => {
       if ((c.next -= dt) < 0) {
         c.av.action.play(c.weapon, 'inspect');
@@ -110,7 +113,7 @@ export class Podium {
       }
       c.av.update(dt, this.pose(c, i));
       // embers in the colour of the player, more of them around the first
-      for (let k = times((i ? 5 : 16) * dt); k > 0; k--) {
+      for (let k = times((i ? 2 : 6) * dt); k > 0; k--) {
         const a = rnd(6.28),
           d = rnd(0.35, 0.62);
         fx.spawn({
@@ -134,7 +137,7 @@ export class Podium {
     out
       .copy(p)
       .setY((p.y + feet.y) / 2)
-      .addScaledVector(f, BLOCK[1] / 2)
+      .addScaledVector(f, SIZE[1] / 2)
       .project(this.cam);
     return [clamp(out.x * 0.5 + 0.5, 0, 1), clamp(0.5 - out.y * 0.5, 0, 1)];
   }
@@ -145,10 +148,9 @@ export class Podium {
     this.awards = [];
     if (!this.g) return;
     this.world.scene.remove(this.g);
-    for (const m of this.g.children) {
-      m.geometry.dispose();
-      if (m.material !== this.stone) m.material.dispose();
-    }
+    this.world.stand(null);
+    // off the graphics card; the shapes stay with the map for the next time
+    for (const m of this.g.children) m.geometry.dispose();
     this.g = null;
   }
 }

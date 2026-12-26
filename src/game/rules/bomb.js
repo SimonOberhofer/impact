@@ -4,7 +4,7 @@ import { V, pick } from '../../util.js';
 import { BLAST } from '../../weapons/data.js';
 import { prop } from '../../weapons/props.js';
 import { LETTERS, within } from '../zones.js';
-import { r3 } from '../player.js';
+import { SEATS, r3 } from '../player.js';
 
 /** seconds: to plant, to defuse, until it goes off, between two rounds; metres from the bomb in which it can be defused */
 const PLANT = 3.5,
@@ -50,7 +50,20 @@ function ends(G) {
         best = [a, b];
       }
   ends.id = G.world.id;
+  ends.posts = [];
   return (ends.of = best);
+}
+/** the places on end i, side by side and the best first, as { p }. They stay the same all match, and so does what is worked out about them */
+function posts(G, i) {
+  const home = ends(G)[i];
+  if (ends.posts[i]) return ends.posts[i];
+  const off = at => at.distanceTo(home) + 3 * Math.abs(at.y - home.y),
+    L = [];
+  for (const { p } of G.nav.good.map(n => ({ p: V(n.x, n.y + 0.05, n.z) })).sort((a, b) => off(a.p) - off(b.p))) {
+    if (L.length === SEATS) break;
+    if (!L.some(q => q.p.distanceTo(p) < 1.6) && !G.world.col.depth(p)) L.push({ p });
+  }
+  return (ends.posts[i] = L);
 }
 /** the attackers start at one end; the two zones farther from there are the places for the bomb */
 const sites = (G, atk) => {
@@ -78,11 +91,11 @@ export const BOMB = {
     // sweep() has taken away what lay there
     this.ammoAt = this.world.map.ammo.map(() => 4);
     this.heavyAt = this.matchT + 30;
-    for (const p of this.roster) {
-      p.respawnAt = 0;
+    // the first time one after the other: where to look from there is some work
+    this.roster.forEach((p, i) => {
+      p.respawnAt = n ? 0 : this.time + 0.1 + 0.05 * i;
       if (n) this.spawn(p);
-      else p.respawnAt = this.time + 0.1;
-    }
+    });
     this.countdown(3);
   },
   resume() {
@@ -96,11 +109,11 @@ export const BOMB = {
   },
   /** on the own end of the map, everybody on a place of their own */
   place(p) {
-    const home = ends(this)[p.team === this.ms.atk ? this.ms.atk : 1 - this.ms.atk],
+    const L = posts(this, p.team === this.ms.atk ? this.ms.atk : 1 - this.ms.atk),
       taken = this.roster.filter(q => q !== p && q.alive).map(q => q.s.p),
-      free = this.nav.good.map(n => V(n.x, n.y + 0.05, n.z)).filter(at => !this.world.col.depth(at) && !taken.some(q => q.distanceTo(at) < 1.6)),
-      off = at => at.distanceTo(home) + 3 * Math.abs(at.y - home.y);
-    return { p: free.reduce((a, b) => (off(b) < off(a) ? b : a)) };
+      s = L.find(s => !taken.some(q => q.distanceTo(s.p) < 1.6)) || L[0];
+    s.look ??= this.nav.outlook(s);
+    return s;
   },
   spots() {
     const atk = this.ms?.atk ?? 0;
