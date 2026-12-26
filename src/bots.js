@@ -1,6 +1,6 @@
 import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
 import { Mover } from './physics.js';
-import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, ABILITIES, PLATES, PRIMARY, THROWS } from './weapons/data.js';
+import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, PLATES, PRIMARY, THROWS } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
 import { roleOf } from './game/roles.js';
@@ -52,7 +52,7 @@ const sightFrom = w => clamp(0.2 / Math.tan(Math.max(0.01, w.spread - w.adsSprea
 /** shells a bot puts in before it looks up again */
 const SHELLS = 4;
 
-const TIMERS = ['think', 'cd', 't1', 't2', 'slap', 'wait', 'strT', 'repath', 'hop', 'crouchT', 'sightT', 'lone'];
+const TIMERS = ['think', 'cd', 't1', 't2', 'wait', 'strT', 'repath', 'hop', 'crouchT', 'sightT', 'lone'];
 /** no key pressed, see Mover.step */
 const STILL = { x: 0, z: 0, jump: false, sprint: false, crouch: false, ads: false };
 const yawTo = (a, b) => Math.atan2(a.x - b.x, a.z - b.z),
@@ -92,7 +92,6 @@ export class Bot {
       t1: rnd(6, 16), // until it throws again
       t2: rnd(3, 12),
       wait: rnd(2, 5), // before it thinks of its streaks
-      slap: 0,
       supT: 0,
       toss: 0,
       load: null,
@@ -107,7 +106,6 @@ export class Bot {
       sightT: 0,
       lone: 0, // until it thinks of its plates, see plating()
       spare: 0, // throwing knives out of kills
-      more: this.p.traits.more, // grenades on top of the first
       calm: Math.random(),
       mind: false, // whether it feels like throwing or launching something, and until when, see keen()
       mindTill: 0,
@@ -134,7 +132,7 @@ export class Bot {
     for (const w in this.ammo) this.ammo[w] = WEAPONS[w].mag;
     this.t1 = this.t2 = 1;
     this.rel = this.burst = this.heavy = 0;
-    this.spare = this.more = 0;
+    this.spare = 0;
     this.hide = this.path = null;
     this.letGo();
   }
@@ -438,7 +436,6 @@ export class Bot {
     // whoever has the sight up sooner shoots sooner
     const react = sk.react - (this.sight ? w.ads * (1 - this.p.traits.ads) : 0);
     if (this.charge || (this.seen > react && off < (blade ? 40 : Math.max(2.2, 22 / d)))) this.attack(dt, d, eye);
-    if (d < 3.4 && !blade && this.slap < 0 && this.seen > sk.react) this.punch(T, fx, fz);
     if (this.wait < 0 && this.toss <= 0) this.useStreak(T, d, fx, fz);
     return aim;
   }
@@ -500,17 +497,6 @@ export class Bot {
     this.ex = damp(this.ex, 0, sk.settle, dt);
     this.ey = damp(this.ey, 0, sk.settle, dt);
     return { yaw: yawTo(eye, c) + (this.ex + this.gx) * DEG, pitch: pitchTo(eye, c) + (this.ey + this.gy) * DEG };
-  }
-  punch(T, fx, fz) {
-    const G = this.G,
-      id = this.p.id,
-      { dmg, base } = ABILITIES.melee,
-      charged = !(this.slapC > G.time);
-    this.slap = 1.4 + (2 - G.cfg.skill) * 0.8;
-    G.emit({ k: 'slap', id });
-    if (charged) this.slapC = G.time + 10;
-    G.handle(id, { k: 'hit', t: T.id, d: charged ? dmg : base, c: 0, w: 'melee', q: [fx, 0.35, fz], ...G.style(this.p) });
-    if (charged) G.pushPlayer(T, V(fx * 11, 5, fz * 11));
   }
   /** uses one of the streaks it has earned, if this is a good moment for it; T is missing while nobody is in view */
   useStreak(T, d, fx, fz) {
@@ -679,7 +665,7 @@ export class Bot {
       this.w = 'knife';
       this.rel = 0;
       this.letGo();
-      this.cd = 0.35 * this.p.traits.raise;
+      this.cd = WEAPONS.knife.equip * this.p.traits.raise;
       setAct(this.p.s, '');
       return;
     }
@@ -695,7 +681,7 @@ export class Bot {
     }
     if (w !== this.w && this.rel <= 0 && this.cd < 0.1) {
       this.w = w;
-      this.cd = 0.5 * this.p.traits.raise;
+      this.cd = WEAPONS[w].equip * this.p.traits.raise;
       this.letGo();
     }
   }

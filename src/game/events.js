@@ -321,7 +321,7 @@ export const EVENTS = {
     this.addProj(e.ty, e.id, e.n, V(...e.p), V(...e.v), this.isHost && !!p?.bot, !!e.bk);
     if (p) p.safe = 0;
     if (p && LAUNCHER[e.ty]) {
-      this.sound.play(LAUNCHER[e.ty], { pos: p.s.p, vol: 1, ref: 9 });
+      this.sound.play(LAUNCHER[e.ty], { pos: p.s.p, vol: 1, ref: 9, who: e.id });
       p.av?.shoot();
     }
   },
@@ -342,9 +342,6 @@ export const EVENTS = {
     if (this.isHost && p?.bot && p.alive) p.brain.caught(e.ty, this.players.get(e.o));
     if (e.o === this.myId && p) this.ui.note(`${p.name} throws your grenade back`);
   },
-  push(e) {
-    if (e.id === this.myId && this.me?.alive) this.local.mv.impulse(V(...e.v));
-  },
   boom(e) {
     const pr = this.projs.find(q => q.id === e.id && q.n === e.n);
     if (pr) this.rmProj(pr);
@@ -354,8 +351,8 @@ export const EVENTS = {
   slap(e) {
     const p = this.players.get(e.id);
     if (p?.av) {
-      p.av.punch(e.s);
-      this.sound.play(e.s ? 'slash' : 'miss', { pos: p.s.p, vol: 0.8 });
+      p.av.slash(e.s);
+      this.sound.play('slash', { pos: p.s.p, vol: 0.8 });
     }
   },
   /** another kill towards the next streak; with u it has earned the one of tier i */
@@ -405,7 +402,7 @@ export const EVENTS = {
     else if (b && (k.y === 'heavy' || k.y === 'crate')) this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
     if (b && k.y === 'tag') {
       b.earn('capture', POINTS.tag);
-      if (e.b === this.myId) this.ui.points(k.team === b.team ? 'Saved' : 'Confirmed', `${this.players.get(k.by)?.name || 'a'}'s tag`, POINTS.tag);
+      if (e.b === this.myId) this.ui.points(k.team === b.team ? 'Denied' : 'Confirmed', `${this.players.get(k.by)?.name || 'a'}'s tag`, POINTS.tag);
     }
     if (b) this.fx.spawnIn(k.p, k.y === 'brick' ? [0.3, 0.9, 0.4] : [0.8, 0.9, 1]);
   },

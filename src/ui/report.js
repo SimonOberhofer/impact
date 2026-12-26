@@ -1,5 +1,7 @@
 // "Report a bug": opens a new issue in the repository on GitHub with everything filled in that the game knows itself.
 // Nothing is sent by that, the player reads it and presses the button there. No names, no room code, no file paths.
+import { $ } from './dom.js';
+import { icon } from './icons.js';
 import { SKILLS } from './menu.js';
 
 const errors = [];
@@ -42,10 +44,12 @@ function reportUrl({ set: S, R, tally }) {
     title = last ? `${last[0][1]}: ` : '';
   return `${REPO}/issues/new?${new URLSearchParams({ title, body })}`;
 }
-/** a build that knows no repository has no button */
-export function reportButtons(ctx) {
-  for (const b of document.querySelectorAll('[data-bug]')) {
-    b.hidden = !REPO;
-    b.onclick = () => open(reportUrl(ctx), '_blank', 'noopener');
-  }
+/** the small bug beside the version. A build that knows no repository has none */
+export function reportButton(ctx) {
+  const b = $('bBug');
+  b.innerHTML = icon('bug');
+  b.title = 'Report a bug';
+  b.setAttribute('aria-label', b.title);
+  b.hidden = !REPO;
+  b.onclick = () => open(reportUrl(ctx), '_blank', 'noopener');
 }

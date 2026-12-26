@@ -12,9 +12,9 @@ Open `impact.html` in a current Chrome, Edge or Firefox.
 - **Create room** gives you a six-character code and an invite link, each with a button that copies it. Both stay hidden until you click the code.
   The link leads friends straight into the room.
   They can also open the website or the file, choose **Join room** and type the code in.
-- **Play against bots** starts at once, without internet too. It is a room as well: the code is in the lobby, the link also in the pause menu.
+- **Play against bots** starts at once, without internet too. It is a room as well: the code and the link are in the lobby and in the pause menu.
 
-All keys and controller buttons can be changed under **Controls**.
+All keys and controller buttons can be changed under **Settings**, **Keys**.
 
 The website is on GitHub Pages, at `https://simonoberhofer.github.io/<name of the repository>/`. Every push to `main` updates it (`.github/workflows/pages.yml`).
 Nothing in the game knows that name: the build reads it from the address of the repository.
@@ -119,7 +119,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/materials.mjs          # textures repeat without a seam, every ground has its sounds, feet hear the path and not the grass below
     node test/grass.mjs              # no grass comes up through paths, slabs and the like
     node test/botaim.mjs             # bots aim and use sights by the numbers of a weapon, also of ones that do not exist yet, and how long their hands are busy
-    node test/menu.mjs               # silence in the background, the link to report a bug, the settings, the glow of players
+    node test/menu.mjs               # silence in the background, the bug button, the settings, the glow of players
     node test/motion.mjs             # nothing jumps, freezes or pops up, in every clip and when it is broken off, first person and soldier
     node test/live.mjs tdm bazaar    # how everything moves in a running match: jumps, torn off hands, impossible places; mode, map, seconds, seed
     node test/carry.mjs              # the hand has got hold of everything it can hold; `out.jpg [thing ...]` draws a sheet from all sides
@@ -146,13 +146,14 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/overlap.mjs            # blocks that lie inside each other, things in the way on stairs
     node test/water.mjs              # wading, splashes, airstrikes and supply drops through an open roof
     node test/sounds.mjs out         # no sound is dull, clips or clicks; writes them all to out/ as WAV files
+    node test/shots.mjs [out]        # no two shots alike, bursts do not get louder, the echo fits the place; writes a burst of every weapon to out/
     node test/timing.mjs [list]      # every sound of a clip lands when the weapon shuts, snaps back or comes apart
     node test/screens.mjs            # pictures of every menu
     node test/loading.mjs            # the headline does not move between the loading screen and the menu
     node test/still.mjs              # bots stand still after the match and in the countdown, a menu stops a match against bots
     node test/replay.mjs cam         # countdown and killcam; `skip`: skipping it, `throw`: a grenade in it and none from the last life, `end`: scoreboard and best kill
     node test/finish.mjs             # the end of a match: awards, final kill, Play of the Game, podium, vote; `pics` for pictures
-    node test/lobby.mjs              # what chance draws, bots, uneven teams, and nothing moves under the mouse; `pics` for pictures
+    node test/lobby.mjs              # what chance draws, bots, uneven teams, and nothing moves under the mouse or while a room opens; `pics` for pictures
     node test/botcam.mjs             # bots fight, every killcam is held against what happened: crosshair on the hit, camera behind grenades
     node test/pace.mjs               # frame rate limit and counter
     node test/effort.mjs             # resolution and quality follow what the machine can take, without going back and forth

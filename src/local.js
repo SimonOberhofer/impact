@@ -1,7 +1,7 @@
 // The local player: input to movement, weapon handling, camera and immediate feedback.
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
 import { Mover, STEP } from './physics.js';
-import { WEAPONS, HEAVY, ABILITIES, BLAST, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, THROWS, UNMANNED, punch } from './weapons/data.js';
+import { WEAPONS, HEAVY, BLAST, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, THROWS, UNMANNED } from './weapons/data.js';
 import { loudness, ownStep } from './steps.js';
 import { chestOf, headOf } from './game/player.js';
 import { roleOf } from './game/roles.js';
@@ -89,9 +89,8 @@ export class Local {
     this.id = DEFAULT_LOADOUT.pri;
     this.kit = {}; // the grenades of this life, by their place in the loadout
     this.stock();
-    this.mel = 1;
     this.putT = this.putSh = 0; // see pending()
-    this.sensed = 0;
+    this.watched = new Map(); // who aims at us from out of view: seconds since then, and until when it is shown
     this.catch = ''; // a grenade out of the air that is about to fly back
     this.useT = this.glare = this.glareN = 0;
     this.pick = 0; // tier of the streak the controller uses, as long as that one is ready
@@ -111,6 +110,8 @@ export class Local {
     this.sunT = 0;
     this.sun = 1;
     this.roof = 0; // 1 inside a building
+    this.walls = 12; // metres to them, on average all around
+    this.turn = 0;
     this.zoomLag = 1; // left-over zoom of the weapon just put away
     this.recHold = this.heart = this.foot = this.sprF = this.scoped = 0;
   }
@@ -136,11 +137,10 @@ export class Local {
   }
   reset() {
     this.stock();
-    this.mel = 1;
   }
   /** all the grenades there is room for; what is not whole is how far the next one is */
   stock() {
-    this.bag = { t1: this.room('t1'), t2: this.room('t2'), spare: 0 };
+    this.bag = { t1: 1, t2: 1, spare: 0 };
   }
   /** e: what the hands get, `pri`, `spe`, `t1` and `t2`; only the first one in Gun Game */
   spawn(p, yaw, e) {
@@ -154,9 +154,10 @@ export class Local {
     this.quake = this.deaf = 0;
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
-    this.useT = this.glare = this.putT = this.sensed = 0;
+    this.useT = this.glare = this.putT = 0;
+    this.watched.clear();
     this.stock();
-    this.sprintLock = this.meleeCd = 0;
+    this.sprintLock = 0;
     this.arm(e);
     this.hud.spawned();
   }
@@ -210,14 +211,14 @@ export class Local {
   }
   /** the place in the kit where there is room for one more y */
   free(y) {
-    return Object.keys(this.kit).find(k => this.kit[k] === y && this.bag[k] < this.room(k));
+    return Object.keys(this.kit).find(k => this.kit[k] === y && this.bag[k] < 1);
   }
   pickup(k) {
     this.sound.play(k.y === 'tag' ? 'tags' : THROWS[k.y]?.ready || 'pickup', { vol: 0.8 });
     if (k.y === 'tag') return;
     if (THROWS[k.y]) {
       const key = this.free(k.y);
-      if (key) this.bag[key] = Math.min(this.room(key), this.bag[key] + 1);
+      if (key) this.bag[key] = Math.min(1, this.bag[key] + 1);
     } else if (k.y === 'brick') {
       const s = this.slots[1],
         i = this.inv[s],
@@ -273,7 +274,7 @@ export class Local {
       turned = this.look(dt, I);
     if (this.gift && !act) this.unwrap();
     this.walk(dt, { ...I, crouch: S.crouchToggle ? this.duck(I) : I.crouch, ads: this.ads > 0.4, sprint });
-    this.abilities(G.phase === 'play' && !G.wait ? dt : 0, dt, I, act);
+    this.abilities(G.phase === 'play' && !G.wait ? dt : 0, I, act);
     act = this.tied; // a streak may have started just now
     this.plating(I, act);
     this.feelAim(dt);
@@ -465,12 +466,10 @@ export class Local {
       mv.pos.y = map.killY + 0.01;
     }
   }
-  /** grenade, melee and streaks; the first two charge only while the match runs */
-  abilities(charge, dt, I, act) {
+  /** grenades and streaks; the grenades charge only while the match runs */
+  abilities(charge, I, act) {
     if (this.G.practice) charge *= PRACTICE.charge;
-    for (const k of ['t1', 't2']) if (this.kit[k]) this.bag[k] = Math.min(this.room(k), this.bag[k] + charge / THROWS[this.kit[k]].cd);
-    this.mel = Math.min(1, this.mel + charge / ABILITIES.melee.cd);
-    this.meleeCd -= dt;
+    for (const k of ['t1', 't2']) if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + charge / THROWS[this.kit[k]].cd);
     // a grenade stays in the hand as long as the key is down, and so it does after the match
     if (this.calling?.u === 'strike') this.point(charge, I);
     else if (this.vm.waiting && charge && !I[HANDS.find(h => h[1] === this.vm.busy)?.[2]]) this.vm.play(this.vm.main.c.next, this.vm.main.pace);
@@ -480,14 +479,7 @@ export class Local {
     if (I.streak) this.nextStreak();
     const tier = I.super ? this.readyTier() : I.cast;
     if (charge && this.me.got[tier]) this.castStreak(tier);
-    else if (I.melee && this.meleeCd <= 0) {
-      this.handsFree();
-      this.meleeCd = 0.75;
-      const t = this.near(5.8, 22);
-      this.vm.play('melee');
-      this.swing();
-      if (t) this.lunge(t);
-    } else
+    else
       for (const [key, clip, action] of HANDS)
         if (I[action + 'Edge'] && this.kit[key] && this.bag[key] >= 1) {
           this.handsFree();
@@ -534,7 +526,7 @@ export class Local {
     this.sound.play('sticky', { vol: 1, wet: 0 });
     this.vm.sRot.kick(60, rnd(-40, 40), rnd(-60, 60));
   }
-  /** tells everybody, and the own film, about a punch or a swing of the knife (s: see BLADE_CLIPS) */
+  /** tells everybody, and the own film, about a swing of the knife (s: see BLADE_CLIPS) */
   swing(s) {
     this.req({ k: 'slap', s });
     this.G.replay.note({ k: 'slap', id: this.G.myId, s });
@@ -542,19 +534,6 @@ export class Local {
   handsFree() {
     this.cancelReload();
     this.charge = this.burst = 0;
-  }
-  lunge(t) {
-    const mv = this.mv,
-      d = t.s.p.clone().sub(mv.pos),
-      L = d.length();
-    if (L > 1.6) {
-      d.y *= 0.6;
-      mv.pullT = 0;
-      mv.vel.copy(d.normalize().multiplyScalar(Math.min(15, 5 + L * 2)));
-      mv.grounded = false;
-      mv.pos.y += 0.02;
-    }
-    this.fovK.kick(8);
   }
   /** raising and lowering the sights */
   sights(dt, up) {
@@ -606,6 +585,10 @@ export class Local {
       this.sunT = 0.08;
       this.sun = this.world.sunAt(cam.position);
       this.roof += ((this.world.col.ray(cam.position, UP, 14) ? 1 : 0) - this.roof) * 0.3;
+      // one look at a time, each in another direction
+      this.turn += 2.4;
+      this.walls += ((this.world.col.ray(cam.position, V(Math.sin(this.turn), 0.08, Math.cos(this.turn)), 40)?.dist ?? 40) - this.walls) * 0.12;
+      this.sound.stand(this.roof, clamp((this.walls - 4) / 20, 0, 1));
     }
   }
   /** the round view through a scope, with its shadow and range finder */
@@ -628,36 +611,6 @@ export class Local {
       h = this.world.col.ray(p, this.dir(), 400);
     this.range = Math.min(h ? h.dist : 999, this.aim?.p ? this.aim.p.s.p.distanceTo(p) : 999);
   }
-  strike() {
-    const t = this.near(ABILITIES.melee.range, 42);
-    this.shake = Math.min(1, this.shake + 0.25);
-    if (!t) {
-      const h = this.world.col.ray(this.cam.position, this.dir(), 2);
-      if (h) {
-        this.sound.play('thunk');
-        this.fx.impact(h.point, h.normal, h.mat, 1);
-        this.vm.impact();
-      }
-      return;
-    }
-    const ch = this.mel >= 1,
-      { dmg, base } = ABILITIES.melee,
-      hit = ch ? dmg : base,
-      d = this.dir();
-    if (ch) this.mel = 0;
-    const c = chestOf(t.s);
-    this.sound.play('punch', { vol: 1 });
-    this.vm.impact();
-    this.predict(t, t.gadget ? hit : punch(hit, t.hp + t.sh - (this.awaits(t) ? t.pend : 0)), 'melee', false, c);
-    this.shake = Math.min(1, this.shake + 0.45);
-    this.input.rumble(0.8, 0.6, 120);
-    this.fx.ball(c, 0.9, ch ? [2.6, 2.8, 3.2] : [1.2, 1.2, 1.3], 0.22);
-    const f = V(d.x, 0, d.z).normalize();
-    this.req({ k: 'hit', t: t.id, d: hit, c: 0, w: 'melee', q: [f.x, 0.35, f.z], ...this.G.style(this.me) });
-    if (ch) this.req({ k: 'push', t: t.id, v: [f.x * 12, 5.5, f.z * 12] });
-    this.mv.vel.multiplyScalar(0.35);
-  }
-
   shakeAt(p, r) {
     const d = this.cam.position.distanceTo(p),
       open = this.world.col.los(p.clone().setY(p.y + 0.3), this.cam.position) ? 1 : 0.55,

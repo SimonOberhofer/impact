@@ -8,7 +8,7 @@ await run(p, 0.5, '', false);
 const guns = WEAPON_IDS.filter(id => WEAPONS[id].mode !== 'blade');
 /**
  * Seconds from the start of the reload to the first shot and to the full magazine. tap: the trigger is
- * pulled again and again from then on, else held down. cut: a punch after that many seconds */
+ * pulled again and again from then on, else held down. cut: a grenade after that many seconds */
 const measure = (id, left, { tap, quick, cut }) =>
   p.evaluate(
     ([id, left, tap, quick, cut]) => {
@@ -22,12 +22,12 @@ const measure = (id, left, { tap, quick, cut }) =>
       L.slots = [id, null, null, null];
       L.vm.set((L.id = id), true);
       L.quickT = quick ? L.t + 99 : 0;
-      L.next = L.trig = L.charge = L.burst = L.bolts = L.meleeCd = 0;
+      L.next = L.trig = L.charge = L.burst = L.bolts = 0;
       L.reload();
       I.mb[0] = +(tap === undefined && !cut);
       for (let t = d; t < (cut ? cut + 0.1 : 9) && !(out.shot && out.full); t += d) {
         if (t >= tap) I.edge.add('M0');
-        if (cut && t >= cut && !out.cut) (I.edge.add('KeyV'), (out.cut = true));
+        if (cut && t >= cut && !out.cut) (I.edge.add('KeyE'), (out.cut = true));
         NG.world.update(d);
         NG.step(d, true);
         if (!out.full && L.it.mag === L.w.mag) out.full = t;
@@ -53,7 +53,7 @@ for (const id of guns) {
 const T = reloadTime('m4', 5),
   early = await measure('m4', 5, { cut: T * 0.4 }),
   late = await measure('m4', 5, { cut: T * 0.75 });
-ok(early.mag === 5 && early.busy === 'melee', 'a punch before the new magazine is in: nothing gained');
-ok(late.mag === 30 && late.busy === 'melee', 'a punch after that: the magazine stays in');
+ok(early.mag === 5 && early.busy === 'prime', 'a grenade before the new magazine is in: nothing gained');
+ok(late.mag === 30 && late.busy === 'prime', 'a grenade after that: the magazine stays in');
 ok(!p.errors.length, 'no errors ' + p.errors);
 await b.close();

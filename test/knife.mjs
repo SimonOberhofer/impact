@@ -75,8 +75,6 @@ await get('setup(6, true)');
 await key('M0');
 await run(p, 0.5, '', false);
 ok((await get('left()')) === 200, 'nothing happens out of reach');
-await run(p, 0.1, `NG.input.edge.add('KeyV')`, false);
-ok((await get('NG.vm.busy')) === 'melee', 'V still hits with the fist: ' + (await get('NG.vm.busy')));
 await run(p, 1.2, '', false);
 await key('KeyZ');
 await run(p, 1.5);

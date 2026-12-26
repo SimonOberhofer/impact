@@ -246,13 +246,15 @@ export class Hud {
       ['ag', 't1', 'grenade'],
       ['at', 't2', 'tactical']
     ]) {
-      // what a kill has brought is thrown first
-      const from = key === 't1' && L.bag.spare >= 1 ? 'spare' : key,
-        own = L.kit[from];
+      const own = L.kit[key];
       this.cls(id, 'none', !own);
-      if (own) this.ability(id, L.bag[from], own, action, Math.floor(L.bag[from]));
+      if (own) this.ability(id, L.bag[key], own, action, Math.floor(L.bag[key]));
     }
-    this.ability('am', L.mel, 'melee', 'melee');
+    // a knife out of a kill lies on top of the grenade and is thrown first
+    const { spare } = L.bag;
+    this.cls('ak', 'none', !(spare >= 1));
+    this.cls('ag', 'under', spare >= 1);
+    if (spare >= 1) this.ability('ak', 1, L.kit.spare, 'grenade', spare);
     this.streaks(me);
   }
   score(me) {

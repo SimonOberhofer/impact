@@ -163,7 +163,7 @@ const throwing = async () => {
       g.fuse = -1;
       g.v.set(0, 0.1, 0);
       G.me.safe = A.brain.sup = 9;
-      Object.assign(A.brain, { t1: 99, t2: 99, cd: 1, slap: 9 });
+      Object.assign(A.brain, { t1: 99, t2: 99, cd: 1 });
       step();
       fly += d;
     }
@@ -186,7 +186,7 @@ const throwing = async () => {
       d = 1 / 60,
       step = () => (NG.world.update(d), NG.step(d, true), NG.hud.draw(d)),
       calm = n => {
-        for (let i = 0; i < n; i++) (Object.assign(A.brain, { t1: 99, t2: 99, cd: 1, slap: 9, wait: 9 }), step());
+        for (let i = 0; i < n; i++) (Object.assign(A.brain, { t1: 99, t2: 99, cd: 1, wait: 9 }), step());
       };
     G.replay.stop();
     for (const x of [A, G.me]) if (!x.alive) G.spawn(x);

@@ -21,7 +21,7 @@ import { Planes } from './game/planes.js';
 import { GunGame } from './game/gungame.js';
 import { Zones } from './game/zones.js';
 import { Rules } from './game/rules.js';
-import { Perks } from './game/perks.js';
+import { Perks, tagged } from './game/perks.js';
 import { Roles } from './game/roles.js';
 import { Vote } from './game/vote.js';
 import { Awards } from './game/awards.js';
@@ -38,7 +38,7 @@ import { plinths } from './plinths.js';
 const FILMED = new Set(['fire', 'proj', 'kill', 'dmg', 'slap']);
 /** metres at which one hears what the hands of others do, and what has its own event in game/events.js or is too soft */
 const HANDS = 15,
-  TOLD = new Set(['cloth', 'leap', 'miss', 'slash']);
+  TOLD = new Set(['cloth', 'leap', 'slash']);
 
 export class Game {
   constructor(ctx) {
@@ -354,6 +354,7 @@ export class Game {
     av.action.kit = p.kit; // which grenades are in its hand
     if (p.alive) av.g.scale.setScalar(s.big || 1); // what falls down stays as large as it was
     av.update(dt, s, p.alive);
+    av.through(p.alive && !!this.me?.traits.mark && tagged(this, this.me, p));
     if (!p.alive) return;
     const speed = Math.hypot(s.v.x, s.v.z),
       wet = this.world.col.depth(s.p) > 0;

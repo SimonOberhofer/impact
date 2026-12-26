@@ -109,9 +109,7 @@ export const BotArm = {
       if (!T || this[key] > 0) continue;
       const at = this.aimFor(T, BLAST[T.ty]);
       if (!at) continue;
-      this[key] = rnd(...AGAIN);
-      if (key === 't1' && this.more > 0) this.more--;
-      else this[key] += T.cd;
+      this[key] = rnd(...AGAIN) + T.cd;
       this.spent();
       return this.throws(from => this.hurl(from, T, this.aimFor(T, BLAST[T.ty]) || at), clip, T.pace);
     }

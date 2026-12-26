@@ -199,6 +199,50 @@ export class Build {
     g.translate(x, y, -f);
     return this.add(mat, b < 0.0015 ? g : soften(g));
   }
+  /**
+   * An upright slab that lies around a body, its hollow side towards the eyes. rows: [height, half its width] from the bottom to the top,
+   * t: how thick it is, bend: radius of the body, 0 for a flat one, n: how many pieces the curve has
+   */
+  slab(mat, rows, t, bev, { x = 0, y = 0, f = 0, bend = 0, n = 10 } = {}) {
+    const h = t / 2,
+      b = Math.min(bev, h),
+      [lo, hi] = [rows[0], rows.at(-1)],
+      // [height, half its width, how far the edge is drawn in]
+      rings = [[lo[0], lo[1], 1], [lo[0] + b * 0.3, lo[1], 0.3], [lo[0] + b, lo[1], 0], ...rows.slice(1, -1).map(q => [...q, 0]), [hi[0] - b, hi[1], 0], [hi[0] - b * 0.3, hi[1], 0.3], [hi[0], hi[1], 1]], // prettier-ignore
+      pos = [],
+      edge = [],
+      idx = [];
+    for (const [ry, rw, k] of rings) {
+      const w = rw - k * b,
+        d = h - k * b,
+        c = b * (1 - 0.9 * k),
+        half = [[-w, d - c, 0], [-w + c * 0.3, d - c * 0.3, 1]]; // prettier-ignore
+      for (let i = 0; i <= n; i++) half.push([(w - c) * ((2 * i) / n - 1), d, 0]);
+      half.push([w - c * 0.3, d - c * 0.3, 1], [w, d - c, 0]);
+      for (const [px, pz, e] of [...half, ...half.map(([px, pz, e]) => [px, -pz, e]).reverse()]) {
+        const a = bend ? (px + x) / bend : 0;
+        pos.push(bend ? (bend - pz) * Math.sin(a) : px + x, ry + y, (bend ? bend - (bend - pz) * Math.cos(a) : pz) - f);
+        edge.push(b > 0.0012 && (e || k === 0.3) ? 255 : 0);
+      }
+    }
+    const m = pos.length / 3 / rings.length,
+      top = (rings.length - 1) * m;
+    for (let j = 0; j < top; j += m)
+      for (let i = 0; i < m; i++) {
+        const q = (i + 1) % m;
+        idx.push(j + i, j + q, j + m + i, j + q, j + m + q, j + m + i);
+      }
+    for (let i = 0; i < m / 2 - 1; i++) {
+      const [a, q, c, d] = [i, i + 1, m - 2 - i, m - 1 - i];
+      idx.push(top + a, top + q, top + c, top + a, top + c, top + d, a, c, q, a, d, c);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('edge', new THREE.Uint8BufferAttribute(edge, 1, true));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return this.add(mat, soften(g));
+  }
   /** cylinder along the barrel, from f to f+l; axis 'x' to the right, 'out' away from the middle, 'y' up; `tube` is the radius of a hole all the way through */
   cyl(mat, x, y, f, r, l, o = {}) {
     const n = o.seg || 24,

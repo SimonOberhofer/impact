@@ -47,6 +47,7 @@ Contacts are safe: a hand on the weapon is worked out from where the weapon is a
   | Getting a grenade ready              | 0.85                                                    |
   | Calling a streak with a device       | 2 to 2.5, the call at 60 %                              |
   | Something put down, thrown or poured | 1.4 to 1.6                                              |
+  | A plate for the vest                 | `PLATES.time`, sticks halfway, clicks at 80 %           |
   | From the pocket into the picture     | 0.3 to 0.4, first key at the belt, second with ease `s` |
   | Putting away                         | 0.2                                                     |
 

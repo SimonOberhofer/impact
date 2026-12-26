@@ -135,8 +135,8 @@ export const FLASH = {
 /** the angles of the side flames in radians */
 export const flames = f =>
   Array.isArray(f.rays) ? f.rays.map(a => (a * Math.PI) / 180) : Array.from({ length: f.rays }, (_, i) => (i / f.rays) * 6.283 + (i % 2) * 0.22);
-/** how a room answers a shot, from 0 under the open sky to 1 under a roof */
-export const ringing = (id, roof) => FEEL[id].tail * (0.75 + 0.95 * roof);
+/** how a room answers a shot, from 0 under the open sky, where the echo of the shot does it, to 1 under a roof */
+export const ringing = (id, roof) => FEEL[id].tail * (0.45 + 1.25 * roof);
 
 /**
  * How a soldier falls into pieces. All of them are thrown along the shot with the `force` of the weapon in data.js.
@@ -155,8 +155,6 @@ const FALLS = {
   // away from below the feet instead of along the shot
   blast: { near: 9, blow: 0.95, rest: 0.95, lift: 4.4, scatter: 1.8, spin: 2, weight: 0.95, round: true },
   blade: { near: 0.3, blow: 0.75, rest: 0.12, lift: 0.7, scatter: 0.4, spin: 0.35, weight: 1.05 },
-  // in one go, hardly any scatter
-  fist: { near: 9, blow: 0.95, rest: 0.95, lift: 2.8, scatter: 0.7, spin: 0.8, weight: 1 },
   energy: { near: 0.4, blow: 0.6, rest: 0.18, lift: 1.3, scatter: 0.8, spin: 0.5, weight: 0.16, burn: true },
   crush: { near: 9, blow: 0.2, rest: 0.2, lift: 1.6, scatter: 2.6, spin: 1.2, weight: 1.2 }
 };
@@ -175,13 +173,11 @@ const BURSTS = {
   pellets: { jet: 8, heat: 2, streaks: 18, chips: 8, wide: 0.6, speed: 11, trail: 0.4 },
   blast: { jet: 5, heat: 4, streaks: 8, chips: 7, wide: 1, speed: 8, trail: 0.7, embers: true },
   blade: { jet: 1, streaks: 5, chips: 1, wide: 0.2, speed: 5, trail: 0 },
-  fist: { jet: 6, streaks: 3, chips: 4, wide: 0.5, speed: 6, trail: 0.25 },
   energy: { jet: 2, streaks: 20, chips: 2, wide: 0.7, speed: 5, trail: 0, arcs: true },
   crush: { jet: 6, streaks: 0, chips: 5, wide: 0.9, speed: 4, trail: 0 }
 };
 /** what is not a weapon, by the cause in a `kill` event: how hard it throws, and how the body falls */
 const CAUSES = {
-  melee: [13, 'fist'],
   slam: [9, 'blast'],
   strike: [9, 'blast'],
   bomb: [13, 'blast'],

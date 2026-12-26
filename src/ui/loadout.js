@@ -81,6 +81,10 @@ export class Loadout {
   get ids() {
     return this.parts.flatMap(p => idsOf(p, this.kit));
   }
+  /** the page of a perk is wide: its cards say everything, and beside each colour stands what three of it bring */
+  get rows() {
+    return PARTS[this.slot]?.info === PERKS;
+  }
   partOf(id) {
     return this.parts.find(p => idsOf(p, this.kit).includes(id));
   }
@@ -95,7 +99,7 @@ export class Loadout {
   leave() {
     this.inspect(null);
     this.stage.inFrame(null);
-    document.body.classList.remove('sum');
+    document.body.classList.remove('sum', 'rows');
     $('shI').hidden = true;
     const G = this.game;
     if (G.phase !== 'play' || sameLoadout(this.before, this.kit)) return;
@@ -106,7 +110,8 @@ export class Loadout {
     const last = this.slot;
     this.slot = slot;
     document.body.classList.toggle('sum', slot < 0);
-    $('show').hidden = slot < 0;
+    document.body.classList.toggle('rows', this.rows);
+    $('show').hidden = slot < 0 || this.rows;
     this.title.set(slot < 0 ? HEADING : PARTS[slot].name.toUpperCase());
     this.draw();
     if (slot < 0) {
@@ -220,20 +225,17 @@ export class Loadout {
       focus = document.activeElement?.closest?.('#sum [data-slot]')?.dataset.slot,
       slot = (key, more = '') => {
         const i = PARTS.findIndex(p => p.key === key),
-          { info, name } = PARTS[i],
+          { info, name, more: extra, moreName } = PARTS[i],
           id = kit[key],
           say = !solid(info);
         return `<button class="slot ${say ? 'say' : ''}" style="grid-area:${key}" data-slot="${i}"${own[key].col ? ` data-col="${own[key].col}"` : ''}>${
           key === 'pri' ? '<i id="sumG"></i>' : picture(id, this.hud.icons)
-        }<small>${name}</small><b>${esc(own[key].name)}</b>${say ? `<span>${esc(own[key].desc)}</span>` : more}</button>`;
+        }<small>${extra?.includes(id) ? moreName : name}</small><b>${esc(own[key].name)}</b>${say ? `<span>${esc(own[key].desc)}</span>` : more}</button>`;
       },
       // the three colours: the one that is complete says what it brings, the others only how far they are
-      bonus = Object.entries(BONUS)
-        .filter(([c]) => !col || c === col)
-        .map(([c, { name, desc }]) => {
-          const n = [own.p1, own.p2, own.p3].filter(p => p.col === c).length;
-          return `<div data-col="${c}" class="${col ? 'all' : ''}">${icon(c)}<b>${name}</b>${col ? `<span>${esc(desc)}</span>` : `<i>${'<u></u>'.repeat(n)}${'<s></s>'.repeat(3 - n)}</i>`}</div>`;
-        })
+      bonus = Object.keys(BONUS)
+        .filter(c => !col || c === col)
+        .map(c => this.bonus(c, !!col))
         .join('');
     $('sum').innerHTML =
       slot('pri', `<span>${esc(own.pri.desc)}</span>`) +
@@ -244,6 +246,12 @@ export class Loadout {
     if (focus) $('sum').querySelector(`[data-slot="${focus}"]`).focus({ preventScroll: true });
     this.stage.show(kit.pri);
     this.stage.inFrame($('sumG'), this.quick ? 0.25 : 0);
+  }
+  /** how many perks of a colour are in, and with `say` what three of them bring */
+  bonus(col, say) {
+    const { name, desc } = BONUS[col],
+      n = [this.kit.p1, this.kit.p2, this.kit.p3].filter(id => PERKS[id].col === col).length;
+    return `<div class="bonus${say ? ' full' : ''}${n === 3 ? ' all' : ''}" data-col="${col}">${icon(col)}<b>${name}</b><i>${'<u></u>'.repeat(n)}${'<s></s>'.repeat(3 - n)}</i>${say ? `<span>${esc(desc)}</span>` : ''}</div>`;
   }
   /** the page of a slot: the way to all the others, and a card for everything that fits */
   cards() {
@@ -256,7 +264,7 @@ export class Loadout {
     const focus = document.activeElement?.closest?.('#load [data-id]'),
       where = focus && `.${focus.className}[data-id="${focus.dataset.id}"]`,
       html = (part, { name, ids, col }) =>
-        `<div class="part" style="--rows:${Math.ceil(ids.length / cols(ids.length))};--cols:${cols(ids.length)}"${col ? ` data-col="${col}"` : ''}>${name ? `<h2>${col ? icon(col) : ''}${name}</h2>` : ''}<div class="lg">${ids.map(id => this.card(part, id)).join('')}</div></div>`,
+        `<div class="part" style="--rows:${Math.ceil(ids.length / cols(ids.length))};--cols:${cols(ids.length)}"${col ? ` data-col="${col}"` : ''}>${name ? `<h2>${name}</h2>` : ''}<div class="lg">${ids.map(id => this.card(part, id)).join('')}</div>${col ? this.bonus(col, true) : ''}</div>`,
       [part, ...ones] = parts;
     $('load').innerHTML =
       groupsOf(part, kit)
@@ -269,7 +277,7 @@ export class Loadout {
       name = esc(info[id].name),
       // it is in another slot already, and the two would change places
       other = !on && alike && PARTS.find(p => p.alike === alike && this.kit[p.key] === id);
-    return `<div class="card${on ? ' on' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${on ? `<i class="eq">${icon('check')}</i>` : other ? `<i class="eq">${other.name}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
+    return `<div class="card${on ? ' on' : other ? ' too' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${on ? `<i class="eq">${icon('check')}</i>` : other ? `<i class="eq">${other.name}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
   }
   kits() {
     const guns = PARTS.filter(p => p.info === WEAPONS);
@@ -301,7 +309,7 @@ export class Loadout {
       own = part.key && this.kit[part.key],
       rival = own && own !== id && !flat && figures(own),
       lines = flat ? [] : figures(id);
-    $('shI').hidden = !flat;
+    $('shI').hidden = !flat || this.rows;
     $('shI').innerHTML = flat ? icon(id) : '';
     $('shI').dataset.col = thing.col || '';
     $('shT').textContent =

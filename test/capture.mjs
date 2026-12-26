@@ -51,6 +51,7 @@ for (let i = 0; i < 12; i++) {
 }
 await p.waitForTimeout(400);
 await click('#bSolo');
+await p.waitForFunction(() => NG.game.phase === 'play' && !NG.game.loading, null, { timeout: 30000 }); // behind the cover Esc does nothing
 await is('one click starts the match in full screen, with the mouse', { full: true, mouse: true, page: null }, 2500);
 key('Escape');
 await is('Esc pauses and stays in full screen', { full: true, mouse: false, page: 'pause' });
@@ -75,6 +76,7 @@ await is('Resume with the mouse', { full: true, mouse: true, page: null });
 key('Escape');
 await p.waitForTimeout(500);
 await p.evaluate(() => NG.menu.go('sett'));
+await click('[data-tab=picture]');
 await p.waitForTimeout(500);
 await click('[data-k=full][data-v="0"]');
 await is('the switch in the settings leaves full screen at once', { full: false, page: 'sett' });

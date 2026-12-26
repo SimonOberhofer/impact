@@ -17,7 +17,6 @@ export const ACTIONS = {
   ads: ['Aim', 'M2', '', 'P6'],
   reload: ['Reload', 'KeyR', '', 'P2'],
   plate: ['Put in plates (hold)', 'KeyX', '', 'P12'],
-  melee: ['Melee, pulls you in', 'KeyV', '', 'P5'],
   grenade: ['Lethal grenade', 'KeyE', '', 'P4'],
   tactical: ['Tactical grenade', 'KeyQ', '', ''],
   use: ['Throw back, use', 'KeyG', '', ''],

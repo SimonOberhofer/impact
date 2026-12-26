@@ -26,7 +26,7 @@ const lost = [],
   twice = [];
 let n = 0;
 for (const w in WEAPONS)
-  for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'melee', ...ABLE]) {
+  for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', ...ABLE]) {
     const c = clipOf(w, clip);
     if (!c?.ev) continue;
     const dur = clipTime(w, clip),

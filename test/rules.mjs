@@ -266,28 +266,6 @@ const out = await p.evaluate(() => {
   ok(L.it && L.vm.busy === 'super', 'a shockwave with an empty launcher in hand');
   run(1.5);
   ok(L.id !== 'rpg' && !L.inv.rpg, 'the launcher is put away afterwards');
-  // a punch finishes people off: all its damage to the weak, little to somebody untouched, and the number shown is the one that counts
-  const punches = [200, 130, 61, 60].map(life => {
-    back();
-    L.mv.reset(home, (L.yaw = best[1]));
-    L.pitch = 0;
-    place(A, 1.5);
-    A.hp = Math.min(100, life);
-    A.sh = life - A.hp;
-    let said = 0;
-    const hud = NG.hud.hit;
-    NG.hud.hit = (q, d) => (said = d);
-    L.mel = 1;
-    L.meleeCd = 0;
-    NG.input.edge.add('KeyV');
-    run(0.4);
-    NG.hud.hit = hud;
-    return [said, A.alive];
-  });
-  ok(
-    punches.map(q => q[0]).join() === '30,45,60,60' && punches.map(q => q[1]).join() === 'true,true,true,false',
-    'a punch is a finisher: ' + punches.join(' | ')
-  );
   // crouching with a tap: down, up again with the next one or with a jump
   back();
   L.set.crouchToggle = true;
@@ -312,16 +290,14 @@ const out = await p.evaluate(() => {
     run(quick ? 0.1 : 1.8);
     ok(one && !L.inv.rpg && !L.slots[3] && L.id !== 'rpg', 'one rocket, then the launcher is gone' + (quick ? ', put away by hand too' : ''));
   }
-  // the own punches and slashes are on film
+  // the own slashes are on film
   back();
   G.replay.events.length = 0;
-  NG.input.edge.add('KeyV');
-  run(1);
   L.equip('knife');
   run(0.8);
   NG.input.edge.add('M0');
   run(0.5);
-  ok(G.replay.events.map(x => x.e.k === 'slap' && x.e.id === me.id && !!x.e.s).join() === 'false,true', 'own punches and slashes are on film');
+  ok(G.replay.events.map(x => x.e.k === 'slap' && x.e.id === me.id && !!x.e.s).join() === 'true', 'own slashes are on film');
   // whoever comes in during the countdown stays protected for a moment after it
   G.wait = 3;
   place(A, 5);

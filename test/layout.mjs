@@ -82,7 +82,7 @@ const PAGES = {
   loadout: () => NG.menu.go('loadout'),
   red: () => NG.menu.loadout.choose(1),
   primary: () => NG.menu.loadout.open(0),
-  gear: () => NG.menu.loadout.open(2),
+  gear: () => (NG.menu.loadout.open(7), NG.menu.loadout.equip('more'), NG.menu.loadout.open(3)),
   perks: () => NG.menu.loadout.open(5),
   wild: () => (NG.menu.loadout.open(7), NG.menu.loadout.equip('both')),
   special: () => NG.menu.loadout.open(1),
@@ -93,7 +93,9 @@ const PAGES = {
   nearGun: () => (NG.menu.back(), NG.menu.loadout.open(0), NG.menu.loadout.inspect('vector')),
   mapsHome: () => (NG.show('home'), NG.menu.go('maps')),
   sett: () => (NG.show('home'), NG.menu.go('sett')),
-  help: () => NG.menu.go('help'),
+  keys: () => NG.menu.settings.open('keys'),
+  sound: () => NG.menu.settings.open('sound'),
+  picture: () => NG.menu.settings.open('picture'),
   lobby() {
     const G = NG.game;
     G.cfg = { mode: 'ffa', anyMode: true, bots: 11, skill: 1, map: NG.world.def.id, rot: 1 };
@@ -128,6 +130,8 @@ const PAGES = {
     const G = NG.game,
       [me, o, q] = G.roster;
     me.got = ['jam', 'strike', null];
+    NG.local.kit.spare = 'dagger';
+    NG.local.bag.spare = 1;
     me.run = 6;
     NG.hud.kill({ w: 'm4', c: 1, m: 6, st: 5, rv: 3 }, o);
     NG.hud.award('Captured', 'Zone A', 100);
@@ -150,7 +154,7 @@ const PAGES = {
     NG.menu.loadout.inspect('fusion');
     for (let i = 0; i < 30; i++) NG.frame(1 / 60);
   },
-  pause: () => ((document.getElementById('bInvite').hidden = false), NG.show('pause')),
+  pause: () => NG.show('pause'),
   board() {
     NG.show(null);
     document.getElementById('click').hidden = true;

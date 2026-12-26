@@ -13,7 +13,7 @@ export const RANGE_MODE = {
   unit: 'Kills',
   desc: 'Practise with every weapon.'
 };
-/** how many times faster grenade and melee charge */
+/** how many times faster grenades charge */
 export const PRACTICE = { charge: 5 };
 
 export const Range = {

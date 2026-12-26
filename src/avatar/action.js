@@ -72,6 +72,26 @@ const ARM = {
     look: 0.3,
     turn: CALM
   },
+  // close to the chest and with the eyes on it: the whole back goes along with the push. Times as in the clip
+  plate: {
+    bend: [
+      [0, 0],
+      [0.32, -0.04],
+      [0.57, 0.05],
+      [0.65, -0.16],
+      [0.8, -0.05],
+      [1, 0]
+    ],
+    look: 0.6,
+    far: 0.75,
+    turn: [
+      [0, 0],
+      [0.25, -0.1],
+      [0.57, -0.02],
+      [0.65, -0.2],
+      [1, 0]
+    ]
+  },
   // it points where the eyes look
   strike: {
     look: 0,
@@ -145,57 +165,6 @@ const ARM = {
     way: [
       [0.1, -0.9, -0.3],
       [1, 0, 0]
-    ]
-  },
-  melee: {
-    dur: 0.46,
-    path: [
-      [0, -0.3, 0.3, -0.2],
-      [0.18, -0.42, 0.4, -0.02, 'o'],
-      [0.42, 0.12, 0.44, -0.6, 'i'],
-      [0.56, 0.2, 0.36, -0.46, 'o'],
-      [1, -0.1, 0.2, -0.35]
-    ],
-    turn: [
-      [0, 0],
-      [0.18, 0.35],
-      [0.42, -0.48],
-      [0.6, -0.42],
-      [1, 0]
-    ]
-  },
-  melee2: {
-    dur: 0.46,
-    path: [
-      [0, -0.3, 0.3, -0.2],
-      [0.18, -0.6, 0.42, -0.1, 'o'],
-      [0.42, 0.1, 0.5, -0.5, 'i'],
-      [0.56, 0.3, 0.46, -0.36, 'o'],
-      [1, -0.1, 0.2, -0.35]
-    ],
-    turn: [
-      [0, 0],
-      [0.18, 0.45],
-      [0.42, -0.48],
-      [0.6, -0.52],
-      [1, 0]
-    ]
-  },
-  melee3: {
-    dur: 0.46,
-    path: [
-      [0, -0.3, 0.2, -0.2],
-      [0.18, -0.32, 0.02, -0.16, 'o'],
-      [0.42, 0.02, 0.6, -0.48, 'i'],
-      [0.56, 0.04, 0.72, -0.4, 'o'],
-      [1, -0.1, 0.2, -0.35]
-    ],
-    turn: [
-      [0, 0],
-      [0.18, 0.3],
-      [0.42, -0.4],
-      [0.6, -0.45],
-      [1, 0]
     ]
   },
   prime: {
@@ -293,6 +262,7 @@ const ARM = {
   }
 };
 
+ARM.plate2 = ARM.plate;
 // the other grenade of the loadout and an extra knife move the same way
 for (const n of ['prime', 'throw'])
   for (const [i, id] of [
@@ -376,7 +346,6 @@ export class Action {
   }
   play(id, name) {
     this.heft.tune(2.7 + 0.42 * FEEL[id].push[0], 0.58);
-    if (name === 'melee') name = ['melee', 'melee2', 'melee3'][(this.punches = (this.punches || 0) + 1) % 3];
     const free = clipOf(id, name),
       on = this.free?.c?.next === name; // the second half of what it is doing
     if (!on && name !== 'fire' && !(name === 'draw' && this.free?.loose)) this.putBy();
@@ -388,11 +357,11 @@ export class Action {
         c: free,
         ...(ARM[name] || PLAIN),
         ...this.begin(id, free, ARM[name]?.dur || clipTime(id, name)),
-        one: !name.startsWith('melee'),
+        one: true,
         on,
         t: 0
       };
-      if (!name.startsWith('melee')) this.main = null;
+      this.main = null;
       return;
     }
     const c = clipOf(id, name);

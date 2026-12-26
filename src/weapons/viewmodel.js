@@ -8,7 +8,7 @@ import { CARRY, carry, putIn, tapping } from './carry.js';
 import { WEAPONS, FLASHCOL, HEAVY } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
-import { POCKET, PUT, REACH, clipOf, clipTime, gripAt, heldAt, inHand, kindle, litAt, reached, thumbAt, touches, track, Z } from './clips.js';
+import { POCKET, PUT, REACH, WORN, clipOf, clipTime, gripAt, heldAt, inHand, kindle, litAt, reached, thumbAt, touches, track, Z } from './clips.js';
 import { cues } from './cues.js';
 import { paint } from './screens.js';
 import { prop } from './props.js';
@@ -30,7 +30,6 @@ const D = Math.PI / 180,
     python: { at: [0.0, -0.05, 0.05, 28, 14, 10], one: true },
     knife: { at: [0.0, -0.02, 0.05, 0, 12, 14], one: true }
   },
-  PUNCHES = ['melee', 'melee2', 'melee3'],
   /** which of the six numbers of a track are degrees */
   TURNS = [0, 0, 0, 1, 1, 1],
   /** the left shoulder below the eyes, and the chest the arm stays out of */
@@ -115,6 +114,9 @@ export class ViewModel {
     this.held = {};
     this.kit = null; // { t1, t2 }: the grenades of whoever these hands belong to
     for (const id in CARRY) this.root.add((this.held[id] = forHands(prop(id))));
+    this.vest = forHands(prop('vest')); // what a plate goes into, only there while one does
+    this.vest.visible = false;
+    this.root.add(this.vest);
     this.glare = new THREE.PointLight(0xffa060, 0, 1.6, 1.5); // a charge, a flare or a screen lights up the hand
     this.root.add(this.glare);
     this.sPos = new Spring3(5.2, 0.42); // recoil position, recoil rotation, look sway, movement
@@ -124,6 +126,7 @@ export class ViewModel {
     // the clips say where weapon and hands go, these give them their weight, see motion.js
     this.heft = new Follow(6);
     this.lift = new Follow(6, 5, 0.62); // what the free hand holds
+    this.chest = new Follow(6, 6, 0.62); // the vest
     this.lifted = false;
     this.pull = null; // where the free hand works on the weapon
     this.wrist = new Follow(3, 3.4, 0.5); // it trails behind the way it is moved
@@ -134,7 +137,7 @@ export class ViewModel {
     this.ease = new THREE.Quaternion();
     this.stash = null; // what it still has to put away, because something else came up
     this.shown = '';
-    this.phase = this.sprint = this.slide = this.bobA = this.pump = this.punch = this.freeze = 0;
+    this.phase = this.sprint = this.slide = this.bobA = this.pump = this.freeze = 0;
     // the weapon that is being put away while the next one is on its way up
     this.old = new THREE.Group();
     this.root.add(this.old);
@@ -263,13 +266,12 @@ export class ViewModel {
   }
   /** pace: less than 1 is faster */
   play(name, pace = 1, then) {
-    const key = name === 'melee' ? PUNCHES[this.punch++ % PUNCHES.length] : name,
-      c = clipOf(this.id, key);
+    const c = clipOf(this.id, name);
     const on = this.main?.c.next === name; // the second half of what it is doing, with the same thing in the hand
     if (!on) this.putBy();
     this.cut(c.fist ? 34 : 24);
     if (c.hold && !on) this.goL.cut(32, 480); // a quick grab, so that it is below the picture before the clip lifts what it got
-    this.main = { ...this.start(c, clipTime(this.id, key) * pace), name, pace, then, on };
+    this.main = { ...this.start(c, clipTime(this.id, name) * pace), name, pace, then, on };
   }
   /** something else comes up while the free hand holds a thing: it goes back where it came from, and does not vanish */
   putBy() {
@@ -280,7 +282,7 @@ export class ViewModel {
     const thrown = c.hold && inHand(heldAt(c.hold, 0), this.kit);
     return { c, dur, t: 0, ei: 0, ev: cues(c, dur, name => this.sound.lead(this.id, name), thrown) };
   }
-  /** a punch lands: the fist stops dead for a moment and the shock runs through the arms */
+  /** the knife lands: the blade stops dead for a moment and the shock runs through the arms */
   impact() {
     this.freeze = 0.05;
     this.sPos.kick(rnd(-0.3, 0.3), 0.3, 1.6);
@@ -295,6 +297,7 @@ export class ViewModel {
   /** from the next picture on everything goes by something else: it starts from where it is and how it moves now */
   cut(rate) {
     this.heft.cut(TURNS);
+    this.chest.cut(TURNS);
     this.lifted = false;
     this.goL.cut(rate);
     this.goR.cut(rate);
@@ -401,7 +404,7 @@ export class ViewModel {
     const P = this.m.parts,
       add = [...Z],
       o = [...Z],
-      pose = { add, glow: 0, lh: null, rh: null, cam: null, fist: false, hold: '', grip: '', tap: null, t: 0, roll: 0 },
+      pose = { add, glow: 0, lh: null, rh: null, cam: null, vest: null, fist: false, hold: '', grip: '', tap: null, t: 0, roll: 0 },
       done = [];
     for (const p of Object.values(P)) {
       p.position.copy(p.userData.rest);
@@ -436,6 +439,7 @@ export class ViewModel {
         if (P[n]) P[n].visible = !!v;
       }
       if (c.glow) pose.glow = track(c.glow, t, [...Z])[0];
+      if (c.vest) pose.vest = track(c.vest, t, [...Z]);
       if (c.view) pose.roll = track(c.view, t, [...Z])[0];
       if (c.lh) pose.lh = [c.lh, t];
       if (c.rh) pose.rh = [c.rh, t];
@@ -682,6 +686,17 @@ export class ViewModel {
       m.quaternion.premultiply(left.quaternion);
     }
     this.shine(left, pose);
+    this.dress(s.dt, pose.vest);
+  }
+  /** one's own vest comes into view from below, and sinks back when nothing is put into it any more. at: where a clip wants it */
+  dress(dt, at) {
+    const m = this.vest;
+    if (!at && !m.visible) return;
+    if (!m.visible) this.chest.set(at);
+    const [x, y, z, ...r] = this.chest.step(at || WORN, dt);
+    m.visible = !!at || y > WORN[1] + 0.02;
+    m.position.set(x, y, z).add(V(...this.bob.slice(0, 3)));
+    m.rotation.set(...r.map(a => a * D));
   }
   /**
    * The arm behind a hand that is away from the weapon: the elbow goes where the wrist is bent the least, and no joint goes further

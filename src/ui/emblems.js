@@ -108,7 +108,6 @@ const LOOK = {
   first: ['aim', own(DROP, 2.3, { dy: -4 })],
   backstab: ['steel', own(KNIFE, 2.35, { turn: 180, dy: -2 })],
   blade: ['steel', own(KNIFE, 2.4, { turn: 40 })],
-  knockout: ['steel', own('melee', 2.4)],
   airborne: ['feat', own('air', 2.2)],
   fall: ['feat', own('fall', 2.1)],
   afterlife: ['feat', own(GHOST, 2.25)],

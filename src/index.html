@@ -47,8 +47,10 @@
     <div id="hud" class="off">
       <div id="abil">
         <div class="ab" id="at"></div>
-        <div class="ab" id="ag"></div>
-        <div class="ab" id="am"></div>
+        <div class="pile">
+          <div class="ab none" id="ak"></div>
+          <div class="ab" id="ag"></div>
+        </div>
       </div>
       <div id="sts">
         <div class="st" id="st0"></div>
@@ -125,16 +127,12 @@
     <div id="cam" hidden></div>
 
     <main id="menu">
-      <p id="ver"><button data-bug>Report a bug</button><span id="verT"></span></p>
       <section id="home"><div id="rows"></div></section>
       <aside id="tag">
         <label for="name">Your name</label><input id="name" maxlength="16" autocomplete="off" spellcheck="false" />
         <div id="cols"></div>
       </aside>
       <section id="lobby" hidden>
-        <div id="invite">
-          <button id="codeB"></button><button id="codeC" class="btn">Copy code</button><button id="linkC" class="btn">Copy link</button>
-        </div>
         <div id="rules">
           <p id="lnext"></p>
           <div id="cfg"></div>
@@ -149,7 +147,7 @@
       <section id="loadout" hidden>
         <div id="kits"></div>
         <div id="sum"></div>
-        <nav id="tabs"></nav>
+        <nav id="tabs" class="tabs"></nav>
         <div id="load"></div>
         <div class="acts">
           <button id="sumB" class="btn pri" data-back>Done</button><label for="kitN">Name</label
@@ -181,20 +179,21 @@
       <section id="pause" hidden>
         <div class="acts col">
           <button id="bRes" class="btn pri">Resume</button><button class="btn" data-go="loadout">Loadout</button
-          ><button class="btn" data-go="sett">Settings</button><button class="btn" data-go="help">Controls</button
-          ><button id="bInvite" class="btn">Copy invite link</button><button id="bToLobby" class="btn">Back to lobby</button
-          ><button class="btn" data-bug>Report a bug</button><button id="bQuit" class="btn">Leave match</button>
+          ><button class="btn" data-go="sett">Settings</button><button id="bToLobby" class="btn">Back to lobby</button
+          ><button id="bQuit" class="btn">Leave match</button>
         </div>
       </section>
       <section id="sett" hidden>
+        <nav id="setT" class="tabs"></nav>
         <div id="setl"></div>
-        <div class="acts"><button class="btn pri" data-back>Done</button><button class="btn" data-go="help">Controls</button></div>
-      </section>
-      <section id="help" hidden>
         <div id="keys"></div>
         <p id="keyT" role="status"></p>
-        <div class="acts"><button class="btn pri" data-back>Done</button><button id="bKeys" class="btn">Reset all</button></div>
+        <div class="acts"><button class="btn pri" data-back>Done</button><button id="bKeys" class="btn">Reset keys</button></div>
       </section>
+      <div id="invite" hidden>
+        <button id="codeB"></button><button id="codeC" class="btn">Copy code</button><button id="linkC" class="btn">Copy link</button>
+      </div>
+      <p id="ver"><button id="bBug"></button><span id="verT"></span></p>
       <div id="view" class="acts" hidden>
         <button id="vEq" class="btn pri"></button><button id="vBack" class="btn">Back</button
         ><button class="btn" data-by="-1" aria-label="Previous">Q</button><output id="vN"></output

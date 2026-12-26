@@ -1,10 +1,10 @@
 // The room before a match. The headline is the mode that comes next, below it the rules, which only the host can change. At the bottom
-// all seats, at the top right the way in for friends.
+// all seats, at the top right the way in for friends, which the pause menu shows as well.
 import { esc } from '../util.js';
 import { SEATS } from '../game/player.js';
 import { EVEN } from '../game/vote.js';
 import { mapOf } from '../maps/index.js';
-import { $, ON_OFF, seg as choices, swatch } from './dom.js';
+import { $, ON_OFF, fill, seg as choices, swatch } from './dom.js';
 import { icon } from './icons.js';
 import { BOTS, MODE_LIST, SKILLS } from './menu.js';
 import { mapCard } from './mapcard.js';
@@ -19,12 +19,13 @@ export class Lobby {
   constructor({ game, net, set, save, menu }) {
     Object.assign(this, { game, net, set, save, menu });
     this.shown = ''; // the code that the player wants to see; a new room starts hidden again
+    this.here = new Map(); // since when somebody has a seat
     $('codeB').onclick = () => {
       this.shown = this.open ? '' : net.code;
       this.invite();
     };
     this.copies($('codeC'), () => net.code);
-    for (const id of ['linkC', 'bInvite']) this.copies($(id), () => inviteLink(net.code));
+    this.copies($('linkC'), () => inviteLink(net.code));
     $('cfg').onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -39,6 +40,11 @@ export class Lobby {
   }
   get open() {
     return !!this.net.code && this.shown === this.net.code;
+  }
+  /** the code is covered again */
+  cover() {
+    this.shown = '';
+    this.invite();
   }
   /** a button that copies something and says so itself */
   copies(b, text) {
@@ -112,7 +118,7 @@ export class Lobby {
       random = on => ['', on && host ? `Random${icon('again')}` : 'Random', on ? 'title="Draw again"' : ''],
       map = mapOf(C.map),
       how = ['pick', '', 'vote'][C.rot];
-    $('cfg').innerHTML =
+    const html =
       row(
         'Mode',
         seg('mode', C.anyMode ? '' : C.mode, [random(C.anyMode), ...MODE_LIST.map(([id, name]) => [id, name, id === C.mode ? 'data-next' : ''])])
@@ -129,6 +135,7 @@ export class Lobby {
         ])
       ) +
       (C.bots ? row('Difficulty', seg('skill', C.skill, SKILLS.map((n, i) => [i, n]))) : ''); // prettier-ignore
+    fill($('cfg'), html);
   }
   choose(k, v) {
     const { game, set, menu } = this,
@@ -163,12 +170,21 @@ export class Lobby {
   }
 
   // ---------- the seats
+  /** only somebody new slides into a seat, and nobody while the page opens */
   seats() {
+    fill($('roster'), this.seatsHtml());
+    const now = performance.now(),
+      open = this.menu.screen === 'lobby';
+    this.here = new Map(this.game.roster.map(({ id }) => [id, this.here.get(id) ?? (open ? now : 0)]));
+    // several bots come one by one, but at the same moment: each of them draws the page once more
+    for (const [id, since] of this.here) if (since > now - 50) $('roster').querySelector(`[data-p="${id}"]`)?.classList.add('in');
+  }
+  seatsHtml() {
     const { game } = this,
       host = game.isHost,
       L = game.roster.sort((a, b) => a.bot - b.bot || a.id - b.id);
     const seat = p =>
-        `<div class="seat${p.id === game.myId ? ' me' : ''}" style="--c:${game.colorOf(p)}">${swatch(game.colorOf(p))}<b>${esc(p.name)}</b>${
+        `<div class="seat${p.id === game.myId ? ' me' : ''}" data-p="${p.id}" style="--c:${game.colorOf(p)}">${swatch(game.colorOf(p))}<b>${esc(p.name)}</b>${
           p.id === game.hostId ? icon('host') : p.bot && !host ? icon('bot') : ''
         }${p.bot && host ? `<button data-out="${p.id}" aria-label="Remove ${esc(p.name)}" title="Remove">${icon('close')}</button>` : ''}</div>`,
       /** the first free one is where the host puts another bot */
@@ -176,14 +192,13 @@ export class Lobby {
         Array.from({ length: Math.max(0, n) }, (_, i) =>
           i || !add || !host ? '<div class="seat free"></div>' : `<button class="seat free" data-add="1">${icon('bot')}Add bot</button>`
         ).join('');
-    if (!game.mode.team) return void ($('roster').innerHTML = L.map(seat).join('') + free(SEATS - L.length, true));
+    if (!game.mode.team) return L.map(seat).join('') + free(SEATS - L.length, true);
     const sides = [game.own, 1 - game.own].map(t => ({ t, L: L.filter(p => p.team === t) })),
       [a, b] = sides.map(s => s.L.length),
       full = L.length >= SEATS,
       next = game.pickTeam(), // where the next one goes
       half = s =>
         `<div class="half"><h2 style="color:${game.side(s.t).color}">${game.side(s.t).name}</h2>${s.L.map(seat).join('')}${free(SEATS / 2 - s.L.length, !full && s.t === next)}</div>`;
-    $('roster').innerHTML =
-      `${half(sides[0])}<div class="vs"><p>${a} against ${b}</p><button class="btn" data-side="1">Switch team</button></div>${half(sides[1])}`;
+    return `${half(sides[0])}<div class="vs"><p>${a} against ${b}</p><button class="btn" data-side="1">Switch team</button></div>${half(sides[1])}`;
   }
 }

@@ -29,10 +29,20 @@ export const WHITE = '#f5f6f7',
   BLUE = '#5aa2ff',
   SHIELD = '#8fd0ff',
   /** a hit to the head */
-  AMBER = '#ffc04a';
+  AMBER = '#ffc04a',
+  /** somebody aims at us: between a warning and a hit */
+  ORANGE = '#ff8f1f';
 export const FONT = 'Anybody';
 /** canvas font string: weight, size in px, width in percent */
 export const font = (w, s) => `${w} ${s}px ${FONT}`;
+
+const written = new WeakMap();
+/** new content, but only if it is another: what is written again loses its focus and hover, and its animations start over */
+export function fill(el, html) {
+  if (written.get(el) === html) return;
+  written.set(el, html);
+  el.innerHTML = html;
+}
 
 /** restarts a CSS animation by taking its class off and putting it back */
 export function replay(el, cls = 'on') {

@@ -1,7 +1,7 @@
 // node test/sounds.mjs [dir]   no sound is dull, clicks, clips or falls out of the mix; with a directory it also writes every sound as a WAV file
 import fs from 'fs';
 import { SR, Filter, seed } from '../src/audio/synth.js';
-import { GUNS } from '../src/audio/guns.js';
+import { GUNS, LAYERS, SHOTS } from '../src/audio/guns.js';
 import { EFFECTS } from '../src/audio/effects.js';
 import { HANDLING } from '../src/audio/handling.js';
 import { MOVEMENT } from '../src/audio/movement.js';
@@ -90,9 +90,46 @@ const all = Object.keys(M),
 none(n => M[n].bad, 'every sample is a number');
 none(n => M[n].peak > 1.2, 'nothing clips');
 none(n => !LOOPS.includes(n) && M[n].end > 0.005, 'every sound ends in silence');
-none(n => n in GUNS && !['m79', 'slam', 'beam'].includes(n) && M[n].treble < -17, 'shots and blasts are not dull');
+/** what follows a shot is duller than the shot, as in the open field */
+const AFTER = Object.values(LAYERS).map(l => 'echo.' + l.echo[0]);
+none(n => n in GUNS && ![...AFTER, 'm79', 'slam', 'beam'].includes(n) && M[n].treble < -17, 'shots and blasts are not dull');
 none(n => n in HANDLING && M[n].treble < -14, 'steel sounds like steel, not like wood');
 none(n => SOFT.includes(n) && !['wind', 'land'].includes(n) && M[n].treble < -26, 'movement is not dull');
+/** how far two takes are apart, in dB on average over the bands and the time in which one of them is heard */
+function apart(a, b) {
+  const [A, B] = [a, b].map(x =>
+    [120, 250, 500, 1000, 2000, 4000, 8000].flatMap(f => {
+      const band = new Filter(f, 1.4),
+        out = [];
+      for (let i = 0; i + 441 <= Math.min(a.length, b.length, 0.12 * SR); i += 441) {
+        let e = 0;
+        for (let k = i; k < i + 441; k++) {
+          band.go(x[k]);
+          e += band.band ** 2;
+        }
+        out.push(db(e));
+      }
+      return out;
+    })
+  );
+  const top = Math.max(...A, ...B) - 35,
+    heard = A.map((v, i) => [v, B[i]]).filter(p => Math.max(...p) > top);
+  return mean(heard.map(([p, q]) => Math.abs(p - q)));
+}
+const alike = Object.keys(LAYERS).filter(id => {
+  if (['m79', 'rpg'].includes(id)) return false; // one shot to a magazine
+  const takes = Array.from({ length: SHOTS[id][0] }, () => GUNS[id]());
+  // the same recording a little higher or lower is 0.5 to 0.9 apart
+  return (
+    takes.length < 4 ||
+    takes.some((t, i) => takes.some((o, k) => k > i && apart(t, o) < 0.6)) ||
+    mean(takes.map((t, i) => apart(t, takes[(i + 1) % takes.length]))) < 1.1
+  );
+});
+ok(!alike.length, `every weapon has at least four takes of its shot, and one hears that they differ${alike.length ? ', but not ' + alike : ''}`);
+const guns = Object.keys(WEAPONS).filter(id => !['blade', 'beam', 'charge'].includes(WEAPONS[id].mode)),
+  bare = guns.filter(id => !LAYERS[id] || !GUNS['echo.' + LAYERS[id].echo[0]]);
+ok(!bare.length, `every weapon has an echo${bare.length ? ', but not ' + bare : ''}`);
 ok(M.wind.loud < -30, 'the wind stays in the background');
 none(n => SOFT.includes(n) && M[n].loud > M.mp5.loud - 2, 'nothing that moves is as loud as a shot');
 const jump = b => Math.abs(b[0] - b[b.length - 1]),
@@ -118,7 +155,7 @@ for (const [f, list] of [
 ])
   for (const [, n] of fs.readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8').matchAll(list)) asked.add(n);
 for (const w in WEAPONS)
-  for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', 'melee', ...ABLE])
+  for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', ...ABLE])
     for (const [, kind, n] of clipOf(w, clip)?.ev || []) {
       const name = kind === 's' ? n : { case: 'casing', dropmag: 'magdrop' }[kind];
       if (name) asked.add([`${w}.${name}`, `all.${name}`].find(x => BANK[x]) || name);

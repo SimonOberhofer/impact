@@ -63,14 +63,11 @@ const out = await p.evaluate(() => {
   const at = [],
     t0 = G.time;
   let had = me.sh;
-  run(4.6, () => {
+  run(4.6 * PLATES.time, () => {
     if (me.sh !== had) at.push(+(G.time - t0).toFixed(2));
     had = me.sh;
   });
-  is(
-    at.length === 4 && at[3] < 4.2 * PLATES.time && me.sh === 100 && !L.vm.busy,
-    'the key puts in one after the other, four in about four seconds: ' + at
-  );
+  is(at.length === 4 && at[3] < 4.2 * PLATES.time && me.sh === 100 && !L.vm.busy, 'the key puts in one after the other, four without a pause: ' + at);
   me.sh = 50;
   run(0.4);
   Object.assign(keys, { fire: true, fireEdge: true });
@@ -111,6 +108,9 @@ const out = await p.evaluate(() => {
   const lethal = L.bag.t1;
   G.damage(A, me, 400, false, 'knife', [0, 0, 1]);
   is(L.bag.spare === 1 && G.haste(me, 'knife') > 1, 'Butcher: a throwing knife for a kill with the knife');
+  NG.hud.draw(0.016);
+  const tile = id => document.getElementById(id).className;
+  is(!/none/.test(tile('ak')) && /under/.test(tile('ag')), 'it lies above the grenade, which waits');
   run(1);
   NG.input.edge.add(NG.input.keys.of('grenade'));
   let thrown = '';
@@ -144,6 +144,13 @@ const out = await p.evaluate(() => {
   place(A, 5);
   G.damage(A, me, 30, false, 'm4', [0, 0, 1]);
   is(tagged(G, me, A) && !tagged(G, me, B), 'Overwatch: whoever is hit can be seen');
+  run(0.05);
+  const red = q => {
+    const L = [];
+    q.av.g.traverse(o => o.userData.twin?.visible && L.push(o));
+    return L.length;
+  };
+  is(red(A) > 5 && !red(B), 'as the whole soldier with the weapon: ' + red(A) + ' pieces');
   run(0.1);
   me.sh = 0;
   G.damage(A, B, 400, false, 'm4', [0, 0, 1]);
@@ -151,7 +158,7 @@ const out = await p.evaluate(() => {
   life(A);
   G.damage(A, me, 30, false, 'm4', [0, 0, 1]);
   run(me.traits.mark + 0.1);
-  is(!tagged(G, me, A), 'not for ever');
+  is(!tagged(G, me, A) && !red(A), 'not for ever');
   L.bag.t1 = L.bag.t2 = 0;
   G.supplied(me);
   is(L.bag.t1 === me.traits.supply && L.bag.t2 === me.traits.supply, 'Supplier: an assist recharges both grenades');
@@ -162,23 +169,23 @@ const out = await p.evaluate(() => {
     A.s.weapon = 'm4';
     A.s.yaw = Math.atan2(A.s.p.x - me.s.p.x, A.s.p.z - me.s.p.z);
     A.s.pitch = 0;
-    L.sensed = 0;
+    L.watched.clear();
     L.yaw = Math.atan2(-f.x, -f.z);
     run(0.3);
-    return L.sensed > L.t;
+    return L.watched.has(A);
   };
   L.pitch = 0;
   is(!aimed(6), 'Sixth Sense: silent for somebody one can see');
   const free = G.inSight(A.s.p.clone().setY(home.y + 1.5), home.clone().setY(home.y + 1.5));
   L.yaw += Math.PI;
   const turned = () => {
-    L.sensed = 0;
+    L.watched.clear();
     run(0.3, () => {
       L.yaw = Math.atan2(f.x, f.z);
       place(A, 6);
       A.s.yaw = Math.atan2(A.s.p.x - me.s.p.x, A.s.p.z - me.s.p.z);
     });
-    return L.sensed > L.t;
+    return L.watched.has(A);
   };
   is(turned(), 'and warns of an aim from behind: ' + [free, rules.aimsAt(G, A, me), L.dir().dot(f), me.traits.sense, A.alive]);
   let drawn = 0;
@@ -218,12 +225,21 @@ const out = await p.evaluate(() => {
   is(hurt(three('suit', 'sense', 'snap')) < hurt(three('butcher', 'sense', 'snap')), 'Blast Suit: explosions do less');
 
   // ---------- wildcards
-  life(me, { wild: 'more' });
-  is(L.bag.t1 === 2 && L.bag.t2 === 1, 'Grenadier: two lethal grenades');
+  life(me, { wild: 'more', t1: 'grenade', t2: 'sticky' });
+  run(1);
+  NG.input.edge.add(NG.input.keys.of('tactical'));
+  thrown = '';
+  run(1.2, () => (thrown ||= G.projs.map(q => q.ty).join()));
+  is(
+    L.kit.t1 === 'grenade' && thrown === 'sticky' && L.bag.t2 < 1 && L.bag.t1 === 1,
+    'Grenadier: a second lethal grenade on the other key: ' + thrown
+  );
+  is(rules.withPart(me.kit, 't1', 'sticky').t2 === 'grenade', 'never the same one twice');
+  is(rules.withPart(me.kit, 'wild', 'ghost').t2 === 'flash', 'and with another wildcard it is a tactical one again');
   life(me, { wild: 'both', spe: 'ak' });
   is(L.slots[1] === 'ak' && L.inv.ak.res === Infinity && !L.needsAmmo(), 'Gunrunner: a second primary weapon');
   life(me, { wild: 'ghost', spe: 'ak' });
-  is(L.slots[1] !== 'ak' && L.bag.t1 === 1, 'without it there is none');
+  is(L.slots[1] !== 'ak', 'without it there is none');
   me.s.v.set(0, 0, 0);
   me.spotT = 0;
   const still = G.unseen(me);

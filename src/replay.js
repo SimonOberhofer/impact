@@ -415,7 +415,7 @@ export class Replay {
     this.vmEvent = this.vm.onEvent;
     this.vmScreen = this.vm.onScreen;
     this.vm.onScreen = (name, t, touch) => paint(name, t, { touch, plan: planOf(this.game.nav, this.world.map.bounds), me: this.eye.s });
-    this.vm.onEvent = e => /^done:reload/.test(e) && (this.eye.full = 1); // a punch in the film hits nobody
+    this.vm.onEvent = e => /^done:reload/.test(e) && (this.eye.full = 1); // a knife in the film hits nobody
     this.fx.mute = this.sound.mute = true;
     this.vm.kit = clip.who.get(clip.by);
     const G = this.game,
@@ -686,11 +686,11 @@ export class Replay {
       } else if (g?.av.g.visible) {
         g.av.shoot();
         if (e.k === 'fire') G.shotFx(g.av.debris ? chestOf(g.s) : g.av.muzzle(), e);
-        else sound.play(LAUNCHER[e.ty], { pos: g.s.p, vol: 1, ref: 9 });
+        else sound.play(LAUNCHER[e.ty], { pos: g.s.p, vol: 1, ref: 9, who: e.id });
       }
     } else if (e.k === 'slap') {
       if (e.id === by) this.hand(e);
-      else g?.av.punch(e.s);
+      else g?.av.slash(e.s);
     } else if (e.k === 'dmg') {
       this.hand(e);
       const v = this.ghosts.get(e.t);
@@ -724,8 +724,8 @@ export class Replay {
     if (e.k === 'kill' && e.c) E.quick = this.t + 5;
     if (e.k === 'dmg' && E.w?.mode === 'beam') E.heat += (2.6 * 60) / E.w.rpm / E.w.rampTime;
     if (e.k === 'slap') {
-      if (e.s && E.id !== 'knife') this.hold('knife');
-      vm.play(BLADE_CLIPS[e.s] || 'melee');
+      if (E.id !== 'knife') this.hold('knife');
+      vm.play(BLADE_CLIPS[e.s]);
     }
     const id = e.k === 'fire' ? e.w : e.k === 'proj' && LAUNCHER[e.ty];
     if (!id) return;

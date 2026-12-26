@@ -234,27 +234,66 @@ export function pouchMesh() {
   }
   return b.done({}).group;
 }
-/** a plate for the vest, the small one for the side: ceramic behind a cover of cloth, two corners cut off, a loop to pull it out by */
-export function plateMesh() {
-  const b = new Build(glowMat(0.5, 1.8, 7)),
-    [W, H, D] = [0.15, 0.19, 0.02],
-    cut = 0.034,
-    shape = k => {
-      const a = W / 2 - k,
-        c = H / 2 - k;
-      return [[-a, -c], [a, -c], [a, c - cut], [a - cut, c], [-a + cut, c], [-a, c - cut]]; // prettier-ignore
-    };
-  b.frame('olive', shape(0), -D / 2, D, 0.0035)
-    // the seam of the cover, and the hard face it leaves open
-    .frame('strap', shape(-0.0012), -0.003, 0.006, 0.0014)
-    .frame('dark', shape(0.02), D / 2 - 0.001, 0.0024, 0.0009)
-    .frame('dark', shape(0.02), -D / 2 - 0.0014, 0.0024, 0.0009)
-    .box('white', 0.018, -0.05, -D / 2 - 0.0013, 0.05, 0.022, 0.0012, 0.0004)
-    .box('black', 0.018, -0.0465, -D / 2 - 0.002, 0.04, 0.0035, 0.0006, 0.0002)
-    .box('black', 0.012, -0.0535, -D / 2 - 0.002, 0.028, 0.0035, 0.0006, 0.0002)
-    .box('strap', 0, H / 2 - 0.012, -D / 2 - 0.0006, 0.056, 0.012, 0.002, 0.0008)
-    .tube('strap', [[-0.022, H / 2 - 0.006, 0], [-0.02, H / 2 + 0.014, 0], [0, H / 2 + 0.02, 0], [0.02, H / 2 + 0.014, 0], [0.022, H / 2 - 0.006, 0]], 0.0032); // prettier-ignore
-  // stitches at the corners
-  for (const [x, y] of shape(0.0095)) b.box('strap', x, y, 0, 0.011, 0.0035, D + 0.0016, 0.0006, [0, 0, y > 0 ? -0.78 * Math.sign(x) : 0]);
+/** how round the chest is that plate and vest lie around */
+const CHEST = 0.24;
+/**
+ * A plate for the vest, bent to the chest. In front the tiles of ceramic that stop a bullet, towards the body pads that soften the
+ * blow, all in an olive shell with its edge bound in tape; over the top a strap to pull it out by
+ */
+export function plateMesh(glow) {
+  const b = new Build(glow),
+    [W, H, T] = [0.172, 0.216, 0.017],
+    cut = 0.044,
+    on = o => ({ bend: CHEST, ...o }),
+    // its outline between two heights, drawn in by k all around
+    part = (k, from = -1, to = 1) => {
+      const wide = y => W / 2 - k - Math.max(0, y - (H / 2 - cut) + k * 0.41),
+        lo = Math.max(from, -H / 2 + k),
+        hi = Math.min(to, H / 2 - k),
+        y = H / 2 - cut - k * 0.41;
+      return [lo, ...(y > lo + 0.004 && y < hi - 0.004 ? [y] : []), hi].map(q => [q, wide(q)]);
+    },
+    back = f => -T / 2 - f;
+  b.slab('olive', part(0), T, 0.0045, on()).slab('strap', part(-0.0014), 0.0075, 0.0014, on());
+  // three pads with room for air in between, in the lower gap the line that says whose side it is on
+  for (const [from, to] of [[-0.094, -0.036], [-0.029, 0.026], [0.033, 0.079]]) b.slab('poly', part(0.0135, from, to), 0.006, 0.0022, on({ f: back(0.0018) })); // prettier-ignore
+  b.slab('glow', [[-0.0342, 0.026], [-0.0308, 0.026]], 0.002, 0.0006, on({ f: back(0.0006), n: 4 })); // prettier-ignore
+  // what it is, for whoever packs it
+  b.slab('white', [[-0.082, 0.021], [-0.058, 0.021]], 0.001, 0.0003, on({ x: 0.043, f: back(0.005), n: 3 })); // prettier-ignore
+  for (const [x, y, w] of [[0.043, -0.0635, 0.0165], [0.0365, -0.0705, 0.01], [0.04, -0.0765, 0.0135]])
+    b.slab('black', [[y - 0.0014, w], [y + 0.0014, w]], 0.0006, 0.0002, on({ x, f: back(0.0056), n: 2 })); // prettier-ignore
+  // the tiles, those at the corners are left out
+  for (let j = 0; j < 5; j++)
+    for (let i = 0; i < 4; i++) {
+      if (j === 4 && i % 3 === 0) continue;
+      const y = -0.076 + j * 0.036;
+      b.slab('dark', [[y - 0.0171, 0.0171], [y + 0.0171, 0.0171]], 0.005, 0.0016, on({ x: (i - 1.5) * 0.036, f: T / 2 + 0.0012, n: 2 })); // prettier-ignore
+    }
+  // the strap: up one side, over the top, down the other, sewn on
+  for (const s of [-1, 1]) {
+    b.slab('strap', [[0.071, 0.019], [H / 2 + 0.0015, 0.019]], 0.0024, 0.0008, on({ f: s * (T / 2 + 0.0048), n: 4 })); // prettier-ignore
+    for (const x of [-0.0135, 0.0135]) b.cyl('steel', x, 0.079, s * (T / 2 + 0.0052) - 0.0015, 0.0034, 0.003, { b: 0.0008, seg: 20 });
+  }
+  b.slab('strap', [[H / 2 - 0.0006, 0.019], [H / 2 + 0.0024, 0.019]], T + 0.012, 0.001, on({ n: 4 })); // prettier-ignore
+  return b.done({}).group;
+}
+/**
+ * The upper edge of one's own vest while a plate goes in, as one sees it looking down: it runs around the chest and out of the picture
+ * on both sides. Two layers of cloth bound with tape, and in the middle a pocket between them
+ */
+export function vestMesh(glow) {
+  const b = new Build(glow),
+    [GAP, W, SLIT] = [0.0205, 0.25, 0.094], // half of how far the layers are apart, how far they reach, how wide the pocket is
+    on = o => ({ bend: CHEST, n: 32, ...o });
+  for (const s of [-1, 1]) {
+    const top = s < 0 ? 0 : 0.004;
+    b.slab('strap', [[-0.16, W], [top, W]], 0.007, 0.002, on({ f: s * GAP })); // prettier-ignore
+    b.slab('cuff', [[top - 0.0105, W + 0.001], [top + 0.0016, W + 0.001]], 0.0102, 0.0026, on({ f: s * GAP })); // prettier-ignore
+    // beside the pocket the space between them is filled, with a seam of tape at its end
+    b.slab('strap', [[-0.158, (W - SLIT) / 2], [-0.002, (W - SLIT) / 2]], GAP * 2, 0.004, on({ x: (s * (W + SLIT)) / 2 })); // prettier-ignore
+    b.slab('cuff', [[-0.156, 0.004], [0.0012, 0.004]], GAP * 2 - 0.004, 0.002, on({ x: s * (SLIT + 0.003), n: 1 })); // prettier-ignore
+  }
+  // the strip that holds it shut
+  b.slab('rubber', [[-0.03, 0.06], [-0.009, 0.06]], 0.0016, 0.0005, on({ f: GAP - 0.0042 })); // prettier-ignore
   return b.done({}).group;
 }

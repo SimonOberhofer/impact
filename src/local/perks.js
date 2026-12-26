@@ -45,26 +45,28 @@ export const LocalPerks = {
     this.input.rumble(0.3, 0.3, 60);
     this.req({ k: 'plate' });
   },
-  /** how many grenades of a kind there is room for */
-  room(key) {
-    return 1 + (key === 't1' ? this.me?.traits.more || 0 : 0);
-  },
   /** recharges the grenades by that share of one; a throwing knife out of a kill is no grenade */
   recharge(n) {
-    for (const key of ['t1', 't2']) if (this.kit[key]) this.bag[key] = Math.min(this.room(key), this.bag[key] + n);
+    for (const key of ['t1', 't2']) if (this.kit[key]) this.bag[key] = Math.min(1, this.bag[key] + n);
   },
-  /** does somebody aim at us from where we cannot see them? */
+  /** who aims at us from where we cannot see them? */
   feelAim(dt) {
+    const { G, watched } = this;
+    for (const [p, w] of watched) if (w.till <= this.t || !p.alive) watched.delete(p);
     if (!this.me.traits.sense || (this.lookT = (this.lookT || 0) - dt) > 0) return;
     this.lookT = SENSE.every;
     const me = chestOf(this.me.s),
       view = this.dir(),
       wide = Math.cos((((this.R.hfov / 2) * Math.PI) / 180) * 0.92);
-    for (const p of this.G.players.values()) {
-      if (!p.alive || !this.G.enemy(this.me, p) || headOf(p.s, V()).sub(me).normalize().dot(view) > wide || !aimsAt(this.G, p, this.me)) continue;
-      if (this.t > this.sensed) this.sound.play('foe', { vol: 0.5, rate: 0.6, vary: 0, wet: 0, front: true });
-      this.sensed = this.t + SENSE.lasts;
-      return;
+    for (const p of G.players.values()) {
+      if (!p.alive || !G.enemy(this.me, p) || headOf(p.s, V()).sub(me).normalize().dot(view) > wide || !aimsAt(G, p, this.me)) continue;
+      const till = this.t + SENSE.lasts,
+        w = watched.get(p);
+      if (w) w.till = till;
+      else {
+        if (!watched.size) this.sound.play('foe', { vol: 0.5, rate: 0.6, vary: 0, wet: 0, front: true });
+        watched.set(p, { t: 0, till });
+      }
     }
   }
 };

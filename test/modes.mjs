@@ -50,11 +50,11 @@ const gun = async () => {
     check(me.score === 1 && L.id === 'm4' && L.it.mag === 30, 'a kill brings the next weapon: ' + L.id);
     G.spawn(A);
     G.kill(A, B, 'mp5', false);
-    G.kill(B, me, 'melee', false);
+    G.kill(B, me, 'm4', false);
     run(0.6);
-    check(B.score === 0 && me.score === 2 && L.id === 'r870', 'melee sends the victim one back');
+    check(B.score === 1 && me.score === 2 && L.id === 'r870', 'whoever dies keeps the weapon they have reached');
     G.spawn(B);
-    check(B.brain.w === 'mp5', 'the victim comes back with the weapon before: ' + B.brain.w);
+    check(B.brain.w === 'm4', 'and comes back with it: ' + B.brain.w);
     NG.input.edge.add('Digit4');
     NG.input.edge.add('KeyE');
     run(0.2);
@@ -171,6 +171,7 @@ const moves = async () => {
     put(NG.game.me, V(-8.8, 0.05, -11.2));
     L.yaw = m.yaw = -Math.PI / 2;
     run(0.2);
+    for (let i = 0; i < 30 && L.vm.main; i++) run(0.1); // the weapon it starts with is still on its way up
     input.k.add('KeyW');
     input.edge.add('Space');
     let top = 0,
@@ -178,7 +179,7 @@ const moves = async () => {
       t = 0;
     run(1.2, () => {
       top = Math.max(top, m.pos.y);
-      busy ||= !!L.vm.main || L.tied || L.vm.held.grenade.visible;
+      busy ||= L.vm.main?.name || L.tied || L.vm.held.grenade.visible;
       if (!m.grounded || m.pos.y < 1) t++;
       else input.k.clear();
     });
@@ -187,7 +188,7 @@ const moves = async () => {
       m.grounded && Math.abs(m.pos.y - 1.5) < 0.1,
       `one jump at a crate of 1.5 m ends on top of it: ${m.pos.y.toFixed(2)} m after ${(t / 60).toFixed(2)} s`
     );
-    check(top < 2 && !busy, 'no higher than needed, with both hands on the weapon: ' + top.toFixed(2) + ' m');
+    check(top < 2 && !busy, 'no higher than needed, with both hands on the weapon: ' + top.toFixed(2) + ' m' + (busy ? ', busy with ' + busy : ''));
   });
   await done(o);
 };
