@@ -51,6 +51,80 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 - Picture and flow are checked with scripts and pictures, not yet by real players in a round with friends.
 - The intro of the Play of the Game has no sound of its own yet, see [Sounds for ChatGPT](#sounds-for-chatgpt).
 
+### Handcrafted maps
+
+Asked for by Simon, the plan is by Claude. **Not begun, no map is changed yet.** Names of functions, options and tests that do not exist yet are proposals.
+
+**What it is for:** every map looks as if one person had built it by hand. Where two things meet, somebody has thought about it: an edge ends at a post, boards run the way a carpenter would lay them, stone meets grass at a kerb. [Furnishing](docs/guide.md#furnishing) says where things stand; this is about how they are joined.
+
+#### What is wrong, and why it keeps coming back
+
+The spot in Simon's picture is on Funfair, where the roof of the bumper cars meets the boardwalk. It shows three of the causes at once. They are in the way maps are built, so repairing single spots does not help.
+
+| Cause                             | What one sees                                                                                                                                                                      | Where                                                                                                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Floors out of single blocks**   | Every `flat`, `mass` and `box` has a bevel of its own. Two side by side leave a groove of 10 to 20 cm: the slot in the picture, a ditch through the snow                           | about 80 grooves on 15 maps; the longest on Northwatch, Citadel, Quarry, Ferry                                                                                    |
+| **Overlaps moved by millimetres** | `U - 0.004` keeps `test/zfight.mjs` quiet and leaves a line across the floor where the boards break off                                                                            | Funfair, Foundry, Mill, Orbit                                                                                                                                     |
+| **Trim with numbers of its own**  | A strip, rail or stair side does not know the edge it belongs to. It runs past it, stops short, or two posts stand side by side in a corner                                        | the red strip on Funfair, the frame of the shaft on Moonwell, the corners of the railings on Gallery, the stairs out of the track on Terminal                     |
+| **Boards always run along x**     | `boxUv()` (`src/world.js`) only asks which side a face looks to. Posts look like a stack of short boards, beams along z are sawn across, and treads have boards from front to back | about 600 upright pieces, most on Library, Canals, Highvale and Mill, some of them shutters where it is right; about 150 beams; 10 of 16 wooden flights of stairs |
+| **Patterns ignore the thing**     | The pattern is fixed to the world and not to the piece: joints run through the middle of treads, slabs end as slivers at an edge, the ornament on the floor is cut by the shaft    | stairs of stone, worst on Terminal and Overgrowth; the shaft on Moonwell, pillars on Quarry                                                                       |
+| **Materials without a border**    | Paving stops in the grass, planks in asphalt, and walls stand on the ground without a foot                                                                                         | paths on Highvale, Mill, Suburb, Blossom; Skyline, Bazaar, Gallery                                                                                                |
+
+Counted by a script and looked at in about 80 pictures. The numbers are candidates and not all of them are mistakes. Script, full list with coordinates and pictures are in the project folder under `map-joints`; the scripts run from `test/`.
+
+#### The rules, to go into the guide as "Joints" beside "Furnishing"
+
+1. **One floor is one piece,** however many corners it has. Bevels are only on its outer edge.
+2. **Two floors meet in one of three ways:** at the same height with a border between them, with a step of at least 8 cm, or below a wall. Never with a difference of millimetres.
+3. **Every edge one can fall from has the same finish all the way round,** and it ends at a post, at a wall or at the next edge. Corners are closed, a corner has one post.
+4. **Wood runs lengthwise:** posts upright, beams and rails along themselves, treads from side to side. Decks lie across the direction one walks, floors of rooms along the longer wall. Where the direction changes lies a board as a border.
+5. **Patterns begin at the thing:** a tread is one slab, a pillar has whole blocks, a floor is laid from its middle or from its main edge. What is left over is hidden below the border and never narrower than half a slab.
+6. **Another material needs a reason and a border:** kerb between path and grass, threshold in a door, foot along a wall. One kind of each per map.
+7. **Everything rests on something:** a deck on posts or beams below its edge, a beam on a post, a roof on a wall.
+8. **The same joint looks the same everywhere on a map.** So it is a function and not a handful of numbers.
+
+#### Step 1: the tools, with Funfair as the trial
+
+- [ ] **`deck()`** in `src/maps/parts.js`: one floor out of several rectangles, with holes, in one piece like `panel()`. It takes the place of every group of `flat` that touch.
+- [ ] **`edging()`** follows the outline of a deck: fascia, kerb or border board, corners closed, open where stairs, a bridge or a wall join. It takes its numbers from the deck and has none of its own. `railing()` runs along the same outline with one post in each corner, and the sides of `ramp()` end at a post or a wall.
+- [ ] **Direction of boards:** an option `run` on a piece (`x`, `y`, `z`), and without it a sensible one: lengthwise for posts and beams, from side to side for treads. The way is there, `grain` in `MATERIALS` does it for lying bark. It is worked out while loading, so the baked light stays valid.
+- [ ] **Beginning of a pattern:** an option that lays it from an edge or the middle of the piece, and `ramp()` gives every step one slab.
+- [ ] **Foot of a wall** as an option of `panel()`, `wall()` and `facade()`, open at doors.
+- [ ] **`test/joints.mjs`** finds on every map: grooves, differences of millimetres, strips that end in the open, two posts in one corner, borders that are missing, boards across a post or beam. It says where, and what is on purpose is marked at the piece with a reason. From then on it belongs to the tests for every changed map, so the mistakes cannot come back.
+- [ ] **`test/closeup.mjs`** takes a sheet of pictures of one map at eye height: every joint the test lists, both ends of all stairs, all corners of decks. A script does not see whether something is beautiful.
+- [ ] **Funfair completely,** by the steps below. Simon looks at it before the next map begins.
+
+**The limit:** `test/nav.mjs` allows 130,000 points per map because of the baked light, and Highvale, Funfair, Library and Mill are less than 1,100 below it. Borders have to be paid for there: a deck in one piece saves the sides nobody sees, thin trim goes without a bevel (`b: 0`), and only then a coarser grid (`seg`) on large calm walls. The limit is not raised.
+
+#### Step 2: map by map
+
+For every map, in this order:
+
+1. Take the "before" sheet with `test/closeup.mjs` and write down what is wrong, also what only the eye finds.
+2. Decide once per map what its border, its kerb, its foot of a wall and its edge of a deck are, from materials it already has.
+3. Floors and decks first, then edges and railings, then stairs, then walls and their feet, then furniture and small things.
+4. Go through it once more by eye: could one say of every piece why it is there and what holds it?
+5. `test/joints.mjs` and the checks from the [guide](docs/guide.md#11-maps), bake with 160, "after" sheet beside the "before".
+
+**What stays:** layout, cover, ways and lines of sight. Borders are flat or at most 2 cm high, so nobody stumbles and no bot goes another way. No new cover, no new decoration for its own sake.
+
+| Round | Maps                                              | Why together, and what weighs most                                                                         |
+| ----- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1     | Funfair                                           | trial of all tools: decks, edges, stairs, boards                                                           |
+| 2     | Mill, Highvale, Library                           | most of the wood, paths in the grass, and all of them at the limit of points                               |
+| 3     | Northwatch, Citadel, Quarry, Moonwell             | large grounds out of several blocks, grooves through snow and marble, the frame and floor around the shaft |
+| 4     | Canals, Bazaar, Blossom, Suburb                   | posts and stalls, feet of walls, kerbs                                                                     |
+| 5     | Foundry, Terminal, Skyline, Ferry                 | metal walkways, stairs of stone, the change from one floor to the next, the ground of the car deck         |
+| 6     | Gallery, Orbit, Overgrowth, Depot, shooting range | the least to do: corners of railings, stairs, single edges                                                 |
+
+Every map goes live by itself. After each round Simon gets the sheets and says what still looks wrong; what he finds becomes a rule and, if a script can see it, a line in `test/joints.mjs`, also for the maps that are done.
+
+#### Done when
+
+- [ ] `test/joints.mjs` finds nothing on any map that is not marked with a reason
+- [ ] Simon has seen every map in a before and after
+- [ ] "Joints" is in the guide, `docs/map-overhaul.md` asks for it for every map to come, and this section is gone
+
 ### Custom match rules
 
 Asked for by Simon, the design is by Claude. **Not begun.** Names of files, tables and keys that do not exist yet are proposals, all values are starting values.
