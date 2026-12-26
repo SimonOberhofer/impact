@@ -89,6 +89,8 @@ const look = () => {
 const PAGES = {
   bots: () => NG.menu.row('bots'),
   create: () => NG.menu.row('create'),
+  mapsRow: () => NG.menu.row('maps'),
+  settRow: () => NG.menu.row('sett'),
   join: () =>
     NG.menu.stat(
       'Room found, but your routers refuse a direct connection. Often helps: a phone hotspot on one side, no VPN, or someone else opens the room.',
