@@ -16,6 +16,7 @@ export default {
     [-9, 2.5, -3]
   ],
   detail: 1.45,
+  steps: { body: 'stone', top: 'floor' },
   theme: {
     drift: [['dust', [1.6, 1.5, 1.35], 1.8]],
     sun: [0.36, 0.84, 0.3],

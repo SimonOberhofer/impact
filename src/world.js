@@ -39,7 +39,7 @@ const sideOf = (x, y, z) => {
  * On something round the corners of one triangle can face different sides, and the texture would be smeared across it. Such a triangle takes
  * one side for all three, and corners that its neighbours need for another side are doubled.
  */
-function boxUv(g, lying = []) {
+export function boxUv(g, lying = []) {
   const N = g.attributes.normal,
     count = N.count,
     laid = new Uint8Array(count),
@@ -338,6 +338,11 @@ export class World {
           'varying vec2 u;uniform float time;void main(){float b=fract(u.y*2.5-time*1.6);float a=(1.-u.y)*(1.-u.y)*(.25+.75*smoothstep(.75,1.,b));gl_FragColor=vec4(vec3(1.1,1.25,1.4)*a*.8,1.);}'
       })
     };
+  }
+  /** something stands on the map for a while that was not built with it, see plinths.js; null: it is gone */
+  stand(stand) {
+    this.space.put(stand);
+    this.flora.part(stand);
   }
   sunAt(p) {
     return this.col.ray(p, this.sun, 90) ? 0 : 1;

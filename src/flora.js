@@ -90,6 +90,7 @@ const SHAPES = { blades: tuft, leaves: sprig, fallen: leaf };
 export class Flora {
   constructor() {
     this.plots = [];
+    this.parted = []; // what part() has moved: [roots, number, where it was]
   }
   /** bit by bit; world: { theme, map, col } */
   static *parts(world) {
@@ -212,6 +213,31 @@ export class Flora {
       mesh.matrixAutoUpdate = false;
       this.plots.push({ mesh, slot, sort, m: some.length, far: fade?.[1] ?? Infinity });
       yield;
+    }
+  }
+  /** Something stands on the grass, see put() in space.js: the tufts under it move to its edge, where grass is always longest. null: it is gone */
+  part(stand) {
+    for (const [root, i, was] of this.parted.splice(0)) (root.set(was, i * 3), (root.needsUpdate = true));
+    if (!stand) return;
+    const p = V(),
+      c = V();
+    for (const { mesh, sort, m } of this.plots) {
+      const { root } = mesh.geometry.attributes,
+        { center, radius } = mesh.geometry.boundingSphere;
+      if (sort !== 'blades' || !stand.solids.some(b => b.distanceToPoint(c.copy(center).applyMatrix4(stand.home)) < radius)) continue;
+      for (let i = 0; i < m; i++) {
+        p.fromBufferAttribute(root, i).applyMatrix4(stand.home);
+        const b = stand.solids.find(({ min, max }) => p.x > min.x - EDGE && p.x < max.x + EDGE && p.z > min.z - EDGE && p.z < max.z + EDGE);
+        if (!b) continue;
+        this.parted.push([root, i, root.array.slice(i * 3, i * 3 + 3)]);
+        // to the side it is closest to
+        b.getCenter(c);
+        const [x, z] = ['x', 'z'].map(k => (p[k] - c[k]) / (b.max[k] - c[k])),
+          k = Math.abs(x) > Math.abs(z) ? 'x' : 'z';
+        p[k] = p[k] > c[k] ? b.max[k] + EDGE : b.min[k] - EDGE;
+        p.applyMatrix4(stand.at).toArray(root.array, i * 3);
+        root.needsUpdate = true;
+      }
     }
   }
   /** only plots close enough to see, and of each only the plants that the shader (surfaces.js) has not shrunk to nothing. sown: tells it the quality */

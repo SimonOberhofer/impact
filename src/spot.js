@@ -3,6 +3,7 @@
 import { V, clamp, finish } from './util.js';
 
 const UP = V(0, 1, 0),
+  DOWN = V(0, -1, 0),
   /** height of the camera and of the eyes */
   LENS = 1.35,
   /** a map without such a place at all: what stands in for a missing condition */
@@ -35,17 +36,19 @@ export const WINNERS = {
     [1.3, 0.3]
   ],
   far: 5.7,
-  arc: 0.2
+  arc: 0.2,
+  /** half the width and depth each of them needs: nothing hangs over an edge */
+  room: [0.62, 0.52]
 };
 /** turned against the view of the map, radians */
 const TURNS = [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.35, -1.35];
 
 /**
  * places: [to the side, back] of everybody who needs level ground and must be in the picture, far: metres to the camera,
- * near: the same where it comes closer, arc: how far the camera goes round to both sides. Returns { feet, f: from the soldiers to the camera, r: to the right of the picture }
+ * near: the same where it comes closer, room: half the width and depth that has to be level around each place, arc: how far the camera goes round to both sides. Returns { feet, f: from the soldiers to the camera, r: to the right of the picture }
  */
 export const findSpot = (...a) => finish(search(...a));
-function* search(world, nav, { places, far, near = far, arc = 0 }) {
+function* search(world, nav, { places, far, near = far, arc = 0, room }) {
   const { map, def, col, sun } = world,
     free = (o, d, max) => col.ray(o, d, max)?.dist ?? max,
     [eye, to] = def.view.map(p => V(...p)),
@@ -98,11 +101,25 @@ function* search(world, nav, { places, far, near = far, arc = 0 }) {
       if (score < most) continue;
       const good = places.filter(([x, z]) => {
         const o = head.clone().addScaledVector(r, x).addScaledVector(f, -z),
-          h = col.ray(o, V(0, -1, 0), LENS + 0.4);
+          h = col.ray(o, DOWN, LENS + 0.4);
         // also past a railing: the head, the hips and the shins
         return (
           h &&
           Math.abs(h.point.y - feet.y) < 0.12 &&
+          (!room ||
+            [-1, 1].every(i =>
+              [-1, 1].every(j => {
+                const c = col.ray(
+                  o
+                    .clone()
+                    .addScaledVector(r, i * room[0])
+                    .addScaledVector(f, j * room[1]),
+                  DOWN,
+                  LENS + 0.4
+                );
+                return c && Math.abs(c.point.y - feet.y) < 0.12;
+              })
+            )) &&
           lenses.every(l =>
             [0, 0.3, 0.55, 0.8, 1.1].every(down => {
               const a = o.clone().setY(o.y - down),

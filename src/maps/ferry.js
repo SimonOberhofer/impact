@@ -19,6 +19,7 @@ export default {
     [0, 0, 0]
   ],
   detail: 1.8,
+  steps: { body: 'stone', top: 'wood' },
   theme: {
     drift: [['spray', [1.0, 1.05, 1.1], 1.2]],
     sun: [0.38, 0.6, 0.62],

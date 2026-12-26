@@ -12,9 +12,10 @@ export default {
     [0, 1.5, 0]
   ],
   podium: [
-    [18, 2, -12],
+    [17.5, 2, -12.25],
     [0, 0, 0]
   ],
+  steps: { body: 'stone', top: 'copper' },
   theme: {
     sun: [-0.7, 0.34, 0.46],
     sunCol: [3.6, 1.75, 1.15],

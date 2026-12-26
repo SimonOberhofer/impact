@@ -17,6 +17,7 @@ export default {
   ],
   detail: 1.7,
   twin: { paint: 'paint2' },
+  steps: { body: 'paint', top: 'wood' },
   theme: {
     sun: [-0.66, 0.5, 0.5],
     sunCol: [3.1, 1.95, 1.1],

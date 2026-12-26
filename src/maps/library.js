@@ -18,6 +18,7 @@ export default {
   ],
   detail: 1.7,
   twin: { paint: 'paint2', cloth: 'paint3' },
+  steps: { body: 'dark', top: 'floor' },
   theme: {
     sun: [0.42, 0.72, 0.36],
     sunCol: [3.1, 2.45, 1.6],

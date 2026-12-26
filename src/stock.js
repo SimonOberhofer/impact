@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { Avatar } from './avatar.js';
 import { geos } from './avatar/body.js';
 import { MAPS, RANGE } from './maps/index.js';
-import { ORNAMENTS } from './podium.js';
 import { isClear, themeOf } from './theme.js';
 import { MAT } from './weapons/materials.js';
 import { WEAPONS } from './weapons/data.js';
@@ -40,7 +39,7 @@ export class Stock {
     const chip = new THREE.BoxGeometry(0.01, 0.01, 0.01),
       piece = m => new THREE.Mesh(chip, m);
     this.shelf = new THREE.Group();
-    this.shelf.add(...things, ...this.world.samples().map(piece), ...ORNAMENTS().map(piece), game.sampleZone());
+    this.shelf.add(...things, ...this.world.samples().map(piece), game.sampleZone());
     this.rack = new THREE.Group(); // what a hand holds has other lamps than the world, so it is another shader
     this.rack.add(...things.map(t => t.clone()), ...Object.values(MAT).map(piece));
   }
