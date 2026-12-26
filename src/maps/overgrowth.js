@@ -10,6 +10,11 @@ export default {
     [2, 9.5, -26],
     [-9, 1, -7.5]
   ],
+  podium: [
+    [-1, 3, -19],
+    [-3.34, 2.3, -9.28]
+  ],
+  steps: { body: 'stone', top: 'dark' },
   theme: {
     sun: [0.5, 0.66, -0.4],
     sunCol: [3.1, 2.45, 1.4],

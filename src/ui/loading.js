@@ -4,6 +4,20 @@ import { $ } from './dom.js';
 
 /** the bar glides towards this share of the way. The release fills the first half while it downloads (see build.mjs) */
 export const progress = v => ($('loadB').style.transform = `scaleX(${v})`);
+/** What boot() does, in order: the share of the way at which it begins, and what the screen says. Only what really takes place then;
+ *  something further that has to load is a line here and a step() in front of it. The download has its line in index.html and build.mjs */
+const STEPS = {
+  map: [0.55, 'Building the map'],
+  models: [0.65, 'Building soldiers and weapons'],
+  sounds: [0.8, 'Loading sounds'],
+  graphics: [0.9, 'Preparing graphics']
+};
+/** seen once the browser has drawn a frame, so a breath() has to follow before the work */
+export function step(name) {
+  const [v, text] = STEPS[name];
+  progress(v);
+  $('loadT').textContent = text;
+}
 /** lets the browser draw a frame. A hidden tab draws none and slows its timers down, so nothing waits there */
 export const breath = () =>
   new Promise(done => {

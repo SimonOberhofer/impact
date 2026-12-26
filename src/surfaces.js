@@ -256,10 +256,10 @@ export class Surfaces {
         this.cache.delete(k);
       }
   }
-  /** the material of a slot; with `grows` for the blades or leaves on it, which take their colour and their light from where they are rooted */
-  material(name, grows) {
-    const u = (this.u[name] ||= { cA: { value: new THREE.Color() }, cB: { value: new THREE.Color() }, sharp: { value: 0 } }),
-      white = (this.white ||= new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1)),
+  /** The material of a slot; with `grows` for the blades or leaves on it, which take their colour and their light from where they are rooted. u: colours of its own */
+  material(name, grows, u) {
+    u ||= this.u[name] ||= { cA: { value: new THREE.Color() }, cB: { value: new THREE.Color() }, sharp: { value: 0 } };
+    const white = (this.white ||= new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1)),
       round = ROUND.has(name),
       wet = name === 'water';
     white.needsUpdate = true;
@@ -339,6 +339,13 @@ export class Surfaces {
     const key = ['surf', grows || (name === 'facade' || wet ? name : ''), round ? 'round' : ''].join();
     m.customProgramCacheKey = () => key;
     return m;
+  }
+  /** a coat of paint in this colour, on whatever `accent` is on this map; for something that is not part of the map but lit like it */
+  paint(color) {
+    const { map, normalMap } = this.mats.accent,
+      dim = color.clone().multiplyScalar(0.8),
+      m = this.material('accent', null, { cA: { value: color }, cB: { value: dim }, sharp: { value: 0 } });
+    return Object.assign(m, { map, normalMap });
   }
   /** one plant of every kind, on a flat and on a rounded slot */
   samples() {

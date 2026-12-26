@@ -202,14 +202,14 @@ export const COMMON = {
 // hand on top of it drives it home. `plate` is the moment from which it counts. Vest and weapon stay where they are for the next
 // one, plate2, which begins at `back`, so that one clicks every PLATES.time. They are the only ones of these clips that a shot breaks off
 {
-  const { time } = PLATES, tilt = 24, vest = [-.05, -.098, -.28],
+  const { time } = PLATES, tilt = 24, vest = [-.05, -.098, -.28], deep = .022, // so much lower the edge of the vest is: just inside the picture, like one's own chest
     // where the plate is when it still has `s` metres to go
     over = (s, x = 0, rx = 0, ry = 0, rz = 0) => { const a = tilt * Math.PI / 180, l = s - .112; return [vest[0] + x, vest[1] + l * Math.cos(a), vest[2] - .002 + l * Math.sin(a), tilt + rx, ry, rz]; },
     clip = low => { // low: weapon and vest are in their place already
-      const dur = 1.25 * time, c = .8 * time / dur, q = k => c * k, after = k => c + k * time / dur, end = after(.2), worn = (y, rx = 0) => [vest[0], vest[1] + y, vest[2], tilt + rx, 0, 0];
+      const dur = 1.25 * time, c = .8 * time / dur, q = k => c * k, after = k => c + k * time / dur, end = after(.2), worn = (y, rx = 0) => [vest[0], vest[1] - deep + y, vest[2], tilt + 5 + rx, 0, 0];
       return { dur, back: end, hold: ['plate', 0, +after(.045).toFixed(4)],
         gun: [...(low ? [[0, .075, -.09, .05, -9, -15, -18]] : [[0, ...Z], [q(.3), .076, -.092, .05, -10, -15, -19, 'o']]), [q(.6), .073, -.087, .05, -9, -14, -18], [q(.86), .07, -.082, .048, -8, -13, -17], [c, .08, -.108, .056, -12, -16, -21, 'i'], [end, .075, -.09, .05, -9, -15, -18, 'o'], [1, ...Z]],
-        cam: [[0, -.24, -.5, -.2, 14, 16, 14], [q(.27), -.075, -.006, -.236, 12, 16, 9, 's'], [q(.42), ...over(.23, .002, 1, 7, 3)], [q(.5), ...over(.205, 0, 2, 2, 1)], [q(.61), ...over(.108, 0, 0, 0, -2)], [q(.69), ...over(.104, .005, 1, -3, 6)], [q(.77), ...over(.118, -.004, 0, 3, -5)], [q(.89), ...over(.15, 0, 0, 0, 1)], [c, ...over(0), 'i'], [after(.05), ...over(.008), 'o'], [after(.09), -.1, -.2, -.26, -12, 0, 5], [end, -.22, -.5, -.34, -28, 16, 8, 'l'], [1, -.22, -.5, -.34, -28, 16, 8]],
+        cam: [[0, -.24, -.5, -.2, 14, 16, 14], [q(.27), -.075, -.006, -.236, 12, 16, 9, 's'], [q(.42), ...over(.23, .002, 1, 7, 3)], [q(.5), ...over(.205, 0, 2, 2, 1)], [q(.61), ...over(.108, 0, 0, 0, -2)], [q(.69), ...over(.104, .005, 1, -3, 6)], [q(.77), ...over(.118, -.004, 0, 3, -5)], [q(.89), ...over(.15, 0, 0, 0, 1)], [c, ...over(-deep), 'i'], [after(.05), ...over(.008 - deep), 'o'], [after(.09), -.1, -.2, -.26, -12, 0, 5], [end, -.22, -.5, -.34, -28, 16, 8, 'l'], [1, -.22, -.5, -.34, -28, 16, 8]],
         vest: [...(low ? [[0, ...worn(0)]] : [[0, ...WORN], [q(.16), ...WORN], [q(.44), ...worn(.004), 's']]), [q(.55), ...worn(.002)], [q(.61), ...worn(-.01, 2)], [q(.7), ...worn(-.001)], [q(.89), ...worn(.011, -2)], [c, ...worn(-.034, 7), 'i'], [end, ...worn(0), 'o'], [1, ...WORN, 'i']],
         view: [[0, 0], [q(.4), .4], [q(.62), -.2], [q(.88), .5], [c, -1.3, 0, 0, 0, 0, 0, 'i'], [1, 0]],
         ev: [[.03, 's', 'cloth'], [q(.6), 's', 'pouch', .6], [q(.6), 'k', .2], [c, 's', 'platein', 1], [c, 'plate'], [c, 'k', .8]] };

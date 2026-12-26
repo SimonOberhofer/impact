@@ -1,14 +1,14 @@
 // node test/spot.mjs [map id ...]   where soldiers stand in the menu and on the podium, on every map: nothing hides them, and no beam or
-// wall right in front of the camera fills the picture. Everything that is drawn counts, also what bullets fly through. Without a browser
+// wall right in front of the camera fills the picture, and no step of the podium hangs over an edge. Everything that is drawn counts, also what bullets fly through. Without a browser
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildMap } from '../src/mapkit.js';
 import { Collider } from '../src/physics.js';
 import { MAPS } from '../src/maps/index.js';
 import { Nav } from '../src/nav.js';
-import { findSpot, LINEUP, WINNERS } from '../src/spot.js';
+import { findSpot, LINEUP, spots, WINNERS } from '../src/spot.js';
 import { themeOf } from '../src/theme.js';
-import { V } from '../src/util.js';
+import { V, finish } from '../src/util.js';
 const only = process.argv.slice(2),
   UP = V(0, 1, 0),
   /** half of the picture per metre ahead, and how far aside the soldiers stand (stage.js); the camera of the podium looks straight at them */
@@ -81,6 +81,22 @@ for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
     menu = findSpot(world, nav, { places, far: eyes.lobby, near: eyes.home });
   for (const [page, far] of Object.entries(eyes)) judge(page, look(menu, page === 'lobby' ? places : places.slice(0, 1), far, MENU), 0.25);
   if (!def.podium) judge('podium', look(findSpot(world, nav, WINNERS), WINNERS.places, WINNERS.far, PODIUM), 0.25);
+  // what they stand on goes 20 cm into the ground (plinths.js): no corner of it may hang in the air
+  const { feet, f, r } = finish(spots(world, nav)).winners,
+    [w, d] = WINNERS.room,
+    air = WINNERS.places.some(([x, z]) =>
+      [-1, 1].some(i =>
+        [-1, 1].some(j => {
+          const p = feet
+            .clone()
+            .addScaledVector(r, x + i * w)
+            .addScaledVector(f, j * d - z);
+          return !col.ray(p.setY(p.y + 1), V(0, -1, 0), 1.19);
+        })
+      )
+    );
+  if (air) report.push('FAIL a step of the podium hangs over an edge');
+  bad += air;
   console.log(def.name.padEnd(11), 'close / hidden:', report.join(', '));
 }
 process.exit(bad ? 1 : 0);

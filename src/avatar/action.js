@@ -357,7 +357,6 @@ export class Action {
         c: free,
         ...(ARM[name] || PLAIN),
         ...this.begin(id, free, ARM[name]?.dur || clipTime(id, name)),
-        one: true,
         on,
         t: 0
       };
@@ -438,7 +437,7 @@ export class Action {
     const a = this.arm,
       f = this.free;
     a.held = '';
-    ease(a, 'one', f?.one && (f.stay || f.t < f.dur * 0.75) ? 1 : 0, 10, dt);
+    ease(a, 'one', f && (f.stay || f.t < f.dur * 0.75) ? 1 : 0, 10, dt);
     const swing = (turn, bend, look) => ([a.turn, a.bend, a.look] = this.body.step([turn, bend, look], dt));
     a.cut = this.lately !== f;
     this.lately = f;

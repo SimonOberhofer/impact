@@ -135,20 +135,21 @@ export class Controls {
   draw(text = HELP) {
     const K = this.keys;
     $('keys').innerHTML =
-      '<span></span><em>Keyboard and mouse</em><em>Controller</em>' +
+      '<div><span></span><em>Keyboard and mouse</em><em>Controller</em></div>' +
       Object.entries(ACTIONS)
         .map(([a, [name]]) => {
           const L = K.map[a],
             pad = PAD_ONLY.includes(a),
             none = !pad && !L[0] && !L[1];
           return (
-            `<span class="${none ? 'none' : ''}">${name}</span>` +
+            `<div><span class="${none ? 'none' : ''}">${name}</span>` +
             L.map((c, i) => {
-              if (i === 2 && STICK.includes(a)) return `<span>${a === STICK[0] ? 'Left stick' : ''}</span>`;
+              if (i === 2 && STICK.includes(a)) return `<span class="stick">${a === STICK[0] ? 'Left stick' : ''}</span>`;
               if (i < 2 && pad) return '<span></span>';
               const t = K.name(c) || (none && !i ? 'None' : '');
               return `<button data-a="${a}" data-i="${i}" class="${c ? '' : 'free'}" aria-label="${label(a)}, ${COLUMNS[i]}: ${esc(t || 'empty')}">${esc(t)}</button>`;
-            }).join('')
+            }).join('') +
+            '</div>'
           );
         })
         .join('');

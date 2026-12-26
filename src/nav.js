@@ -180,63 +180,67 @@ export class Nav {
     const s = this.near(from),
       g = this.near(to);
     if (!s || !g) return null;
-    const G = new Map([[s.id, 0]]),
-      F = new Map(),
-      H = [],
-      push = (n, f) => {
-        H.push([f, n]);
-        let i = H.length - 1;
-        while (i) {
-          const p = (i - 1) >> 1;
-          if (H[p][0] <= H[i][0]) break;
-          [H[p], H[i]] = [H[i], H[p]];
-          i = p;
+    // tables for the whole map that are used again and again: `round` tells what of them belongs to this search
+    const { N } = this,
+      T = (this.tables ??= {
+        round: 0,
+        met: new Uint32Array(N.length),
+        done: new Uint32Array(N.length),
+        cost: new Float64Array(N.length),
+        prev: new Int32Array(N.length),
+        kind: new Uint8Array(N.length),
+        keys: [],
+        ids: []
+      }),
+      { met, done, cost, prev, kind, keys, ids } = T,
+      round = ++T.round,
+      left = n => Math.hypot(n.x - g.x, n.z - g.z) * 0.9;
+    // a heap: what is most promising lies on top. keys: how long the way through a place is at least, ids: the place
+    let size = 0;
+    const push = (id, key) => {
+        let i = size++;
+        for (let p; i && keys[(p = (i - 1) >> 1)] > key; i = p) {
+          keys[i] = keys[p];
+          ids[i] = ids[p];
         }
+        keys[i] = key;
+        ids[i] = id;
       },
       pop = () => {
-        const t = H[0],
-          l = H.pop();
-        if (H.length) {
-          H[0] = l;
-          let i = 0;
-          for (;;) {
-            let a = 2 * i + 1;
-            if (a >= H.length) break;
-            if (a + 1 < H.length && H[a + 1][0] < H[a][0]) a++;
-            if (H[a][0] >= H[i][0]) break;
-            [H[a], H[i]] = [H[i], H[a]];
-            i = a;
-          }
+        const top = ids[0],
+          key = keys[--size],
+          id = ids[size];
+        let i = 0;
+        for (let a; (a = 2 * i + 1) < size; i = a) {
+          if (a + 1 < size && keys[a + 1] < keys[a]) a++;
+          if (keys[a] >= key) break;
+          keys[i] = keys[a];
+          ids[i] = ids[a];
         }
-        return t;
+        keys[i] = key;
+        ids[i] = id;
+        return top;
+      },
+      meet = (n, from, k, way) => {
+        met[n.id] = round;
+        cost[n.id] = way;
+        prev[n.id] = from;
+        kind[n.id] = k;
+        push(n.id, way + left(n));
       };
-    const h = n => Math.hypot(n.x - g.x, n.z - g.z) * 0.9;
-    push(s, h(s));
-    const closed = new Set();
-    while (H.length) {
-      const [, n] = pop();
-      if (n === g) {
-        const r = [];
-        let c = n,
-          k = 0;
-        while (c) {
-          const f = F.get(c.id);
-          r.push({ x: c.x, y: c.y, z: c.z, k: f ? f[1] : 0 });
-          c = f?.[0];
-          if (++k > 4000) break;
-        }
-        return r.reverse();
+    meet(s, -1, 0, 0);
+    while (size) {
+      const id = pop();
+      if (id === g.id) {
+        const way = [];
+        for (let i = id; i >= 0; i = prev[i]) way.push({ x: N[i].x, y: N[i].y, z: N[i].z, k: kind[i] });
+        return way.reverse();
       }
-      if (closed.has(n.id)) continue;
-      closed.add(n.id);
-      const gn = G.get(n.id);
-      for (const [m, w, k] of n.e) {
-        const q = gn + w * (1 + m.c);
-        if (q < (G.get(m.id) ?? 1e9)) {
-          G.set(m.id, q);
-          F.set(m.id, [n, k]);
-          push(m, q + h(m));
-        }
+      if (done[id] === round) continue;
+      done[id] = round;
+      for (const [m, w, k] of N[id].e) {
+        const way = cost[id] + w * (1 + m.c);
+        if (met[m.id] !== round || way < cost[m.id]) meet(m, id, k, way);
       }
     }
     return null;

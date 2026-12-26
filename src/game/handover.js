@@ -66,6 +66,8 @@ export const Handover = {
     this.drop(old);
     for (const p of this.players.values()) {
       p.resync();
+      p.tags.clear(); // by the old clock they could show somebody through walls for minutes
+      p.supplyT = 0;
       p.away = !p.bot && p.id !== this.myId;
       if (p.bot) {
         p.brain = new Bot(this, p);
