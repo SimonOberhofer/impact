@@ -10,7 +10,7 @@
 //          not the one at which the recording begins: cues.js works that out, and finds the exact moment where a part of the weapon arrives
 import { clamp, smooth } from '../util.js';
 import { Z, drawClip, flick, magReload, taps } from './moves.js';
-import { WEAPONS } from './data.js';
+import { PLATES, WEAPONS } from './data.js';
 import { KNIFE_CLIPS } from './knife.js';
 import { VECTOR_CLIPS } from './vector.js';
 import { M249_CLIPS } from './m249.js';
@@ -199,13 +199,31 @@ export const COMMON = {
   // a pouch full of magazines, tipped over the weapon: twice, then everything is full
   ammo: { dur: 1.5, back: .86, hold: ['pouch', 0, .86], gun: [[0, ...Z], [.2, -.01, -.03, .02, 6, 14, 10, 'o'], [.36, -.012, -.028, .02, 7, 15, 11], [.42, -.01, -.045, .024, 3, 14, 9, 'i'], [.5, -.012, -.028, .02, 8, 15, 12, 'o'], [.56, -.01, -.045, .024, 3, 14, 9, 'i'], [.66, -.01, -.026, .02, 6, 12, 10, 'o'], [1, ...Z]], cam: [[0, -.26, -.42, -.22, 10, -10, 10], [.22, -.13, -.05, -.36, -4, 6, 4, 's'], [.34, -.125, -.03, -.36, -6, 6, 10], [.42, -.085, -.04, -.37, -10, 4, -34, 'i'], [.49, -.1, -.03, -.365, -10, 4, -26, 'o'], [.56, -.08, -.045, -.37, -12, 4, -42, 'i'], [.68, -.13, -.06, -.36, -8, 6, -10, 'o'], [.86, -.27, -.52, -.2, 10, -10, 10]], view: [[0, 0], [.22, .5], [.42, -.4], [.49, .3], [.56, -.7], [1, 0]], ev: [[.03, 's', 'cloth'], [.13, 's', 'pouch', .8], [.42, 's', 'magin', .7], [.42, 'k', .25], [.56, 's', 'magin'], [.56, 'release'], [.56, 'k', .45]] }
 };
+// A plate for the armour: out of the pouch, a look at it, then down behind the edge of the vest until it clicks. `plate` is the moment from
+// which it counts. The weapon stays down for the next one, plate2, which begins at `back`, so that one clicks every
+// PLATES.time. They are the only ones of these clips that a shot breaks off
+{
+  const { time } = PLATES, clip = (dur, at, low) => { // at: seconds until it clicks, low: the weapon is down already
+    const c = at / dur, q = k => c * k, end = Math.min(1, (at + .1 * time) / dur);
+    return { dur, back: end, hold: ['plate', 0, +(c + .012).toFixed(4)],
+      gun: [...(low ? [[0, .054, -.074, .045, -8, -13, -14]] : [[0, ...Z], [q(.3), .055, -.075, .045, -9, -13, -15, 'o']]), [q(.68), .052, -.07, .045, -8, -12, -14], [c, .058, -.086, .05, -11, -14, -17, 'i'], [end, .054, -.074, .045, -8, -13, -14, 'o'], [1, ...Z]],
+      cam: [[0, -.24, -.5, -.2, 14, 16, 14], [q(.37), -.1, -.085, -.36, -6, 18, 7, 's'], [q(.52), -.092, -.08, -.352, -9, 14, 4], [q(.67), -.06, -.095, -.3, -4, 8, 1], [q(.87), -.045, -.265, -.27, 12, 3, 0], [c, -.045, -.325, -.265, 16, 2, 0, 'i'], [(c + end) / 2, -.05, -.31, -.265, 14, 3, -2, 'o'], [end, -.16, -.44, -.22, 14, 10, 6], [1, -.24, -.5, -.2, 14, 16, 14]],
+      view: [[0, 0], [q(.37), .4], [c, -.7, 0, 0, 0, 0, 0, 'i'], [1, 0]],
+      ev: [[.03, 's', 'cloth'], [c, 's', 'platein', 1], [c, 'plate'], [c, 'k', .4]] };
+  };
+  COMMON.plate = clip(1.15 * time, .8 * time);
+  COMMON.plate2 = clip(1.15 * time, .9 * time, true);
+}
 // the same for the other grenade, which has its own key; what is in the hand depends on the loadout
 COMMON.prime2 = { ...COMMON.prime, next: 'throw2', hold: ['t2', 0, 2] };
 COMMON.throw2 = { ...COMMON.throw, hold: ['t2', 0, .34] };
+// and for the throwing knife out of a kill, whatever the loadout holds
+COMMON.prime3 = { ...COMMON.prime, next: 'throw3', hold: ['dagger', 0, 2] };
+COMMON.throw3 = { ...COMMON.throw, hold: ['dagger', 0, .3] };
 /** names of the clips above: the hands or the whole body are busy with something that nothing else may interrupt */
-export const ABLE = new Set(Object.keys(COMMON).filter(n => !/^melee./.test(n)));
+export const ABLE = new Set(Object.keys(COMMON).filter(n => !/^(melee.|plate)/.test(n)));
 /** seconds from the key until the call for streak `u` goes out, and until the hands are free again */
-export const callTime = u => { const c = COMMON[u], m = COMMON[c.next], out = q => q.dur * q.ev.find(e => e[1] === 'release')[0]; return m ? [c.dur + out(m), c.dur + m.dur] : [out(c), c.dur]; };
+export const callTime = u => { const c = COMMON[u], m = COMMON[c.next], out = q => q.dur * q.ev.find(e => e[1] === 'release' || e[1] === 'plate')[0]; return m ? [c.dur + out(m), c.dur + m.dur] : [out(c), c.dur]; };
 /** the device streak `u` is called with, as it looks when it comes out; undefined for those that are used without one */
 export const deviceOf = u => COMMON[u]?.hold.flat()[0];
 /** what the thumb does at time t of a clip: { tap, spot, late: how far it was down a moment ago, for what follows after it } */

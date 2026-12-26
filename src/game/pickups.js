@@ -4,7 +4,7 @@ import { V, rnd } from '../util.js';
 import { HEAVY, STREAKS, THROWS } from '../weapons/data.js';
 import { weaponModel } from '../weapons/models.js';
 import { prop } from '../weapons/props.js';
-import { shieldOf } from './roles.js';
+import { shieldOf } from './perks.js';
 import { r3 } from './player.js';
 
 const FLARE = 0.7; // seconds until a flare lies there, about
@@ -39,7 +39,7 @@ export const Pickups = {
   },
   /** a grenade that lies there is only for somebody who carries this kind, and who has no weapons of their own cannot use what is for them */
   fits(p, { y }) {
-    return y === 'tag' || (THROWS[y] ? p.kit.t1 === y || p.kit.t2 === y : !p.role);
+    return y === 'tag' || (THROWS[y] ? p.kit.t1 === y || p.kit.t2 === y || (y === 'dagger' && p.traits.spare > 0) : !p.role);
   },
   mkPick(e) {
     const g = new THREE.Group();

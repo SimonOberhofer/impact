@@ -1,7 +1,7 @@
 // Every model that is not a weapon, by name. The match, the hands, the soldiers and the loadout page all get theirs here, so what
 // the loadout shows is what the match has. Weapons come from weaponModel() in the same way.
 import { crateMesh, droneMesh, sentryMesh } from './gadgets.js';
-import { caseMesh, flareMesh, jammerMesh, phoneMesh, pointerMesh, pouchMesh, remoteMesh, torchMesh } from './devices.js';
+import { caseMesh, flareMesh, jammerMesh, phoneMesh, plateMesh, pointerMesh, pouchMesh, remoteMesh, torchMesh } from './devices.js';
 import { glowMat } from './materials.js';
 import { bombMesh, tagMesh } from './objects.js';
 import { ammoMesh, grenadeMesh, rocketMesh, shellMesh, strikeMesh } from './projectiles.js';
@@ -39,7 +39,9 @@ const MODELS = {
     torch: torchMesh,
     case: caseMesh,
     pouch: pouchMesh,
-    remote: remoteMesh
+    remote: remoteMesh,
+    // for the armour
+    plate: plateMesh
   },
   FOE = [7, 0.5, 0.4],
   FRIEND = [0.5, 1.8, 7],

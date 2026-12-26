@@ -1,7 +1,8 @@
 // Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers, medals. The radar has a file of its own.
 import { V, clamp, damp, lerp, smooth } from '../util.js';
-import { headOf } from '../game/player.js';
-import { BLAST, THROWS } from '../weapons/data.js';
+import { chestOf, headOf } from '../game/player.js';
+import { BLAST, PLATES } from '../weapons/data.js';
+import { tagged } from '../game/perks.js';
 import { AMBER, BLUE, RED, SHIELD, WHITE, font } from './dom.js';
 import { iconPath } from './icons.js';
 import { MedalShow } from './medals.js';
@@ -9,6 +10,19 @@ import { Reticle } from './reticle.js';
 import { BOTTOM, TOP } from './frame.js';
 import { Vitals, angleTo } from './vitals.js';
 import { Radar } from './radar.js';
+
+/** the outline of somebody behind a wall: which bones a stroke goes through, and how thick it is (metres) */
+const LIMBS = [
+  [0.1, 'shL', 'thL', 'pelvis', 'thR', 'shR'],
+  [0.1, 'ftL', 'shL'],
+  [0.1, 'ftR', 'shR'],
+  [0.26, 'pelvis', 'chest'],
+  [0.22, 'chest', 'neck'],
+  [0.09, 'hdL', 'faL', 'uaL', 'uaR', 'faR', 'hdR'],
+  [0.21, 'neck', 'head']
+];
+/** seconds before the end in which it fades */
+const FADES = 0.4;
 
 const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
@@ -108,11 +122,12 @@ export class Overlay {
       if (G.replay.clip.e.v === G.myId && me?.av.g.visible && !me.av.debris)
         this.label(headOf(me.s).add(V(0, 0.42, 0)), 'You', font(700, 16 * this.view.u));
       if (own) this.hitMarks(dt);
-      if (own) this.theirs.draw(this.x, this.view, eye, dt, this.view.H * (1 - BOTTOM) - 16 * this.view.u);
+      if (own) this.theirs.draw(this.x, this.view, eye, dt, 0, this.view.H * (1 - BOTTOM) - 16 * this.view.u);
       return this.frame.draw(this.x, this.view);
     }
     if (G.winners.on) return this.frame.draw(this.x, this.view);
     if (me) {
+      this.behind(me);
       this.plates(me);
       this.heavy();
       this.gadgets(me);
@@ -124,8 +139,11 @@ export class Overlay {
     this.hitMarks(dt);
     this.numbers(dt);
     this.direction(dt);
-    if (me?.alive && G.phase === 'play') this.grenades(me);
-    if (me?.alive && G.phase === 'play') this.vitals.draw(this.x, this.view, me, dt);
+    if (me?.alive && G.phase === 'play') {
+      this.grenades(me);
+      this.watched();
+    }
+    if (me?.alive && G.phase === 'play') this.vitals.draw(this.x, this.view, me, dt, this.local.going());
     if (me && !this.frame.bars && G.phase === 'play') this.radar.draw(this.x, this.view, me);
     this.frame.draw(this.x, this.view);
     // below the score, the zones or the next weapon, and below the black bar once dead
@@ -171,17 +189,89 @@ export class Overlay {
       }
       x.shadowBlur = 0;
       if (en || dist < 25) {
+        // the bar and the strokes of the own health, small, see vitals.js
         const w = 62 * u,
-          h = 3.5 * u;
-        x.fillStyle = 'rgba(0,0,0,.6)';
-        x.fillRect(q[0] - w / 2, q[1] - 4 * u, w, h);
-        x.fillStyle = en ? RED : BLUE;
-        x.fillRect(q[0] - w / 2, q[1] - 4 * u, (w * 0.5 * p.hp) / 100, h);
-        x.fillStyle = SHIELD;
-        x.fillRect(q[0], q[1] - 4 * u, (w * 0.5 * p.sh) / 100, h);
+          n = p.traits.plates,
+          each = (w + 2 * u) / n - 2 * u,
+          bar = (X, Y, W, h, k, c) => {
+            x.fillStyle = 'rgba(0,0,0,.6)';
+            x.fillRect(X, Y, W, h);
+            x.fillStyle = c;
+            x.fillRect(X, Y, W * clamp(k, 0, 1), h);
+          };
+        bar(q[0] - w / 2, q[1], w, 3.5 * u, p.hp / 100, en ? RED : BLUE);
+        for (let i = 0; i < n; i++) bar(q[0] - w / 2 + i * (each + 2 * u), q[1] - 4.5 * u, each, 2.8 * u, p.sh / PLATES.hp - i, SHIELD);
       }
       x.globalAlpha = 1;
     }
+  }
+  /** what a perk shows through walls: whoever was hit as an outline, and the grenades and machines of the enemy as their icon */
+  behind(me) {
+    const { x, game: G } = this,
+      { u, H } = this.view,
+      eye = this.cam.position,
+      metre = H / 2 / Math.tan((this.cam.fov * Math.PI) / 360); // pixels for a metre at a distance of one
+    if (me.traits.mark)
+      for (const p of G.players.values()) {
+        if (!p.alive || !tagged(G, me, p) || !p.av.g.visible || G.inSight(eye, chestOf(p.s))) continue;
+        const at = n => this.project(p.av.b[n].getWorldPosition(V())),
+          size = metre / Math.max(1, headOf(p.s).distanceTo(eye));
+        x.globalAlpha = clamp((me.tags.get(p.id) - G.time) / FADES, 0, 1);
+        x.lineCap = x.lineJoin = 'round';
+        for (const [edge, col] of [
+          [3 * u, 'rgba(0,0,0,.55)'],
+          [0, RED]
+        ]) {
+          x.strokeStyle = col;
+          for (const [thick, ...bones] of LIMBS) {
+            const L = bones.map(at);
+            if (L.includes(null)) continue;
+            x.beginPath();
+            for (const q of L) x.lineTo(...q);
+            x.lineWidth = Math.max(1.5 * u, thick * size) + edge;
+            x.stroke();
+          }
+        }
+        x.globalAlpha = 1;
+      }
+    if (!me.traits.spot) return;
+    const show = (p, id) => {
+      const q = !G.inSight(eye, p) && this.project(p);
+      if (!q) return;
+      x.save();
+      x.translate(q[0], q[1]);
+      x.scale(0.9 * u, 0.9 * u);
+      x.translate(-12, -12);
+      x.lineJoin = 'round';
+      x.lineWidth = 3;
+      x.strokeStyle = 'rgba(0,0,0,.6)';
+      x.stroke(iconPath(id));
+      x.fillStyle = RED;
+      x.fill(iconPath(id), 'evenodd');
+      x.restore();
+    };
+    for (const q of G.projs) if (BLAST[q.ty].last && G.enemy(me, G.players.get(q.id) || me)) show(q.p, BLAST[q.ty].cause);
+    for (const g of G.gadgets.values()) if (G.enemy(me, g)) show(g.s.p.clone().add(V(0, 0.6, 0)), g.y);
+  }
+  /** somebody aims at us, and nobody can say from where: an eye over the crosshair that opens and beats */
+  watched() {
+    const { x, local: L } = this,
+      { cx, cy, u } = this.view,
+      left = L.sensed - L.t;
+    if (!(left > 0)) return;
+    const s = 1.5 * u * (1 + 0.12 * Math.sin(L.t * 16));
+    x.save();
+    x.globalAlpha = clamp(left / 0.25, 0, 1);
+    x.translate(cx, cy - 92 * u);
+    x.scale(s, s);
+    x.translate(-12, -12);
+    x.lineJoin = 'round';
+    x.lineWidth = 2.4;
+    x.strokeStyle = 'rgba(0,0,0,.6)';
+    x.stroke(iconPath('sense'));
+    x.fillStyle = AMBER;
+    x.fill(iconPath('sense'), 'evenodd');
+    x.restore();
   }
   heavy() {
     const x = this.x,
@@ -299,10 +389,10 @@ export class Overlay {
       if (kl) x.scale(m.w, m.w);
       x.globalAlpha = 1 - out;
       if (m.k === 'break') {
-        this.edged(3 * (1 - k), SHIELD, () => {
+        this.edged(3 * (1 - k) * Math.sqrt(m.w), SHIELD, () => {
           for (let i = 0; i < 6; i++) {
             const a = (i * Math.PI) / 3 + 0.26,
-              r = (16 + 26 * snap + 10 * k) * u;
+              r = (16 + (26 * snap + 10 * k) * m.w) * u;
             x.moveTo(Math.cos(a - 0.3) * r, Math.sin(a - 0.3) * r);
             x.lineTo(Math.cos(a) * r * 1.12, Math.sin(a) * r * 1.12);
             x.lineTo(Math.cos(a + 0.3) * r, Math.sin(a + 0.3) * r);

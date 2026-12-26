@@ -1,6 +1,6 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { clamp, damp, esc } from '../util.js';
-import { CAUSE, QUICK, STREAKS, WEAPONS } from '../weapons/data.js';
+import { BONUS, CAUSE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
 import { medals } from '../game/medals.js';
 import { ranking, worth } from '../game/points.js';
 import { CASTS, SLOTS } from '../keys.js';
@@ -246,9 +246,11 @@ export class Hud {
       ['ag', 't1', 'grenade'],
       ['at', 't2', 'tactical']
     ]) {
-      const own = L.kit[key];
+      // what a kill has brought is thrown first
+      const from = key === 't1' && L.bag.spare >= 1 ? 'spare' : key,
+        own = L.kit[from];
       this.cls(id, 'none', !own);
-      if (own) this.ability(id, L.bag[key], own, action, Math.floor(L.bag[key]));
+      if (own) this.ability(id, L.bag[from], own, action, Math.floor(L.bag[from]));
     }
     this.ability('am', L.mel, 'melee', 'melee');
     this.streaks(me);
@@ -310,11 +312,15 @@ export class Hud {
     this.cls('mag', 'low', !blade && it.mag <= w.mag * 0.25);
     this.txt('res', blade || it.res === Infinity ? '' : String(it.res));
     this.txt('wn', w.name);
-    const drive = L.driveT > L.t,
-      over = drive ? (L.driveT - L.t) / STREAKS.drive.dur : clamp((L.quickT - L.t) / QUICK.dur, 0, 1);
-    this.txt('ovrT', drive ? STREAKS.drive.name : 'Fast reload');
+    const [what, over] = [
+      [STREAKS.drive.name, (L.driveT - L.t) / STREAKS.drive.dur],
+      ['Fast reload', (L.quickT - L.t) / QUICK.dur],
+      [BONUS.red.name, (L.me.rushT - this.game.time) / RUSH],
+      ['', 0]
+    ].find(([what, left]) => left > 0 || !what);
+    this.txt('ovrT', what);
     this.cls('ammo', 'over', over > 0);
-    this.sty('ovr', '--g', over.toFixed(2));
+    this.sty('ovr', '--g', Math.min(1, over).toFixed(2));
     const ic = this.icons[L.id];
     if (this.last.wi !== ic) {
       this.last.wi = ic;

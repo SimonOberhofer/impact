@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- Breaking glass of the Molotov: "Breaking Bottle" by spookymodem (https://opengameart.org/content/breaking-bottle) and glass sounds by
+    <!-- Breaking glass of the Molotov and in the crack of an armour plate: "Breaking Bottle" by spookymodem (https://opengameart.org/content/breaking-bottle) and glass sounds by
     cmusounddesign, Tomlija and lsprice (https://freesound.org, sounds 71947, 97669, 88808), cut and mixed, licence CC BY 3.0
     (https://creativecommons.org/licenses/by/3.0/). -->
     <meta charset="utf-8" />
@@ -148,10 +148,12 @@
       </section>
       <section id="loadout" hidden>
         <div id="kits"></div>
+        <div id="sum"></div>
         <nav id="tabs"></nav>
         <div id="load"></div>
         <div class="acts">
-          <button class="btn pri" data-back>Done</button><label for="kitN">Name</label><input id="kitN" autocomplete="off" spellcheck="false" />
+          <button id="sumB" class="btn pri" data-back>Done</button><label for="kitN">Name</label
+          ><input id="kitN" autocomplete="off" spellcheck="false" />
           <p id="loadH"></p>
         </div>
       </section>
@@ -198,6 +200,7 @@
         ><button class="btn" data-by="-1" aria-label="Previous">Q</button><output id="vN"></output
         ><button class="btn" data-by="1" aria-label="Next">E</button>
       </div>
+      <div id="shI" hidden></div>
       <aside id="show" class="info" hidden>
         <p id="shT"></p>
         <h3 id="shN"></h3>

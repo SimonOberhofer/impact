@@ -225,7 +225,8 @@ export class Replay {
       who = new Map(),
       G = this.game;
     at.forEach((i, k) => data.set(this.data.subarray(i * ROW, (i + 1) * ROW), k * ROW));
-    for (const p of G.players.values()) who.set(p.id, { name: p.name, color: p.color, team: p.team, bot: p.bot, big: p.s.big, ...p.kit });
+    for (const p of G.players.values())
+      who.set(p.id, { name: p.name, color: p.color, team: p.team, bot: p.bot, big: p.s.big, traits: p.traits, ...p.kit });
     const clip = {
       kind,
       e,
@@ -380,6 +381,7 @@ export class Replay {
     this.age = this.ei = 0;
     this.eye = {
       id: null,
+      traits: clip.who.get(clip.by).traits,
       ads: 0,
       scoped: 0,
       bloom: 0,
@@ -697,7 +699,7 @@ export class Replay {
         sh = e.sh > 0;
       v.av.hit(sh, e.c, dir, e.d, spotOf(v.s, e.p));
       fx.blood(spotOf(v.s, e.p), dir, e.c, sh);
-      if (e.br && e.hp > 0) fx.shieldBreak(chestOf(v.s), spotOf(v.s, e.p), dir);
+      if (e.br && e.hp > 0) fx.plateBreak(chestOf(v.s), spotOf(v.s, e.p), dir, e.br > 1);
       if (e.b === by) {
         if (!this.ride) G.local.hud.mark(e.c ? 'crit' : sh ? 'shield' : 'body', clamp(e.d / 90, 0.25, 1));
         sound.play(e.c ? 'crit' : sh ? 'shieldhit' : 'hit', { vol: e.c ? 0.45 : 0.3, wet: 0 });
@@ -764,13 +766,16 @@ export class Replay {
     let i = c.times.findIndex(t => t > this.t + c.late);
     while (i >= 0 && i < c.times.length && this.at(c, c.by, c.times[i], (this.probe ||= state())) && this.probe.act === act) i++;
     const took = c.times[i] - c.late - this.t;
-    this.vm.play(name, Math.abs(took - dur * QUICK.pace) < 0.07 ? QUICK.pace : 1);
+    // it was faster than usual: which of the reasons for that fits best?
+    const { pace, raise } = E.traits,
+      off = k => Math.abs(took - dur * k);
+    this.vm.play(name, [QUICK.pace, ...(/^plate/.test(name) ? [pace] : name === 'draw' ? [raise] : [])].find(k => off(k) < 0.07) ?? 1);
   }
   /** Is the killer going to aim? The film only knows when the sights were halfway up, so it looks as far ahead as that takes */
   aims(s, w) {
     const q = (this.probe ||= state()),
       c = this.clip,
-      ahead = (this.eye.up ? 0.4 : 0.5) * w.ads;
+      ahead = (this.eye.up ? 0.4 : 0.5) * w.ads * this.eye.traits.ads;
     return this.at(c, c.by, this.t + c.late + ahead, q) && q.weapon === s.weapon ? q.ads : s.ads;
   }
   /** the camera in the head of the killer, with the weapon in front of it */
@@ -788,7 +793,7 @@ export class Replay {
       idle = t - E.fired;
     E.up = this.aims(s, w);
     if (this.at(c, c.by, t, this.probe)) Object.assign(E, { hp: this.probe.hp, sh: this.probe.sh }); // known without delay, like the shots
-    E.ads = clamp(E.ads + ((E.up ? 1 : -1.25) * dt) / w.ads, 0, 1);
+    E.ads = clamp(E.ads + ((E.up ? 1 : -1.25) * dt) / (w.ads * E.traits.ads), 0, 1);
     E.scoped = w.scoped ? smooth((E.ads - 0.72) / 0.22) : 0;
     E.bloom = Math.max(0, E.bloom - dt * (w.mode === 'semi' ? 5.5 : 4.2) * (idle > 60 / w.rpm ? 1.4 : 0.4));
     if (idle > 0.3) E.loose = 1;

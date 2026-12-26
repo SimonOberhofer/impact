@@ -44,7 +44,9 @@ export class Stage {
     if (this.gunId === id) return;
     this.gunId = id;
     this.filmed = false;
-    this.rack.remove(this.gun);
+    if (this.gun) this.rack.remove(this.gun);
+    this.gun = null;
+    if (!id) return; // something without a model
     this.gun = new THREE.Group();
     const device = STREAKS[id] && deviceOf(id),
       things = [this.thing(id)];
@@ -96,6 +98,11 @@ export class Stage {
       this.filmed = true;
     }
     paint(this.screen, t, { plan: G.nav && planOf(G.nav, world.map.bounds) });
+  }
+  /** a part of the page that shows what is on the rack, in front of a dark wall that lets `through` some of what is behind; or null */
+  inFrame(el, through = 0) {
+    this.frame = el;
+    this.through = through;
   }
   /** up close in front of a dark wall, or on the rack beside the cards */
   near(on) {
@@ -225,12 +232,13 @@ export class Stage {
   /** what is on the rack, also usable on top of a running match */
   rackUp(dt, on) {
     const panel = $('show').getBoundingClientRect(),
+      frame = this.frame?.isConnected && this.frame.getBoundingClientRect(),
       W = innerWidth,
       H = innerHeight;
-    this.onGun = on = on && panel.width > 0;
+    this.onGun = on = on && !!this.gun && (frame || panel).width > 0;
     this.rack.visible = on;
     this.vm.loose.visible = !on; // what was still falling when the match was left or paused hangs in the air here
-    if (!on || !this.gun) {
+    if (!on) {
       this.at = null;
       this.giveBack();
       return;
@@ -252,8 +260,13 @@ export class Stage {
       fit = (l, r, t, b) => ({ x: (l + r) / 2, y: (t + b) / 2, s: Math.min(((r - l) * 0.9) / room.w, ((b - t) * 0.84) / room.h) }),
       over = near ? fit(W * 0.04, W * 0.96, H * 0.17, panel.top) : fit(W * 0.57, W * 0.98, 0, panel.top),
       beside = near && panel.left > W * 0.3 ? fit(W * 0.04, panel.left, H * 0.17, H * 0.86) : over,
-      best = beside.s > over.s ? beside : over,
-      goal = { x: (best.x - W / 2) * px, y: (H / 2 - best.y) * px, s: best.s * px * (near ? this.zoom : 1), wall: near ? 1 : 0 };
+      best = frame ? fit(frame.left, frame.right, frame.top, frame.bottom) : beside.s > over.s ? beside : over,
+      goal = {
+        x: (best.x - W / 2) * px,
+        y: (H / 2 - best.y) * px,
+        s: best.s * px * (near ? this.zoom : 1),
+        wall: near ? 1 : frame ? 1 - this.through : 0
+      };
     this.at ||= { ...goal };
     for (const k in goal) this.at[k] = damp(this.at[k], goal[k], 14, dt);
     const k = smooth(this.gunT / 0.3);

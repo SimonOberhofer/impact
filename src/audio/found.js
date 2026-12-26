@@ -35,6 +35,10 @@ export const FOUND = {
   screw: [1, 0.42, 0.17],
   tags: [1, 0.4, 0.23], // a small chain (BigSoundBank 0358), a hand closes
   turned: [1, 1.6, 0.56], // a hit from Sonic Pi, an animal growls under it
-  sticky: [1, 0.42, 0.78] // a slap, then two beeps
+  sticky: [1, 0.42, 0.78], // a slap, then two beeps
+  // a plate slides into the armour and its buckle shuts, and one that breaks: a dull crack, chips after it. Kenney, in the crack also the
+  // glass of 71947 and 88808, see `molotov`
+  platein: [2, 0.46, 0.67],
+  platebreak: [2, 0.42, 0.96]
 };
 export const FOUNDS = bank(DATA, FOUND);

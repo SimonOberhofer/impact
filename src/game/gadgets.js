@@ -198,7 +198,7 @@ export const Gadgets = {
       let best = null,
         bd = 1e9;
       for (const p of this.players.values()) {
-        if (!p.alive || !this.enemy(g, p) || !this.sees(g, p)) continue;
+        if (!p.alive || !this.enemy(g, p) || this.unseen(p) || !this.sees(g, p)) continue;
         const d = p.s.p.distanceTo(g.s.p) * (p === g.tgt ? 0.6 : 1); // stays with one
         if (d < bd) [best, bd] = [p, d];
       }
@@ -234,7 +234,7 @@ export const Gadgets = {
     if (!g.prey?.alive || !this.players.has(g.prey.id) || g.t > g.till) {
       g.prey = null;
       for (const p of this.players.values())
-        if (p.alive && this.enemy(g, p) && (!g.prey || p.s.p.distanceTo(s.p) < g.prey.s.p.distanceTo(s.p))) g.prey = p;
+        if (p.alive && this.enemy(g, p) && !this.unseen(p) && (!g.prey || p.s.p.distanceTo(s.p) < g.prey.s.p.distanceTo(s.p))) g.prey = p;
       g.till = g.t + 5;
       g.route = 0;
     }

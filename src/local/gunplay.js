@@ -17,15 +17,16 @@ export const Gunplay = {
     this.zoomLag *= lerp(1, this.w.zoom, smooth(this.ads));
     this.ads = 0;
     this.id = id;
-    this.vm.set(id);
+    const { raise } = this.me.traits;
+    this.vm.set(id, false, raise);
     this.charge = this.burst = this.bolts = 0;
     this.loose = 1;
     this.wantR = false;
     this.ch?.stop();
-    this.next = Math.max(this.next, this.t + this.w.equip * 0.82);
+    this.next = Math.max(this.next, this.t + this.w.equip * 0.82 * raise);
   },
   cancelReload() {
-    if (['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect'].includes(this.vm.busy)) {
+    if (['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect', 'plate', 'plate2'].includes(this.vm.busy)) {
       this.keepMag();
       this.vm.stop();
       this.vm.rest();
@@ -78,13 +79,14 @@ export const Gunplay = {
         d = this.dir();
       m.addScaledVector(d, -0.35);
       this.fx.smoke(m, V(0, 1, 0), 5, 0.09, 0.9, [0.5, 0.52, 0.55], 0.22);
-    } else if (e === 'strike') this.strike();
+    } else if (e === 'plate') this.plated();
+    else if (e === 'strike') this.strike();
     else if (e === 'cut') this.cut();
     else if (e === 'light') this.G.ignite(this.vm.thingWorld(this.cam, 'torch', 0, 0.1, 0));
     else if (e === 'release' && !/^throw/.test(this.vm.busy)) this.calling && this.callIn();
-    else if (e === 'release') this.toss(this.vm.busy === 'throw2' ? 't2' : 't1');
+    else if (e === 'release') this.toss({ throw2: 't2', throw3: 'spare' }[this.vm.busy] || 't1');
   },
-  /** the grenade leaves the hand: one of the two of the loadout, or the one that was caught */
+  /** it leaves the hand: a grenade of the loadout, a throwing knife out of a kill, or what was caught */
   toss(key) {
     const back = this.catch,
       id = back || this.kit[key];
@@ -100,7 +102,7 @@ export const Gunplay = {
     o.addScaledVector(d, 0.35).add(V(0, -0.06, 0));
     this.G.launch(this.me, T.ty, o, v, !!back);
     if (back) this.putBack();
-    else this.bag[key] = 0;
+    else this.bag[key]--;
     if (CAUSE[id]) this.shot();
   },
   /** for the accuracy after the match: a shot counts as one hit, however many pellets, bolts or people it takes */
@@ -256,7 +258,7 @@ export const Gunplay = {
     this.vm.impact();
     this.shake = Math.min(1, this.shake + (heavy ? 0.35 : 0.2));
     this.input.rumble(heavy ? 0.8 : 0.4, 0.5, heavy ? 120 : 70);
-    this.predict(t, hit.d, hit.back, c);
+    this.predict(t, hit.d, 'knife', hit.back, c);
     this.req({ k: 'hit', t: t.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: [d.x, 0.2, d.z], ...this.G.style(this.me) });
   },
   /** steady beam: damage climbs while it stays on somebody and drops off quickly when it slips */
@@ -380,19 +382,19 @@ export const Gunplay = {
     });
     this.onTarget = r.hits.length > 0;
     if (this.onTarget) this.hitOnce();
-    for (const h of r.hits) this.predict(h.p, h.d, h.crit, h.pt, h.dir);
+    for (const h of r.hits) this.predict(h.p, h.d, this.id, h.crit, h.pt, h.dir);
     this.G.sendShot(this.me, this.id, r);
   },
   /** instant feedback on the shooter's side; the hit tone climbs as the target gets closer to going down and reaches the pitch of the kill */
-  predict(p, d, crit, pt, dir) {
+  predict(p, d, w, crit, pt, dir) {
     const G = this.G,
       n = G.now();
     if (G.time < p.safe) d *= 0.2;
-    if (G.time < p.resistT) d *= p.resist;
-    if (!p.gadget) d *= G.thick(p);
-    d = Math.round(d);
     if (!this.awaits(p)) p.pend = 0;
-    const hp = p.hp + p.sh - (p.pend || 0) - d;
+    const due = p.pend || 0;
+    // what is on its way to the host has come off already
+    d = p.gadget ? Math.round(d) : G.worn(p, d, w, { hp: p.hp - Math.max(0, due - p.sh), sh: Math.max(0, p.sh - due) }).d;
+    const hp = p.hp + p.sh - due - d;
     if (!G.isHost) {
       p.pend = (p.pend || 0) + d;
       p.pendT = n;
@@ -425,7 +427,7 @@ export const Gunplay = {
     }
     if (!UNMANNED.includes(e.w)) p.pend = Math.max(0, (p.pend || 0) - e.d);
     if (e.br) {
-      this.hud.mark('break');
+      this.hud.mark('break', e.br > 1 ? 1 : 0.55);
       this.input.rumble(0.2, 0.4, 60);
     }
   },
@@ -456,7 +458,15 @@ export const Gunplay = {
     if (!(this.G.now() - (v.preK || 0) < 900)) this.killFeel(e.c, this.runK);
     v.preK = 0;
     this.hud.kill(e, v);
-    for (const k in this.bag) this.bag[k] = Math.min(1, this.bag[k] + 0.12);
+    this.recharge(0.12);
+    const { spare, load, rush } = this.me.traits;
+    if (e.w === 'knife' && spare) this.bag.spare = spare;
+    if (load && this.w.mode !== 'blade') {
+      this.cancelReload();
+      this.load();
+      this.sound.play('all.dry', { vol: 0.5, rate: 0.8 });
+    }
+    if (rush !== 1) this.fovK.kick(12);
     if (e.w === 'melee') this.mel = Math.min(1, this.mel + 0.5);
     if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + QUICK.dur;
   }

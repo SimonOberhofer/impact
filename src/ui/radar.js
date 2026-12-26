@@ -249,7 +249,7 @@ export class Radar {
         }
         if (seen === 'jam') continue;
         // walking stays off the radar, sprinting, sliding, jumping and shooting do not
-        const loud = seen || roleOf(p).marked || Math.hypot(p.s.v.x, p.s.v.z) > 6.8 || Math.abs(p.s.v.y) > 3 || n - p.spotT < 900;
+        const loud = roleOf(p).marked || (!G.unseen(p) && (seen || Math.hypot(p.s.v.x, p.s.v.z) > 6.8 || Math.abs(p.s.v.y) > 3 || n - p.spotT < 900));
         if (loud) p.rad = n;
         const a = 1 - (n - (p.rad || 0)) / 900;
         if (a > 0 && (seen || roleOf(p).marked || d < R)) {

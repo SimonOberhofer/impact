@@ -1,4 +1,4 @@
-// Balance and feel data. Damage is measured against 200 effective health (100 shield + 100 health).
+// Balance and feel data. Damage is measured against 200 effective health (4 plates of 25 + 100 health).
 //
 // slot       0 primary, 1 special, 2 heavy, 3 knife
 // mode       auto | semi | burst | charge | beam | launch | blade
@@ -98,7 +98,7 @@ export const WEAPONS = {
     tracer: 'pellet', flash: 1.3, loud: true, reticle: 'spread', bot: [4, 0.05], botUse: [0, 7], force: 7
   },
   awm: {
-    name: 'AWM', type: 'Sniper Rifle', slot: 1, desc: 'Bolt action. A headshot always ends it.',
+    name: 'AWM', type: 'Sniper Rifle', slot: 1, desc: 'Bolt action. A headshot ends it.',
     mode: 'semi', rpm: 62, mag: 4, reserve: 4, reserveMax: 10, brick: 3,
     body: 120, crit: 300, r0: 90, r1: 140, min: 0.8, zoom: 4.2, ads: 0.234, spread: 3.4, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.28, aimOnly: true,
     kick: [4.8, 0.8], kickRet: 5, vm: { z: 0.12, up: 10, roll: 4, y: 0.015 }, move: 0.95, shake: 1.7, equip: 0.64, bolt: true, scoped: true, fullScope: true, glint: true, pierce: 0.85,
@@ -148,7 +148,7 @@ const inSlot = n => WEAPON_IDS.filter(id => WEAPONS[id].slot === n);
 export const PRIMARY = inSlot(0),
   SPECIAL = inSlot(1),
   HEAVY = 'rpg';
-export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'flash', s1: 'uav', s2: 'strike', s3: 'drone' };
+export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'flash', s1: 'uav', s2: 'strike', s3: 'drone', p1: 'snap', p2: 'sense', p3: 'move', wild: 'more' };
 
 /**
  * What a hand throws. slot: 0 kills, 1 helps; everybody carries one of each. ty: its type in BLAST, which says what it does.
@@ -179,7 +179,7 @@ export const MERCY = { lives: 3, kills: 2 };
 export const STREAKS = {
   uav: { tier: 0, name: 'UAV', dur: 20, air: 'uavT', call: 'UAV overhead', desc: 'Shows every enemy on the radar of your team for twenty seconds.' },
   jam: { tier: 0, name: 'Counter-UAV', dur: 20, air: 'jamT', call: 'Counter-UAV overhead', desc: 'Scrambles the radar of every enemy for twenty seconds.' },
-  ammo: { tier: 0, name: 'Resupply', dur: 0, desc: 'Fills up everything: weapons, grenades, health and shield.' },
+  ammo: { tier: 0, name: 'Resupply', dur: 0, desc: 'Fills up everything: weapons, grenades, health and plates.' },
   strike: {
     tier: 1, name: 'Airstrike', dur: 0, call: 'airstrike incoming', range: 70, delay: 1.1, shells: 8, spread: 4.8,
     desc: 'Eight shells hit the spot you aim at after a second. Roofs protect.'
@@ -201,9 +201,12 @@ export const GADGETS = {
   sentry: { hp: 550, core: [0.2, 0.9, 0.36], eye: 0.92, range: 34, rpm: 500, dmg: 11, spread: 2, react: 0.55, turn: 5, gun: 'm249' },
   drone: { hp: 340, core: [0.72, 0.78, 0.42], eye: 0.66, range: 20, rpm: 420, dmg: 12, spread: 2.2, react: 0.45, turn: 7, gun: 'mp5', speed: 6.5, keep: 8 }
 };
-/** what comes back by itself: seconds without a hit until it starts, and points a second. The shield waits until the health is
- *  full. A kill fills it at once, which makes that the fast way */
-export const REGEN = { hp: { after: 4, rate: 40 }, sh: { after: 8, rate: 20 } };
+/** the health comes back by itself: seconds without a hit until it starts, and points a second. A kill starts it at once */
+export const REGEN = { after: 4, rate: 40 };
+/**
+ * The shield: `n` plates of `hp` each, which only come back plate by plate. time: seconds for each one put in by hand. TRAITS says what changes that
+ */
+export const PLATES = { n: 4, hp: 25, time: 1 };
 /** what can end a life besides the weapons */
 export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t]) => !t.slot).map(([id, t]) => [id, t.name])), melee: 'Melee', slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', bomb: 'Bomb', fall: 'Fall' };
 /**
@@ -246,6 +249,51 @@ export const LAUNCHER = { r: HEAVY, n: 'm79' };
 export const QUICK = { dur: 5, pace: 0.68 };
 /** how much of the view a kick of the weapon takes: about two percent for a headshot kill */
 export const PUNCH = 0.15;
+/**
+ * What a player is able to, by numbers that a perk, the bonus of a colour, a wildcard or a role changes. These are the usual ones, and every
+ * rule asks for the number (`p.traits`, see perks.js) and never for the perk:
+ * plates       how many there is room for
+ * kill, help   plates for a kill, and for an assist or something done for the goal of the match
+ * hand         plates can be put in by hand, pace: how much of its time that takes, run: sprinting meanwhile
+ * load         a kill fills the magazine out of the reserve, rush: times the speed for RUSH seconds after a kill
+ * mark         seconds for which whoever was hit shows through walls, owed: plates for one of them who dies meanwhile, whoever did it
+ * soak         seconds until the last plate can take the rest of a hit once more, 0: it never does
+ * spare        throwing knives for a kill with the knife, blade: times the speed with the knife out
+ * raise        how much of its time the weapon takes to be ready, after a sprint and when it is changed, ads: the same for the sights
+ * sense        warns of whoever aims from outside the view, spot: grenades and machines of the enemy show through walls
+ * supply       share of a grenade that comes back for an assist or a hit with one
+ * jolt, dazzle how much of a hit the hands and of a flash the eyes feel, as long as there is a plate
+ * blast        how much damage explosions and fire do
+ * more         lethal grenades on top of the usual one, ghost: out of sight for radar and machines while moving
+ */
+export const TRAITS = {
+  plates: PLATES.n, kill: 2, help: 1, hand: true, pace: 1, run: false, load: false, rush: 1, mark: 0, owed: 0, soak: 0, spare: 0, blade: 1, raise: 1, ads: 1,
+  sense: false, spot: false, supply: 0, jolt: 1, dazzle: 1, blast: 1, more: 0, ghost: false
+};
+/** three of them in a loadout; all three of one colour bring its bonus on top, see BONUS. does: what changes in TRAITS */
+export const PERKS = {
+  butcher: { col: 'red', name: 'Butcher', desc: 'A kill with the knife gives you a throwing knife. You run faster with the blade out.', does: { spare: 1, blade: 1.08 } },
+  quickdraw: { col: 'red', name: 'Quickdraw', desc: 'Your weapon is ready sooner after a sprint and when you change it.', does: { raise: 0.6 } },
+  snap: { col: 'red', name: 'Snap Aim', desc: 'You aim down the sight faster.', does: { ads: 0.75 } },
+  sense: { col: 'blue', name: 'Sixth Sense', desc: 'Warns you when somebody you cannot see aims at you.', does: { sense: true } },
+  spotter: { col: 'blue', name: 'Spotter', desc: 'Shows enemy grenades, sentry guns and drones through walls.', does: { spot: true } },
+  supplier: { col: 'blue', name: 'Supplier', desc: 'Assists and grenade hits recharge your grenades.', does: { supply: 0.3 } },
+  move: { col: 'green', name: 'On the Move', desc: 'You can sprint while you put in plates.', does: { run: true } },
+  unshaken: { col: 'green', name: 'Unshaken', desc: 'With a plate on, hits do not shake your aim and flashes are shorter.', does: { jolt: 0.15, dazzle: 0.5 } },
+  suit: { col: 'green', name: 'Blast Suit', desc: 'Explosions and fire do less damage to you.', does: { blast: 0.65 } }
+};
+export const BONUS = {
+  red: { name: 'Bloodrush', desc: 'A kill gives you all plates, a full magazine and a burst of speed. You cannot put plates in by hand.', does: { kill: 4, help: 0, hand: false, load: true, rush: 1.12 } },
+  blue: { name: 'Overwatch', desc: 'Whoever you hit shows through walls for three seconds. If they die meanwhile, you get three plates.', does: { mark: 3, owed: 3 } },
+  green: { name: 'Bulwark', desc: 'Your last plate takes the rest of the hit that breaks it. Plates go in a third faster.', does: { soak: 6, pace: 0.67 } }
+};
+export const RUSH = 3;
+/** one of them in every loadout, it bends a rule. both: the second weapon may be a primary one */
+export const WILDS = {
+  more: { name: 'Grenadier', desc: 'You carry two lethal grenades instead of one.', does: { more: 1 } },
+  both: { name: 'Gunrunner', desc: 'A second primary weapon takes the place of the special one.', both: true, does: {} },
+  ghost: { name: 'Phantom', desc: 'On the move, radars, sentry guns and drones do not see you until you shoot.', does: { ghost: true } }
+};
 /** causes that still count after their owner died */
 export const LATE = [...Object.values(BLAST).map(b => b.cause), ...UNMANNED];
 /** colour of muzzle flash and tracer per ammunition */

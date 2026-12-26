@@ -15,7 +15,7 @@ import { Game } from './game.js';
 import { Local } from './local.js';
 import { MAPS, RANGE } from './maps/index.js';
 import { LETTERS } from './game/zones.js';
-import { cleanLoadout, kitOf } from './game/loadout.js';
+import * as loadouts from './game/loadout.js';
 import { cleanName } from './game/player.js';
 import { POINTS, ranking } from './game/points.js';
 import { Hud } from './ui/hud.js';
@@ -33,6 +33,8 @@ import { breath, failed, loaded, progress } from './ui/loading.js';
 import { Pace, Tally } from './pace.js';
 import { Effort } from './effort.js';
 import { Stock } from './stock.js';
+import * as data from './weapons/data.js';
+import * as perks from './game/perks.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { V, esc, pick } from './util.js';
 
@@ -86,7 +88,7 @@ async function boot() {
     veil = new Veil(game);
 
   const inMatch = () => game.phase === 'play' || game.phase === 'end',
-    me = () => ({ name: cleanName(S.name) || 'Player', color: S.color, ...cleanLoadout(kitOf(S)) });
+    me = () => ({ name: cleanName(S.name) || 'Player', color: S.color, ...loadouts.cleanLoadout(loadouts.kitOf(S)) });
   let chatOpen = false,
     result = null,
     matchPoint = false,
@@ -444,7 +446,7 @@ async function boot() {
       by = pad ? pad[5] - pad[4] : 0;
     if (by) menu.loadout.step(by);
     if (!menu.loadout.quick || !(I.loadout || pad?.[0] || pad?.[1])) return;
-    if (I.loadout) menu.loadout.inspect(null); // the key leads back into the match from anywhere on the page
+    if (I.loadout) while (menu.loadout.up()); // the key leads back into the match from anywhere on the page
     menu.back();
   };
   /** alone against bots a menu stops the match. With others in the room it goes on, and so it does behind the loadout key */
@@ -559,6 +561,7 @@ async function boot() {
       stage,
       pace,
       stock,
+      rules: { ...data, ...loadouts, ...perks },
       step,
       resume,
       capture,

@@ -44,7 +44,7 @@ export const DESIGNS = {
   pickup: [1, 0.29, 0.34],
   shieldhit: [1, 0.13, 0.96], // on the shield of somebody else
   shieldbreak: [1, 0.37, 0.96],
-  shieldup: [1, 0.84, 0.71], // the own one begins to charge
+  shieldup: [1, 0.84, 0.71], // all own plates are in
   // menu and messages
   ui: [1, 0.06, 0.38],
   uiok: [1, 0.17, 0.38],

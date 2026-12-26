@@ -196,14 +196,15 @@ export class ViewModel {
     this.gun.add(forHands(m.group));
     return m;
   }
-  set(id, quiet) {
+  /** pace: of taking it up, less than 1 is faster */
+  set(id, quiet, pace = 1) {
     this.stowed();
     // the same one again, as at the start of a round: there is nothing to put away, and the one in hand must not be hidden with it
     if (this.m && !quiet && this.root.visible && this.m !== this.model(id)) {
       this.old.position.copy(this.gun.position);
       this.old.quaternion.copy(this.gun.quaternion);
       this.old.add(this.m.group);
-      this.out = { m: this.m, t: 0, dur: WEAPONS[id].equip * 0.26, p: this.gun.position.clone(), q: this.gun.quaternion.clone() };
+      this.out = { m: this.m, t: 0, dur: WEAPONS[id].equip * 0.26 * pace, p: this.gun.position.clone(), q: this.gun.quaternion.clone() };
     } else if (this.m) this.m.group.visible = false;
     this.id = id;
     this.m = this.model(id);
@@ -231,7 +232,7 @@ export class ViewModel {
       this.goR.reset();
       return;
     }
-    this.play('draw');
+    this.play('draw', pace);
     this.heft.set(this.main.c.gun[0].slice(1, 7)); // it comes from below, not from where the old one was
   }
   /** the old weapon is out of sight */
@@ -543,7 +544,7 @@ export class ViewModel {
     this.mv.y.t = s.grounded ? 0 : clamp(-s.vy * 0.0045, -0.035, 0.04) * steady;
     this.mv.z.t = s.vz * 0.0012 * steady;
     for (const q of [this.sway, this.mv, this.sPos, this.sRot]) q.step(dt);
-    this.sprint = damp(this.sprint, s.sprint && !this.main ? 1 : 0, s.sprint ? 11 : 22, dt);
+    this.sprint = damp(this.sprint, s.sprint && !this.main ? 1 : 0, s.sprint ? 11 : 22 / (s.raise || 1), dt);
     this.slide = damp(this.slide, s.sliding ? 1 : 0, 11, dt);
     this.pump = damp(this.pump, s.sprint && !this.main && (RUN[this.id] || RUN.std).one ? 1 : 0, 12, dt);
     const S = smooth(this.sprint),

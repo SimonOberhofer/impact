@@ -12,12 +12,14 @@ import { CAM_DELAY } from './replay.js';
 import { Gunplay } from './local/gunplay.js';
 import { Aim } from './local/aim.js';
 import { LocalStreaks } from './local/streaks.js';
+import { LocalPerks } from './local/perks.js';
 const D = Math.PI / 180,
   UP = V(0, 1, 0);
 /** hands and weapon while you are dead */
 const UNSEEN = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 1, mag: 1, hidden: true };
-/** the two grenades: their place in the loadout, the clip that readies them, and their key */
+/** what the hand throws: its place in the kit, the clip that readies it, and its key. A knife out of a kill goes before the grenade */
 const HANDS = [
+  ['spare', 'prime3', 'grenade'],
   ['t1', 'prime', 'grenade'],
   ['t2', 'prime2', 'tactical']
 ];
@@ -88,6 +90,8 @@ export class Local {
     this.kit = {}; // the grenades of this life, by their place in the loadout
     this.stock();
     this.mel = 1;
+    this.putT = this.putSh = 0; // see pending()
+    this.sensed = 0;
     this.catch = ''; // a grenade out of the air that is about to fly back
     this.useT = this.glare = this.glareN = 0;
     this.pick = 0; // tier of the streak the controller uses, as long as that one is ready
@@ -134,9 +138,9 @@ export class Local {
     this.stock();
     this.mel = 1;
   }
-  /** a fresh one of each grenade; how far the next one is, from 0 to 1 */
+  /** all the grenades there is room for; what is not whole is how far the next one is */
   stock() {
-    this.bag = { t1: 1, t2: 1 };
+    this.bag = { t1: this.room('t1'), t2: this.room('t2'), spare: 0 };
   }
   /** e: what the hands get, `pri`, `spe`, `t1` and `t2`; only the first one in Gun Game */
   spawn(p, yaw, e) {
@@ -150,7 +154,7 @@ export class Local {
     this.quake = this.deaf = 0;
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
-    this.useT = this.glare = 0;
+    this.useT = this.glare = this.putT = this.sensed = 0;
     this.stock();
     this.sprintLock = this.meleeCd = 0;
     this.arm(e);
@@ -158,7 +162,7 @@ export class Local {
   }
   /** fresh weapons in both hands, and nothing left of what the old ones were doing */
   arm({ pri, spe, t1, t2 }) {
-    this.vm.kit = this.kit = { t1, t2 };
+    this.vm.kit = this.kit = { t1, t2, ...(this.me.traits.spare && { spare: 'dagger' }) };
     this.calling = null;
     this.catch = '';
     this.ads = 0;
@@ -171,7 +175,7 @@ export class Local {
     this.gift = null;
     const all = this.G.practice; // no end of ammunition, and the heavy weapon belongs to it
     this.inv = { [pri]: { mag: WEAPONS[pri].mag, res: Infinity } };
-    if (spe) this.inv[spe] = { mag: WEAPONS[spe].mag, res: all ? Infinity : WEAPONS[spe].reserve };
+    if (spe) this.inv[spe] = { mag: WEAPONS[spe].mag, res: all ? Infinity : (WEAPONS[spe].reserve ?? Infinity) };
     if (all) this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: Infinity };
     this.inv.knife = { mag: 1, res: Infinity };
     this.heat = this.stabT = 0;
@@ -202,14 +206,18 @@ export class Local {
   wants(y) {
     if (y === 'brick') return this.needsAmmo();
     if (y === 'tag') return true;
-    const key = THROWS[y] && Object.keys(this.kit).find(k => this.kit[k] === y);
-    return !THROWS[y] || (!!key && this.bag[key] < 1);
+    return !THROWS[y] || !!this.free(y);
+  }
+  /** the place in the kit where there is room for one more y */
+  free(y) {
+    return Object.keys(this.kit).find(k => this.kit[k] === y && this.bag[k] < this.room(k));
   }
   pickup(k) {
     this.sound.play(k.y === 'tag' ? 'tags' : THROWS[k.y]?.ready || 'pickup', { vol: 0.8 });
     if (k.y === 'tag') return;
     if (THROWS[k.y]) {
-      for (const key in this.kit) if (this.kit[key] === k.y) this.bag[key] = 1;
+      const key = this.free(k.y);
+      if (key) this.bag[key] = Math.min(this.room(key), this.bag[key] + 1);
     } else if (k.y === 'brick') {
       const s = this.slots[1],
         i = this.inv[s],
@@ -260,12 +268,15 @@ export class Local {
     let act = this.tied;
     if (I.adsEdge && S.adsToggle && this.w.mode !== 'blade') this.adsOn = !this.adsOn;
     const wantAds = this.w.mode !== 'blade' && (S.adsToggle && !I.pad ? this.adsOn : I.ads),
-      sprint = (I.sprint || (S.autoSprint && I.z < -0.5)) && !wantAds && !I.fire && this.t > this.sprintLock && !act && !this.charge,
+      still = /^plate/.test(this.vm.busy) && !me.traits.run, // both hands are at the vest
+      sprint = (I.sprint || (S.autoSprint && I.z < -0.5)) && !wantAds && !I.fire && this.t > this.sprintLock && !act && !still && !this.charge,
       turned = this.look(dt, I);
     if (this.gift && !act) this.unwrap();
     this.walk(dt, { ...I, crouch: S.crouchToggle ? this.duck(I) : I.crouch, ads: this.ads > 0.4, sprint });
     this.abilities(G.phase === 'play' && !G.wait ? dt : 0, dt, I, act);
     act = this.tied; // a streak may have started just now
+    this.plating(I, act);
+    this.feelAim(dt);
     const { busy: does } = this.vm,
       free = !act || /^prime/.test(does) || does === 'mark' || !!STREAKS[does]; // what is only in the hand can be put away again
     if (free && I.slot >= 0) this.equip(this.slots[I.slot]);
@@ -310,6 +321,7 @@ export class Local {
       vz: mv.vel.x * sinY + mv.vel.z * cosY,
       grounded: mv.grounded,
       sprint: mv.sprinting,
+      raise: me.traits.raise,
       sliding: mv.sliding,
       dx: clamp(turned.yaw * perSec, -8, 8),
       dy: clamp(turned.pitch * perSec, -8, 8),
@@ -400,7 +412,7 @@ export class Local {
   walk(dt, inp) {
     const mv = this.mv,
       map = this.world.map;
-    mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1) * (roleOf(this.me).speed || 1);
+    mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1) * (roleOf(this.me).speed || 1) * this.G.haste(this.me, this.id);
     const moved = mv.advance(inp, dt, h => {
       if (this.superT <= 0) return;
       this.superT -= h;
@@ -456,7 +468,7 @@ export class Local {
   /** grenade, melee and streaks; the first two charge only while the match runs */
   abilities(charge, dt, I, act) {
     if (this.G.practice) charge *= PRACTICE.charge;
-    for (const k in this.kit) if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + charge / THROWS[this.kit[k]].cd);
+    for (const k of ['t1', 't2']) if (this.kit[k]) this.bag[k] = Math.min(this.room(k), this.bag[k] + charge / THROWS[this.kit[k]].cd);
     this.mel = Math.min(1, this.mel + charge / ABILITIES.melee.cd);
     this.meleeCd -= dt;
     // a grenade stays in the hand as long as the key is down, and so it does after the match
@@ -547,7 +559,7 @@ export class Local {
   /** raising and lowering the sights */
   sights(dt, up) {
     const w = this.w;
-    this.ads = clamp(this.ads + ((up ? 1 : -1.25) * dt) / w.ads, 0, 1);
+    this.ads = clamp(this.ads + ((up ? 1 : -1.25) * dt) / (w.ads * this.me.traits.ads), 0, 1);
     if (up && this.ads < 0.15 && !this.adsS) {
       this.sound.play('cloth', { vol: 0.35, rate: 1.4 });
       if (w.scoped) this.sound.play('scopein', { vol: 0.6, delay: w.ads * 0.5, wet: 0 });
@@ -636,7 +648,7 @@ export class Local {
     const c = chestOf(t.s);
     this.sound.play('punch', { vol: 1 });
     this.vm.impact();
-    this.predict(t, t.gadget ? hit : punch(hit, t.hp + t.sh - (this.awaits(t) ? t.pend : 0)), false, c);
+    this.predict(t, t.gadget ? hit : punch(hit, t.hp + t.sh - (this.awaits(t) ? t.pend : 0)), 'melee', false, c);
     this.shake = Math.min(1, this.shake + 0.45);
     this.input.rumble(0.8, 0.6, 120);
     this.fx.ball(c, 0.9, ch ? [2.6, 2.8, 3.2] : [1.2, 1.2, 1.3], 0.22);
@@ -661,12 +673,13 @@ export class Local {
   }
   /** taking damage has to be felt at once: sound, a jolt of the view, colour at the edges, splinters from that side */
   hurt(e, b) {
-    const k = clamp(e.d / 60, 0.3, 1.2),
-      shield = e.sh > 0;
+    const shield = e.sh > 0,
+      k = clamp(e.d / 60, 0.3, 1.2) * (shield || e.br ? this.me.traits.jolt : 1);
     this.hurtV = Math.min(1, Math.max(this.hurtV, 0.35) + e.d / 100);
-    this.shake = Math.min(1, this.shake + 0.1 + e.d / 200);
+    this.shake = Math.min(1, this.shake + (0.1 + e.d / 200) * Math.min(1, k * 2));
     this.sound.play(shield ? 'hurtshield' : 'hurt', { vol: clamp(0.8 + e.d / 120, 0, 1.3), wet: 0, vary: 0.06 });
-    if (e.br) this.sound.play('shieldbreak', { vol: 1, wet: 0.1 });
+    if (e.br) this.sound.play('platebreak', { vol: e.br > 1 ? 1 : 0.7, wet: 0.1 });
+    if (e.br > 1) this.sound.play('shieldbreak', { vol: 1, wet: 0.1 });
     this.hud.hurt(e.d, b && b !== this.me ? b.s.p : null);
     this.recT[0] += rnd(0.5, 1) * D * k;
     this.recT[1] += rnd(-0.7, 0.7) * D * k;
@@ -785,4 +798,4 @@ export class Local {
     this.G.req(m);
   }
 }
-Object.assign(Local.prototype, Gunplay, Aim, LocalStreaks);
+Object.assign(Local.prototype, Gunplay, Aim, LocalStreaks, LocalPerks);

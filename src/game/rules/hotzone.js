@@ -42,7 +42,10 @@ const rules = {
     this.teamScore[t]++;
     for (const p of crew[t]) {
       p.score++;
-      if (p.score % PAY === 0) this.emit({ k: 'held', id: p.id });
+      if (p.score % PAY === 0) {
+        this.emit({ k: 'held', id: p.id });
+        this.helped(p);
+      }
       if (p.score % (PAY * 3) === 0) this.advance(p); // as good as a kill
     }
   },

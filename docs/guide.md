@@ -130,12 +130,25 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 
 ### Damage, kills, healing
 
-`damage()` in `src/game/host.js` is the only place where health goes down. It knows spawn protection, own side, resistance during Overdrive and roles that are hard to bring down. The shield goes first, and a player has 100 + 100. `kill()` ends a life, `credit()` works out score, streak, assists and medals and writes them into the `kill` event, so that everybody shows the same.
+`damage()` in `src/game/host.js` is the only place where health goes down. It knows spawn protection, own side, resistance during Overdrive, perks and roles that are hard to bring down; the arithmetic is `worn()` in `src/game/perks.js`, which the shooter's own machine uses to foretell the hit too. A player has 100 health and four plates of 25 in front of it (`PLATES`, both in `src/weapons/data.js`); `p.sh` is what the plates still hold together. `kill()` ends a life, `credit()` works out score, streak, assists and medals and writes them into the `kill` event, so that everybody shows the same.
 
-- Healing starts after a while without a hit, the shield later than the health (`REGEN`). A kill fills the shield up. Reason: whoever wins a fight can take the next one, whoever hides heals slowly.
+- **Plates never come back by themselves.** They come from kills, assists and goals (`credit()`, `helped()`), or by hand: hold the key `plate`, one after the other goes in, each counts when it clicks. A shot or anything else for the hands breaks it off. Reason: whoever wins can take the next fight at once, whoever hides has to do something for it and is heard.
+- Health heals after a while without a hit (`REGEN`), after a kill at once.
+- A hit that breaks a plate has `br` in its `dmg` event: 1, or 2 for the last one. `so` says that the last plate took the rest (Bulwark).
 - Kills by streaks do not count towards the next streak (`BY_STREAK`), else one good life would never end.
 - `lastHitter()` gives a fall over the edge to whoever pushed.
 - **Points are not balance of the fight:** `POINTS` (`src/game/points.js`) and `MEDALS` (`src/game/medals.js`, with tier and reason) only decide ranking and praise. `skill()` picks the medals that say how a kill was done; the title of a replay comes from them.
+
+### Perks, colours, wildcards
+
+**Files:** `src/game/perks.js` (rules on every machine), `src/local/perks.js` (hands and senses of the own player), tables `TRAITS`, `PERKS`, `BONUS`, `WILDS` in `src/weapons/data.js`.
+
+- **Everything is a number in `TRAITS`.** `traitsOf()` lays the three perks, the bonus of their colour if all three share one, the wildcard and the role of a player over it and gives `p.traits`, set by `outfit()` at the start of a life. All other code asks `p.traits` and never for the id of a perk, so bots, killcam and HUD know a new one by themselves.
+- Red is for whoever attacks, blue for whoever knows more, green for whoever holds out. A bonus changes how one plays and has a price or a condition: with Bloodrush no hand puts in plates.
+- Everybody has to know the loadout of a life, because it changes damage and sight on every machine: `lifeOf()` travels in `sp` and `init`.
+- Who shows through walls for whom is `tagged()`, whom radar and machines miss is `unseen()`, whether somebody aims at somebody is `aimsAt()`. The drawing is in `behind()` and `watched()` of `src/ui/overlay.js`.
+- Roles and Gun Game have no perks: whoever plays there has what the mode gives.
+- **Balance:** `test/balance.mjs` lets bots with every colour and mixes play each other and prints kills per death. Look at a full match and a small one, they favour different things.
 
 ### Modes
 
@@ -154,7 +167,7 @@ A mode is a line in `MODES` (`src/game/player.js`): numbers and texts. A text th
 
 The own side is always blue and the other red, on every screen (`SIDES`). So nobody has to remember which team they are in, and text must never say "blue team". Without teams players have their own colours. In Search and Destroy the side also decides what to do, and it changes with every round. So each round opens with a headline for as long as the countdown runs (`ui.begins()`, a bomb for Attack, a shield for Defend; in the first round it takes the place of the map's name), and `under()` keeps the same sign below the letters A and B until the round is over.
 
-Special players are lines in `ROLES` (`src/game/roles.js`): speed, size, gear, toughness.
+Special players are lines in `ROLES` (`src/game/roles.js`): speed, size, gear, toughness, and `traits` for what is different about their plates.
 
 ### Spawns
 
@@ -216,26 +229,29 @@ Order in `Local.update()`: pain â†’ a replay or the podium may take the camera â
 - **Recoil** rises fast and comes back by itself; its pattern is the same every time so that it can be learned.
 - **Feel of a kill:** `killFeel()`. A kill by a hit in the head makes the next reloads faster for a few seconds (`QUICK`).
 - **Calling a streak:** `CAST` for those that act on the own body, `PLACE` for those that need a spot, `NOWHERE` for what the player reads when there is none, `OUT` for what happens at the moment it goes out. The Airstrike has two steps: first the laser pointer comes out, then the trigger picks the spot: the dot stays on it, the ground lights up once, and the call goes out. A streak is only spent when it goes out, so a call can be broken off; the two in `CAST` go out at once.
+- **Plates:** `plating()` in `src/local/perks.js` starts the clip `plate`, and `plate2` for every further one without lifting the weapon in between. The host hears of each and allows one per `plateTime()`.
 - **After a death:** killcam, then a request `go`; in modes with rounds one watches the own side.
 
 ## 7 Weapons as data
 
 **File:** `src/weapons/data.js`. Only Simon changes balance.
 
-| Table       | Content                                                                                                                     |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `WEAPONS`   | one line per weapon: slot (primary, special, heavy, knife), damage, rate, falloff, spread, sight, zoom, speed, mode of fire |
-| `THROWS`    | what a hand throws, with key slot, speed, time until the next one                                                           |
-| `BLAST`     | how something goes off: radius, damage, fuse, bouncing, sticking, what it leaves behind                                     |
-| `AREAS`     | what stays on the ground: radius, duration, damage, thickness                                                               |
-| `STREAKS`   | the nine streaks by tier; `GADGETS` the numbers of sentry and drone                                                         |
-| `CAUSE`     | every cause of death that is no weapon, with its name; keys are the ids of icons                                            |
-| `ABILITIES` | the fist                                                                                                                    |
+| Table                               | Content                                                                                                                     |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `WEAPONS`                           | one line per weapon: slot (primary, special, heavy, knife), damage, rate, falloff, spread, sight, zoom, speed, mode of fire |
+| `THROWS`                            | what a hand throws, with key slot, speed, time until the next one                                                           |
+| `BLAST`                             | how something goes off: radius, damage, fuse, bouncing, sticking, what it leaves behind                                     |
+| `AREAS`                             | what stays on the ground: radius, duration, damage, thickness                                                               |
+| `PLATES`, `REGEN`                   | health and plates                                                                                                           |
+| `TRAITS`, `PERKS`, `BONUS`, `WILDS` | what perks, three of a colour and wildcards change, see chapter 3                                                           |
+| `STREAKS`                           | the nine streaks by tier; `GADGETS` the numbers of sentry and drone                                                         |
+| `CAUSE`                             | every cause of death that is no weapon, with its name; keys are the ids of icons                                            |
+| `ABILITIES`                         | the fist                                                                                                                    |
 
-- Damage is meant against 200, health and shield together. `test/arsenal.mjs` prints seconds and shots to a kill for every weapon.
+- Damage is meant against 200, health and plates together. `test/arsenal.mjs` prints seconds and shots to a kill for every weapon.
 - Reload times are not in the table; they are the length of the clips. Whoever makes a reload longer changes the balance.
 - The figures on the loadout page are read from these tables (`src/game/figures.js`), nothing is typed twice.
-- `DEFAULT_LOADOUT`, `src/game/loadout.js`: `PARTS` are the tabs of the page and the content of a loadout. A loadout from the network or from an old save goes through `cleanLoadout()`.
+- `DEFAULT_LOADOUT`, `src/game/loadout.js`: `PARTS` are the slots of a loadout; menu, storage, network and bots go through that list. A loadout from the network or from an old save goes through `cleanLoadout()`, one slot is changed with `withPart()`, which lets two slots change places instead of holding the same thing twice.
 - How a weapon **feels** is a table of its own, `FEEL` in `src/weapons/feel.js`: push, flip, camera, flash, smoke, case, tail. Nothing in there changes a rule, so it may be tuned freely. The same file has `FALLS` (how a soldier falls apart), `BURSTS` (what flies out of him: dust, splinters, chips of armour, hot gas; never in the colour of the player, Simon found that too much), `CAUSES` (both for what is no weapon), `BOOMS` (look and sound of blasts) and `IMPACTS` (what a bullet does to each ground).
 
 ## 8 Models
@@ -317,6 +333,7 @@ Tests: `test/live.mjs` (running matches, where walking, hits, clips and weapon c
 - **It only knows what a player would:** `inSight()`, the direction it looks in, shots that show somebody on the radar, and pings. What it does not see it remembers as a place with an error (`VAGUE`).
 - **Skill** is one line of `SK` per level: time to react, speed of turning, error, how quickly it settles, how often it aims at the head. The error of the aim shrinks while it keeps looking at the same enemy.
 - **Busy hands:** whatever takes the hands of a player takes those of a bot for as long (`tie()` in `src/botarm.js`): grenades and every streak. Meanwhile it does not shoot, reload or change weapons. When it is done the act in its state is cleared, because killcams and soldiers play what stands there.
+- **Plates and perks:** a bot thinks of its plates a moment after nobody is in view any more (`PLATING`), walks on meanwhile and breaks off when somebody comes; without a plate it looks for cover earlier (`COVER`). What a perk tells a player it knows too: somebody it has hit, or that it is aimed at.
 - **Grenades and launchers:** `KEEN` says how often a bot thinks of anything that flies at all, `MISS` how far off it is. Without that limit bots were nothing but explosions.
 - **`Nav`** samples the map in a grid of one metre: walkable cells, links to neighbours, drops, jumps and launch pads (link kinds 0 to 3), and keeps only the largest connected part. `good` are the places away from edges. It also gives the floors of the minimap, the map on the phone of the UAV, random places and the place for the podium. A map with a pit needs `low`.
 - Modes tell a bot where to go with the hook `aim(p, brain)`.
@@ -386,7 +403,7 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 - `mute` stops effects and sounds of the live match while a replay runs in the same world.
 - `Decals`: holes are small squares, burn marks patches that follow the ground. `Litter`: cases and rubble that bounce and ring, one sound at a time.
 - `Blaze` draws all fire: burning ground, burning soldiers, small flames in a hand (`flameMesh`). `Haze` draws smoke; whoever stands in it gets the fog of the map closed in, which costs nothing and hides walls and soldiers alike.
-- There is no blood: a hit throws off cloth and dust, a shield splinters in blue.
+- There is no blood: a hit throws off cloth and dust, plates splinter in blue (`plateBreak()`), the last one the most.
 
 ## 14 Sound
 
@@ -438,7 +455,8 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 - **Two layers of the HUD:** text and numbers are HTML (`src/ui/hud.js`, `index.html`), what moves every frame is one canvas (`src/ui/overlay.js` with `reticle.js`, `vitals.js`, `medals.js`, `objective.js`, `radar.js`). `Hud.txt()`, `sty()` and `cls()` write to the page only when a value has changed: use them, a write in every frame costs layout.
 - **Size:** `--u` is the unit of the HUD, `--t` the text size of the menus. Both follow the window; pixels elsewhere are a mistake. `test/layout.mjs` looks at every page in nine sizes.
 - **Pages:** `Menu.show(name)` switches between the sections in `index.html`; `from` remembers where a page was opened, `null` is the running match. A page has a class of its own (`Loadout`, `Lobby`, `Maps`, `Controls`), the settings are a list in `src/ui/options.js`.
-- **Loadout page:** a click on a card equips it, its button Inspect shows it up close. A part without a `key` has nothing to choose, there the whole card leads up close.
+- **Loadout page** (`src/ui/loadout.js`): the overview shows everything of one loadout on a screen, with the first weapon as a turning model (`Stage.inFrame()`), and each slot leads to its page with cards. There a click on a card equips it, one more on the same card leads back, its button Inspect shows it up close. `up()` is the way out, one step at a time. What has no model (perks, wildcards) says its sentence on the card instead. In `EXTRAS` nothing can be chosen, there the whole card leads up close.
+- **Health** (`src/ui/vitals.js`): one long bar, above it a stroke for each plate. The bars over other players are the same thing small (`plates()` in `src/ui/overlay.js`).
 - **One look:** whatever offers a choice is `seg()` from `src/ui/dom.js`, in the lobby as in the settings, `ON_OFF` for a switch; no native lists and checkboxes. White means chosen or the main action, grey the rest. Text in front of the running map needs a dark ground (`--panel` or a strip like `.set`), because some maps are almost white. Everything is cut at the same slant.
 - **The same for everybody:** nothing asks for a preference of the system or the browser (reduced motion, high contrast, dark mode); only the settings of the game change how it looks. `:root` turns off colours forced from outside.
 - **Buttons:** `.btn` is one gradient from `--over` to `--base`, moved by `--wipe`. Another colour means setting these two, never `background`: a second layer above the first leaves a thin outline at the cut edges. `test/looks.mjs` checks both.
@@ -495,6 +513,13 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 - **Rules for the keys** and the usual lengths: [animation.md](animation.md).
 - **Tests:** `test/motion.mjs` reports what jumps, freezes or pops up, `test/hands.mjs` clips no arm can do, `test/avatar.mjs` every joint of the soldier that goes too far.
 
+### A new perk or wildcard
+
+- **A line** in `PERKS` or `WILDS` (`src/weapons/data.js`) with name, one short sentence and `does`, the numbers of `TRAITS` it changes. An icon with the same id in `src/ui/icons.js`. Menu, bots' loadouts, network and storage follow.
+- **Something `TRAITS` cannot say yet:** a further number there with the value that changes nothing, read from `p.traits` in the one place that decides it. Damage belongs in `worn()`, speed in `haste()`, both in `src/game/perks.js`.
+- **Bots:** what a player reads from the screen a bot has to be told in `perceive()` (`src/bots.js`).
+- Then `test/perks.mjs` and `test/balance.mjs`.
+
 ### A new streak
 
 - A clip in `COMMON` (`src/weapons/clips.js`) with the name of the streak and the same name in `ACTS` (`src/game/acts.js`; only append, 32 places). At `release` it goes out. What it does on the spot is in `PLACE`, `NOWHERE` and `OUT` (`src/local/streaks.js`), devices in `src/weapons/devices.js`. How the hand holds the device is a line in `CARRY`, see above.
@@ -547,4 +572,4 @@ A piece is repeated turned by 180 degrees. A room in the middle of the map there
 
 - **Fire (`src/blaze.js`):** all flames share the same colours (`GLOW`) and the same noise picture. What burns in a hand or on a model gets `flameMesh(height, colour)`, a fireball is `fx.fire()`, splashed petrol and shards are `drops` and `shards` in `BOOMS`. What lies in `AREAS` is drawn only by `showAreas()`, also in the killcam. How many places burn follows from `r` in `AREAS` (`FLAMES` in `src/game/areas.js`), so a wider fire has more flames and no gaps.
 - **Shadows (`src/shade.js`):** the shadow of the map is drawn once and kept, afterwards only where something moves. So everything that stands still belongs in `World.group`, and everything that moves and casts a shadow directly in the scene.
-- **Keys (`src/keys.js`):** the defaults follow Call of Duty on the PC, key X stays free for gadgets. Whoever changes a default key raises `KEYSET` and puts the old key in `BEFORE`, then saved keys move by themselves.
+- **Keys (`src/keys.js`):** the defaults follow Call of Duty on the PC, key X is for the plates. Whoever changes a default key raises `KEYSET` and puts the old key in `BEFORE`, then saved keys move by themselves.

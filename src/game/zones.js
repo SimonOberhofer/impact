@@ -116,7 +116,10 @@ export const Zones = {
     z.o = t;
     for (const p of crew[t]) p.score += ZONE.worth;
     this.emit({ k: 'cap', z: i, t, by: crew[t].map(p => p.id) });
-    for (const p of crew[t]) this.advance(p); // as good as a kill
+    for (const p of crew[t]) {
+      this.advance(p); // as good as a kill
+      this.helped(p);
+    }
     this.scores();
   },
   // ---------- looks

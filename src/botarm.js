@@ -91,7 +91,16 @@ export const BotArm = {
   },
   /** throws one of its two if it helps now */
   useHand() {
-    if (this.G.gunGame || this.toss > 0 || this.rel > 0 || (!this.tgt && !this.mem) || !this.keen()) return;
+    if (this.G.gunGame || this.toss > 0 || this.rel > 0 || (!this.tgt && !this.mem)) return;
+    if (this.spare > 0) {
+      const T = THROWS.dagger,
+        at = this.aimFor(T, BLAST[T.ty]);
+      if (at) {
+        this.spare--;
+        return this.throws(from => this.hurl(from, T, this.aimFor(T, BLAST[T.ty]) || at), 'prime3', T.pace);
+      }
+    }
+    if (!this.keen()) return;
     for (const [key, clip] of [
       ['t2', 'prime2'],
       ['t1', 'prime']
@@ -100,7 +109,9 @@ export const BotArm = {
       if (!T || this[key] > 0) continue;
       const at = this.aimFor(T, BLAST[T.ty]);
       if (!at) continue;
-      this[key] = T.cd + rnd(...AGAIN);
+      this[key] = rnd(...AGAIN);
+      if (key === 't1' && this.more > 0) this.more--;
+      else this[key] += T.cd;
       this.spent();
       return this.throws(from => this.hurl(from, T, this.aimFor(T, BLAST[T.ty]) || at), clip, T.pace);
     }
@@ -149,6 +160,10 @@ export const BotArm = {
     const T = Object.values(THROWS).find(t => t.ty === ty),
       at = this.tgt?.alive ? this.tgt : from;
     this.throws(o => this.hurl(o, T, at ? { p: at.s.p.clone(), v: at.s.v } : { p: this.mv.pos.clone(), v: V() }, true), 'throw');
+  },
+  /** its grenades are ready sooner by that share */
+  recharge(n) {
+    for (const key of ['t1', 't2']) this[key] -= n * (THROWS[this.p.kit[key]]?.cd || 0);
   },
   /** where to look so that a flash about to go off does not blind it; the own one it knows about */
   flare(eye) {

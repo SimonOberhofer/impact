@@ -196,6 +196,7 @@ export const BOMB = {
     this.advance(who); // as good as a kill
     who.score++;
     this.emit({ k: 'held', id: who.id, w: ms.ph === 'go' ? 'planted' : 'defused' });
+    this.helped(who);
     if (ms.ph === 'set') return this.rule.end.call(this, who.team, 'defused');
     this.left = BURNS;
     const i = this.zones.findIndex(z => within(z, who));

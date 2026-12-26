@@ -175,7 +175,7 @@ export const Areas = {
         d = eye.distanceTo(from);
       if (d > r || !this.inSight(from, eye)) continue;
       const look = from.clone().sub(eye).normalize().dot(lookOf(v.s)),
-        s = time * (1 - (d / r) ** 2) * (d < 2 || look > 0.45 ? 1 : look > -0.2 ? 0.55 : 0.25);
+        s = time * (1 - (d / r) ** 2) * (d < 2 || look > 0.45 ? 1 : look > -0.2 ? 0.55 : 0.25) * (v.sh > 0 ? v.traits.dazzle : 1);
       if (s > 0.35) this.emit({ k: 'blind', t: v.id, b: by.id, s: r2(s) });
     }
   }
@@ -189,6 +189,7 @@ export const AREA_EVENTS = {
     if (!p) return;
     p.blindT = Math.max(p.blindT, this.time + e.s); // a weaker one does not end a stronger one
     p.blindBy = e.b;
+    if (e.b !== e.t) this.supplied(this.players.get(e.b), true);
     if (e.t === this.myId) this.local.blinded(e.s);
     else if (e.b === this.myId) this.local.hud.mark('body', Math.min(1, e.s / 2));
     if (e.t !== this.myId) for (let i = 0; i < 6; i++) this.fx.spawn({ p: chestOf(p.s).add(V(rnd(-0.2, 0.2), 0.5, rnd(-0.2, 0.2))), life: 0.5, r: 5, g: 5, b: 5, s0: 0.03, s1: 0.004, v: V(rnd(-1, 1), rnd(0.5, 1.5), rnd(-1, 1)) }); // prettier-ignore

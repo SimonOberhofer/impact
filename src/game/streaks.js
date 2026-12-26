@@ -2,7 +2,7 @@
 import { V, dirFrom } from '../util.js';
 import { BY_STREAK, GADGETS, HEAVY, MERCY, STREAKS, TIERS } from '../weapons/data.js';
 import { r3 } from './player.js';
-import { shieldOf } from './roles.js';
+import { shieldOf } from './perks.js';
 
 const UP = V(0, 1, 0);
 

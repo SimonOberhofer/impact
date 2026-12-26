@@ -4,11 +4,12 @@ import { WEAPONS, BLADE_CLIPS, BLAST, CAUSE, LATE, REGEN, STREAKS, TIERS, punch 
 import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
 import { MAPS } from '../maps/index.js';
-import { cleanLoadout, randomLoadout } from './loadout.js';
+import { cleanLoadout, lifeOf, randomLoadout } from './loadout.js';
 import { Target } from './range.js';
 import { CATCH } from './projectiles.js';
 import { ranking } from './points.js';
-import { roleOf, shieldOf } from './roles.js';
+import { roleOf } from './roles.js';
+import { platesOf, shieldOf } from './perks.js';
 import { RULE_REQUESTS } from './rules.js';
 import { COLORS, MODES, Player, SEATS, cleanName, freeColor, onBody, r2, r3 } from './player.js';
 
@@ -71,6 +72,9 @@ const REQUESTS = {
   },
   sup(p, m) {
     if (this.phase === 'play' && Object.hasOwn(STREAKS, m.u)) this.castStreak(p, m.u, vec(m.p) ? V(...m.p) : null, num(m.y) ? m.y : 0);
+  },
+  plate(p) {
+    if (this.phase === 'play' && !this.wait) this.putIn(p);
   },
   fall(p) {
     if (p.alive && this.phase === 'play') this.kill(p, null, 'fall', false);
@@ -285,19 +289,15 @@ export const Host = {
     if (!v || !v.alive || this.wait || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
       return;
     if (w === 'melee') d = punch(d, v.hp + v.sh);
-    if (v.resistT > this.time) d *= v.resist;
-    d *= this.thick(v);
     if (this.time < (v.safe || 0) && by !== v) d *= 0.2;
-    d = Math.round(d);
+    const left = this.worn(v, d, w);
+    d = left.d;
     if (d <= 0) return;
     const at = how?.p && vec(how.p) ? onBody(how.p) : null,
-      hadSh = v.sh > 0,
-      n = Math.min(d, Math.ceil(v.hp + v.sh)); // no credit for more than there was left
-    let r = d;
-    const s = Math.min(v.sh, r);
-    v.sh -= s;
-    r -= s;
-    v.hp = Math.max(0, v.hp - r);
+      n = Math.min(d, Math.ceil(v.hp + v.sh)), // no credit for more than there was left
+      broke = platesOf(left.sh) < platesOf(v.sh);
+    v.sh = left.sh;
+    v.hp = left.hp;
     v.lastHit = this.time;
     if (by !== v) {
       const e = v.dmgBy.get(by.id) || { d: 0 };
@@ -316,7 +316,8 @@ export const Host = {
       hp: Math.round(v.hp),
       sh: Math.round(v.sh),
       q: q.map(r2),
-      br: hadSh && v.sh <= 0 ? 1 : 0,
+      ...(broke && { br: v.sh > 0 ? 1 : 2 }), // a plate, or the last one
+      ...(left.soaked && { so: 1 }),
       ...(at && { p: at })
     });
     if (this.practice) v.brain?.worn(d, v.hp <= 0);
@@ -389,12 +390,16 @@ export const Host = {
     }
     if (!by.alive) e.gh = 1;
     else if (by.hp <= 25) e.lo = 1;
-    if (by.alive) by.sh = Math.min(shieldOf(by), by.sh + (roleOf(by).prize ?? 100)); // the reward, right for the next one. The health stays as it is
+    // the reward: plates, right for the next one, and the health begins to come back at once
+    by.lastHit = -99;
+    const had = this.owed(v);
+    if (!had.includes(by)) this.plate(by, by.traits.kill);
     if (v.blindT > this.time && !v.dmgBy.has(v.blindBy)) v.dmgBy.set(v.blindBy, { d: 0, t: this.time });
     for (const [id, x] of v.dmgBy) {
       const a = id !== by.id && this.time - x.t < 8 && (x.d >= 40 || (v.blindT > this.time && v.blindBy === id)) && this.players.get(id);
       if (!a || a === v) continue;
       a.a++;
+      if (!had.includes(a)) this.helped(a);
       (e.as ||= []).push(id);
     }
   },
@@ -429,7 +434,7 @@ export const Host = {
   gear(p) {
     const { gear } = roleOf(p);
     if (gear) return { ...gear };
-    return this.gunGame ? { pri: this.rung(p) } : { pri: p.pri, spe: p.spe, t1: p.t1, t2: p.t2, ...this.streakGear(p) };
+    return this.gunGame ? { pri: this.rung(p) } : { ...lifeOf(p), ...this.streakGear(p) };
   },
   /** the place somebody has by the rules, if there is one; everybody else gets one from spawns.js */
   postFor(p) {
@@ -442,8 +447,6 @@ export const Host = {
     p.search = null;
     if (post) p.name = post.name;
     this.become(p, this.ask('role', p));
-    p.hp = 100;
-    p.sh = shieldOf(p);
     p.alive = true;
     p.dmgBy.clear();
     p.driveT = 0;
@@ -451,7 +454,7 @@ export const Host = {
     p.age = 0;
     this.emit({ k: 'sp', id: p.id, r: p.role, p: r3(s.p), y: r2(this.practice ? s.yaw : (s.look ?? this.nav.outlook(s))), ...this.gear(p) });
   },
-  /** health first, what is left goes into the shield */
+  /** health first, what is left goes into the plates */
   mend(p, n) {
     const h = Math.min(n, 100 - p.hp);
     p.hp += h;
@@ -460,10 +463,7 @@ export const Host = {
   /** healing during Overdrive and after a while without a hit */
   recover(p, dt) {
     if (p.driveT > this.time) this.mend(p, STREAKS.drive.heal * dt);
-    if (roleOf(p).regen === false) return;
-    const what = p.hp < 100 ? 'hp' : 'sh',
-      { after, rate } = REGEN[what];
-    if (this.time - p.lastHit > after) p[what] = Math.min(what === 'hp' ? 100 : shieldOf(p), p[what] + rate * dt);
+    if (roleOf(p).regen !== false && this.time - p.lastHit > REGEN.after) p.hp = Math.min(100, p.hp + REGEN.rate * dt);
   },
   tickHost(dt) {
     if (this.phase === 'end') {

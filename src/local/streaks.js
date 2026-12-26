@@ -151,7 +151,7 @@ export const LocalStreaks = {
   /** what the screen in the hand shows, t: seconds since the call, touch: what the thumb did, see touches() */
   watch(name, t, touch) {
     const { G, mv, yaw } = this,
-      foes = name === 'uav' && t > 0 ? [...G.players.values()].filter(p => p.alive && G.enemy(this.me, p)).map(p => p.s.p) : [];
+      foes = name === 'uav' && t > 0 ? [...G.players.values()].filter(p => p.alive && G.enemy(this.me, p) && !G.unseen(p)).map(p => p.s.p) : [];
     paint(name, t, { plan: planOf(G.nav, this.world.map.bounds), me: { p: mv.pos, yaw }, foes, touch });
     if (name === 'drone') this.flyAlong(t);
   },

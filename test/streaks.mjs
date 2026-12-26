@@ -322,7 +322,7 @@ await p.evaluate(() => {
   L.mv.reset(k.p.clone(), T.yaw);
   run(0.6);
   ok(L.inv.rpg && me.crated && !G.picks.has(k.i), 'the rocket launcher is in it');
-  ok(L.inv.awm.res === 10 && L.bag.t1 === 1 && me.hp + me.sh === 200, 'and ammunition, a grenade and full health');
+  ok(L.inv.awm.res === 10 && L.bag.t1 === L.room('t1') && me.hp + me.sh === 200, 'and ammunition, a grenade and full health');
   G.addPick('crate', T.home, 60, -1, { b: me.id, f: 0.01 });
   L.mv.reset(T.home.clone().setY(150), 0);
   run(0.05);

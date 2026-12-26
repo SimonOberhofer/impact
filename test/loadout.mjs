@@ -21,6 +21,11 @@ ok((await js(() => NG.local.id)) === pri, 'and the 2 does not draw the second we
 await js(() => (NG.game.wait = 0));
 await run(p, 0.2, '', false);
 await press('Digit7');
+ok(
+  await js(() => document.querySelectorAll('#sum [data-slot]').length === 11 && document.getElementById('load').hidden),
+  'the page begins with everything that is carried'
+);
+await js(() => document.querySelector('#sum [data-slot="0"]').click());
 await press('KeyE');
 await js(() => document.querySelector('.look[data-id=r870]').click());
 const now = () => js(() => NG.S.kits[1].spe + (document.getElementById('view').hidden ? '' : ' up close'));
@@ -47,15 +52,58 @@ ok((await gun()) === `${pri},r870`, 'and it is there in the next life');
 const kept = await js(() => JSON.parse(localStorage.getItem('impact')));
 ok(kept.kit === 1 && kept.kits[1].spe === 'r870', 'the choice is stored');
 
+// ---------- the ways between the pages, and what perks do to the choice
+const ways = await js(() => {
+  const L = NG.menu.loadout,
+    out = [],
+    see = () => out.push(L.near ? 'near' : L.slot < 0 ? 'all' : L.slot),
+    take = id => document.querySelector(`.look[data-id=${id}]`).click();
+  NG.menu.go('loadout');
+  see();
+  L.open(0);
+  L.inspect('mp5');
+  see();
+  for (let i = 0; i < 2; i++) (NG.menu.back(), see());
+  L.open(4);
+  const { p1, p2 } = L.kit;
+  take(p2); // it is in the next slot: the two change places
+  out.push(L.kit.p1 === p2 && L.kit.p2 === p1);
+  take(p2); // once more: that is it
+  see();
+  Object.assign(L.kit, { p1: 'sense', p2: 'spotter', p3: 'supplier' });
+  L.open(-1);
+  out.push(document.querySelector('#bonus .all b').textContent);
+  L.open(7);
+  take('both');
+  L.open(1);
+  out.push(document.querySelectorAll('#load .look').length);
+  take('m4');
+  out.push(L.kit.spe, L.kit.pri !== 'm4');
+  L.open(7);
+  take('ghost');
+  out.push(L.kit.spe !== 'm4'); // without its wildcard a second primary weapon is gone
+  NG.menu.back();
+  NG.menu.back();
+  out.push(NG.menu.screen !== 'loadout');
+  return out;
+});
+ok(
+  ways.join() === 'all,near,0,all,true,all,Overwatch,' + ways[7] + ',m4,true,true,true' && ways[7] > 12,
+  'back leads out step by step, perks and wildcards: ' + ways
+);
+
 // ---------- every choice up close
 const odd = await js(() => {
   const L = NG.menu.loadout,
     CALLED = ['uav', 'jam', 'ammo', 'strike', 'crate', 'sentry', 'drone'], // these also show their device
     out = [];
   NG.menu.go('loadout');
-  for (const tab of document.querySelectorAll('#tabs [data-tab]')) {
-    L.open(+tab.dataset.tab);
-    for (const id of L.parts.flatMap(p => p.ids)) {
+  L.open(0);
+  const n = document.querySelectorAll('#tabs [data-slot]').length;
+  for (let slot = 0; slot < n; slot++) {
+    L.open(slot);
+    for (const { dataset } of document.querySelectorAll('#load .insp')) {
+      const { id } = dataset;
       L.inspect(id);
       const lines = [...document.querySelectorAll('#shB b')].map(b => b.textContent),
         bars = [...document.querySelectorAll('#shB i')].map(i => +i.style.getPropertyValue('--v'));
@@ -64,6 +112,7 @@ const odd = await js(() => {
     }
     L.inspect(null);
   }
+  NG.menu.back();
   NG.menu.back();
   return out;
 });

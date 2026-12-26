@@ -293,8 +293,13 @@ const ARM = {
   }
 };
 
-// the other grenade of the loadout moves the same way
-for (const n of ['prime', 'throw']) ARM[n + 2] = { ...ARM[n], held: ['t2', ...ARM[n].held.slice(1)] };
+// the other grenade of the loadout and an extra knife move the same way
+for (const n of ['prime', 'throw'])
+  for (const [i, id] of [
+    [2, 't2'],
+    [3, 'dagger']
+  ])
+    ARM[n + i] = { ...ARM[n], held: [id, ...ARM[n].held.slice(1)] };
 
 /** a track of single numbers in the shape track() wants */
 const wide = keys => keys.map(([t, v]) => [t, v, 0, 0, 0, 0, 0]);

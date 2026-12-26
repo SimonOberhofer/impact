@@ -13,6 +13,7 @@ export const TAGS = {
   took(p, k) {
     if (k.y !== 'tag') return;
     p.score++;
+    this.helped(p);
     if (k.team !== p.team) {
       this.teamScore[p.team]++;
       this.advance(p);

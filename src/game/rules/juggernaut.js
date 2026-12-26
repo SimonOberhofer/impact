@@ -25,6 +25,7 @@ export const JUGGERNAUT = {
     if (!by || by === v) return;
     by.score += PRIZE;
     this.emit({ k: 'held', id: by.id, w: 'juggernaut' });
+    this.helped(by);
     if (by.alive) this.rule.crown.call(this, by);
   },
   role: p => (p.team ? 'juggernaut' : ''),

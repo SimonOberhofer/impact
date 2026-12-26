@@ -1,6 +1,6 @@
 // What the host announces. Everybody, the host included, changes the match only through these.
 import { V } from '../util.js';
-import { WEAPONS, HEAVY, LATE, LAUNCHER, STREAKS, UNMANNED } from '../weapons/data.js';
+import { WEAPONS, HEAVY, LATE, LAUNCHER, STREAKS, THROWS, UNMANNED } from '../weapons/data.js';
 import { POINTS, extra } from './points.js';
 import { Player, chestOf, spotOf } from './player.js';
 import { cleanLoadout } from './loadout.js';
@@ -8,7 +8,8 @@ import { GADGET_EVENTS } from './gadgets.js';
 import { AREA_EVENTS } from './areas.js';
 import { PING_EVENTS } from './pings.js';
 import { RULE_EVENTS } from './rules.js';
-import { ROLE_EVENTS, handsOf, shieldOf } from './roles.js';
+import { ROLE_EVENTS } from './roles.js';
+import { PERK_EVENTS, shieldOf } from './perks.js';
 import { setAct } from './acts.js';
 
 /** what stands below the crosshair for it */
@@ -26,6 +27,7 @@ export const EVENTS = {
   ...PING_EVENTS,
   ...RULE_EVENTS,
   ...ROLE_EVENTS,
+  ...PERK_EVENTS,
   /** everybody gets ready for the next match, see arrival.js */
   load(e) {
     this.expect(e.cfg);
@@ -52,6 +54,7 @@ export const EVENTS = {
       const q = this.players.get(o.id) || new Player(o.id, o);
       Object.assign(q, o, { brain: null, uavT: this.time + uav, jamT: this.time + jam });
       this.become(q, q.role);
+      this.outfit(q, q.kit);
       q.resync();
       if (o.id !== this.myId || !same) q.s.p.set(...at);
       if (!q.alive && q.av) q.av.g.visible = false;
@@ -190,11 +193,12 @@ export const EVENTS = {
     if (!p) return;
     p.alive = true;
     this.become(p, e.r);
+    p.pend = p.resistT = p.preK = p.glowT = 0;
+    p.blindT = p.soakT = p.rushT = 0;
+    p.tags.clear();
+    this.equipped(p, e);
     p.hp = 100;
     p.sh = shieldOf(p);
-    p.pend = p.resistT = p.preK = p.glowT = 0;
-    p.blindT = 0;
-    this.equipped(p, e);
     p.run = 0;
     p.s.p.set(...e.p);
     p.s.v.set(0, 0, 0);
@@ -254,6 +258,8 @@ export const EVENTS = {
     if (b && b !== p) b.dmg += e.n;
     p.hp = e.hp;
     p.sh = e.sh;
+    this.felt(p, b, e);
+    if (b !== p && THROWS[e.w]) this.supplied(b, true);
     const dir = V(...e.q);
     if (p.id === this.myId) this.local.hurt(e, b);
     else if (p.av) {
@@ -262,10 +268,15 @@ export const EVENTS = {
     }
     if (e.br && e.hp > 0 && p.id !== this.myId) {
       // whoever broke it hears it as clearly as the own hits, wherever that was
-      this.sound.play('shieldbreak', e.b === this.myId ? { vol: 0.8, wet: 0.1 } : { pos: p.s.p, vol: 0.5 });
-      this.fx.shieldBreak(chestOf(p.s), spotOf(p.s, e.p), dir);
+      const how = k => (e.b === this.myId ? { vol: 0.8 * k, wet: 0.1 } : { pos: p.s.p, vol: 0.5 * k }),
+        last = e.br > 1;
+      this.sound.play('platebreak', how(last ? 1 : 0.7));
+      if (last) this.sound.play('shieldbreak', how(1));
+      this.fx.plateBreak(chestOf(p.s), spotOf(p.s, e.p), dir, last);
     }
-    if (e.b === this.myId && p.id !== this.myId) this.local.confirm(e, p);
+    if (e.b === this.myId && p.id !== this.myId) {
+      this.local.confirm(e, p);
+    }
   },
   kill(e) {
     const v = this.players.get(e.v),
@@ -281,6 +292,7 @@ export const EVENTS = {
       e.run = ++mine.run;
       e.rv = his.run;
       his.run = 0;
+      this.thrilled(b, e.w);
       b.earn('kill', POINTS.kill);
       b.earn('medal', extra(e));
       for (const id of e.as || []) this.players.get(id)?.earn('assist', POINTS.assist);
@@ -291,7 +303,10 @@ export const EVENTS = {
       if (e.b === this.myId) this.local.killed(e, v);
       else this.sound.play(e.c ? 'critkill' : 'kill', { pos: chestOf(v.s), vol: e.c ? 0.25 : 0.4 });
     }
-    if (e.as?.includes(this.myId)) this.ui.points('Assist', v.name, POINTS.assist);
+    for (const id of e.as || []) this.supplied(this.players.get(id));
+    if (e.as?.includes(this.myId)) {
+      this.ui.points('Assist', v.name, POINTS.assist);
+    }
     this.ui.feed(e, v, b);
   },
   fire(e) {

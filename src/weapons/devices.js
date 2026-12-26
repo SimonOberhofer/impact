@@ -1,5 +1,5 @@
 // What a player calls a streak with: two phones, the remote with the picture of the drone, a laser pointer, a flare, the case of the
-// Sentry Gun and a pouch full of magazines. In metres, -z is forward; whatever has a screen shows it to the back, towards the eyes.
+// Sentry Gun and a pouch full of magazines, and the plate for the armour. In metres, -z is forward; whatever has a screen shows it to the back, towards the eyes.
 import * as THREE from 'three';
 import { flameMesh } from '../blaze.js';
 import { Build, rounded } from './builder.js';
@@ -232,5 +232,29 @@ export function pouchMesh() {
     b.box('black', x, 0.0815, 0.002, 0.0225, 0.008, 0.04, 0.0015);
     for (const [q, y] of [[-0.0045, 0.0895], [0.0045, 0.0865]]) b.cyl('brass', x + q, y, -0.014, 0.0042, 0.026, { b: 0.0008 }).cyl('brass', x + q, y, 0.012, 0.0036, 0.004, { r2: 0.0028, b: 0.0002 }).cyl('steel', x + q, y, 0.016, 0.0028, 0.007, { r2: 0.0008 }); // prettier-ignore
   }
+  return b.done({}).group;
+}
+/** a plate for the vest, the small one for the side: ceramic behind a cover of cloth, two corners cut off, a loop to pull it out by */
+export function plateMesh() {
+  const b = new Build(glowMat(0.5, 1.8, 7)),
+    [W, H, D] = [0.15, 0.19, 0.02],
+    cut = 0.034,
+    shape = k => {
+      const a = W / 2 - k,
+        c = H / 2 - k;
+      return [[-a, -c], [a, -c], [a, c - cut], [a - cut, c], [-a + cut, c], [-a, c - cut]]; // prettier-ignore
+    };
+  b.frame('olive', shape(0), -D / 2, D, 0.0035)
+    // the seam of the cover, and the hard face it leaves open
+    .frame('strap', shape(-0.0012), -0.003, 0.006, 0.0014)
+    .frame('dark', shape(0.02), D / 2 - 0.001, 0.0024, 0.0009)
+    .frame('dark', shape(0.02), -D / 2 - 0.0014, 0.0024, 0.0009)
+    .box('white', 0.018, -0.05, -D / 2 - 0.0013, 0.05, 0.022, 0.0012, 0.0004)
+    .box('black', 0.018, -0.0465, -D / 2 - 0.002, 0.04, 0.0035, 0.0006, 0.0002)
+    .box('black', 0.012, -0.0535, -D / 2 - 0.002, 0.028, 0.0035, 0.0006, 0.0002)
+    .box('strap', 0, H / 2 - 0.012, -D / 2 - 0.0006, 0.056, 0.012, 0.002, 0.0008)
+    .tube('strap', [[-0.022, H / 2 - 0.006, 0], [-0.02, H / 2 + 0.014, 0], [0, H / 2 + 0.02, 0], [0.02, H / 2 + 0.014, 0], [0.022, H / 2 - 0.006, 0]], 0.0032); // prettier-ignore
+  // stitches at the corners
+  for (const [x, y] of shape(0.0095)) b.box('strap', x, y, 0, 0.011, 0.0035, D + 0.0016, 0.0006, [0, 0, y > 0 ? -0.78 * Math.sign(x) : 0]);
   return b.done({}).group;
 }

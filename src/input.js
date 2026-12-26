@@ -133,6 +133,7 @@ export class Input {
         ads: d('ads'),
         adsEdge: e('ads'),
         reload: e('reload'),
+        plate: d('plate'),
         melee: e('melee'),
         grenade: d('grenade'),
         grenadeEdge: e('grenade'),
@@ -198,7 +199,7 @@ export class Input {
           o[a] ||= down(a);
           o[a + 'Edge'] ||= hit(a);
         }
-        for (const a of ['score', 'super']) o[a] ||= down(a);
+        for (const a of ['score', 'super', 'plate']) o[a] ||= down(a);
         if (hit('next')) o.swap = 1;
         if (hit('prev')) o.swap = -1;
         SLOTS.forEach((a, i) => hit(a) && (o.slot = i));

@@ -79,7 +79,7 @@ export class Menu {
   }
   /** where the page was opened from: another page, or the running match (null) */
   back() {
-    if (this.loadout.inspect(null)) return; // first out of the close look at a weapon
+    if (this.loadout.up()) return; // first out of the pages within the page
     const to = this.from[this.screen];
     if (to === null) this.resume();
     else this.show(to || 'home');
@@ -171,11 +171,15 @@ export class Menu {
     $('name').value = S.name;
     for (const b of $('cols').children) b.classList.toggle('on', b.dataset.c === S.color);
     // weapons with their names, all the rest as icons
-    $('kit').innerHTML = PARTS.map(({ key, info }) => {
-      const { name } = info[kit[key]],
-        img = picture(kit[key], this.hud.icons);
-      return info === WEAPONS ? `<div>${img}<span>${name}</span></div>` : `<div title="${name}">${img}</div>`;
-    }).join('');
+    const guns = PARTS.filter(p => p.info === WEAPONS),
+      show = ({ key, info }) => {
+        const { name, col } = info[kit[key]],
+          img = picture(kit[key], this.hud.icons);
+        return info === WEAPONS ? `<div>${img}<span>${name}</span></div>` : `<div title="${name}"${col ? ` data-col="${col}"` : ''}>${img}</div>`;
+      };
+    $('kit').innerHTML = `${guns.map(show).join('')}<div class="rest">${PARTS.filter(p => !guns.includes(p))
+      .map(show)
+      .join('')}</div>`;
     const cycle = (k, label, list) => {
       const i = Math.max(
         0,

@@ -26,13 +26,15 @@ Empty.
 
 ### Handover to the next package
 
-What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 20 maps. Not built, because Simon did not want them yet: gadgets on key X, the relay server. Planned and approved, not begun: [Accounts, levels and skins](#accounts-levels-and-skins).
+What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus for each of 3 colours, 3 wildcards, 20 maps. Not built, because Simon did not want them yet: gadgets, the relay server. Planned and approved, not begun: [Accounts, levels and skins](#accounts-levels-and-skins).
 
 What one has to know to work on a part, and how to add a mode, grenade, streak, map or something for the hand, is in [docs/guide.md](docs/guide.md). Only what is open belongs here.
 
 **To try with friends (so far only checked with bots and scripts)**
 
-- **Balance of the new things:** among bots the survivors win about 2 of 7 rounds of Infection. The knobs are `speed` and `tough` in `ROLES` (`src/game/roles.js`), for the Juggernaut `tough` and `prize`.
+- **Balance of the new things:** among bots the survivors win about 2 of 7 rounds of Infection. The knobs are `speed` and `tough` in `ROLES` (`src/game/roles.js`), for the Juggernaut `tough` and `traits`.
+- **Plates:** is one second for each right, and are two for a kill enough? The knobs are `PLATES` and `kill` and `help` in `TRAITS` (`src/weapons/data.js`).
+- **Perks:** among bots the three colours and mixes are even, on Normal and Hard, in full and in small matches (`test/balance.mjs`). What bots do not show: what a player makes of seeing somebody through walls, and how much calmer the aim with Unshaken is. If Bloodrush is too strong: first shorten its speed (`RUSH`, `rush`), then `load`. Quickdraw also speeds up changing weapons, because the way out of a sprint alone is too short to feel.
 - **Molotov and Remington 870:** too strong? The knobs are `r` and `dmg` of `fire` in `AREAS` and the line `r870` in `WEAPONS` (`src/weapons/data.js`).
 - **Sticky Bomb:** too strong? The knobs are `fuse`, `dmg`, `r` and `reach` (how close it has to pass to stick to somebody) of `sticky` in `BLAST` (`src/weapons/data.js`).
 - **Throwing back:** key G within just under three metres (`CATCH`), everything with `back: true` in `BLAST`: frag, flash and smoke. Too easy or too hard?
@@ -125,8 +127,9 @@ What is locked is seen in its place with a small lock and one line, and the butt
 - [ ] **XP** = the points of the match, plus something for playing to the end and for winning. Half without another human in the match, none on the shooting range (`practice`). Whoever leaves early keeps the points without the bonus.
 - [ ] **50 levels**, quick at first, level 50 after roughly 150 matches. Measure first what a match gives in every mode, then draw the curve, so that no mode is the best one for collecting. Curve and bonus stand in one table in the code; the database has the same numbers, and a test compares the two.
 - [ ] **Unlocking the loadout:** a `level` for each entry that `PARTS` (`src/game/loadout.js`) offers. Menu, checks and the announcement after a match follow from it, and a new weapon only needs its number.
-  - Everybody starts with the parts of `DEFAULT_LOADOUT` (`src/weapons/data.js`): M4A1, Remington 870, frag, flash, UAV, Airstrike, Attack Drone. The other 23 parts are spread over levels 2 to 20, so that weapon, grenade and streak take turns and a different way to play comes early (a submachine gun, the sniper rifle).
-  - The five loadouts from `KITS` use weapons that are locked at first. They get others, and a loadout with a locked part plays the starting one in its place until it is open. What the player had chosen is not deleted.
+  - Everybody starts with the parts of `DEFAULT_LOADOUT` (`src/weapons/data.js`): M4A1, Remington 870, frag, flash, UAV, Airstrike, Attack Drone, and the perks and the wildcard in it, a mix of all colours. The other 31 parts are spread over levels 2 to 20, so that weapon, grenade, streak and perk take turns and a different way to play comes early (a submachine gun, the sniper rifle).
+  - **Perks and wildcards are unlocked by the level too** (Simon). The last perk of a colour also opens its bonus, so space the three colours out: one is complete early, about level 6, the others by about 12 and 18. Everything stays open for everybody until this package is built.
+  - The five loadouts from `KITS` use weapons and perks that are locked at first. They get others, and a loadout with a locked part plays the starting one in its place until it is open. What the player had chosen is not deleted.
   - In the loadout page a locked part stays visible, with its level. It can be looked at up close and tried on the shooting range.
   - **"Everything unlocked"** is a switch in the lobby beside "Streaks" and part of `cfg`, so guests of the room see it. Gun Game, the shooting range, what lies on the map and the bots do not care about levels.
   - The host cannot check a level. It is a rule among friends and not a protection.
@@ -194,8 +197,13 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 ### Weapons and equipment
 
 - [ ] **More weapons** (17 so far, with RPG-7 and knife)
+- [ ] **More perks and wildcards:** the nine there are were picked by Simon, more only when he asks for them.
 - [ ] 🗺️ **More streaks** (9 so far)
   - The steps at 3, 6 and 9 kills stay, humans reach the big ones too.
+  - Ideas by Simon, **only written down, not to be built yet:**
+    - **Heavy plates:** more plates than four until death. Nearly there: a streak that raises `plates` in `p.traits` for this life. Rules, health bar and bots go by that number; `pop` in `src/ui/vitals.js` has room for eight. A model on the vest should show it, so that others know why somebody stands so long. Fits 6 kills, two plates more that are on at once.
+    - **Hand cannon:** a special weapon out of a streak that kills with one hit anywhere, with a single magazine of about five and no more. The weapon is a line in `WEAPONS` with a slot like the RPG-7, `STREAKS` puts it into the hand. It lives from its feeling: a line of its own in `FEEL` (slow, a hard kick, a long tail, smoke), a heavy recording for the shot, and a sound for others that says from afar what is coming. The Python must not look like its little brother. Fits 9 kills.
+    - **Cruise missile:** steered by hand, the camera follows it into the map. **Realistic, about as much work as the drone:** the machine of the caller flies it like every projectile, position and direction go to the others about 20 times a second like those of a gadget, `FlightCam` already follows things in the air and `strikeSpot()` knows where the sky is open. To solve: the maps are only built to be seen from the ground, so it starts high and steep and is short (4 to 6 s); the own soldier stands there defenceless meanwhile, which is its price; maps with a roof need a way in or do not get it (`airspace()`); it can be shot down or at least be heard. It would be a fourth choice at 9 kills.
 
 ### Modes
 
@@ -211,7 +219,7 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 
 - [ ] **Balancing**, important. Simon says when; change nothing before that. All in all it is already quite good.
   - [ ] Bots on Normal sometimes kill with one shot. Still to find out with what, for example AWM, grenades, M79 or RPG. Bots throw and fire explosives only in some fights (`KEEN` in `src/botarm.js`).
-    - Only read from `src/weapons/data.js`, not checked in the game: with 100 health and 100 shield one hit is enough from the AWM in the head (300), RPG (290), Fusion Rifle with all seven bolts (252), stab in the back (250), direct hit of the M79 (80 + 130) or a close frag grenade (205).
+    - Only read from `src/weapons/data.js`, not checked in the game: with 100 health and four plates one hit is enough from the AWM in the head (300), RPG (290), Fusion Rifle with all seven bolts (252), stab in the back (250), direct hit of the M79 (80 + 130) or a close frag grenade (205).
 
 ### Code and engine
 
@@ -238,7 +246,7 @@ Collected, nothing decided.
   - A shop where it buys skins and other looks
   - Loot boxes, opened with a big animation
   - Attachments for weapons. To think about then: they may make a weapon different, but not stronger ([CLAUDE.md](CLAUDE.md#what-the-game-is))
-- 🗺️ **Special gadgets on key X**, like in Call of Duty: one place in the loadout for a gadget that recharges after a while, the way the grenade does.
+- 🗺️ **Special gadgets on a key of their own**, like in Call of Duty: one place in the loadout for a gadget that recharges after a while, the way the grenade does.
   - By Simon:
     - Mine: on doors or on the ground, beeps shortly before it goes off
   - By Claude:
@@ -248,7 +256,6 @@ Collected, nothing decided.
     - Grappling hook: pulls you quickly to edges and roofs (a lot of fun, but the hardest to make fair)
     - Heartbeat sensor: shows enemies close to you for a moment
     - Decoy: makes the noise of shots and shows up on the radar
-    - Stim: heals you a bit at once
     - Portable jump pad: put it down and the whole team can jump
 
 ## Proposals by Claude

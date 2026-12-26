@@ -229,14 +229,14 @@ const r = await p.evaluate(() => {
     G.write(d, 4, { id: foe.id, alive: true, hp, sh }, foe.s, 0);
     G.gotState(0, buf);
   };
-  L.predict(foe, 90, false);
+  L.predict(foe, 90, 'awm', false);
   state(100, 10);
-  L.predict(foe, 90, false);
+  L.predict(foe, 90, 'awm', false);
   out.early = kills;
   L.confirm({ d: 90 }, foe);
   L.confirm({ d: 90 }, foe);
   Object.assign(foe, { hp: 20, sh: 0 });
-  L.predict(foe, 30, false);
+  L.predict(foe, 30, 'awm', false);
   out.sure = kills;
   L.confirm({ d: 30 }, foe);
   state(90, 0);

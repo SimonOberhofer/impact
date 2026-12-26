@@ -276,7 +276,7 @@ export const Projectiles = {
       c = !v.gadget && q.at.y > headOf(v.s, V()).y - 0.16 ? 1 : 0;
     const m = { k: 'hit', t: v.id, d, c, w, q: r3(dir), ...(!v.gadget && { p: onBody(q.at.clone().sub(v.s.p).toArray()) }), ...more };
     if (p.id === this.myId) {
-      this.local.predict(v, d, !!c, q.at, dir);
+      this.local.predict(v, d, w, !!c, q.at, dir);
       this.req(m);
     } else this.handle(p.id, m);
     return 1;
@@ -298,7 +298,7 @@ export const Projectiles = {
         total = dmg * k + (v === hit ? direct : 0),
         m = { k: 'hit', t: v.id, d: total, c: 0, w, q: r3(dir), ...more };
       if (p.id === this.myId) {
-        if (v !== p) this.local.predict(v, total, false, t);
+        if (v !== p) this.local.predict(v, total, w, false, t);
         this.req(m);
       } else this.handle(p.id, m);
     }

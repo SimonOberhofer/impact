@@ -21,6 +21,7 @@ import { Planes } from './game/planes.js';
 import { GunGame } from './game/gungame.js';
 import { Zones } from './game/zones.js';
 import { Rules } from './game/rules.js';
+import { Perks } from './game/perks.js';
 import { Roles } from './game/roles.js';
 import { Vote } from './game/vote.js';
 import { Awards } from './game/awards.js';
@@ -387,6 +388,7 @@ for (const part of [
   GunGame,
   Zones,
   Rules,
+  Perks,
   Roles,
   Replication,
   Handover,

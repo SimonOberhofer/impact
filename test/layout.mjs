@@ -1,7 +1,11 @@
-// node test/layout.mjs [WxH ...] [pics]   nothing overlaps, nothing is cut off: every menu page and the match in many window sizes; pics: -> /tmp/l_*.jpg
+// node test/layout.mjs [WxH ...] [pics] [only=loadout,red]   nothing overlaps, nothing is cut off: every menu page and the match in many window sizes; pics: -> /tmp/l_*.jpg
 import { ok, open } from './_page.mjs';
 const PICS = process.argv.includes('pics'),
   own = process.argv.slice(2).filter(a => /^\d+x\d+$/.test(a)),
+  ONLY = process.argv
+    .find(a => a.startsWith('only='))
+    ?.slice(5)
+    .split(','),
   SIZES = own.length ? own : ['1920x1080', '1440x900', '1280x720', '1366x625', '1024x768', '2560x1080', '900x700', '800x600', '1100x520'];
 
 /** runs in the page: every visible piece of text, picture and field; two of them may only meet if one contains the other */
@@ -74,13 +78,18 @@ const PAGES = {
       1
     ),
   kit: () => NG.menu.row('loadout'),
-  loadout: () => (NG.menu.go('loadout'), NG.menu.loadout.open(0)),
+  // the overview with a mix, and with three of one colour
+  loadout: () => NG.menu.go('loadout'),
+  red: () => NG.menu.loadout.choose(1),
+  primary: () => NG.menu.loadout.open(0),
+  gear: () => NG.menu.loadout.open(2),
+  perks: () => NG.menu.loadout.open(5),
+  wild: () => (NG.menu.loadout.open(7), NG.menu.loadout.equip('both')),
   special: () => NG.menu.loadout.open(1),
-  streaks: () => NG.menu.loadout.open(3),
-  gear: () => (NG.menu.loadout.open(2), NG.menu.loadout.equip(NG.menu.loadout.parts[0].ids.at(-1))),
+  streaks: () => NG.menu.loadout.open(10),
   // up close, with the longest lists of figures and another one equipped
-  nearKnife: () => NG.menu.loadout.inspect('knife'),
-  nearStreak: () => (NG.menu.back(), NG.menu.loadout.open(3), NG.menu.loadout.inspect('sentry')),
+  nearKnife: () => (NG.menu.loadout.open(1), NG.menu.loadout.inspect('knife')),
+  nearStreak: () => (NG.menu.back(), NG.menu.loadout.open(10), NG.menu.loadout.inspect('sentry')),
   nearGun: () => (NG.menu.back(), NG.menu.loadout.open(0), NG.menu.loadout.inspect('vector')),
   mapsHome: () => (NG.show('home'), NG.menu.go('maps')),
   sett: () => (NG.show('home'), NG.menu.go('sett')),
@@ -200,13 +209,13 @@ const run = async size => {
   });
   for (const [name, go] of Object.entries(PAGES)) {
     await p.evaluate(go);
+    if (ONLY && !ONLY.includes(name)) continue;
     await p.waitForTimeout(name === 'end' ? 1500 : 250);
     await p.evaluate(() => document.getAnimations().forEach(a => (a.pause(), (a.currentTime = 600))));
     const found = [...new Set(await p.evaluate(look))];
     all.push(...found.map(t => `${size} ${name}: ${t}`));
     if (PICS) await p.evaluate(() => NG.R.draw(0.01));
     if (PICS) await p.screenshot({ path: `/tmp/l_${size}_${name}.jpg`, type: 'jpeg', quality: 80 });
-    if (['nearGun', 'sett', 'help'].includes(name)) await p.evaluate(() => NG.show('home'));
   }
   await b.close();
   const bad = all.filter(t => !t.includes('note:'));

@@ -59,7 +59,8 @@ const out = await p.evaluate(() => {
   L.yaw = best[1];
   L.pitch = 0;
 
-  // a kill fills the shield and leaves the health alone, which comes back first after a while, then the shield
+  me.wild = 'ghost'; // one grenade, not two
+  // a kill brings two plates, and the health begins to come back at once. Plates never come back by themselves
   place(A, 6);
   place(B, 60);
   me.safe = 0;
@@ -73,7 +74,7 @@ const out = await p.evaluate(() => {
     run(sec);
     heals.push(`${Math.round(me.hp / 10) * 10}+${Math.round(me.sh / 10) * 10}`);
   }
-  ok(heals.join() === '30+100,30+40,70+40,100+40,100+60', 'healing after a kill and without hits: ' + heals);
+  ok(heals.join() === '30+50,100+40,100+40,100+40,100+40', 'healing after a kill and without hits: ' + heals);
 
   // resistance
   const hit = d => {
@@ -330,7 +331,7 @@ const out = await p.evaluate(() => {
   let shown = 0;
   const hud = NG.hud.hit;
   NG.hud.hit = (p, d) => (shown = d);
-  L.predict(A, 50, false);
+  L.predict(A, 50, 'm4', false);
   NG.hud.hit = hud;
   G.damage(A, me, 50, false, 'm4', [0, 0, 0]);
   ok(shown === 10 && full(A) === 190, `right after the countdown a hit does what it shows: ${shown}, ${200 - full(A)}`);
