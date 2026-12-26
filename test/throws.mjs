@@ -231,8 +231,11 @@ ok(
 ok(r.freed, 'a bomb stays with the body and does not follow into the next life');
 // the rag of the Molotov burns from the moment in which the lighter is heard
 const rag = await p.evaluate(() => {
-  const { vm, sound } = NG,
-    was = vm.kit,
+  const { vm, sound, game: G } = NG;
+  // dead since the killcam: coming back in the middle of it would put the weapon into the hands and end the lighting
+  G.spawn(G.me);
+  for (let i = 0; i < 90; i++) NG.step(1 / 60, true);
+  const was = vm.kit,
     play = sound.play,
     out = [];
   let heard = false;
