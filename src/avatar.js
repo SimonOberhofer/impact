@@ -6,6 +6,7 @@ import { carry, putIn, tapping } from './weapons/carry.js';
 import { BONES as SKELETON, bend, few, mirror } from './weapons/handshape.js';
 import { BLADE_CLIPS, HEAVY, WEAPONS } from './weapons/data.js';
 import { prop } from './weapons/props.js';
+import { FEEL } from './weapons/feel.js';
 import { actOf } from './game/acts.js';
 import { HAND, geos, rimMat } from './avatar/body.js';
 import { BONES, FINGERS, FORE, INVERSE, SHIN, THIGH, UPPER, ik } from './avatar/skeleton.js';
@@ -74,6 +75,12 @@ function pump(w, a) {
 }
 /** the most a shoulder comes out towards a hand that is too far away */
 const SHRUG = 0.03;
+/**
+ * Taking aim is one movement of the whole body, not of the weapon alone: the knees give and the weight goes forward, the stock comes into the
+ * shoulder, the muzzle follows, and last the head goes down to the sight. From when to when, as a share of the whole; back it goes the other
+ * way round. Each part is heavy (`Follow`), so it runs on a little and settles
+ */
+const AIM = { body: [0, 0.65], stock: [0.04, 0.8], aim: [0.12, 1], eye: [0.3, 1] };
 /** the bones of a hand on their way to the fingers, see bend() */
 const bent = Array.from({ length: SKELETON }, () => new THREE.Matrix4());
 
@@ -155,6 +162,7 @@ export class Avatar {
     // the trunk tips when its feet speed up or stop, and the weapon comes after whatever the body does, see motion.js
     this.tip = new Follow(2, 2.4, 0.42);
     this.lag = new Follow(2, 2.8, 0.5);
+    this.raise = new Follow(5, 5, 0.62); // the four parts of AIM, and the way round
     this.goL = new Blend(); // the free hand on its way from one thing to the next
     this.goG = new Blend(); // the weapon, when the next one is held another way
     this.next = ''; // the weapon that comes up as soon as this one is down at the hip
@@ -172,7 +180,12 @@ export class Avatar {
       air: 0,
       slide: 0,
       sprint: 0,
+      up: 0, // how far it is on the way to the sight, and with the weapon hanging: at an even pace, what is drawn comes from it
+      low: 0,
+      body: 0, // see AIM
+      stock: 0,
       aim: 0,
+      eye: 0,
       calm: 0,
       go: 0,
       lx: 0,
@@ -272,6 +285,7 @@ export class Avatar {
     }
     this.gun = this.guns[id];
     this.gun.group.visible = true;
+    this.raise.tune(3 + 0.45 * FEEL[id].push[0], 0.62); // as heavy as it is under its own recoil
     if (!low) this.action.stop();
     this.action.dirty = true;
     this.goG.cut(16);
@@ -441,6 +455,8 @@ export class Avatar {
     this.dress();
     for (const s of this.springs) s.reset();
     for (const f of [this.tip, this.lag]) f.set([0, 0]);
+    this.raise.set([0, 0, 0, 0, 0]);
+    this.st.up = this.st.low = 0;
     for (const b of [this.goL, this.goG]) b.reset();
     this.bent.identity();
     this.u.gone.value = 0;
@@ -478,8 +494,7 @@ export class Avatar {
     D('air', !s.grounded, 14);
     D('slide', !!s.sliding, 12);
     D('sprint', s.sprint && !s.sliding && !this.hot && !this.action.busy, s.sprint ? 9 : 16);
-    D('aim', s.ads ? 1 : this.hot > 0 || s.sliding ? 0.72 : 0, 15);
-    D('calm', !!s.calm, 6);
+    this.takeAim(dt, s);
     D('ax', s.grounded ? lx - S.lx : 0, 16); // getting going and stopping
     D('az', s.grounded ? lz - S.lz : 0, 16);
     D('lx', lx, 12);
@@ -502,6 +517,20 @@ export class Avatar {
     this.poseGun(dt, s);
     this.poseHead(dt, s);
     this.poseArms(dt, s);
+  }
+  /** moves everything that has to do with aiming on, see AIM */
+  takeAim(dt, s) {
+    const S = this.st,
+      go = (k, to, time) => (S[k] += clamp(to - S[k], -dt / time, dt / time)),
+      fired = this.hot > 0 || s.sliding;
+    // as long as the weapon is slow to aim with; whoever fires from the hip has it up at once
+    go('up', s.ads ? 1 : fired ? 0.72 : 0, (0.16 + 0.9 * WEAPONS[this.gid].ads) / (fired && !s.ads ? 2 : 1));
+    go('low', s.calm ? 1 : 0, 0.5);
+    S.calm = smooth(S.low);
+    const part = k => smooth((S.up - AIM[k][0]) / (AIM[k][1] - AIM[k][0])),
+      // on the way the weapon is pushed ahead and comes back into the shoulder
+      round = Math.sin(Math.PI * S.up) ** 2 * (1 - S.sprint);
+    [S.body, S.stock, S.aim, S.eye, this.push] = this.raise.step([part('body'), part('stock'), part('aim'), part('eye'), round], dt);
   }
   /** put down somewhere else at once: the feet are there already, nothing steps or swings after them */
   plant() {
@@ -536,7 +565,8 @@ export class Avatar {
       breath = Math.sin(this.t * 1.7) * 0.8 + sway(this.t, this.seed) * 0.3,
       shift = sway(this.t * 0.6, this.seed + 2); // from one leg to the other
     const [ahead, aside] = this.tip.x;
-    this.lean = 0.06 + 0.16 * S.sprint + 0.1 * S.crouch - 0.5 * S.slide - (S.lz * 0.008 + ahead) * (1 - S.slide);
+    const brace = S.body * (1 - S.sprint) * (1 - S.slide) * (1 - S.air) * (this.gun.hold.free ? 0 : 1); // behind the sight
+    this.lean = 0.06 + 0.035 * brace + 0.16 * S.sprint + 0.1 * S.crouch - 0.5 * S.slide - (S.lz * 0.008 + ahead) * (1 - S.slide);
     // running throws the weight from one leg to the other, a bend is taken leaning in
     const roll = -S.lx * 0.016 - aside + S.turn * S.spd * 0.0016 * k - Math.sin(ph) * 0.03 * S.sprint * k,
       // the arms and the shoulders go against the legs: 1 when the left foot is in front, and the right arm with it
@@ -544,8 +574,8 @@ export class Avatar {
       swing = stroke * (0.1 + 0.1 * S.sprint) * k,
       bob = Math.cos(ph * 2) * (0.016 + 0.014 * S.sprint) * k,
       sink = Math.hypot(...this.tip.x) * 0.3 * (1 - S.slide), // knees give when it starts, stops or turns back
-      y = 0.92 - 0.42 * S.crouch - 0.1 * S.slide + bob + dip * 0.7 - sink,
-      z = 0.02 + 0.1 * S.crouch;
+      y = 0.92 - 0.42 * S.crouch - 0.1 * S.slide + bob + dip * 0.7 - sink - (0.014 * brace + 0.012 * this.push) * (1 - S.crouch),
+      z = 0.02 + 0.1 * S.crouch - 0.015 * brace * stand;
     const P = this.b.pelvis,
       C = this.b.chest;
     this.swing = swing;
@@ -681,7 +711,7 @@ export class Avatar {
       p = G.position,
       q = G.quaternion;
     // it turns around the point at the shoulder, so the stock stays put wherever the soldier looks
-    const rest = V(h.x, h.y - h.drop * (1 - aim), h.z)
+    const rest = V(h.x, h.y - h.drop * (1 - S.stock), h.z - 0.035 * this.push)
       .applyQuaternion(this.trunk)
       .add(base);
     const off = clamp(this.knock.x, -0.3, 0.3);
@@ -692,7 +722,7 @@ export class Avatar {
     turned(
       s.pitch - h.dip * (1 - aim) - Math.abs(off) * 0.5 + low * loose + sway(this.t, this.seed + 5) * 0.014 * still,
       0.07 * (1 - aim) + off - late * loose + sway(this.t, this.seed + 7) * 0.016 * still,
-      off * 0.4 - late * 0.5 * loose,
+      off * 0.4 - late * 0.5 * loose - 0.13 * this.push,
       q
     );
     p.set(0, h.y - h.gy, h.butt)
@@ -749,7 +779,7 @@ export class Avatar {
       H = this.b.head,
       N = this.b.neck,
       work = this.action.work,
-      near = smooth(S.aim * (1 - S.sprint) * (1 - work) * (1 - this.action.low)),
+      near = S.eye * (1 - S.sprint) * (1 - work) * (1 - this.action.low),
       idle = Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1) * (1 - S.go) * (1 - S.aim),
       loose = 1 - near;
     // it sits on the chest: leaning, swinging and nodding go through to it, the neck only takes back a part

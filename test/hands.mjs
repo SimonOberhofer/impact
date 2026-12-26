@@ -1,6 +1,6 @@
 // node test/hands.mjs                                  checks every clip of every weapon
 // node test/hands.mjs out.jpg <kind> [weapon ...]     film strips of the first-person weapon, time runs from left to right
-// kinds: any clip by its name (draw, reload, reloadE, inspect, fire, throw ...), grenade, swap, sprint, walk, slide, jump, aim, or rows for film() as code
+// kinds: any clip by its name (draw, reload, reloadE, inspect, fire, throw ...), grenade, swap, sprint, walk, slide, jump, aim, or rows for film() as code, round-hr or round-hl: that hand close up from six sides
 import esbuild from 'esbuild';
 import { chromium } from 'playwright';
 import fs from 'fs';
@@ -27,6 +27,8 @@ const [, , out = '/tmp/hands.jpg', kind = 'reload', ...ids] = process.argv,
     walk: g => `{gun:'${g}',at:${JSON.stringify(over(1))},go:(t,v,s)=>{s.speed=6}}`,
     slide: g => `{gun:'${g}',at:${JSON.stringify(over(1))},go:(t,v,s)=>{s.sliding=t<.7;s.speed=9}}`,
     jump: g => `{gun:'${g}',at:${JSON.stringify(over(1))},go:(t,v,s)=>{s.grounded=t>.6;s.vy=t>.6?0:6-20*t}}`,
+    'round-hr': g => `{gun:'${g}',round:'hr',at:[0.1,0.1,0.1,0.1,0.1,0.1]}`,
+    'round-hl': g => `{gun:'${g}',round:'hl',at:[0.1,0.1,0.1,0.1,0.1,0.1]}`,
     aim: g =>
       `{gun:'${g}',at:${JSON.stringify(over(0.5))},go:(t,v,s)=>{s.ads=Math.min(1,Math.max(0,t<.3?t/${WEAPONS[g].ads}:1-(t-.3)*1.25/${WEAPONS[g].ads}))}}`
   };
@@ -54,6 +56,7 @@ if (process.argv.length < 3) {
       ].map(q => [g, ...q]);
     }),
     bad = await p.evaluate(([q, L]) => ((window.log = L && []), check(q)), [plays, !!process.env.LOG]);
+  bad.push(...(await p.evaluate(([g, c]) => wrists(g, c), [WEAPON_IDS, [...BLADE_CLIPS.slice(1), 'inspect']])));
   if (process.env.LOG) console.log((await p.evaluate(() => log)).join('\n'));
   for (const x of bad) console.log('FAIL', x);
   if (bad.length) process.exitCode = 1;

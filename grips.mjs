@@ -181,7 +181,7 @@ function thumb(P, dist, how) {
     },
     touch = J => [0, 1, 2].map(k => Math.min(gap(dist, J[k], J[k + 1]) + (k ? 0 : 0.002), k ? gap(others, J[k], J[k + 1], 3) + 0.001 : 1));
   for (let a = 5; a <= 80; a += 5)
-    for (let b = -30; b <= 40; b += 5)
+    for (let b = how.up ?? -30; b <= 40; b += 5)
       for (const c of [-55, -30, -5])
         for (const r of [0.8]) {
           P.splice(16, 5, a, b, c, 0, 0);
@@ -346,6 +346,7 @@ function pinch(w) {
 }
 const mm = (...a) => a.map(q => q / 1000),
   Z = mm(-12, -8, -4, 0, 4, 8),
+  // up: around a post the thumb lies across, above the index finger, and does not hang down
   HOW = {
     R: { y: mm(-14, -12, -10, -8, -6), z: mm(-6, -3, 0, 3, 6, 9, 12), thumb: [34, 4, -20] },
     L: { y: [0], z: Z, thumb: [30, 40, -40] },
@@ -416,7 +417,7 @@ function work(id) {
     const at = anchor(a),
       // shells and speed loaders are only there while they are in the hand
       extra = n === 'M' && ['shell', 'loader'].find(q => m.parts[q]),
-      how = { ...HOW[n], ...(a[3] === 'M' && { y: HOW.M.y }), ...MORE[id]?.[n] },
+      how = { ...HOW[n], ...(a[3] === 'M' && { y: HOW.M.y, up: 10 }), ...MORE[id]?.[n] },
       dist = surface(m.group, at, n[0] !== 'R', names => {
         if (how.only) return names.includes(extra || 'mag');
         return !names.some(q => (q === 'shell' || q === 'loader') && q !== extra);

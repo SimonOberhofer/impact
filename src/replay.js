@@ -60,8 +60,9 @@ const INTRO = 1.8;
  * The best kill first shows who did it, from outside. They stand there with the weapon low, turn towards the camera, raise it, and then time
  * stands almost still. The camera comes round them quickly and from further away, and drifts on from there.
  * time: seconds; far: metres to the camera, and so many more at the start; round: how far it comes round, and how far it drifts (radians);
- * turn: how far they look past the camera, at first and at last; up, aim: seconds until the weapon comes up and is at the shoulder;
- * slow: from when to when time slows down, and to what; breath: how fast everybody else still moves;
+ * turn: how far they look past the camera, at first and at last; up, aim: seconds until the weapon comes up and goes on to the eye, before it
+ * has stopped at the hip, or it would be two movements; slow: from when to when time slows down, and to what, which is when they settle;
+ * breath: how fast everybody else still moves;
  * from: the places it may look from, straight ahead being 0
  */
 const HERO = {
@@ -70,9 +71,9 @@ const HERO = {
   out: 0.7,
   round: [0.75, 0.16],
   turn: [1.5, 0.4],
-  up: 0.5,
-  aim: 1.6,
-  slow: [1.75, 2.4, 0.1],
+  up: 0.45,
+  aim: 0.85,
+  slow: [1.25, 2.2, 0.1],
   breath: 0.12,
   from: [0.55, -0.55, 0.9, -0.9, 0.2, 1.5, -1.5, 2.3, -2.3, 3.1]
 };
@@ -468,10 +469,10 @@ export class Replay {
   /** what the killer does in front of the camera, t seconds after it began */
   perform(dt, t) {
     const { star: s, side, clip } = this,
-      { turn, up, aim } = HERO;
+      { turn, up, aim, slow } = HERO;
     s.calm = t < up;
     s.ads = t > aim;
-    s.yaw = this.eye.s.yaw + side.a - lerp(turn[0], turn[1], smooth((t - up * 0.5) / (aim - up * 0.5)));
+    s.yaw = this.eye.s.yaw + side.a - lerp(turn[0], turn[1], smooth((t - up * 0.5) / (slow[0] - up * 0.5)));
     this.ghosts.get(clip.by).av.update(dt, s, true);
   }
   /** the killer from outside while time stands still */

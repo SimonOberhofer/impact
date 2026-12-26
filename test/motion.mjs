@@ -7,7 +7,9 @@ import fs from 'fs';
 const LIMIT = {
     // millimetres and degrees that a speed may change by from one picture to the next. An arm that strikes gets to about 100
     first: { jump: 135, turn: 40, still: 0.3 },
-    soldier: { jump: 260, turn: 56, still: 0.5 }
+    soldier: { jump: 260, turn: 56, still: 0.5 },
+    // nobody is in such a hurry on the way to the sight: it gets going and settles
+    aim: { first: 40, soldier: 9 }
   },
   CLIPS = ['prime', 'super', 'boost', 'uav', 'jam', 'ammo', 'strike', 'crate', 'sentry', 'drone', 'inspect', 'reloadE'],
   NEXT = { prime: [1, 'throw'], strike: [1.2, 'mark'] },
@@ -47,6 +49,12 @@ const LIMIT = {
         const then = g ? { draw: play('draw', 'm4'), end: 'a.action.release()' } : { swap: "vm.set('python')", stop: 'vm.stop()' };
         for (const n in then) list.push(['m4', `${c}, ${n} after ${t}`, [[0, play(c, g && 'm4')], [t, then[n]]], 1.8]); // prettier-ignore
       }
+    for (const w of [...GUNS.filter(w => w !== 'knife'), 'mp5', 'lever', 'm249'])
+      list.push(
+        g
+          ? [w, 'aim', [[0, 's.ads = true'], [0.8, 's.ads = false']], 1.6] // prettier-ignore
+          : [w, 'aim', [[0, 'vm.aiming = 1'], [0.6, 'vm.aiming = -1.25'], [1.2, 'vm.aiming = 0']], 1.3] // prettier-ignore
+      );
     // from one weapon to the next, also when it changes its mind on the way
     if (g)
       for (const w of [...GUNS, 'r870', 'beam'])
@@ -83,7 +91,8 @@ await Promise.all(
           // standing still counts for what is in the hand; after the clip everything may rest
           if (what === 'still' && (['left', 'right', 'weapon', 'head', 'chest', 'hips'].includes(k) || / after |^change/.test(J[i][1]))) continue;
           if (what === 'jump') hard.push([v, `${name}: ${k} at ${at?.toFixed(2)} s`]);
-          if (v > limit[what])
+          const most = what === 'jump' && J[i][1] === 'aim' ? LIMIT.aim[who] : limit[what];
+          if (v > most)
             bad.push(`${name}: ${k} ${{ jump: `jumps by ${v.toFixed(0)} mm`, turn: `snaps round by ${v.toFixed(0)} degrees`, still: `is frozen for ${v.toFixed(2)} s` }[what]} at ${at.toFixed(2)} s`); // prettier-ignore
         }
     });

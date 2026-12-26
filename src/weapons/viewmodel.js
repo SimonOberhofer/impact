@@ -32,8 +32,8 @@ const D = Math.PI / 180,
   },
   /** which of the six numbers of a track are degrees */
   TURNS = [0, 0, 0, 1, 1, 1],
-  /** the left shoulder below the eyes, and the chest the arm stays out of */
-  SHOULDER = V(-0.2, -0.21, 0.06),
+  /** both shoulders below the eyes, and the chest the arms stay out of */
+  SHOULDERS = { [-1]: V(-0.2, -0.21, 0.06), 1: V(0.2, -0.21, 0.06) },
   CHEST = { p: V(0, -0.52, 0.1), q: new THREE.Quaternion() };
 /** a soft light, wide in one direction */
 function glow(x, X, r, wide, a) {
@@ -131,10 +131,11 @@ export class ViewModel {
     this.pull = null; // where the free hand works on the weapon
     this.wrist = new Follow(3, 3.4, 0.5); // it trails behind the way it is moved
     this.recoil = new Follow(3, 4, 0.6); // the weapon answers to the free hand
+    this.rise = new Follow(3); // on its way to the eye: where it is, how it is turned, how near
     this.goL = new Blend();
     this.goR = new Blend();
     this.apart = 0; // how far the free hand is away from the weapon
-    this.ease = new THREE.Quaternion();
+    this.bent = { [-1]: { elbow: null, ease: new THREE.Quaternion() }, 1: { elbow: null, ease: new THREE.Quaternion() } }; // see freeArm()
     this.stash = null; // what it still has to put away, because something else came up
     this.shown = '';
     this.phase = this.sprint = this.slide = this.bobA = this.pump = this.freeze = 0;
@@ -219,6 +220,7 @@ export class ViewModel {
     this.sRot.tune(...this.feel.flip);
     // the same numbers as its recoil: what swings slowly there is also slow to be moved about
     this.heft.tune(2.7 + 0.42 * this.feel.push[0], 0.58);
+    this.rise.tune(5 + 0.7 * this.feel.push[0], 0.85);
     if (this.feel.flash) {
       const { front, side } = flashOf(this.feel.flash);
       this.fm.map = front;
@@ -226,10 +228,12 @@ export class ViewModel {
     }
     this.fireC = this.main = null;
     this.fumes = 0;
+    Object.assign(this.bent[1], { elbow: null }).ease.identity();
     this.drumA = this.drumT = 0;
     this.rest();
     if (quiet) {
       this.stash = null;
+      this.rise.set([this.ads, this.ads, this.ads].map(v => smooth(v || 0)));
       this.heft.set(Z);
       this.goL.reset();
       this.goR.reset();
@@ -242,6 +246,7 @@ export class ViewModel {
   stowed() {
     if (!this.out) return;
     this.cut();
+    this.goR.cut(45, 1200); // below the picture and in a hurry: the next one must not come up without a hand on it
     this.out.m.group.visible = false;
     this.gun.add(this.out.m.group);
     this.out = null;
@@ -574,12 +579,16 @@ export class ViewModel {
       this.sway.y.x * 0.8 + sway(this.t, 7) * 1.1,
       this.sway.z.x * 0.8 + bobR * -1.4 + sway(this.t, 9) * 0.8
     ];
-    let x = lerp(m.hip[0], -m.sight.x, at),
-      y = lerp(m.hip[1], -m.sight.y, at) - arc * 0.012,
-      z = lerp(m.hip[2], -m.ads, at),
-      rx = arc * 2.2 + (m.hip[3] || 0) * (1 - at),
-      ry = lerp(1.6 + (m.hip[4] || 0), 0, at),
-      rz = arc * -5 + (m.hip[5] || 0) * (1 - at);
+    // up to the eye it comes first, then the muzzle swings into line, and at last it is pulled into the shoulder. As heavy as it is, it
+    // runs on a little: the sight settles instead of stopping dead
+    const [up, line, near] = this.rise.step([smooth(s.ads * 1.15), smooth(s.ads * 1.15 - 0.15), smooth(s.ads * 1.1 - 0.1)], dt),
+      ahead = arc * arc;
+    let x = lerp(m.hip[0], -m.sight.x, up),
+      y = lerp(m.hip[1], -m.sight.y, up) - arc * 0.012,
+      z = lerp(m.hip[2], -m.ads, near) - ahead * 0.012,
+      rx = arc * 2.2 + (m.hip[3] || 0) * (1 - line),
+      ry = lerp(1.6 + (m.hip[4] || 0), 0, line),
+      rz = ahead * -7 + (m.hip[5] || 0) * (1 - line);
     // on the run it hangs low and swings from side to side in a flat bow, one side per step. The muzzle comes after the
     // hands and the roll after the muzzle, as with anything heavy. In a slide it is pulled in and canted
     const run = RUN[this.id] || RUN.std,
@@ -649,6 +658,10 @@ export class ViewModel {
       cam = pose.cam,
       left = this.hl,
       elbow = [-0.3 + 0.06 * at, -0.44, 0.06];
+    // a hand that swings about takes its elbow along
+    const swing = this.m.guard ? 0.5 : 0,
+      grip = [0.3 - 0.1 * at + (this.gun.position.x - this.m.hip[0]) * swing, -0.4 + (this.gun.position.y - this.m.hip[1]) * swing, 0.14],
+      free = this.m.guard && this.follow(V(...grip), s.dt);
     this.placeHand(this.hr, pose.rh, 'R');
     this.placeHand(left, pose.lh, 'L');
     if (this.m.guard) {
@@ -672,10 +685,8 @@ export class ViewModel {
       this.freeHand(left, [-0.3, -0.62, -0.12, 20, 0, 0], out);
       [-0.36, -0.9, 0.3].forEach((v, i) => (elbow[i] = lerp(elbow[i], v, out)));
     }
-    // a hand that swings about takes its elbow along
-    const swing = this.m.guard ? 0.5 : 0;
-    aimArm(this.hr, V(0.3 - 0.1 * at + (this.gun.position.x - this.m.hip[0]) * swing, -0.4 + (this.gun.position.y - this.m.hip[1]) * swing, 0.14));
-    aimArm(left, this.freeArm(left, V(...elbow), this.apart, s.dt));
+    aimArm(this.hr, free || V(...grip));
+    aimArm(left, this.freeArm(-1, left, V(...elbow), this.apart, s.dt));
     const down = V(0, -1, 0).applyQuaternion(this.root.quaternion.clone().invert());
     for (const id in CARRY) {
       const m = this.held[id];
@@ -687,6 +698,17 @@ export class ViewModel {
     }
     this.shine(left, pose);
     this.dress(s.dt, pose.vest);
+  }
+  /** nothing but the right hand holds the knife, so it goes where that hand can go. Returns where the elbow is */
+  follow(elbow, dt) {
+    const { p, q } = this.m.a.R,
+      g = this.gun,
+      h = { position: p.clone().applyMatrix4(g.matrix), quaternion: g.quaternion.clone().multiply(q) },
+      at = this.freeArm(1, h, elbow, 1, dt);
+    g.quaternion.copy(h.quaternion).multiply(q.clone().invert());
+    g.position.copy(h.position).sub(p.clone().applyQuaternion(g.quaternion));
+    g.updateMatrix();
+    return at;
   }
   /** one's own vest comes into view from below, and sinks back when nothing is put into it any more. at: where a clip wants it */
   dress(dt, at) {
@@ -700,27 +722,28 @@ export class ViewModel {
   }
   /**
    * The arm behind a hand that is away from the weapon: the elbow goes where the wrist is bent the least, and no joint goes further
-   * than it can. elbow: where it is while the hand holds the weapon, k: how far it is away from it
+   * than it can. side: 1 right, -1 left, elbow: where it is while the hand holds the weapon, k: how far it is away from it
    */
-  freeArm(h, elbow, k, dt) {
+  freeArm(side, h, elbow, k, dt) {
+    const B = this.bent[side];
     if (k < 0.01) {
-      this.elbow = null;
-      this.ease.identity();
+      B.elbow = null;
+      B.ease.identity();
       return elbow;
     }
-    const goal = wristAt(-1, h.position, h.quaternion),
-      far = goal.clone().sub(SHOULDER),
-      root = SHOULDER.clone().addScaledVector(far, Math.max(0, 1 - ((UPPER + FORE) * 0.93) / far.length())), // nobody sees the shoulder: it comes along
-      out = elbowOf(-1, root, goal, h.quaternion, V(-0.55, -1, 0.1), UPPER, FORE, CHEST, this.elbow);
-    this.elbow = this.elbow ? swing(this.elbow, out, root, goal, 1 - Math.exp(-20 * dt), 16 * dt) : out;
-    const at = jointOf(root, goal, this.elbow, UPPER, FORE),
+    const goal = wristAt(side, h.position, h.quaternion),
+      far = goal.clone().sub(SHOULDERS[side]),
+      root = SHOULDERS[side].clone().addScaledVector(far, Math.max(0, 1 - ((UPPER + FORE) * 0.93) / far.length())), // nobody sees the shoulder: it comes along
+      out = elbowOf(side, root, goal, h.quaternion, V(0.55 * side, -1, 0.1), UPPER, FORE, CHEST, B.elbow);
+    B.elbow = B.elbow ? swing(B.elbow, out, root, goal, 1 - Math.exp(-20 * dt), 16 * dt) : out;
+    const at = jointOf(root, goal, B.elbow, UPPER, FORE),
       fore = goal.clone().sub(at).normalize(),
       q = h.quaternion.clone();
-    relax(-1, fore, hingeOf(this.elbow, root, goal), q);
+    relax(side, fore, hingeOf(B.elbow, root, goal), q);
     // the joints ask for this turn; they get it bit by bit, or a hand that comes past the end of a joint would snap round
-    this.ease.slerp(q.multiply(h.quaternion.clone().invert()), 1 - Math.exp(-22 * dt));
-    h.quaternion.premultiply(q.identity().slerp(this.ease, k));
-    h.position.sub(wristAt(-1, h.position, h.quaternion).sub(goal)); // it turns around the wrist
+    B.ease.slerp(q.multiply(h.quaternion.clone().invert()), 1 - Math.exp(-22 * dt));
+    h.quaternion.premultiply(q.identity().slerp(B.ease, k));
+    h.position.sub(wristAt(side, h.position, h.quaternion).sub(goal)); // it turns around the wrist
     return at.lerp(elbow, 1 - smooth(k));
   }
   /** what the hand holds throws its light on it */

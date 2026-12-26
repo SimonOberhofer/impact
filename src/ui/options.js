@@ -46,6 +46,11 @@ const ROWS = GROUPS.flatMap(([, ...rows]) => rows),
 /** the tabs: [id, name]. The keys come right after the rest of the controls */
 const TABS = GROUPS.map(([name]) => [name.toLowerCase(), name]).toSpliced(1, 0, ['keys', 'Keys']);
 const rowOf = k => ROWS.find(r => r[0] === k);
+/** [name, value] of a slider or a choice as the page shows them */
+export const settingOf = (k, set) => {
+  const [, name, list, , , f] = rowOf(k);
+  return [name, f ? f(set[k]) : list().find(([v]) => v === set[k])?.[1]];
+};
 
 /** what has to hear of a new value at once; everything else looks it up when it needs it */
 const TELL = {
