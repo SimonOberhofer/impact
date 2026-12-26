@@ -107,7 +107,7 @@ const r = await p.evaluate(
           if (p.alive && (Math.abs(x) > 90 || Math.abs(z) > 90 || y > 60)) bad.add(`${p.name} outside at ${[x, y, z].map(Math.round)}`);
           mix(x + y * 3 + z * 7 + p.hp + p.sh * 2 + p.score * 11);
         }
-        for (const [id, it] of Object.entries(L.inv)) if (it.mag < 0 || it.res < 0) bad.add(`${id} below zero: ${it.mag} ${it.res}`);
+        for (const [id, it] of Object.entries(L.inv)) if (!(it.mag >= 0 && it.res >= 0)) bad.add(`${id} is impossible: ${it.mag} ${it.res}`);
         if (G.projs.length > 60 || G.picks.size > 60) bad.add(`pile-up: ${G.projs.length} projectiles, ${G.picks.size} pickups`);
       }
       G.emit({ k: 'lobby' });

@@ -138,9 +138,9 @@ export class Local {
   reset() {
     this.stock();
   }
-  /** all the grenades there is room for; what is not whole is how far the next one is */
-  stock() {
-    this.bag = { t1: 1, t2: 1, spare: 0 };
+  /** all the grenades there is room for; what is not whole is how far the next one is. A knife out of a kill stays with whoever says so */
+  stock(spare = 0) {
+    this.bag = { t1: 1, t2: 1, spare };
   }
   /** e: what the hands get, `pri`, `spe`, `t1` and `t2`; only the first one in Gun Game */
   spawn(p, yaw, e) {
@@ -232,7 +232,7 @@ export class Local {
       this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
       if (k.y === 'crate') {
         for (const s of this.slots.slice(0, 2)) if (s) this.refill(s);
-        this.stock();
+        this.stock(this.bag.spare);
       }
     }
   }

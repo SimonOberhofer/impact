@@ -56,7 +56,7 @@ const PLACE = {
   OUT = {
     ammo() {
       for (const id in this.inv) this.refill(id);
-      this.stock();
+      this.stock(this.bag.spare);
       this.sound.play('pickup', { vol: 1 });
     },
     strike(at) {
@@ -171,7 +171,7 @@ export const LocalStreaks = {
     const w = WEAPONS[id],
       i = this.inv[id];
     i.mag = w.mag;
-    if (i.res !== Infinity) i.res = w.reserveMax;
+    if (i.res !== Infinity) i.res = w.reserveMax ?? w.reserve; // the heavy weapon carries nothing but what is in it
   },
   /** ground under the crosshair, also when aiming at a wall */
   aimPoint(range) {
