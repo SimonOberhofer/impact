@@ -485,12 +485,12 @@ export class Bot {
     this.wait = rnd(3, 8);
     if (u === 'slam') {
       this.supT = STREAKS.slam.dur / 2;
-      setAct(p.s, 'super');
+      this.tie('super');
       this.mv.impulse(V(fx * 4, 9, fz * 4));
       return G.castStreak(p, u);
     }
     if (u === 'drive') {
-      setAct(p.s, 'boost');
+      this.tie('boost');
       return G.castStreak(p, u);
     }
     const at = this.placeFor(u, T);
@@ -617,7 +617,7 @@ export class Bot {
     return this.G.world.col.ray(V(me.x + dx, me.y + 0.5, me.z + dz), V(0, -1, 0), depth);
   }
   choose() {
-    if (this.G.gunGame) return;
+    if (this.G.gunGame || this.toss > 0) return;
     const d = this.tgt ? this.tgt.s.p.distanceTo(this.mv.pos) : 15,
       { pri, spe: S } = this.p.kit;
     let w = pri;

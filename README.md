@@ -115,7 +115,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/spot.mjs               # menu and podium on every map: nothing hides the soldiers or fills the picture right in front of the camera
     node test/materials.mjs          # textures repeat without a seam, every ground has its sounds, feet hear the path and not the grass below
     node test/grass.mjs              # no grass comes up through paths, slabs and the like
-    node test/botaim.mjs             # bots aim and use sights by the numbers of a weapon, also of ones that do not exist yet
+    node test/botaim.mjs             # bots aim and use sights by the numbers of a weapon, also of ones that do not exist yet, and how long their hands are busy
     node test/menu.mjs               # silence in the background, the link to report a bug, the settings, the glow of players
     node test/motion.mjs             # nothing jumps, freezes or pops up, in every clip and when it is broken off, first person and soldier
     node test/live.mjs tdm bazaar    # how everything moves in a running match: jumps, torn off hands, impossible places; mode, map, seconds, seed
@@ -146,7 +146,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/screens.mjs            # pictures of every menu
     node test/loading.mjs            # the headline does not move between the loading screen and the menu
     node test/still.mjs              # bots stand still after the match and in the countdown, a menu stops a match against bots
-    node test/replay.mjs cam         # countdown and killcam; `skip`: skipping it, `throw`: a grenade in it, `end`: scoreboard and best kill
+    node test/replay.mjs cam         # countdown and killcam; `skip`: skipping it, `throw`: a grenade in it and none from the last life, `end`: scoreboard and best kill
     node test/finish.mjs             # the end of a match: awards, final kill, Play of the Game, podium, vote; `pics` for pictures
     node test/lobby.mjs              # what chance draws, bots, uneven teams, and nothing moves under the mouse; `pics` for pictures
     node test/botcam.mjs             # bots fight, every killcam is held against what happened: crosshair on the hit, camera behind grenades

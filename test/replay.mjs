@@ -1,4 +1,4 @@
-// node test/replay.mjs [same|cam|skip|throw|end] [map]   the film of every weapon against the original (same), countdown and killcam (cam), skipping it (skip), a grenade in it (throw), tally, scoreboard and best kill of the round (end), with pictures -> /tmp/r_*.jpg
+// node test/replay.mjs [same|cam|skip|throw|end] [map]   the film of every weapon against the original (same), countdown and killcam (cam), skipping it (skip), a grenade in it and none from the last life (throw), tally, scoreboard and best kill of the round (end), with pictures -> /tmp/r_*.jpg
 import { ok, open, run, solo } from './_page.mjs';
 import { THROW } from '../src/weapons/clips.js';
 const { b, p } = await open({
@@ -179,6 +179,37 @@ const throwing = async () => {
   ok(Math.abs(r.wait - THROW.prime - THROW.release) < 0.05, `a bot has the grenade in its hand for ${r.wait.toFixed(2)} s before the grenade flies`);
   ok(r.lead > 0.5, `the killcam starts ${r.lead.toFixed(2)} s before the throw`);
   ok(r.seen, 'and shows it through the eyes of the bot');
+  // it dies with the next one in its hand, comes back and shoots: nothing of it is left, neither in its hand nor in the film
+  const q = await get(() => {
+    const G = NG.game,
+      A = [...G.players.values()].find(q => q.bot),
+      d = 1 / 60,
+      step = () => (NG.world.update(d), NG.step(d, true), NG.hud.draw(d)),
+      calm = n => {
+        for (let i = 0; i < n; i++) (Object.assign(A.brain, { t1: 99, t2: 99, cd: 1, slap: 9, wait: 9 }), step());
+      };
+    G.replay.stop();
+    for (const x of [A, G.me]) if (!x.alive) G.spawn(x);
+    calm(30);
+    A.brain.throws(() => {});
+    for (let i = 0; i < 40; i++) step();
+    G.kill(A, G.me, 'm4', false);
+    calm(5);
+    G.spawn(A);
+    calm(150);
+    const held = A.av.action.arm.held;
+    G.me.safe = 0;
+    G.damage(G.me, A, 400, false, 'm4', [0, 0, 0]);
+    for (let t = 0; !G.replay.clip && t < 2; t += d) step();
+    const film = !!G.replay.clip,
+      busy = new Set();
+    for (let i = 0; i < 400 && G.replay.clip; i++) (step(), busy.add(NG.vm.busy));
+    return { held, film, busy: [...busy].filter(Boolean) };
+  });
+  ok(
+    q.film && !q.held && !q.busy.some(n => /prime|throw/.test(n)),
+    `a grenade from the last life is not in the killcam (${q.busy.join() || 'free hands'})`
+  );
 };
 const end = async () => {
   await solo(p);

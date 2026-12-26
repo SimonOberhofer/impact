@@ -4,7 +4,7 @@ import { V, rnd } from './util.js';
 import { AREAS, BLAST, THROWS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
-import { callTime, clipOf } from './weapons/clips.js';
+import { callTime, clipOf, clipTime } from './weapons/clips.js';
 
 /**
  * How a bot misses with anything that flies, by skill:
@@ -60,16 +60,22 @@ export const BotArm = {
     const { skill } = this.G.cfg;
     return around(MISS.loose[skill] * r + MISS.guess[skill] * (Math.hypot(v.x, v.z) * t + (gravity * t * t) / 2));
   },
+  /** the hands are busy with clip `name` for `all` seconds: no shot, no reload and no other weapon meanwhile, as for a player */
+  tie(name, all = clipTime(this.w, name)) {
+    this.toss = this.cd = all;
+    this.rel = 0;
+    this.load = this.then = null;
+    this.letGo();
+    setAct(this.p.s, name);
+  },
   /** the free hand is busy for as long as with everybody else: with a grenade, or `name` of a streak; `load` happens when it leaves the hand */
   throws(load, name = 'prime', pace = 1) {
     const c = clipOf(this.w, name),
       [out, all] = callTime(name).map(t => t * pace);
-    this.toss = this.cd = all;
+    this.tie(name, all);
     this.outAt = all - out;
     this.then = c.next && { name: c.next, at: all - c.dur * pace }; // the second half of the movement
     this.load = load;
-    this.letGo();
-    setAct(this.p.s, name);
   },
   swingArm(dt, eye) {
     if (this.toss <= 0) return;
@@ -78,6 +84,7 @@ export const BotArm = {
       setAct(this.p.s, this.then.name);
       this.then = null;
     }
+    if (this.toss <= 0) setAct(this.p.s, ''); // or a killcam that begins later would show it all over again
     if (!this.load || this.toss > this.outAt) return;
     this.load(eye);
     this.load = null;
@@ -141,7 +148,6 @@ export const BotArm = {
   caught(ty, from) {
     const T = Object.values(THROWS).find(t => t.ty === ty),
       at = this.tgt?.alive ? this.tgt : from;
-    if (this.rel > 0) this.rel = 0;
     this.throws(o => this.hurl(o, T, at ? { p: at.s.p.clone(), v: at.s.v } : { p: this.mv.pos.clone(), v: V() }, true), 'throw');
   },
   /** where to look so that a flash about to go off does not blind it; the own one it knows about */

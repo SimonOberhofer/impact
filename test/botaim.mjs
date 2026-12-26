@@ -1,7 +1,9 @@
-// node test/botaim.mjs   how bots miss with what flies and bursts, and when they look through a sight. All of it has to follow from
+// node test/botaim.mjs   how bots miss with what flies and bursts, and when they look through a sight, how long their hands are busy. All of it has to follow from
 // the numbers of a weapon, so made-up weapons are tested as well: a new one needs no rules of its own. Without a browser
 import { Bot } from '../src/bots.js';
-import { BLAST, WEAPONS } from '../src/weapons/data.js';
+import { BLAST, STREAKS, WEAPONS } from '../src/weapons/data.js';
+import { clipOf, clipTime } from '../src/weapons/clips.js';
+import { actOf } from '../src/game/acts.js';
 import { V } from '../src/util.js';
 let bad = 0;
 const ok = (good, text) => (console.log(good ? 'ok  ' : 'FAIL', text), (bad += !good));
@@ -95,4 +97,24 @@ for (const id in WEAPONS) {
   if (shortest < 0.45) ok(false, `${id} goes up and down after ${shortest.toFixed(2)} s`);
 }
 ok(true, 'sights checked for every weapon');
+// whatever takes the hands of a player takes those of a bot for as long: until then it does not shoot, reload or change weapons
+for (const u of Object.keys(STREAKS)) {
+  const b = bot(1);
+  Object.assign(b.G, { castStreak() {}, strike() {}, skySpot: p => p, standAt: p => p });
+  Object.assign(b, { p: { kit: { pri: 'm4' }, s: { act: 0 }, got: [u] }, w: 'm4', cd: 0, rel: 1, ammo: { m4: 9 }, seen: 9, res: 0 });
+  b.mv = { pos: V(), yaw: 0, grounded: true, impulse() {} };
+  b.wants = () => true;
+  b.useStreak(b.tgt, 15, 0, -1);
+  const dur =
+    clipTime('m4', u === 'slam' ? 'super' : u === 'drive' ? 'boost' : u) + (clipOf('m4', u)?.next ? clipTime('m4', clipOf('m4', u).next) : 0);
+  let t = 0,
+    free = -1;
+  while (free < 0 && t < 9) {
+    if (!(b.toss > 0) && !actOf(b.p.s.act)) free = t;
+    b.choose();
+    b.swingArm(1 / 60, V());
+    t += 1 / 60;
+  }
+  ok(Math.abs(free - dur) < 0.04, `${u}: hands busy for ${free.toFixed(2)} s, a player needs ${dur.toFixed(2)} s`);
+}
 process.exit(bad ? 1 : 0);

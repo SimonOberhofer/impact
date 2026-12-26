@@ -9,6 +9,7 @@ import { AREA_EVENTS } from './areas.js';
 import { PING_EVENTS } from './pings.js';
 import { RULE_EVENTS } from './rules.js';
 import { ROLE_EVENTS, handsOf, shieldOf } from './roles.js';
+import { setAct } from './acts.js';
 
 /** what stands below the crosshair for it */
 const DEEDS = {
@@ -201,6 +202,7 @@ export const EVENTS = {
     p.s.pitch = 0;
     p.s.crouch = 0;
     p.s.sliding = false;
+    setAct(p.s, ''); // whoever died with a grenade in the hand comes back without it
     p.buf = [];
     p.raw = null;
     p.spAt = this.now();
