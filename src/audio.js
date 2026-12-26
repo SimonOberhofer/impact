@@ -194,8 +194,8 @@ export class Sound {
       level = x.createGain();
     tone.type = 'highshelf';
     tone.frequency.value = 2200;
-    tone.gain.value = rnd(-1.6, 1.6) - 3.5 * warm;
-    level.gain.value = dB(rnd(-0.8, 0.8) - 1.6 * warm);
+    tone.gain.value = rnd(-1.6, 1.6) - 2.2 * warm;
+    level.gain.value = dB(rnd(-0.8, 0.8) - 0.8 * warm);
     s.connect(tone).connect(level).connect(to);
     last?.echo.g.gain.setTargetAtTime(0, at, 0.07);
     last?.echo.src.stop(at + 0.3);
